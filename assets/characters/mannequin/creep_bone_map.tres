@@ -1,0 +1,26 @@
+[gd_resource type="BoneMap" load_steps=2 format=3]
+
+[sub_resource type="SkeletonProfileHumanoid" id="SkeletonProfileHumanoid_1"]
+
+[resource]
+profile = SubResource("SkeletonProfileHumanoid_1")
+bone_map/Hips = &"Torso"
+bone_map/Chest = &"Chest"
+bone_map/Neck = &"Neck"
+bone_map/Head = &"Head"
+bone_map/LeftShoulder = &"Shoulder.L"
+bone_map/LeftUpperArm = &"Arm1.L"
+bone_map/LeftLowerArm = &"Arm2.L"
+bone_map/LeftHand = &"Hand.L"
+bone_map/LeftUpperLeg = &"Leg1.L"
+bone_map/LeftLowerLeg = &"Leg2.L"
+bone_map/LeftFoot = &"Leg3.L"
+bone_map/LeftToes = &"Foot.L"
+bone_map/RightShoulder = &"Shoulder.R"
+bone_map/RightUpperArm = &"Arm1.R"
+bone_map/RightLowerArm = &"Arm2.R"
+bone_map/RightHand = &"Hand.R"
+bone_map/RightUpperLeg = &"Leg1.R"
+bone_map/RightLowerLeg = &"Leg2.R"
+bone_map/RightFoot = &"Leg3.R"
+bone_map/RightToes = &"Foot.R"

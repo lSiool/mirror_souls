@@ -11,17 +11,19 @@ extends Node3D
 ##
 ## Клавиши: ←/→ — персонаж, ↑/↓ — клип, Пробел — пауза, R — клип сначала, Q/E — повернуть камеру на 45°,
 ## 1 — спереди, 3 — сбоку, колесо или +/− — ближе/дальше, F — кадр по персонажу.
-## Крупно одну кость: … -- char=werewolf bone=LeftForeArm dist=1.0
+## Крупно одну кость: … -- char=werewolf bone=LeftForeArm dist=1.0   (голову надёжнее: aim=0.92 dist=1.0 — доля высоты мешей)
 ## Дыры в сетке: … -- char=werewolf bg=1,0,1 (без пола, фон насквозь); settle=3 — подождать перед снимками (частицы)
 ## Клипы — общие клипы манекена (Quaternius UAL) и, если лежат в assets/characters/anims/mixamo (не в git),
 ## клипы Mixamo под именами «Mx_<файл>» (шаг корня снят, как в tools/characters/anim_sheet.gd).
 
 const MIXAMO := "res://assets/characters/anims/mixamo"
+const MOCAP := "res://assets/characters/anims/mocap"
 const SHOTS := "user://gallery"
 ## Персонажи: имя на экране, id, сцена (пусто — модель героя).
 const CHARACTERS := [
 	["Герой", &"hero", ""],
 	["Недавно обращённый оборотень", &"werewolf", "res://actors/enemies/werewolf.tscn"],
+	["Ползун (Creep)", &"creep", "res://actors/enemies/creep.tscn"],
 	["Вампир", &"vampire", "res://actors/enemies/vampire.tscn"],
 	["Безмолвный Кузнец", &"blacksmith", "res://actors/enemies/blacksmith.tscn"],
 	["Утопленник", &"drowned", "res://actors/enemies/drowned_knight.tscn"],
@@ -174,10 +176,32 @@ func _select_clip(name: String, blend := 0.15) -> void:
 func _frame() -> void:
 	var box := AABB()
 	var first := true
+	if _args.has("aim"):
+		# aim=<доля 0..1> — крупный план точки на этой доле высоты видимых мешей (0.92 — голова), dist=<м>.
+		for node in _actor.find_children("*", "MeshInstance3D", true, false):
+			var m := node as MeshInstance3D
+			if m.is_visible_in_tree():
+				var b := m.global_transform * m.get_aabb()
+				box = b if first else box.merge(b)
+				first = false
+		if not first:
+			var c := box.get_center()
+			_focus = Vector3(c.x, box.position.y + box.size.y * float(_args["aim"]), c.z)
+			_dist = float(_args.get("dist", "1.2"))
+			_place_camera()
+			return
 	var skeleton: Skeleton3D = null
+	var want_bone: String = _args.get("bone", "")
 	for node in _actor.find_children("*", "Skeleton3D", true, false):
-		if (node as Skeleton3D).is_visible_in_tree() and (node as Skeleton3D).get_bone_count() > 10:
-			skeleton = node
+		var sk := node as Skeleton3D
+		if not sk.is_visible_in_tree() or sk.get_bone_count() <= 10:
+			continue
+		# скелет с видимой сеткой (у своей модели рядом лежит скрытый скелет манекена — не он)
+		var shown := false
+		for m in sk.find_children("*", "MeshInstance3D", true, false):
+			shown = shown or (m as MeshInstance3D).is_visible_in_tree()
+		if shown and (want_bone == "" or sk.find_bone(want_bone) >= 0):
+			skeleton = sk
 	if skeleton:
 		var close := skeleton.find_bone(_args.get("bone", ""))
 		if close >= 0:
@@ -280,26 +304,31 @@ func _take_shots() -> void:
 			var file := "%s/%s_%s%s.png" % [SHOTS, CHARACTERS[_index][1], name.replace(" ", "_"), suffix]
 			get_viewport().get_texture().get_image().save_png(file)
 			var room := _actor.find_child("ArmRoom", true, false)
-			print("SHOT ", ProjectSettings.globalize_path(file), "  arm_room=", room.last_turn if room else "-")
+			var jaw := _actor.find_child("Jaw", true, false) as Jaw
+			print("SHOT ", ProjectSettings.globalize_path(file), "  arm_room=", room.last_turn if room else "-",
+				"  jaw=", "%.2f" % jaw.openness if jaw else "-")
 
 
-## Клипы Mixamo из папки (если есть) — в библиотеку манекена, шаг корня снят.
+## Клипы Mixamo («Mx_») и мокапа с видео («Mc_», GEM-X, tools/characters/setup_soma.py) из папок (если есть) —
+## в библиотеку манекена, шаг корня снят.
 func _load_mixamo(lib: AnimationLibrary) -> void:
-	if not DirAccess.dir_exists_absolute(MIXAMO):
-		return
-	for file in DirAccess.get_files_at(MIXAMO):
-		if not file.ends_with(".fbx"):
+	for source: Array in [[MIXAMO, "Mx_"], [MOCAP, "Mc_"]]:
+		var folder: String = source[0]
+		if not DirAccess.dir_exists_absolute(folder):
 			continue
-		var name := StringName("Mx_" + file.get_basename().replace(" ", "_").replace("(", "").replace(")", "").replace(",", ""))
-		if lib.has_animation(name):
-			continue
-		var scene := (load(MIXAMO + "/" + file) as PackedScene).instantiate()
-		var from := scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		if from and not from.get_animation_list().is_empty():
-			var clip := from.get_animation(from.get_animation_list()[-1]).duplicate(true) as Animation
-			_pin_root(clip)
-			lib.add_animation(name, clip)
-		scene.free()
+		for file in DirAccess.get_files_at(folder):
+			if not file.ends_with(".fbx"):
+				continue
+			var name := StringName(source[1] + file.get_basename().replace(" ", "_").replace("(", "").replace(")", "").replace(",", ""))
+			if lib.has_animation(name):
+				continue
+			var scene := (load(folder + "/" + file) as PackedScene).instantiate()
+			var from := scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if from and not from.get_animation_list().is_empty():
+				var clip := from.get_animation(from.get_animation_list()[-1]).duplicate(true) as Animation
+				_pin_root(clip)
+				lib.add_animation(name, clip)
+			scene.free()
 
 
 static func _pin_root(clip: Animation) -> void:

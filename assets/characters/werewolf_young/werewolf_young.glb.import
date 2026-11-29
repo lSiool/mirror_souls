@@ -44,7 +44,7 @@ _subresources={
 "PATH:Werewolf_Rig/Skeleton3D": {
 "retarget/bone_map": Resource("res://assets/characters/mannequin/mixamo_bone_map.tres"),
 "retarget/rest_fixer/fix_silhouette/enable": true,
-"retarget/rest_fixer/fix_silhouette/filter": [&"LeftUpperLeg", &"LeftLowerLeg", &"LeftFoot", &"LeftToes", &"RightUpperLeg", &"RightLowerLeg", &"RightFoot", &"RightToes"]
+"retarget/rest_fixer/fix_silhouette/filter": [&"Hips", &"Spine", &"Chest", &"UpperChest", &"Neck", &"Head", &"LeftThumbMetacarpal", &"LeftThumbProximal", &"LeftThumbDistal", &"LeftIndexProximal", &"LeftIndexIntermediate", &"LeftIndexDistal", &"LeftMiddleProximal", &"LeftMiddleIntermediate", &"LeftMiddleDistal", &"LeftRingProximal", &"LeftRingIntermediate", &"LeftRingDistal", &"LeftLittleProximal", &"LeftLittleIntermediate", &"LeftLittleDistal", &"RightThumbMetacarpal", &"RightThumbProximal", &"RightThumbDistal", &"RightIndexProximal", &"RightIndexIntermediate", &"RightIndexDistal", &"RightMiddleProximal", &"RightMiddleIntermediate", &"RightMiddleDistal", &"RightRingProximal", &"RightRingIntermediate", &"RightRingDistal", &"RightLittleProximal", &"RightLittleIntermediate", &"RightLittleDistal", &"LeftUpperLeg", &"LeftLowerLeg", &"LeftFoot", &"LeftToes", &"RightUpperLeg", &"RightLowerLeg", &"RightFoot", &"RightToes"]
 }
 }
 }

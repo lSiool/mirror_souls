@@ -25,3 +25,14 @@ art/refs/
 # Исходные FBX Mixamo (лицензия Adobe: исходники не выкладывать в открытый доступ) — кандидаты,
 # пока не выбраны клипы и не решено, где их хранить.
 assets/characters/anims/mixamo/
+
+# Мокап с видео (GEM-X / RGB MoCap): пробные клипы, в т. ч. из чужих роликов — только для проверки конвейера,
+# в git не класть. Клипы для игры — со своей съёмки (docs/LICENSES.md).
+assets/characters/anims/mocap/
+
+# Рабочие сцены Blender (десятки МБ на файл): хранятся локально, в git — только экспорт .glb в assets/
+art/blender/
+
+# Creep (CGTrader, Royalty Free no AI): исходники не выкладывать отдельно — в git только скрипт подготовки
+# (tools/characters/rig/creep_prepare.py) и карта костей; .glb собирается из скачанного автором архива.
+assets/characters/creep/

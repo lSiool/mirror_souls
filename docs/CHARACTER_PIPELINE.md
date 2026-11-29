@@ -77,6 +77,26 @@ Foot — плюсна вниз-вперёд до подушечек, ToeBase —
 Беда модели не в рисунке сетки, а в сросшихся частях; лечится раньше — картинкой в A-позе, где руки, ноги и лохмотья не касаются тела.
 Если ретопологию пробовать снова — Instant Meshes (BSD, бесплатно) или Quad Remesher (платно), не воксели.
 
+## 4б. Модель из конвейера TRELLIS + Hi3D → игра (оборотень v2, 2026-11-28)
+Модель — `D:\AI\comfy_tools\hi3d_pipeline.py` (черновик Hi3D → правка в Blender → чистовик; скилл Claude `mirror-souls-3d`).
+Дальше — скилл `mirror-souls-character` и «короткий путь» в `tools/characters/rig/README.md`:
+`prep_model.py` → Mixamo (Original Pose) → `mixamo_rig_import.py` + `align_bbox.py` → `rig_stretch.py` / `pose_sheet.py` →
+`replace_teeth.py` → `tools/characters/eyes/place_eyes.py` → `export_hybrid.py` → импорт → витрина.
+- У модели после Hi3D Mixamo морду не сломал (4–7×), гибрид не понадобился.
+- **Наборы деталей** (Blender-ассеты, `art/blender/`): `kit_teeth.blend` (типы зубов + набор волка), `kit_eyes.blend`
+  (12 видов из бесплатного Eye Kit CG Boost — `wolf`, `human_*`, `cat`, `reptile`, `dragon`, `goat`, `evil`, `demon`, `undead`,
+  `mystic` — плюс старые свои `human`, `slit`; текстуры — `art/eyes/`, набор собирает `build_eye_kit.py`).
+  Eye Kit (`art/blender/eyekit/`, не в git) процедурный — `tools/characters/eyes/eyekit_render.py` снимает глаз спереди
+  чистым цветом в `eye_<вид>.png`; новый вид — строка в `VARIANTS` (пресет + цвета, размер радужки/зрачка, щель/звезда).
+  Лицензия Eye Kit не проверена (`docs/LICENSES.md`); запасной путь без сторонних ассетов — `make_eye_textures.py`.
+- **Свечение глаз и прочие эффекты — в игре** (код врага находит `*_Eyes`, свечение из текстуры радужки: `Werewolf._eye_glow`), не в модели.
+- «Весь неестественно гнётся» (2026-11-28) — две причины: (1) fix_silhouette Godot выпрямлял сутулый позвоночник под человека —
+  корпус в клипах отгибался назад, морда в небо; лечится фильтром `Hips, Spine, Chest, UpperChest, Neck, Head` в `.glb.import`;
+  (2) Mixamo размазал веса ног по всей длине — `tools/characters/rig/leg_weights.py` (переход у суставов по биссектрисам).
+  Позже (по примеру игровых ригов: человеческий скелет + доп. кости) щиколотку всё же перенесли в скакательный сустав
+  (`hock_joint.py`, 0.15 → 0.20), добавили пальцы по сетке (`add_fingers.py`: большой + 3 пальца, Mixamo их не нашёл)
+  и челюсть (`add_jaw.py` + `actors/enemies/jaw.gd`). Своих звериных ног из 4 звеньев не делаем — с ними не лягут клипы.
+
 ## 5. Анимации (дальше)
 Где брать для гуманоидных чудовищ (на наш скелет лягут через гуманоидный профиль):
 - **Mixamo** (mixamo.com, бесплатно с аккаунтом Adobe): серии «Mutant …» (Mutant Idle, Walking, Run, Jumping, Swiping, Roaring, Dying), «Zombie …», «Creature …».
@@ -84,6 +104,21 @@ Foot — плюсна вниз-вперёд до подушечек, ToeBase —
   в проект — `assets/characters/anims/mixamo/` (не в git: исходники Mixamo нельзя выкладывать), затем `python tools/characters/setup_mixamo.py` и импорт.
 - **Quaternius** (quaternius.com, CC0) — Universal Animation Library, уже в проекте (`assets/characters/mannequin/ual1.glb`, `ual2.glb`).
 - Просмотр клипов на манекене — `tools/characters/clip_viewer.gd`, листы кадров — `tools/characters/anim_sheet.gd`.
+
+## 5а. Мокап с видео — RGB MoCap + NVIDIA GEM-X (2026-11-21)
+Своя съёмка движения → клип. Только GEM-X: из моделей RGB MoCap лишь у него лицензия для платной игры (docs/LICENSES.md).
+- Установлено в `D:\AI\RGBMocap` (не в git): основа `install.cmd`, затем `tools/setup_gemx.py`, модели — 9 файлов (~7 ГБ).
+  PyPI у автора медленный (45–180 КБ/с) — установщик падает по лимиту времени; пакеты из `installer/gemx-runtime-lock.json`
+  докачать параллельно curl'ом в `.setup/gemx-downloads/` (имена без `
+`), потом снова `setup_gemx.py`.
+- Без окна программы: файл-задание `{"version":1,"root":<папка проекта>,"video":...,"start":0,"end":<с>}` →
+  `mocap.gemx_runtime.command('gemx_reconstruct', ['--request', <файл>])` (15,5 с видео — 7,5 мин, пик 3,7 ГБ видеопамяти) →
+  выгрузка `mocap.gemx_skeleton_export.write(out, {'project':<results/...>, 'kind':'initial'}, selected_export(...), {out}, 'fbx', progress)`.
+- В проект: `assets/characters/anims/mocap/` (не в git) → импорт → `python tools/characters/setup_soma.py "SourceAnimation/Skeleton3D"`
+  (карта костей SOMA → профиль, fix_silhouette) → импорт. В витрине — клипы `Mc_<файл>`.
+- Видео для мокапа: неподвижная камера, человек целиком в кадре, без плаща и предметов, закрывающих руки и ноги, хороший свет.
+  Пробный ролик из Dark Souls 3 (движущаяся камера, плащ, 640×360) дал узнаваемые, но грубые позы, манекен «парит» над полом;
+  чужие ролики — только для проверки, не в игру.
 
 ## 6. В игру (так подключён оборотень)
 - Экспорт из Blender: `Файл → Экспорт → glTF 2.0 (.glb)`, только сетка и скелет, без анимаций → `assets/characters/<id>/<id>.glb`.

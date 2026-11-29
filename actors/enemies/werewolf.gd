@@ -14,6 +14,9 @@ const LEAP_UP := 11.0
 const LEAP_AIR_TIME := 0.73
 const LEAP_MAX_X := 14.0
 const ROAR_TIME := 0.9
+## Свечение глаз модели (_eye_glow): оттенок, умножается на текстуру радужки, и сила.
+const EYE_TINT := Color(1.0, 0.62, 0.25)
+const EYE_GLOW := 1.0
 ## Рёв на героя — через столько после рыка «заметил» (beast_notice).
 const ROAR_AFTER_NOTICE := 1.0
 const PIN_TIME := 1.1
@@ -84,6 +87,18 @@ func _ready() -> void:
 		if model.own_clips.has(&"Beast_Scream"):
 			# Встречает героя рыком целиком (Zombie Scream), а не коротким рыком примитива.
 			_roar_time = model.hero.anim.get_animation(&"Beast_Scream").length * 0.9
+		_eye_glow(EYE_GLOW)
+		if model.hero.skeleton.find_bone(Jaw.BONE) >= 0:
+			# Пасть по клипу: закрыта в покое, раскрыта на рыке и укусе (кость — tools/characters/rig/add_jaw.py).
+			var jaw := Jaw.new()
+			jaw.name = &"Jaw"
+			jaw.player = model.hero.anim
+			model.hero.skeleton.add_child(jaw)
+		if model.hero.skeleton.find_bone(&"LeftIndexProximal") >= 0:
+			# Пальцы из клипов — добавкой к загнутым когтям модели, а не вместо них (tools/characters/rig/add_fingers.py).
+			var claws := ClawFingers.new()
+			claws.name = &"ClawFingers"
+			model.hero.skeleton.add_child(claws)
 	if GameState.has_flag(gone_flag):
 		queue_free()
 		return
@@ -92,6 +107,23 @@ func _ready() -> void:
 	attack_hitbox.wound_chance = 0.2
 	attack_hitbox.wound_total = 10.0
 	attack_hitbox.wound_time = 5.0
+
+
+## Глаза модели (Werewolf_Eyes — глаза из набора art/blender/kit_eyes.blend, tools/characters/eyes/place_eyes.py):
+## светится сама радужка — свечение берётся из той же текстуры, зрачок остаётся чёрным. energy 0 — погасить.
+func _eye_glow(energy: float) -> void:
+	var eyes_mesh := model.hero.find_child("*_Eyes*", true, false) as MeshInstance3D if model else null
+	if eyes_mesh == null or eyes_mesh.mesh == null:
+		return
+	var src := eyes_mesh.mesh.surface_get_material(0) as StandardMaterial3D
+	if src == null:
+		return
+	var glow := src.duplicate() as StandardMaterial3D
+	glow.emission_enabled = energy > 0.0
+	glow.emission_texture = src.albedo_texture
+	glow.emission = EYE_TINT
+	glow.emission_energy_multiplier = energy
+	eyes_mesh.material_override = glow
 
 
 ## Конец боя на движке (SquareEvent): зверь пригибается, прыгает на героя, валит и рвёт.

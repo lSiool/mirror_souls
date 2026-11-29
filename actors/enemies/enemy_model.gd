@@ -33,9 +33,15 @@ const DROWNED := &"drowned"
 ## Недавно обращённый оборотень (2026-11-16): своя модель (ComfyUI → TRELLIS.2 → риг в Blender, кости как у Mixamo)
 ## вместо манекена; при импорте кости переименованы в гуманоидный профиль — клипы манекена ложатся на неё.
 const WEREWOLF_YOUNG := &"werewolf_young"
+## Ползун (Creep, 2026-11-29): чужая модель (CGTrader, andriichykrii, Royalty Free no AI — docs/LICENSES.md) со своим
+## скелетом и клипами автора. Скелет приведён к иерархии человека (tools/characters/rig/creep_prepare.py), кости
+## при импорте названы по гуманоидному профилю (creep_bone_map.tres) — недостающие клипы (вздрог от добивания и т. п.)
+## берутся у манекена. .glb не в git (лицензия): собирается скриптом из скачанного архива.
+const CREEP := &"creep"
 ## Облики со своей моделью: .glb со скелетом (GeneralSkeleton после импорта с картой костей).
 const OWN_MODELS := {
 	WEREWOLF_YOUNG: "res://assets/characters/werewolf_young/werewolf_young.glb",
+	CREEP: "res://assets/characters/creep/creep.glb",
 	# Безмолвный Кузнец (2026-11-17): A-поза по листу автора → TRELLIS → авториг Mixamo; рост модели 1,85 м, ×SIZE.
 	BLACKSMITH: "res://assets/characters/silent_smith/silent_smith.glb",
 }
@@ -45,8 +51,28 @@ const ARM_ROOM := {WEREWOLF_YOUNG: Vector2(0.37, 0.45)}
 ## Свои клипы облика (2026-11-16): звериные клипы Mixamo вместо человеческих. Имя в библиотеке → файл
 ## в MIXAMO (папка не в git — лицензия Adobe) и обработка: loop — по кругу; ground — таз не выше начала
 ## (высоту прыжка даёт физика врага). Шаг корня снят. Файла нет — остаётся клип манекена.
+## «@Имя» — клип из самой модели (.glb с анимациями); третьим и четвёртым — отрезок клипа, с и по (с):
+## у Creep в одном клипе автора удар повторён несколько раз.
 const MIXAMO := "res://assets/characters/anims/mixamo/%s.fbx"
-const OWN_CLIPS := {WEREWOLF_YOUNG: {
+const OWN_CLIPS := {
+CREEP: {
+	&"Idle": ["@Idle1", "loop"],
+	&"Walk": ["@Walk1", "loop"],
+	&"Jog_Fwd": ["@Walk2", "loop"],
+	&"Death01": ["@Death", ""],
+	&"Hit_Chest": ["@Damage", ""],
+	&"Creep_Punch": ["@Punch", "", 0.0, 1.2],
+	&"Creep_Bite": ["@Bite", "", 0.0, 1.68],
+	&"Creep_Roar": ["@Roar", ""],
+	&"Creep_Eat": ["@Eating", "loop"],
+	&"Creep_Sleep": ["@Sleep", "loop"],
+	&"Creep_Wake": ["@Sleep_finish", ""],
+	&"Creep_Sniff": ["@Sniff", "loop"],
+	&"Creep_Crouch": ["@Crouch", "loop"],
+	&"Creep_Drop": ["@JumpIn", ""],
+	&"Creep_Leap_Away": ["@JumpOut", ""],
+},
+WEREWOLF_YOUNG: {
 	&"Idle": ["mutant breathing idle", "loop"],
 	&"Walk": ["mutant walking", "loop"],
 	&"Jog_Fwd": ["mutant run", "loop"],
@@ -60,9 +86,10 @@ const OWN_CLIPS := {WEREWOLF_YOUNG: {
 	&"Beast_Maul": ["Zombie Biting Ground", "loop"],
 }}
 ## Своя ходьба и бег: скорость шага клипа при темпе 1 (м/с, по сдвигу корня) и предел ускорения бега.
-const OWN_GAIT := {WEREWOLF_YOUNG: Vector3(1.26, 2.28, 2.8)}
+## Creep: клипы на месте — скорость опорной стопы (замер в Blender 2026-11-29: 2.11 м/с × рост 0.38 × 0.98).
+const OWN_GAIT := {WEREWOLF_YOUNG: Vector3(1.26, 2.28, 2.8), CREEP: Vector3(2.07, 2.07, 2.0)}
 ## Смерть своим клипом: до какой доли клипа (упал) и за сколько секунд.
-const OWN_DEATH := {WEREWOLF_YOUNG: Vector2(0.55, 1.6)}
+const OWN_DEATH := {WEREWOLF_YOUNG: Vector2(0.55, 1.6), CREEP: Vector2(0.42, 1.0)}
 ## Библиотеки обликов со своими клипами — собираются один раз.
 static var _own_libraries := {}
 ## Кости левой руки: в клипах «со щитом» их поза — из Idle_Shield.
@@ -88,7 +115,8 @@ const KNEEL_AT := 1.0
 const KNEEL_BLEND := 0.3
 ## Клип удара по облику и доля клипа, где удар попадает (конец замаха); третьим числом — где кончается
 ## удар и начинается отход (по умолчанию 0.75). Свой выбор по приёму — Dummy._model_attack().
-const ATTACKS := {SOLDIER: [&"Sword_Regular_A", 0.42], VAMPIRE: [&"Melee_Hook", 0.45], WEREWOLF_YOUNG: [&"Melee_Hook", 0.45]}
+const ATTACKS := {SOLDIER: [&"Sword_Regular_A", 0.42], VAMPIRE: [&"Melee_Hook", 0.45], WEREWOLF_YOUNG: [&"Melee_Hook", 0.45],
+	CREEP: [&"Creep_Punch", 0.3, 0.6]}
 const JOG_SPEED := 4.0
 ## Критический удар: кадр клипа Hit_Chest, где грудь выбита назад сильнее всего, и доля наклона тела.
 const IMPALED_AT := 0.07
@@ -213,10 +241,17 @@ func _setup(body_material: Material) -> void:
 	if OWN_MODELS.has(look):
 		# Своя модель вместо манекена: HeroModel берёт первого ребёнка как модель, клипы — общие с манекеном.
 		var own := (load(OWN_MODELS[look]) as PackedScene).instantiate() as Node3D
-		var player := AnimationPlayer.new()
-		player.name = &"AnimationPlayer"
-		own.add_child(player)
-		player.add_animation_library(&"", _library())
+		# Модель с клипами (.glb с анимациями, Creep) — её плеер; клипы модели — источник «@» в OWN_CLIPS.
+		var player := own.find_child("AnimationPlayer", false, false) as AnimationPlayer
+		var own_lib: AnimationLibrary = null
+		if player:
+			own_lib = player.get_animation_library(&"")
+			player.remove_animation_library(&"")
+		else:
+			player = AnimationPlayer.new()
+			player.name = &"AnimationPlayer"
+			own.add_child(player)
+		player.add_animation_library(&"", _library(own_lib))
 		hero.add_child(own)
 	lean.add_child(hero)
 	var mesh := hero.find_child("Mannequin", true, false) as MeshInstance3D
@@ -256,7 +291,7 @@ func _setup(body_material: Material) -> void:
 
 ## Библиотека клипов своей модели: клипы манекена, поверх — свои клипы облика (OWN_CLIPS), если есть файлы.
 ## Своя копия библиотеки: замена Idle и прочих не трогает героя и других врагов.
-func _library() -> AnimationLibrary:
+func _library(own_lib: AnimationLibrary = null) -> AnimationLibrary:
 	var base := HeroModel.clip_library()
 	if not OWN_CLIPS.has(look):
 		return base
@@ -267,7 +302,12 @@ func _library() -> AnimationLibrary:
 		var found := {}
 		for name: StringName in OWN_CLIPS[look]:
 			var entry: Array = OWN_CLIPS[look][name]
-			var clip := _own_clip(MIXAMO % entry[0], entry[1])
+			var clip: Animation
+			var source: String = entry[0]
+			if source.begins_with("@"):
+				clip = _model_clip(own_lib, source.substr(1), entry[1], entry[2] if entry.size() > 3 else 0.0, entry[3] if entry.size() > 3 else 0.0)
+			else:
+				clip = _own_clip(MIXAMO % source, entry[1])
 			if clip:
 				lib.add_animation(name, clip)
 				found[name] = true
@@ -288,6 +328,31 @@ static func _own_clip(path: String, mode: String) -> Animation:
 	scene.free()
 	if clip == null:
 		return null
+	return _settle(clip, mode)
+
+
+## Клип из самой модели (.glb с анимациями): копия, по желанию — отрезок [t0, t1] (с), шаг корня снят.
+static func _model_clip(lib: AnimationLibrary, name: String, mode: String, t0: float, t1: float) -> Animation:
+	if lib == null or not lib.has_animation(name):
+		return null
+	var clip := lib.get_animation(name).duplicate(true) as Animation
+	if t1 > t0:
+		var cut := Animation.new()
+		cut.length = t1 - t0
+		for tr in clip.get_track_count():
+			var n := cut.add_track(clip.track_get_type(tr))
+			cut.track_set_path(n, clip.track_get_path(tr))
+			cut.track_set_interpolation_type(n, clip.track_get_interpolation_type(tr))
+			for k in clip.track_get_key_count(tr):
+				var t := clip.track_get_key_time(tr, k)
+				if t >= t0 - 0.001 and t <= t1 + 0.001:
+					cut.track_insert_key(n, t - t0, clip.track_get_key_value(tr, k))
+		clip = cut
+	return _settle(clip, mode)
+
+
+## Шаг корня по земле снят (враг идёт сам), ground — таз не выше начала; по кругу или один раз.
+static func _settle(clip: Animation, mode: String) -> Animation:
 	var track := clip.find_track(NodePath("%GeneralSkeleton:Hips"), Animation.TYPE_POSITION_3D)
 	if track >= 0 and clip.track_get_key_count(track) > 1:
 		var count := clip.track_get_key_count(track)

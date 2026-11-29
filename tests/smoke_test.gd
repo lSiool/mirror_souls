@@ -2863,7 +2863,7 @@ func suite() -> void:
 		"fog_wraith": [CreatureKind.Reaction.FADE, 0.5], "glass_crawler": [CreatureKind.Reaction.IMMUNE, 0.0],
 		"drowned_knight": [CreatureKind.Reaction.IMMUNE, 0.0], "werewolf": [CreatureKind.Reaction.ROAR, 0.5],
 		"blacksmith": [CreatureKind.Reaction.RUB_EYES, 0.5], "bandit_heavy": [CreatureKind.Reaction.RUB_EYES, 1.0],
-		"bandit_knife": [CreatureKind.Reaction.RUB_EYES, 1.0],
+		"bandit_knife": [CreatureKind.Reaction.RUB_EYES, 1.0], "creep": [CreatureKind.Reaction.SHAKE_HEAD, 0.5],
 	}
 	for id: String in classes:
 		var foe := (load("res://actors/enemies/%s.tscn" % id) as PackedScene).instantiate() as Dummy
