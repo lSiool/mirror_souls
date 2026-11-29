@@ -24,7 +24,7 @@ const SHIELD_ITEM: StringName = &"shield_hoplon"
 
 const SAVED_FIELDS: Array[String] = ["echoes", "flags", "weapon_id", "checkpoint_room", "checkpoint_reality",
 	"checkpoint_path", "killed", "broken_glass", "broken_forever", "hero_echo", "mastery", "weapon_glass", "items", "bow_id",
-	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots"]
+	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots", "hero_origin"]
 
 ## Отзвуки прошлого (рабочее название; в интерфейсе — «Отзвуки») — валюта и опыт:
 ## выпадают из врагов, лежат в сундуках; тратятся у зеркала на «прожитые годы».
@@ -50,6 +50,8 @@ const SHIELD_SLOTS := 2
 var shield_slots := [SHIELD_ITEM, &""]
 ## Надетая броня по ячейкам (ArmorData.SLOTS): id доспеха или пусто.
 var armor_slots := {&"head": &"", &"body": &"", &"hands": &"", &"legs": &""}
+## Происхождение героя (HeroOrigin, §1.3), выбранное в начале игры; пусто — игра начата без выбора (тесты).
+var hero_origin: StringName
 
 ## Стрелы (§6.2), как в Dark Souls: два гнезда лука, I и II; в каждом id особых стрел
 ## (data/arrows) или пусто — обычные, бесконечные. Что в гнёздах — выбирается у осколка,
@@ -116,6 +118,35 @@ func reset() -> void:
 	Events.quick_items_changed.emit()
 	Events.arrows_changed.emit()
 	Events.spells_changed.emit()
+
+
+## Новая игра за выбранное происхождение (§1.3): мир — как в начале, герой — с возрастом, очками
+## характеристик, оружием, мастерством, бронёй и предметами этого происхождения. Прогресс прошлой игры
+## сбрасывается и в параметрах героя: ресурс PlayerStats живёт, пока открыта игра.
+func apply_origin(origin: HeroOrigin, stats: PlayerStats) -> void:
+	reset()
+	hero_origin = origin.id
+	stats.reset_progress()
+	stats.age = origin.age
+	for key: StringName in origin.stat_points:
+		var param := PlayerStats.param_by_id(key)
+		if param < 0:
+			push_warning("HeroOrigin %s: нет характеристики %s" % [origin.id, key])
+			continue
+		for i in int(origin.stat_points[key]):
+			stats.add_point(param as PlayerStats.Param)
+	for id: StringName in origin.items:
+		add_item(id, int(origin.items[id]))
+	for flag in origin.flags:
+		set_flag(flag)
+	weapon_id = origin.weapon_id
+	own_weapon(weapon_id)
+	for type: StringName in origin.mastery:
+		mastery[type] = float(origin.mastery[type])
+	for slot: StringName in origin.armor:
+		var id: StringName = origin.armor[slot]
+		items[id] = maxi(item_count(id), 1)
+		set_armor(slot, id)
 
 
 func has_save() -> bool:
