@@ -2,7 +2,7 @@ extends SceneTree
 ## Замер клипов ударов на манекене героя (2026-11-29): длина клипа и моменты удара — для отрезков и таймингов
 ## AttackStep (anim_from/anim_to, active_from/to). Кисть (по умолчанию правая) в системе модели героя: вперёд — +Z.
 ##   "/c/Program Files/Godot/Godot.exe" --headless --path . -s res://tools/characters/clip_hits.gd -- \
-##       [hand=Left] [mirror] "res://…/клип.fbx" ["res://…/другой.fbx" …]
+##       [hand=Left] [mirror] "res://…/клип.fbx" (или "res://…/библиотека.res#клип") ["res://…/другой.fbx" …]
 ## На каждый клип: длина; пики «кисть дальше всего вперёд» (время, см вперёд, высота) и «быстрее всего» (м/с);
 ## перед каждым пиком — самая задняя точка замаха. В серии из нескольких ударов пиков несколько.
 
@@ -67,6 +67,11 @@ func _init() -> void:
 
 
 static func _clip(path: String) -> Animation:
+	if "#" in path:
+		# Клип из библиотеки: «res://…/библиотека.res#имя».
+		var lib := load(path.get_slice("#", 0)) as AnimationLibrary
+		var name := path.get_slice("#", 1)
+		return lib.get_animation(name).duplicate(true) as Animation if lib and lib.has_animation(name) else null
 	if not ResourceLoader.exists(path):
 		return null
 	var scene := (load(path) as PackedScene).instantiate()

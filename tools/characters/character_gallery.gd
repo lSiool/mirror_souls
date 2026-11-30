@@ -321,6 +321,15 @@ func _load_mixamo(lib: AnimationLibrary) -> void:
 		if not DirAccess.dir_exists_absolute(folder):
 			continue
 		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".res"):
+				# Библиотека клипов (чистка мокапа tools/characters/mocap_clean.gd): все клипы с той же приставкой.
+				var clips := load(folder + "/" + file) as AnimationLibrary
+				if clips:
+					for clip_name in clips.get_animation_list():
+						var full := StringName(source[1] + file.get_basename() + "_" + clip_name)
+						if not lib.has_animation(full):
+							lib.add_animation(full, clips.get_animation(clip_name))
+				continue
 			if not file.ends_with(".fbx"):
 				continue
 			var name := StringName(source[1] + file.get_basename().replace(" ", "_").replace("(", "").replace(")", "").replace(",", "").replace("@", "_"))

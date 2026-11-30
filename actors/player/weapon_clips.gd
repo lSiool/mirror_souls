@@ -15,6 +15,8 @@ const FOLDERS := {
 	"mx": "res://assets/characters/anims/mixamo/%s.fbx",
 	"ork": "res://assets/characters/anims/ork/%s.fbx",
 	"idl": "res://assets/characters/anims/idle_pack/%s.fbx",
+	# Нарезка своего мокапа с видео (tools/characters/mocap_split.gd): «mc:библиотека#клип».
+	"mc": "res://assets/characters/anims/mocap/%s.res",
 }
 ## Имя в библиотеке → [источник «папка:файл», обработка, запасной клип UAL, длина оригинала (с)].
 ## Обработка: "loop" — по кругу; "ground" — таз не выше начала (высоту прыжка даёт физика); "mirror" — клип
@@ -51,6 +53,13 @@ const CLIPS := {
 	&"Dagger_Jab": ["mx:Stabbing lead hand (with skin)", "mirror", &"Punch_Jab", 2.37],
 	&"Dagger_Lunge": ["mx:Bayonet Stab", "", &"Sword_Dash", 3.27],
 	&"Dagger_Double": ["mx:Double Dagger Stab", "", &"Punch_Cross", 3.07],
+	# Мокап кинжалов (GEM-X по видео, нарезка и выбор автора 2026-11-30; лицензия видео-источника не проверена).
+	&"Dagger_M02_01": ["mc:dagger_picked#Character_02_01", "", &"Punch_Jab", 1.47],
+	&"Dagger_M03_03": ["mc:dagger_picked#Character_03_03", "", &"Punch_Cross", 1.47],
+	&"Dagger_M05_04": ["mc:dagger_picked#Character_05_04", "", &"Melee_Hook", 2.43],
+	&"Dagger_M05_02": ["mc:dagger_picked#Character_05_02", "", &"Sword_Dash", 2.43],
+	&"Dagger_M02_10": ["mc:dagger_picked#Character_02_10", "", &"Punch_Cross", 1.47],
+	&"Dagger_M03_09": ["mc:dagger_picked#Character_03_09", "", &"Sword_Regular_A", 1.47],
 	# Факел-дубина — Mixamo Torch Melee (бьёт левой → зеркало).
 	&"Torch_Attack1": ["mx:Standing Torch Melee Attack 01", "mirror", &"Sword_Regular_B", 2.0],
 	&"Torch_Attack2": ["mx:Standing Torch Melee Attack 02", "mirror", &"Sword_Regular_A", 2.33],
@@ -111,9 +120,18 @@ static func build(name: StringName, lib: AnimationLibrary) -> Animation:
 	var source: String = entry[0]
 	var modes: PackedStringArray = (entry[1] as String).split("+", false)
 	var folder := source.get_slice(":", 0)
-	var path: String = FOLDERS.get(folder, "%s") % source.substr(folder.length() + 1)
+	var file := source.substr(folder.length() + 1)
+	var path: String = FOLDERS.get(folder, "%s") % file.get_slice("#", 0)
 	var clip: Animation = null
-	if ResourceLoader.exists(path):
+	if "#" in file:
+		# Клип из библиотеки (.res): как есть, без снятия шага корня.
+		var clips := load(path) as AnimationLibrary if ResourceLoader.exists(path) else null
+		var name_in := file.get_slice("#", 1)
+		if clips and clips.has_animation(name_in):
+			clip = clips.get_animation(name_in).duplicate(true) as Animation
+			clip.loop_mode = Animation.LOOP_LINEAR if "loop" in modes else Animation.LOOP_NONE
+			return clip
+	elif ResourceLoader.exists(path):
 		clip = EnemyModel._own_clip(path, "ground" if "ground" in modes else ("loop" if "loop" in modes else ""))
 	if clip:
 		_skeleton_only(clip)
