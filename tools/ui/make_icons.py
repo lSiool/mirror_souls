@@ -14,6 +14,12 @@ METAL_H = """<linearGradient id="mh" x1="0" y1="0" x2="0" y2="1"><stop offset="0
 STICK = '<path d="M18 50 L 46 14" stroke="#9c7a52" stroke-width="7" stroke-linecap="round"/><path d="M20 47 L 44 17" stroke="#d1ad80" stroke-width="1.4" stroke-opacity="0.7"/>'
 SWORD = '<path d="M46 14 L 24 42" stroke="#d9dde2" stroke-width="4" stroke-linecap="round"/><path d="M18 36 L 30 48" stroke="#a08a60" stroke-width="3.5" stroke-linecap="round"/><path d="M24 42 L 16 52" stroke="#5e4530" stroke-width="4" stroke-linecap="round"/>'
 HAMMER = '<path d="M28 54 L 38 22" stroke="#8a7b6a" stroke-width="4" stroke-linecap="round"/><path d="M22 16 L 50 24 L 47 32 L 19 24 Z" fill="#a9adb3" stroke="#e5e7ea" stroke-width="1"/>'
+# Новое оружие героя (2026-11-30): двуручный меч, топор, кинжал, факел-дубина.
+GREATSWORD = '<path d="M50 10 L 22 44" stroke="#d9dde2" stroke-width="5" stroke-linecap="round"/><path d="M14 36 L 30 52" stroke="#a08a60" stroke-width="3.5" stroke-linecap="round"/><path d="M22 44 L 12 56" stroke="#5e4530" stroke-width="5" stroke-linecap="round"/>'
+AXE = '<path d="M22 54 L 40 16" stroke="#8a6a48" stroke-width="4" stroke-linecap="round"/><path d="M36 12 Q 52 14 50 30 L 40 24 Z" fill="#a9adb3" stroke="#e5e7ea" stroke-width="1"/>'
+DAGGER = '<path d="M42 20 L 30 36" stroke="#d9dde2" stroke-width="3.5" stroke-linecap="round"/><path d="M24 32 L 34 42" stroke="#a08a60" stroke-width="3" stroke-linecap="round"/><path d="M30 36 L 24 44" stroke="#5e4530" stroke-width="3.5" stroke-linecap="round"/>'
+TORCH = ('<path d="M24 54 L 38 24" stroke="#6a4a2c" stroke-width="5" stroke-linecap="round"/><rect x="34" y="18" width="9" height="9" rx="2" fill="#4a3424" transform="rotate(25 38 22)"/>'
+         '<path d="M40 6 Q 49 15 41 22 Q 33 15 40 6 Z" fill="#f08a3a" stroke="#ffd29a" stroke-width="0.8"/>')
 SHIELD = '<circle cx="32" cy="32" r="18" fill="#6f5532" stroke="#c9a46a" stroke-width="3"/><circle cx="32" cy="32" r="7" fill="#8f7346" stroke="#e0c08a" stroke-width="1.5"/>'
 BOW = '<path d="M22 12 Q 50 32 22 52" fill="none" stroke="#c9b99c" stroke-width="3.5" stroke-linecap="round"/><path d="M22 12 V 52" stroke="#e8dcc6" stroke-width="1.2"/><path d="M14 32 H 46" stroke="#c9b99c" stroke-width="2"/>'
 FLASK = '<rect x="27" y="10" width="10" height="7" rx="1.5" fill="#7a5638"/><path d="M28 17 h8 v8 a14 14 0 1 1 -8 0 z" fill="#c8d3d9" fill-opacity="0.18" stroke="#c7d2d8" stroke-opacity="0.6" stroke-width="1.4"/><path d="M19 38 q 6 -3 13 0 t 13 0 a 13 13 0 0 1 -26 0 z" fill="#a51e22"/><path d="M23 30 a 10 10 0 0 1 6 -4" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.6"/>'
@@ -128,7 +134,8 @@ ITEMS = {
     "note": ("#1c1712", NOTE), "mud": ("#2a1f14", MUD), "regen": ("#12201c", REGEN), "unknown": ("#141112", UNKNOWN),
     "arrow": ("#1c1712", ARROW), "fire_arrow": ("#24160e", FIRE_ARROW), "poison_arrow": ("#1e1224", POISON_ARROW), "tar_arrow": ("#141110", TAR_ARROW), "poison": ("#1e1224", POISONED),
     "burning": ("#24140c", BURNING), "corroded": ("#16200c", CORRODED), "tar": ("#141110", TARRED),
-    "staff": ("#141a22", STAFF), "glint": ("#1a1a24", GLINT), "silver_stake": ("#161a20", STAKE),
+    "staff": ("#141a22", STAFF), "greatsword": ("#141a20", GREATSWORD), "axe": ("#1c1712", AXE),
+    "dagger": ("#141a20", DAGGER), "torch": ("#24140c", TORCH), "glint": ("#1a1a24", GLINT), "silver_stake": ("#161a20", STAKE),
     "crypt_key": ("#16181c", CRYPT_KEY), "lantern": ("#1c1712", LANTERN),
     "armor_fire_cloak": ("#1c1712", FIRE_CLOAK), "armor_smith_apron": ("#1c1712", SMITH_APRON), "armor_felt_hood": ("#16181c", FELT_HOOD),
 }

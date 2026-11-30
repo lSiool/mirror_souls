@@ -171,6 +171,10 @@ func set_weapon(weapon: WeaponData) -> void:
 	if weapon.look_color.a > 0.0:
 		mat = StandardMaterial3D.new()
 		mat.albedo_color = weapon.look_color
+		# Заглушку видно и в тёмной комнате: тусклый собственный свет её цвета (без него серый клинок сливался со стеной).
+		mat.emission_enabled = true
+		mat.emission = weapon.look_color
+		mat.emission_energy_multiplier = 0.35
 	blade.material_override = mat
 	if weapon.head_size != Vector3.ZERO:
 		var box := BoxMesh.new()
@@ -183,6 +187,9 @@ func set_weapon(weapon: WeaponData) -> void:
 		_head.position.y = blade.position.y + 0.55 * weapon.look_scale.y - weapon.head_size.y * 0.5
 		sword_pivot.add_child(_head)
 	_sync_hand()
+	if _model:
+		# Клипы ударов и стоек этого оружия — в библиотеку модели (WeaponClips).
+		WeaponClips.prepare(_model.anim, weapon)
 	rest()
 
 
@@ -192,6 +199,8 @@ func attach_model(model: HeroModel) -> void:
 	_model = model
 	hand = model.hand
 	_sync_hand()
+	if _weapon:
+		WeaponClips.prepare(model.anim, _weapon)
 	_bow.reparent(model.bow_grip, false)
 	_bow.transform = Transform3D.IDENTITY
 	place_shield(shield_at)
@@ -207,6 +216,11 @@ func _sync_hand() -> void:
 		var copy := part.duplicate() as Node3D
 		hand.add_child(copy)
 		ghost(copy, false)
+	if armed and _weapon and _weapon.flame:
+		# Огонь — на видимую копию в руке, на конец древка (у sword_pivot свет светил бы второй раз).
+		var flame := WeaponFlame.make(_weapon)
+		flame.position.y = 1.15 * _weapon.look_scale.y
+		hand.add_child(flame)
 	ghost(sword_pivot, true)
 	hand.visible = sword_pivot.visible
 

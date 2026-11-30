@@ -105,6 +105,13 @@ Foot — плюсна вниз-вперёд до подушечек, ToeBase —
 - **Quaternius** (quaternius.com, CC0) — Universal Animation Library, уже в проекте (`assets/characters/mannequin/ual1.glb`, `ual2.glb`).
 - Просмотр клипов на манекене — `tools/characters/clip_viewer.gd`, листы кадров — `tools/characters/anim_sheet.gd`.
 
+**Клипы оружия героя (2026-11-30).** Таблица `WeaponClips.CLIPS` (`actors/player/weapon_clips.gd`); папки (все не в git):
+- `anims/mixamo/` — Mixamo на Y Bot: паки с приставкой (`gs ` — Great Sword, `ax ` — Pro Melee Axe), отдельные клипы — как названы;
+- `anims/ork/` — орк-берсерк (CGTrader): риг Maya HumanIK, кости `ork_*` → карта `ork_bone_map.tres` (копия Mixamo-карты), fix_silhouette (поза покоя — не T-поза); в FBX лишние дорожки контроллеров `Character1_Ctrl_*` — `WeaponClips` их снимает;
+- `anims/idle_pack/` — «Free Animation Pack» (скелет UE5): карта `ue_bone_map.tres` + fix_silhouette (A-поза).
+Новая папка с клипами: импорт → в `.import` у узла скелета `retarget/bone_map` (+ fix_silhouette, если поза покоя не T) → импорт; в витрине — приставка (`Mx_`, `Ork_`, `Idl_`). Имя клипа без `@` (Godot не принимает его в имени анимации).
+**Замер:** `"/c/Program Files/Godot/Godot.exe" --headless --path . -s res://tools/characters/clip_hits.gd -- [hand=Left] [mirror] "res://…fbx" …` — длина клипа, на каждый удар: замах → быстрее всего → дальше всего вперёд. Удар не той рукой (у Mixamo факел и «lead hand» — левой) — обработка `mirror`. Отрезок [a, b] клипа растягивается на `duration` d; удар в клипе t → во времени шага τ = (t − a)·d/(b − a); окно попадания ≈ τ − 0.03 … τ + 0.10 (тяжёлый + 0.13); растяжение (b − a)/d — 0.75…1.35 (у кинжала до 1.5). Генератор данных оружия по таким числам — простой скрипт, `.tres` правятся и руками.
+
 ## 5а. Мокап с видео — RGB MoCap + NVIDIA GEM-X (2026-11-21)
 Своя съёмка движения → клип. Только GEM-X: из моделей RGB MoCap лишь у него лицензия для платной игры (docs/LICENSES.md).
 - Установлено в `D:\AI\RGBMocap` (не в git): основа `install.cmd`, затем `tools/setup_gemx.py`, модели — 9 файлов (~7 ГБ).

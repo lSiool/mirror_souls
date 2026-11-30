@@ -2584,6 +2584,7 @@ func suite() -> void:
 	soldier.global_position = soldier_at
 	soldier.facing = soldier_facing
 	soldier._set_state(Dummy.State.PATROL)
+	await new_weapons(soldier, soldier_at, soldier_facing)
 
 	print("== Лук: быстрый и натянутый выстрел")
 	soldier = room_node("Objects/Soldier") as Dummy
@@ -5023,3 +5024,97 @@ func suite() -> void:
 
 	print("RESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures else 0)
+
+
+## Новое оружие героя (2026-11-30): двуручный меч, топор, кинжал, факел-дубина — клипы на месте, серия и заряд
+## идут своими клипами, у каждого своё (щит, ломает щиты, скорость, огонь); стойка с оружием в комнате-прототипе.
+## Солдата, на котором проверяется поджог, возвращает на место.
+func new_weapons(soldier: Dummy, soldier_at: Vector3, soldier_facing: float) -> void:
+	print("== Новое оружие: двуручник, топор, кинжал, факел")
+	var mastery_saved: Dictionary = game_state.mastery.duplicate()
+	var sword := WeaponData.by_id(&"sword")
+	for id: StringName in [&"greatsword", &"axe", &"dagger", &"torch"]:
+		player.restore()
+		player.equip(id)
+		await frames(2)
+		var weapon := player.weapon
+		var unknown := WeaponClips.prepare(player.model.anim, weapon)
+		var missing := WeaponClips.names_of(weapon).filter(func(n: StringName) -> bool: return not player.model.anim.has_animation(n))
+		check(weapon.id == id and unknown.is_empty() and missing.is_empty(),
+			"%s: клипы ударов и стоек на месте (неизвестных %d, нет %d)" % [id, unknown.size(), missing.size()])
+		await put(Vector3(-16.0, 0.1, 0))
+		await seconds(0.4)
+		if weapon.idle_anim != &"":
+			check(player.model._clip == weapon.idle_anim, "%s: своя стойка (%s)" % [id, player.model._clip])
+		await tap("attack")
+		for i in 60:
+			if player.state == Player.State.ATTACK and player._step == weapon.combo[0]:
+				break
+			await frames(1)
+		check(player._step == weapon.combo[0] and player.model._clip == weapon.combo[0].anim,
+			"%s: первый удар серии своим клипом (%s)" % [id, player.model._clip])
+		await seconds(1.2)
+		player.restore()
+		press("attack")
+		await seconds(1.5)
+		var charging := player.state == Player.State.CHARGE and player._charge_ready
+		release("attack")
+		await frames(3)
+		check(charging and player._step == weapon.charged and player.model._clip == weapon.charged.anim,
+			"%s: заряженный удар (%s)" % [id, weapon.charged.display_name])
+		await seconds(1.4)
+	# Особенности каждого.
+	game_state.items[GameState.SHIELD_ITEM] = 1
+	player.equip(&"greatsword")
+	await frames(2)
+	check(player.weapon.two_handed and player.weapon.breaks_shields and player.arms.shield_at == PlayerArms.ShieldAt.BACK,
+		"двуручник: в две руки, щит за спиной, ломает щиты")
+	player.equip(&"axe")
+	await frames(2)
+	check(not player.weapon.two_handed and player.weapon.breaks_shields and player.arms.shield_at == PlayerArms.ShieldAt.HAND,
+		"топор: одноручный, щит в руке, ломает щиты")
+	game_state.items.erase(GameState.SHIELD_ITEM)
+	var dagger := WeaponData.by_id(&"dagger")
+	check(not dagger.breaks_shields and dagger.combo[0].duration < sword.combo[0].duration
+		and dagger.combo[0].hitbox_size.x < sword.combo[0].hitbox_size.x and dagger.bleed_buildup > sword.bleed_buildup,
+		"кинжал: быстрее и короче меча, сильнее кровь, щиты не ломает")
+	player.equip(&"torch")
+	await frames(2)
+	var flame := player.model.hand.find_child("WeaponFlame", true, false) as WeaponFlame
+	check(flame != null and flame.light.visible and flame.is_in_group(&"open_flame"), "факел: огонь и свет на конце, открытый огонь")
+	soldier.statuses.clear()
+	await face_enemy(soldier, 1.5)
+	await tap("attack")
+	for i in 90:
+		if soldier.statuses.has(Statuses.BURNING):
+			break
+		await frames(1)
+	check(soldier.statuses.has(Statuses.BURNING), "факел поджигает врага")
+	await seconds(0.8)
+	player.equip(&"sword")
+	await frames(2)
+	check(player.model.hand.find_child("WeaponFlame", true, false) == null, "сменил оружие — огонь погас")
+	soldier.statuses.clear()
+	soldier.health.heal_full()
+	soldier.global_position = soldier_at
+	soldier.facing = soldier_facing
+	soldier._set_state(Dummy.State.PATROL)
+	# Стойка с оружием: всё оружие — в инвентарь, в руку по кругу.
+	var rack := room_node("Objects/WeaponRack") as WeaponRack
+	for id: StringName in rack.weapons:
+		game_state.items.erase(id)
+	await put(Vector3(-2.6, 0.1, 0), 1.0)
+	await tap("interact")
+	await frames(3)
+	var first: StringName = game_state.weapon_id
+	await tap("interact")
+	await frames(3)
+	check(first == &"greatsword" and game_state.weapon_id == &"axe"
+		and rack.weapons.all(func(w: StringName) -> bool: return game_state.owned_weapons().has(w)),
+		"стойка: всё оружие во владении, в руку по кругу (%s → %s)" % [first, game_state.weapon_id])
+	for id: StringName in rack.weapons:
+		game_state.items.erase(id)
+	game_state.mastery = mastery_saved
+	player.equip(&"sword")
+	player.restore()
+	await frames(2)

@@ -36,3 +36,9 @@ art/blender/
 # Creep (CGTrader, Royalty Free no AI): исходники не выкладывать отдельно — в git только скрипт подготовки
 # (tools/characters/rig/creep_prepare.py) и карта костей; .glb собирается из скачанного автором архива.
 assets/characters/creep/
+
+# Орк Берсерк (CGTrader, dremorn, Royalty Free no AI): исходные FBX не выкладывать — только локально.
+assets/characters/anims/ork/
+
+# Free Animation Pack (CGTrader, animasterstudio, Royalty Free no AI): исходные FBX не выкладывать.
+assets/characters/anims/idle_pack/

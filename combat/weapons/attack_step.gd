@@ -44,6 +44,9 @@ extends Resource
 @export var anim_from := 0.0
 ## 0 — до конца клипа.
 @export var anim_to := 0.0
+## И в прыжке играть свой клип (верхом тела), а не общий удар снизу HeroModel.AIR_CLIP — удар в прыжке
+## своего оружия (двуручник, топор, факел; 2026-11-29).
+@export var air_clip := false
 
 @export_group("Поза клинка")
 @export var blade_from := 0.9

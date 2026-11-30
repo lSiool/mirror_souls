@@ -23,7 +23,8 @@ signal map_travel_requested(room: StringName, path: NodePath)
 
 const CLEAR_GLASS: StringName = &"clear_glass"
 const FACET_SLOT: StringName = &"facet_slot"
-const TYPE_NAMES := {&"sword": "Меч", &"bow": "Лук", &"spear": "Копьё", &"axe": "Топор", &"hammer": "Молот"}
+const TYPE_NAMES := {&"sword": "Меч", &"bow": "Лук", &"spear": "Копьё", &"axe": "Топор", &"hammer": "Молот",
+	&"greatsword": "Двуручный меч", &"dagger": "Кинжал", &"staff": "Посох"}
 
 enum Page { ROOT, LEVEL, FACETS, WEAPON, ITEMS, SETTINGS, EQUIP, MAP }
 const PAGE_TITLES := {Page.LEVEL: "Поднять уровень", Page.FACETS: "Грани", Page.WEAPON: "Оружие", Page.ITEMS: "Предметы",

@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://world/glass/glass_surface.tscn" id="2_glass"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://world/props/hanging_prop.gd" id="11_hanging"]
 [ext_resource type="Script" path="res://world/common/room_door.gd" id="12_door"]
 [ext_resource type="Script" path="res://world/common/item_pickup.gd" id="13_pickup"]
+[ext_resource type="Script" path="res://world/common/weapon_rack.gd" id="20_rack"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone"]
 albedo_color = Color(0.36, 0.35, 0.34, 1)
@@ -291,3 +292,7 @@ ceiling_hang = true
 [node name="Spikes" parent="Objects" instance=ExtResource("9_spikes")]
 position = Vector3(11, -3, 0)
 width = 3.8
+
+[node name="WeaponRack" type="Area3D" parent="Objects" groups=["normal_only"]]
+position = Vector3(-2.6, 0, 0)
+script = ExtResource("20_rack")

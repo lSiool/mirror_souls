@@ -62,7 +62,11 @@ func _ready() -> void:
 			"press": Input.action_press(value)
 			"release": Input.action_release(value)
 			"wait": await get_tree().create_timer(float(value)).timeout
-			"equip": _player.equip(StringName(value))
+			"equip":
+				_player.equip(StringName(value))
+				# Копии в руке сделаны из призрачной позы клинка, которой выше снят слой камеры, — вернуть его.
+				for node in _player.model.hand.find_children("*", "GeometryInstance3D", true, false):
+					(node as GeometryInstance3D).layers = 1
 			"shot": await _shot(value, 150)
 			"wide": await _shot(value, 380)
 			"face": _player.facing = float(value)

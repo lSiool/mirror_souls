@@ -2218,6 +2218,9 @@ func _on_hit_landed(hurtbox_hit: Hurtbox) -> void:
 	# Стекло звучит само (GlassSurface), здесь — только удар по врагу; звук задаёт стадия.
 	if hurtbox_hit.owner is Dummy:
 		Sfx.play(_step.hit_sound if state == State.ATTACK and _step else &"sword_hit", at)
+		# Оружие с эффектом (факел поджигает, WeaponData.hit_status); сопротивление — у врага (Statuses.resist).
+		if weapon and weapon.hit_status != &"" and state == State.ATTACK:
+			(hurtbox_hit.owner as Dummy).statuses.apply(weapon.hit_status, weapon.hit_status_time)
 
 
 func _on_hurt(hitbox: Hitbox) -> void:

@@ -57,6 +57,22 @@ const GRADES := {"S": 1.0, "A": 0.85, "B": 0.7, "C": 0.55, "D": 0.4, "E": 0.25}
 @export var guard_grip := Vector2(0.2, 0.05)
 @export var charge_blade := 1.9
 @export var charge_grip := Vector2(-0.35, 0.05)
+@export_group("Клипы модели")
+## Свои стойка, блок и поза заряда модели героя (клипы WeaponClips.CLIPS или UAL); пусто — общие
+## (Sword_Idle, Sword_Block@0.35, Sword_Dash@0.25). Блок и заряд — кадр клипа на времени *_at (с).
+@export var idle_anim: StringName = &""
+@export var block_anim: StringName = &""
+@export var block_at := 0.35
+@export var charge_anim: StringName = &""
+@export var charge_at := 0.25
+@export_group("Огонь")
+## Горит (факел, 2026-11-29): пламя и свет на конце (WeaponFlame), открытый огонь для рудничного газа.
+@export var flame := false
+@export var flame_energy := 2.2
+@export var flame_range := 7.0
+## Эффект на враге от каждого попадания (Statuses: &"burning" и т. п.) и его время, с.
+@export var hit_status: StringName = &""
+@export var hit_status_time := 0.0
 @export_group("")
 @export var combo: Array[AttackStep] = []
 ## Удар во время скольжения или сразу на выходе из него.

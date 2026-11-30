@@ -213,13 +213,14 @@ func _frozen(clip: StringName, at: float) -> StringName:
 ## Удар: клип стадии, иначе — по номеру в серии.
 ## В воздухе — всегда вертикальный удар снизу верхом тела.
 func attack(step: AttackStep, index: int, airborne := false) -> void:
-	if airborne:
+	if airborne and not (step.air_clip and anim.has_animation(step.anim)):
 		play_span(_upper(AIR_CLIP), AIR_FROM, 0.0, step.duration)
 		return
 	var clip := step.anim
 	if clip == &"":
 		clip = COMBO_ANIMS[clampi(index - 1, 0, COMBO_ANIMS.size() - 1)]
-	play_span(clip, step.anim_from, step.anim_to, step.duration)
+	# Удар в прыжке своим клипом (AttackStep.air_clip) — верхом тела, ноги держат позу прыжка.
+	play_span(_upper(clip) if airborne else clip, step.anim_from, step.anim_to, step.duration)
 
 
 ## Копия клипа без костей ног и таза — только верх тела.
@@ -276,7 +277,8 @@ func update(player: Player) -> void:
 				elif player.shield_in_hand():
 					play(&"Idle_Shield")
 				else:
-					play(&"Sword_Idle" if player.arms.armed else &"Idle")
+					# Своя стойка оружия (WeaponData.idle_anim, WeaponClips), иначе общая.
+					play(WeaponClips.idle(player.weapon, &"Sword_Idle") if player.arms.armed else &"Idle")
 			elif vx < WALK_SPEED * 1.3:
 				play(&"Walk", vx / WALK_SPEED)
 			elif player.ramming:
@@ -307,7 +309,8 @@ func update(player: Player) -> void:
 				# Щит выставлен вперёд на вытянутой руке.
 				hold(&"Shield_OneShot", 0.5)
 			else:
-				hold(&"Sword_Block", 0.35)
+				var guard := WeaponClips.block(player.weapon, [&"Sword_Block", 0.35])
+				hold(guard[0], guard[1])
 		Player.State.DEAD:
 			if _clip != &"Death01":
 				play_span(&"Death01", 0.0, 0.0, 1.6, 0.1)
@@ -324,7 +327,8 @@ func update(player: Player) -> void:
 			var aim := player._aim_angle()
 			hold(&"Pistol_Aim_Up" if aim > 0.4 else (&"Pistol_Aim_Down" if aim < -0.4 else &"Pistol_Aim_Neutral"), 0.0)
 		Player.State.CHARGE:
-			hold(&"Sword_Dash", 0.25)
+			var pose := WeaponClips.charge(player.weapon, [&"Sword_Dash", 0.25])
+			hold(pose[0], pose[1])
 		Player.State.PLUNGE:
 			play(&"Jump")
 		Player.State.HOOK:

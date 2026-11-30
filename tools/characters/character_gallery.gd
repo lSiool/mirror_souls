@@ -18,6 +18,10 @@ extends Node3D
 
 const MIXAMO := "res://assets/characters/anims/mixamo"
 const MOCAP := "res://assets/characters/anims/mocap"
+## Клипы орка-берсерка (CGTrader, не в git; карта костей ork_bone_map.tres) — «Ork_<файл>», для сравнения с Mixamo.
+const ORK := "res://assets/characters/anims/ork"
+## Стойки «Free Animation Pack» (CGTrader, animasterstudio, скелет UE5; не в git; карта ue_bone_map.tres) — «Idl_<файл>».
+const IDLE_PACK := "res://assets/characters/anims/idle_pack"
 const SHOTS := "user://gallery"
 ## Персонажи: имя на экране, id, сцена (пусто — модель героя).
 const CHARACTERS := [
@@ -309,17 +313,17 @@ func _take_shots() -> void:
 				"  jaw=", "%.2f" % jaw.openness if jaw else "-")
 
 
-## Клипы Mixamo («Mx_») и мокапа с видео («Mc_», GEM-X, tools/characters/setup_soma.py) из папок (если есть) —
+## Клипы Mixamo («Mx_»), мокапа с видео («Mc_», GEM-X, tools/characters/setup_soma.py) и орка («Ork_») из папок (если есть) —
 ## в библиотеку манекена, шаг корня снят.
 func _load_mixamo(lib: AnimationLibrary) -> void:
-	for source: Array in [[MIXAMO, "Mx_"], [MOCAP, "Mc_"]]:
+	for source: Array in [[MIXAMO, "Mx_"], [MOCAP, "Mc_"], [ORK, "Ork_"], [IDLE_PACK, "Idl_"]]:
 		var folder: String = source[0]
 		if not DirAccess.dir_exists_absolute(folder):
 			continue
 		for file in DirAccess.get_files_at(folder):
 			if not file.ends_with(".fbx"):
 				continue
-			var name := StringName(source[1] + file.get_basename().replace(" ", "_").replace("(", "").replace(")", "").replace(",", ""))
+			var name := StringName(source[1] + file.get_basename().replace(" ", "_").replace("(", "").replace(")", "").replace(",", "").replace("@", "_"))
 			if lib.has_animation(name):
 				continue
 			var scene := (load(folder + "/" + file) as PackedScene).instantiate()
