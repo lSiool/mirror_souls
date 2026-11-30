@@ -53,6 +53,7 @@ var _list: VBoxContainer
 var _choosing := -1
 var _figure: HeroModel
 var _viewport: SubViewport
+var _holder: HeroFigure
 
 
 func setup(owner_menu: LevelMenu) -> void:
@@ -114,48 +115,14 @@ static func _outline(label: Label) -> void:
 	label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
 
 
-## Герой в том, что надето: своя маленькая сцена с манекеном, светом и камерой.
+## Герой в том, что надето: витрина со своей сценой, светом и камерой (HeroFigure).
 func _build_figure() -> void:
-	var holder := SubViewportContainer.new()
-	holder.stretch = true
-	holder.custom_minimum_size = Vector2(380, 560)
+	var holder := HeroFigure.new()
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL | Control.SIZE_SHRINK_END
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(holder)
-	_viewport = SubViewport.new()
-	_viewport.own_world_3d = true
-	_viewport.transparent_bg = true
-	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	holder.add_child(_viewport)
-	var env := WorldEnvironment.new()
-	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_CLEAR_COLOR
-	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color(0.45, 0.5, 0.6)
-	env.environment.ambient_light_energy = 0.6
-	_viewport.add_child(env)
-	var key := DirectionalLight3D.new()
-	key.rotation = Vector3(-0.6, 0.7, 0.0)
-	key.light_energy = 1.3
-	key.light_color = Color(1.0, 0.92, 0.82)
-	_viewport.add_child(key)
-	# Холодный контровой свет сзади — силуэт читается на тёмном фоне.
-	var rim := DirectionalLight3D.new()
-	rim.rotation = Vector3(-0.3, PI + 0.6, 0.0)
-	rim.light_energy = 1.6
-	rim.light_color = Color(0.6, 0.75, 1.0)
-	_viewport.add_child(rim)
-	var camera := Camera3D.new()
-	camera.fov = 30.0
-	camera.position = Vector3(0.0, 1.0, 4.2)
-	camera.rotation.x = -0.04
-	_viewport.add_child(camera)
-	# Манекен смотрит вправо (+X); разворачиваем его к камере в три четверти.
-	var turn := Node3D.new()
-	turn.rotation.y = -PI * 0.5 + 0.55
-	_viewport.add_child(turn)
-	_figure = HeroModel.new()
-	turn.add_child(_figure)
+	_viewport = holder.viewport
+	_holder = holder
+	_figure = holder.model
 
 
 func refresh(player: Player) -> void:
@@ -345,10 +312,11 @@ func _put(slot: Slot, id: StringName) -> void:
 	_describe(slot)
 
 
-## Манекен на экране держит то же оружие, что герой.
+## Манекен на экране держит то же оружие, что герой, и того же возраста.
 func _dress_figure() -> void:
 	if _figure == null or _figure.hand == null or _player == null or _player.model == null:
 		return
+	_holder.show_age(_player.stats.current_age)
 	for old in _figure.hand.get_children():
 		old.free()
 	for part in _player.model.hand.get_children():

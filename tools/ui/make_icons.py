@@ -124,6 +124,12 @@ SMITH_APRON = ('<path d="M24 12 H 40 V 20 L 46 24 V 52 H 18 V 24 L 24 20 Z" fill
                '<circle cx="26" cy="44" r="2" fill="#a49f96"/><circle cx="38" cy="44" r="2" fill="#a49f96"/>' + EMBER)
 FELT_HOOD = ('<path d="M18 46 Q 16 16 32 12 Q 48 16 46 46 L 40 48 Q 40 30 32 28 Q 24 30 24 48 Z" fill="#5c5850" stroke="#8a857a" stroke-width="2"/>'
              + EMBER)
+# Одежда и броня стартовых героев (§1.3, 2026-11-29): рубаха с безрукавкой, кожаная куртка с ремнями.
+VILLAGE_CLOTHES = ('<path d="M20 16 L 28 12 Q 32 16 36 12 L 44 16 L 50 26 L 44 30 V 52 H 20 V 30 L 14 26 Z" fill="#8a8070" stroke="#b0a690" stroke-width="2"/>'
+                   '<path d="M24 18 V 50 M40 18 V 50" stroke="#3a342c" stroke-width="5"/><path d="M20 40 H 44" stroke="#7a6040" stroke-width="2"/>')
+MILITIA_LEATHER = ('<path d="M20 16 L 28 12 Q 32 18 36 12 L 44 16 L 48 28 L 44 30 V 52 H 20 V 30 L 16 28 Z" fill="#5a3e28" stroke="#8a6440" stroke-width="2"/>'
+                   '<path d="M32 18 V 52" stroke="#2a1c12" stroke-width="2"/><path d="M20 30 H 44 M20 42 H 44" stroke="#2a1c12" stroke-width="3"/>'
+                   '<circle cx="32" cy="30" r="2" fill="#a49f96"/><circle cx="32" cy="42" r="2" fill="#a49f96"/>')
 
 ITEMS = {
     "stick": ("#1c1712", STICK), "sword": ("#141a20", SWORD), "candlestick": ("#17181b", HAMMER),
@@ -138,6 +144,7 @@ ITEMS = {
     "dagger": ("#141a20", DAGGER), "torch": ("#24140c", TORCH), "glint": ("#1a1a24", GLINT), "silver_stake": ("#161a20", STAKE),
     "crypt_key": ("#16181c", CRYPT_KEY), "lantern": ("#1c1712", LANTERN),
     "armor_fire_cloak": ("#1c1712", FIRE_CLOAK), "armor_smith_apron": ("#1c1712", SMITH_APRON), "armor_felt_hood": ("#16181c", FELT_HOOD),
+    "armor_village_clothes": ("#1c1712", VILLAGE_CLOTHES), "armor_militia_leather": ("#1c1712", MILITIA_LEATHER),
 }
 
 # Вкладки меню паузы и пустые ячейки снаряжения (§8.12, 2026-11-09): светлый контур на тёмном.

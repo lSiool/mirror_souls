@@ -435,6 +435,13 @@ func spend_unspent(param: Param) -> void:
 		add_point(param)
 
 
+## Характеристика по её id из PARAM_IDS (&"vigor" → Param.VIGOR); нет такой — −1.
+static func param_by_id(id: StringName) -> int:
+	for param: int in PARAM_IDS:
+		if PARAM_IDS[param] == id:
+			return param
+	return -1
+
 func points_in(param: Param) -> int:
 	return points.get(param, 0)
 

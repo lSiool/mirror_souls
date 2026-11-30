@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="HeroOrigin" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/progression/hero_origin.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"villager"
+title = "Деревенский парень"
+description = "Шестнадцать лет, ни меча, ни выучки — только чужая рубаха и злость. Зато молод: быстрее, ловчее, и вся жизнь впереди, чтобы вырасти."
+age = 16
+armor = {
+&"body": &"armor_village_clothes"
+}
+build = &"thin"
+hair = &"messy_short"

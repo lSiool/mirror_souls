@@ -95,18 +95,31 @@ func _ready() -> void:
 	_start_music()
 	# Пока комнаты нет, герой висит на месте: иначе, пока открыто меню, он падает в пустоту и гибнет.
 	player.frozen = true
-	if GameState.saves_enabled and GameState.has_save():
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		var menu := StartMenu.new()
-		hud.add_child(menu)
-		var resume: bool = await menu.chosen
-		menu.queue_free()
-		if not resume:
-			# После выхода в главное меню в памяти ещё прошлая игра.
-			GameState.reset()
-		_begin(resume)
-	else:
+	# Тесты (сохранение выключено) начинают сразу, с тем, что им выставили.
+	if not GameState.saves_enabled:
 		_begin(false)
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var resume := false
+	while true:
+		if GameState.has_save():
+			var menu := StartMenu.new()
+			hud.add_child(menu)
+			resume = await menu.chosen
+			menu.queue_free()
+			if resume:
+				break
+		# Новая игра — выбор героя (§1.3). «Назад» — снова к меню продолжения.
+		var select := OriginSelect.new()
+		select.allow_back = GameState.has_save()
+		hud.add_child(select)
+		var origin: HeroOrigin = await select.chosen
+		select.queue_free()
+		if origin:
+			# Сбрасывает и мир, и героя: после выхода в главное меню в памяти ещё прошлая игра.
+			GameState.apply_origin(origin, player.stats)
+			break
+	_begin(resume)
 
 
 ## Слои картинки по образцу Mandragora: плоскость боя в фокусе, дальний план и тёмный передний

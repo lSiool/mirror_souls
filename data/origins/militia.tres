@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="HeroOrigin" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/progression/hero_origin.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"militia"
+title = "Ополченец"
+description = "Двадцать два года, два из них — в деревенском ополчении. Держит меч и умеет отбить удар, носит кожаную куртку. Старше — бьёт крепче, но уже не так быстр."
+age = 22
+weapon_id = &"sword"
+mastery = {
+&"sword": 20.0
+}
+stat_points = {
+&"vigor": 2,
+&"endurance": 2,
+&"strength": 2,
+&"dexterity": 1
+}
+armor = {
+&"body": &"armor_militia_leather"
+}
+items = {
+&"throwing_knife": 3
+}
+flags = Array[StringName]([&"got_sword"])
+build = &"medium"
+hair = &"tied_back"
