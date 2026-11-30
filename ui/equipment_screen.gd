@@ -316,7 +316,7 @@ func _put(slot: Slot, id: StringName) -> void:
 func _dress_figure() -> void:
 	if _figure == null or _figure.hand == null or _player == null or _player.model == null:
 		return
-	_holder.show_age(_player.stats.current_age)
+	_holder.show_age(_player.stats.current_age, HeroOrigin.build_of(GameState.hero_origin))
 	for old in _figure.hand.get_children():
 		old.free()
 	for part in _player.model.hand.get_children():

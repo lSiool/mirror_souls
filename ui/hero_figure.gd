@@ -51,6 +51,7 @@ func _init(figure_size := Vector2(380, 560)) -> void:
 	_turn.rotation.y = _start_yaw
 	viewport.add_child(_turn)
 	model = HeroModel.new()
+	model.hero_body = true
 	_turn.add_child(model)
 
 
@@ -61,9 +62,9 @@ func _process(delta: float) -> void:
 		_turn.rotation.y = _start_yaw
 
 
-## Фигура по возрасту, как у героя в игре (HeroModel.update).
-func show_age(age: float) -> void:
-	model.scale = AgeLook.body_scale(age) * HeroModel.SCALE
+## Фигура по возрасту и телосложению, как у героя в игре (HeroModel.update).
+func show_age(age: float, build := &"medium") -> void:
+	model.show_age(age, build)
 
 
 ## Оружие в руке витрины без героя: модель оружия или коробка-клинок, как у PlayerArms.set_weapon.

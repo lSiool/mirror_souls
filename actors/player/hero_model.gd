@@ -3,7 +3,8 @@ extends Node3D
 ## Манекен героя (§3.3, 2026-11-09): гуманоид на стандартном скелете Godot вместо капсулы.
 ## Модель и анимации — Quaternius Universal Animation Library 1 и 2 (CC0); кости при импорте
 ## переименованы в профиль SkeletonProfileHumanoid (tools/characters/setup_mannequin.py),
-## поэтому клипы потом лягут на модель автора с тем же профилем.
+## поэтому клипы потом лягут на модель автора с тем же профилем. Герой и витрины (hero_body) — на своём теле
+## MPFB (HERO, 2026-11-30) с тем же скелетом; враги на манекене.
 ##
 ## Модель только показывает: столкновения, хитбоксы и тайминги остаются у Player и AttackStep.
 ## Клип удара и его отрезок — в AttackStep (anim, anim_from, anim_to): отрезок растягивается
@@ -13,6 +14,11 @@ const MODEL := preload("res://assets/characters/mannequin/ual1.glb")
 const EXTRA := preload("res://assets/characters/mannequin/ual2.glb")
 ## Рост модели 1.83 м, капсула героя — 1.8.
 const SCALE := 0.98
+## Модель героя (2026-11-30, §7.4): тело MPFB на скелете манекена — клипы те же; возраст и телосложение — ключи
+## формы (AgeLook.shape_weights). Собирает tools/characters/hero/build_hero_base.py. Рост основы — 1.73 м,
+## на сцене — как у манекена.
+const HERO := "res://assets/characters/hero/hero.glb"
+const HERO_SCALE := SCALE * 1.83 / 1.73
 const BLEND := 0.12
 ## Скорость бега, под которую снят цикл Jog_Fwd, и шага — под Walk.
 const JOG_SPEED := 4.0
@@ -64,8 +70,19 @@ const LOWER_BODY: Array[String] = [
 	"RightUpperLeg", "RightLowerLeg", "RightFoot", "RightToes",
 ]
 
+## Тело героя (HERO) вместо манекена — ставят герой и витрины до входа в дерево; враги остаются на манекене.
+var hero_body := false
+## Масштаб модели при росте по возрасту 1: SCALE у манекена, HERO_SCALE у героя.
+var base_scale := SCALE
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
+## Сетки героя с ключами формы (у манекена пусто) и что на них сейчас: возраст и телосложение.
+var _shaped: Array[MeshInstance3D] = []
+var _shown_age := -1.0
+var _shown_build := &""
+## Телосложение героя по происхождению (HeroOrigin.build_of) — для update.
+var _origin := &""
+var _build := &"medium"
 ## Держатель оружия в правой руке — туда PlayerArms кладёт видимую копию клинка.
 var hand: Node3D
 ## Щит на левом предплечье, щит за спиной, лук в левой руке — туда PlayerArms переносит
@@ -92,11 +109,21 @@ func _ready() -> void:
 	# Копия облика (отзвук героя, отражение у осколка) приходит уже с моделью.
 	var model := get_child(0) as Node3D if get_child_count() > 0 else null
 	if model == null:
-		model = MODEL.instantiate() as Node3D
+		if hero_body and ResourceLoader.exists(HERO):
+			model = _hero_model()
+		else:
+			model = MODEL.instantiate() as Node3D
 		add_child(model)
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		# В копии облика под моделью и оружие (BoxMesh) — ключи формы только у ArrayMesh.
+		var mesh := (node as MeshInstance3D).mesh as ArrayMesh
+		if mesh and mesh.get_blend_shape_count() > 0:
+			_shaped.append(node as MeshInstance3D)
+	if not _shaped.is_empty():
+		base_scale = HERO_SCALE
 	# Модель glTF смотрит в +Z, герой — вправо (+X).
 	rotation.y = PI * 0.5
-	scale = Vector3.ONE * SCALE
+	scale = Vector3.ONE * base_scale
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	skeleton = model.find_child("GeneralSkeleton", true, false) as Skeleton3D
 	_merge_extra()
@@ -119,6 +146,39 @@ static func clip_library() -> AnimationLibrary:
 	var lib := (donor.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation_library(&"")
 	donor.free()
 	return lib
+
+
+## Тело героя: своих клипов в .glb нет — плеер с общей библиотекой манекена (скелет тот же).
+static func _hero_model() -> Node3D:
+	var model := (load(HERO) as PackedScene).instantiate() as Node3D
+	var player := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if player == null:
+		player = AnimationPlayer.new()
+		player.name = &"AnimationPlayer"
+		model.add_child(player)
+	if player.has_animation_library(&""):
+		player.remove_animation_library(&"")
+	player.add_animation_library(&"", clip_library())
+	return model
+
+
+## Возраст и телосложение на модели: рост — масштабом (AgeLook.body_scale), у героя лицо и тело — ключами
+## формы (плечи раздаются в ключах, масштаб ровный); у манекена — как у капсулы.
+func show_age(age: float, build := &"medium") -> void:
+	if _shaped.is_empty():
+		scale = AgeLook.body_scale(age) * base_scale
+		return
+	scale = Vector3.ONE * AgeLook.body_scale(age).y * base_scale
+	if absf(age - _shown_age) < 0.01 and build == _shown_build:
+		return
+	_shown_age = age
+	_shown_build = build
+	var weights := AgeLook.shape_weights(age, build)
+	for mesh in _shaped:
+		for key: StringName in weights:
+			var index := mesh.find_blend_shape_by_name(key)
+			if index >= 0:
+				mesh.set_blend_shape_value(index, weights[key])
 
 
 ## Точка на кости: узел-держатель со сдвигом. У копии облика она уже есть — берём её.
@@ -241,8 +301,11 @@ func update(player: Player) -> void:
 	# Отрезок клипа доигран — держим последний кадр, а не уходим в начало.
 	if _clip_end > 0.0 and anim.current_animation_position >= _clip_end:
 		anim.speed_scale = 0.0
-	# Рост и сложение по возрасту (§1.3), как у капсулы.
-	scale = AgeLook.body_scale(player.stats.current_age) * SCALE
+	# Рост и сложение по возрасту (§1.3), телосложение — по происхождению героя.
+	if GameState.hero_origin != _origin:
+		_origin = GameState.hero_origin
+		_build = HeroOrigin.build_of(_origin)
+	show_age(player.stats.current_age, _build)
 	if player.lying:
 		# Лежит (пробуждение в хижине): первый кадр «встать с пола».
 		hold(&"LayToIdle", 0.0)
@@ -359,7 +422,7 @@ func _on_ladder(player: Player) -> void:
 		if _clip != LADDER_CLIP:
 			play(LADDER_CLIP, 0.0, 0.0)
 		var clip := anim.get_animation(LADDER_CLIP)
-		var climbed := (player.global_position.y - player.ladder.global_position.y) / (LADDER_STEP * scale.y / SCALE)
+		var climbed := (player.global_position.y - player.ladder.global_position.y) / (LADDER_STEP * scale.y / base_scale)
 		anim.seek(fposmod(climbed, 1.0) * clip.length, true)
 		return
 	hold(&"Idle", 0.0)
@@ -415,7 +478,7 @@ func _left_arm(player: Player) -> void:
 ## Фонарь на чуть согнутой руке впереди, у пояса: так светят под ноги и вперёд.
 func _lantern_pose(facing: float) -> void:
 	_left_ik()
-	var tall := scale.y / SCALE * 1.75
+	var tall := scale.y / base_scale * 1.75
 	_touch_target.global_position = global_position + Vector3(facing * LANTERN_HOLD.x, LANTERN_HOLD.y * tall, LANTERN_HOLD.z * facing)
 	_touch_pole.global_position = global_position + Vector3(-facing * 0.15, 0.5 * tall, -0.7 * facing)
 	_touch_ik.influence = 1.0

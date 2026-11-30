@@ -45,3 +45,9 @@ static func all() -> Array[HeroOrigin]:
 		if origin:
 			result.append(origin)
 	return result
+
+
+## Телосложение героя по id происхождения; нет происхождения (старый сейв, тесты) — среднее.
+static func build_of(wanted: StringName) -> StringName:
+	var origin := by_id(wanted)
+	return origin.build if origin else &"medium"

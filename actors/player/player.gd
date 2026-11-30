@@ -354,6 +354,7 @@ func _ready() -> void:
 	arms = PlayerArms.new(visual, sword_pivot)
 	body = PlayerBody.new(body_mesh, body_shape.shape as CapsuleShape3D)
 	model = HeroModel.new()
+	model.hero_body = true
 	visual.add_child(model)
 	arms.attach_model(model)
 	lantern = HandLantern.new()
