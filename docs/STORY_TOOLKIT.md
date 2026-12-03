@@ -177,6 +177,12 @@ check(Story.chose(&"stranger", &"kept"), "выбор записан")
 check(Story.box.text_label.get_parsed_text().begins_with("Что ж"), "ответ на выбор")
 ```
 
+## Снимки
+
+`godot --path . res://tools/story/toolkit_snapshot.tscn` (нужен рендер; в облаке — `xvfb-run -a … --rendering-driver opengl3`)
+снимает полные кадры с интерфейсом в `user://toolkit_snapshots/`: диалог с выбором, катсцену у статуи,
+лавку с ковкой, ящик пожертвований, двор часовни до и после восстановления, западню и мимика.
+
 ## Что уже переведено и что нет
 
 На `Cutscene` работают: пробуждение в избе (`world/rooms/hut_intro.gd`), конец боя с оборотнем

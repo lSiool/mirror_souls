@@ -67,6 +67,8 @@ func talk(timeline: StringName) -> bool:
 		_begin(timeline)
 	_hold_hero(true)
 	_open_box()
+	# Плашка имени с прошлого диалога: рассказчик без имени сам её не очистит.
+	Dialogic.Text.update_name_label(null, true)
 	Dialogic.start_timeline(TIMELINES % timeline)
 	await Dialogic.timeline_ended
 	# Отложенное таймлайном (лавка, сцена): диалог кончен, герой всё ещё не действует.
@@ -249,7 +251,10 @@ func _hold_hero(on: bool) -> void:
 	var hero := _hero()
 	if hero:
 		hero.in_menu = on
-	Events.interact_prompt_changed.emit("")
+	# Подсказка «[E] Поговорить» под окном диалога или лавки не нужна.
+	var hud := get_tree().get_first_node_in_group(&"hud") as Hud
+	if hud:
+		hud.prompt_label.visible = not on
 
 
 func _hero() -> Player:

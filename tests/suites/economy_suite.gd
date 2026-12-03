@@ -190,6 +190,11 @@ func shop_from_talk() -> void:
 
 func yard() -> void:
 	print("-- Двор часовни: пожертвования на глазах")
+	# Перед ящиком — разговор с именем: плашка не должна остаться рассказчику.
+	Story.talk(&"test_shop_talk")
+	await seconds(0.8)
+	Story.stop_talk()
+	await seconds(0.6)
 	check(room_node("Decor/Rubble") != null and room_node("Decor/Scaffold") == null, "стадия 0: обломки, лесов нет")
 	check(room_node("Decor/Forge") == null and room_node("Objects/Returned") == null, "кузни и жителей ещё нет")
 	var box := room_node("Objects/DonationBox") as Npc
@@ -200,6 +205,7 @@ func yard() -> void:
 	await seconds(1.6)
 	var text := Story.box.text_label.get_parsed_text()
 	check(text.contains("300"), "ящик говорит, сколько не хватает (%s)" % text)
+	check(Story.box.name_label.text == "", "у рассказчика плашка имени пуста (%s)" % Story.box.name_label.text)
 	check(Story.box.shown_choices().size() == 4, "четыре варианта")
 	Dialogic.Choices.select_choice(2)
 	await seconds(0.9)
