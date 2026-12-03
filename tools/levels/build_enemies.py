@@ -58,6 +58,39 @@ body_color = Color(0.2, 0.17, 0.16, 1)"""
                                                  "\n\n".join(subs), 25.0, props, "\n\n".join(nodes), data="rat"))
 
 
+# ---------------------------------------------------------------- Мимик
+def mimic():
+    """Сундук, который кусается (§8.14): размеры и дерево — как у world/chest/chest.tscn, замок — тусклый, без блика."""
+    subs = [material("Mat_wood", (0.45, 0.28, 0.14)), material("Mat_lock", (0.5, 0.42, 0.26)),
+            material("Mat_tooth", (0.86, 0.82, 0.7)), material("Mat_maw", (0.35, 0.05, 0.07)),
+            box_shape("Shape_body", (0.9, 0.8, 0.6)), box_mesh("Mesh_body", (1.0, 0.6, 0.7)),
+            box_mesh("Mesh_lid", (1.0, 0.22, 0.7), "Mat_wood"), box_mesh("Mesh_lock", (0.16, 0.2, 0.06), "Mat_lock"),
+            box_mesh("Mesh_maw", (0.9, 0.04, 0.6), "Mat_maw"), box_mesh("Mesh_tooth", (0.07, 0.14, 0.07), "Mat_tooth"),
+            box_shape("Shape_attack", (1.3, 0.9, 1.0)), box_shape("Shape_hurt", (1.0, 0.9, 0.8))]
+    nodes = [collision_node("Shape_body", 0.4), '[node name="Visual" type="Node3D" parent="."]',
+             mesh_node("Body", "Visual", "Mesh_body", (0, 0.3, 0)), mesh_node("Lock", "Visual/Body", "Mesh_lock", (0, 0.2, 0.37)),
+             node3d("Lid", "Visual", (0, 0.6, -0.35)), mesh_node("Mesh", "Visual/Lid", "Mesh_lid", (0, 0.11, 0.35)),
+             node3d("Teeth", "Visual/Lid", (0, 0, 0.35)), mesh_node("Maw", "Visual/Lid/Teeth", "Mesh_maw", (0, -0.01, 0))]
+    for i in range(6):
+        nodes.append(mesh_node(f"Tooth{i}", "Visual/Lid/Teeth", "Mesh_tooth", (round(-0.4 + i * 0.16, 2), -0.08, 0.3)))
+    nodes += [hitbox_nodes("Visual", "Shape_attack", (0.7, 0.45, 0), 26.0, 7.0), hurtbox_nodes("Shape_hurt", 0.45)]
+    props = """patrol_distance = 0.0
+patrol_speed = 1.4
+chase_speed = 2.8
+detect_range = 9.0
+back_sense_range = 9.0
+attack_range = 1.5
+windup_time = 0.6
+attack_time = 0.2
+recover_time = 1.0
+attack_lunge = 7.0
+windup_tint = 0.3
+body_color = Color(0.45, 0.28, 0.14, 1)"""
+    write("actors/enemies/mimic.tscn", enemy_scene("res://actors/enemies/mimic.gd",
+          '[node name="Mimic" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3', "\n\n".join(subs), 90.0, props,
+          "\n\n".join(nodes), data="mimic"))
+
+
 # ---------------------------------------------------------------- Мародёры
 def bandit(kind):
     heavy = kind == "heavy"
@@ -257,5 +290,6 @@ bandit("knife")
 drowned_knight()
 fog_wraith()
 poludnitsa()
+mimic()
 blacksmith()
 print("ok")

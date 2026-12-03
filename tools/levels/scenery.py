@@ -369,6 +369,19 @@ class Scene:
             props.append("poisoned = true")
         self.instance(name, "Objects", "chest", props)
 
+    def mimic(self, name, pos, reward, flag="", items=(), first=False):
+        """Мимик (§8.14): выглядит как сундук, кусает того, кто открыл; ударить заранее — проснётся оглушённым.
+        reward — отзвуки, items — предметы внутри, flag — убит навсегда; first — первый в игре: не добивает (§5.3)."""
+        self.use("mimic", "PackedScene", "res://actors/enemies/mimic.tscn")
+        props = [f"position = {v3(pos)}", f"echoes = {reward}"]
+        if items:
+            props.append("items = Array[StringName]([" + ", ".join(f'&"{i}"' for i in items) + "])")
+        if flag:
+            props.append(f'flag_id = &"{flag}"')
+        if first:
+            props.append("non_lethal = true")
+        self.instance(name, "Objects", "mimic", props)
+
     def note(self, name, x, y, title, lines):
         quoted = ", ".join('"' + line + '"' for line in lines)
         self.node(name, 'type="Area3D"', "Objects", [f"position = Vector3({x}, {y}, 0)", 'script = ExtResource("note")',
