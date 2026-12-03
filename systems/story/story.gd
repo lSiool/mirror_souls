@@ -36,6 +36,17 @@ func _ready() -> void:
 	Dialogic.Choices.use_input_action = true
 
 
+## Говорящих без своего файла (.dch) Dialogic создаёт на лету и кладёт сами ресурсы в настройки
+## проекта; с ними Godot падает при выходе (настройки умирают позже скриптов). Убираем за ним.
+func _exit_tree() -> void:
+	const KEY := "dialogic/directories/dch_directory"
+	var known: Dictionary = ProjectSettings.get_setting(KEY, {})
+	for id: Variant in known.keys():
+		if not known[id] is String:
+			known.erase(id)
+	ProjectSettings.set_setting(KEY, known)
+
+
 # --- Диалоги ---------------------------------------------------------------
 
 func has_timeline(timeline: StringName) -> bool:
