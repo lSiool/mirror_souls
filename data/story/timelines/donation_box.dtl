@@ -1,0 +1,23 @@
+if GameState.village_stage() >= 4:
+	Ящик пуст. Деревня отстроена — класть больше не на что.
+else:
+	Ящик для пожертвований. На следующие работы не хватает {GameState.village_need()} отзвуков.
+	- Положить 50
+		if Story.can_pay(50):
+			do Story.donate(50)
+			Отзвуки глухо падают на дно.
+		else:
+			Столько у тебя нет.
+	- Положить 200
+		if Story.can_pay(200):
+			do Story.donate(200)
+			Отзвуки глухо падают на дно.
+		else:
+			Столько у тебя нет.
+	- Отдать всё
+		if Story.can_pay(1):
+			do Story.donate(GameState.echoes)
+			Ты высыпаешь всё, что было.
+		else:
+			Отдавать нечего.
+	- Уйти

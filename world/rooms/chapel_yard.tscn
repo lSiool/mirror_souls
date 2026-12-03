@@ -1,4 +1,4 @@
-[gd_scene load_steps=76 format=3]
+[gd_scene load_steps=80 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -48,9 +48,15 @@
 
 [ext_resource type="PackedScene" path="res://assets/props/cartwheel/prop_cartwheel.glb" id="cartwheel"]
 
+[ext_resource type="Script" path="res://world/common/flag_shown.gd" id="flagshown"]
+
 [ext_resource type="PackedScene" path="res://assets/props/barrel/prop_barrel.glb" id="barrel"]
 
 [ext_resource type="Script" path="res://world/props/breakable.gd" id="breakable"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_char"]
+albedo_color = Color(0.035, 0.03, 0.03, 1)
+roughness = 0.95
 
 [sub_resource type="StandardMaterial3D" id="Mat_cloth"]
 albedo_color = Color(0.1, 0.09, 0.12, 1)
@@ -318,6 +324,14 @@ size = Vector3(3.2, 4.0, 3.2)
 [sub_resource type="PrismMesh" id="Roof_6"]
 material = SubResource("Mat_wood_dark")
 size = Vector3(12.0, 2.4, 3.8)
+
+[sub_resource type="PrismMesh" id="Roof_7"]
+material = SubResource("Mat_wood")
+size = Vector3(4.4, 1.2, 2.6)
+
+[sub_resource type="PrismMesh" id="Roof_8"]
+material = SubResource("Mat_wood_dark")
+size = Vector3(6.4, 1.6, 3.2)
 
 [node name="ChapelYard" type="Node3D"]
 script = ExtResource("room")
@@ -1316,6 +1330,163 @@ look_color = Color(0.26, 0.24, 0.3, 1)
 tells_rumors = true
 after_flag = &"herbalist_rescued"
 lines_after = PackedStringArray("Травница вернулась! Говорит, её держали разбойники на поваленном дубе.", "Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", "Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать.")
+
+[node name="SmithCounter" type="Area3D" parent="Objects"]
+position = Vector3(-21.6, 0, 0)
+script = ExtResource("npc")
+npc_name = "Прилавок кузнеца"
+lines = PackedStringArray()
+look_color = Color(0.24, 0.17, 0.11, 1)
+shop = &"smith"
+look_box = Vector3(1.5, 0.9, 0.6)
+prompt_verb = "Осмотреть"
+
+[node name="HerbCounter" type="Area3D" parent="Objects"]
+position = Vector3(-10.4, 0, 0)
+script = ExtResource("npc")
+npc_name = "Короб травницы"
+lines = PackedStringArray()
+look_color = Color(0.2, 0.24, 0.16, 1)
+shop = &"herbalist"
+look_box = Vector3(1.0, 0.7, 0.6)
+prompt_verb = "Осмотреть"
+appear_flag = &"herbalist_rescued"
+
+[node name="GlassCounter" type="Area3D" parent="Objects"]
+position = Vector3(10.6, 0, 0)
+script = ExtResource("npc")
+npc_name = "Лавка стекольщика"
+lines = PackedStringArray()
+look_color = Color(0.2, 0.22, 0.28, 1)
+shop = &"glassblower"
+look_box = Vector3(1.4, 1.0, 0.6)
+prompt_verb = "Осмотреть"
+
+[node name="DonationBox" type="Area3D" parent="Objects"]
+position = Vector3(1.6, 0, 0)
+script = ExtResource("npc")
+npc_name = "Ящик для пожертвований"
+lines = PackedStringArray()
+look_color = Color(0.3, 0.24, 0.14, 1)
+timeline = &"donation_box"
+look_box = Vector3(0.7, 1.0, 0.5)
+prompt_verb = "Осмотреть"
+
+[node name="Rubble" type="Node3D" parent="Decor"]
+script = ExtResource("flagshown")
+flag = &"village_stage_1"
+shown_when_set = false
+
+[node name="RubbleA" type="CSGBox3D" parent="Decor/Rubble"]
+position = Vector3(1.8, 0.35, -2.6)
+rotation = Vector3(0, 0.4, 0.1)
+size = Vector3(1.6, 0.7, 0.9)
+material = SubResource("Mat_stone_dark")
+
+[node name="RubbleB" type="CSGBox3D" parent="Decor/Rubble"]
+position = Vector3(2.9, 0.2, -2.2)
+rotation = Vector3(0, -0.3, 0)
+size = Vector3(0.9, 0.4, 0.7)
+material = SubResource("Mat_char")
+
+[node name="Scaffold" type="Node3D" parent="Decor"]
+script = ExtResource("flagshown")
+flag = &"village_stage_1"
+shown_when_set = true
+
+[node name="ScaffoldPost0" type="CSGBox3D" parent="Decor/Scaffold"]
+position = Vector3(1.4, 3.0, -1.9)
+size = Vector3(0.16, 6.0, 0.16)
+material = SubResource("Mat_wood")
+
+[node name="ScaffoldPost1" type="CSGBox3D" parent="Decor/Scaffold"]
+position = Vector3(3.4, 3.0, -1.9)
+size = Vector3(0.16, 6.0, 0.16)
+material = SubResource("Mat_wood")
+
+[node name="ScaffoldDeck0" type="CSGBox3D" parent="Decor/Scaffold"]
+position = Vector3(2.4, 2.0, -1.9)
+size = Vector3(2.4, 0.1, 0.8)
+material = SubResource("Mat_wood")
+
+[node name="ScaffoldDeck1" type="CSGBox3D" parent="Decor/Scaffold"]
+position = Vector3(2.4, 4.0, -1.9)
+size = Vector3(2.4, 0.1, 0.8)
+material = SubResource("Mat_wood")
+
+[node name="ScaffoldDeck2" type="CSGBox3D" parent="Decor/Scaffold"]
+position = Vector3(2.4, 5.9, -1.9)
+size = Vector3(2.4, 0.1, 0.8)
+material = SubResource("Mat_wood")
+
+[node name="NewRoof" type="Node3D" parent="Decor"]
+script = ExtResource("flagshown")
+flag = &"village_stage_2"
+shown_when_set = true
+
+[node name="HerbRoof" type="MeshInstance3D" parent="Decor/NewRoof"]
+position = Vector3(-13.0, 3.4, -1.8)
+mesh = SubResource("Roof_7")
+
+[node name="NaveAwning" type="CSGBox3D" parent="Decor/NewRoof"]
+position = Vector3(2.4, 6.3, -2.4)
+rotation = Vector3(0.2, 0, 0)
+size = Vector3(2.8, 0.14, 1.6)
+material = SubResource("Mat_wood")
+
+[node name="Forge" type="Node3D" parent="Decor"]
+script = ExtResource("flagshown")
+flag = &"village_stage_3"
+shown_when_set = true
+
+[node name="ForgeBack" type="CSGBox3D" parent="Decor/Forge"]
+position = Vector3(-20.0, 2.2, -2.9)
+size = Vector3(5.6, 4.4, 0.4)
+material = SubResource("Mat_stone_dark")
+
+[node name="ForgeRoof" type="MeshInstance3D" parent="Decor/Forge"]
+position = Vector3(-20.0, 5.2, -2.0)
+mesh = SubResource("Roof_8")
+
+[node name="ForgePost0" type="CSGBox3D" parent="Decor/Forge"]
+position = Vector3(-22.6, 2.2, -1.0)
+size = Vector3(0.2, 4.4, 0.2)
+material = SubResource("Mat_wood_dark")
+
+[node name="ForgePost1" type="CSGBox3D" parent="Decor/Forge"]
+position = Vector3(-17.4, 2.2, -1.0)
+size = Vector3(0.2, 4.4, 0.2)
+material = SubResource("Mat_wood_dark")
+
+[node name="ForgeBellows" type="CSGBox3D" parent="Decor/Forge"]
+position = Vector3(-22.0, 0.8, -2.2)
+size = Vector3(0.9, 0.7, 0.6)
+material = SubResource("Mat_wood")
+
+[node name="ForgeGlow" type="OmniLight3D" parent="Decor/Forge"]
+position = Vector3(-20.4, 1.8, -0.6)
+light_color = Color(1.0, 0.45, 0.15, 1)
+light_energy = 1.8
+omni_range = 8.0
+
+[node name="Returned" type="Node3D" parent="Objects"]
+script = ExtResource("flagshown")
+flag = &"village_stage_4"
+shown_when_set = true
+
+[node name="Carpenter" type="Area3D" parent="Objects/Returned"]
+position = Vector3(-6.0, 0, 0)
+script = ExtResource("npc")
+npc_name = "Плотник"
+lines = PackedStringArray("Думал, не вернусь. А тут уже стропила стоят.", "Кто-то платил за лес и гвозди. Не знаешь, кто?")
+look_color = Color(0.3, 0.25, 0.18, 1)
+
+[node name="Widow" type="Area3D" parent="Objects/Returned"]
+position = Vector3(20.6, 0, 0)
+script = ExtResource("npc")
+npc_name = "Вдова"
+lines = PackedStringArray("Дом сгорел, а двор живёт. Значит, и мы поживём.", "Огонь у костра теперь зовут твоим именем, парень.")
+look_color = Color(0.24, 0.2, 0.24, 1)
 
 [node name="BarrelGate" type="StaticBody3D" parent="Objects"]
 position = Vector3(-20.5, 0.0, 0)

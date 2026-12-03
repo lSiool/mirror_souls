@@ -76,6 +76,7 @@ var attack_tokens: AttackTokens
 
 
 func _ready() -> void:
+	add_to_group(&"room_manager")
 	Events.mirror_used.connect(_on_mirror_used)
 	Events.checkpoint_activated.connect(_on_checkpoint_activated)
 	Events.enemy_killed.connect(_on_enemy_killed)
@@ -195,6 +196,12 @@ func _begin(resume: bool) -> void:
 
 
 ## Записать мир и где стоит герой. Мёртвый не сохраняется: смерть сохранится после возрождения.
+## Собрать текущую комнату заново, не трогая героя: мир изменился по флагу (FlagShown, жители) —
+## например, деревня отстроилась (§8.3). Убитые враги и разбитое остаются как были.
+func refresh_room() -> void:
+	_load_room(reality, current_room_id)
+
+
 func save_now() -> void:
 	if current_room == null or player.is_dead():
 		return

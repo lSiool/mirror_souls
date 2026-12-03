@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ShopData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/economy/shop_data.gd" id="1_shop"]
+
+[resource]
+script = ExtResource("1_shop")
+id = &"herbalist"
+title = "Короб травницы"
+goods = Array[Dictionary]([{"item": &"fire_flask", "need_stage": 2}, {"item": &"poison_flask", "need_stage": 2}, {"item": &"holy_flask", "need_stage": 2}, {"item": &"tar_flask", "need_stage": 2}])

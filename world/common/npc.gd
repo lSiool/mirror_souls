@@ -7,6 +7,9 @@ extends Interactable
 ## Диалог с выбором (Story, §9): имя таймлайна data/story/timelines/<имя>.dtl. Задан — разговор идёт
 ## через него, а подарки, продажа и реплики ниже не используются (их ведёт сам таймлайн). Пусто — как раньше.
 @export var timeline: StringName
+## Лавка (ShopData, data/shops/<id>.tres): разговор открывает её окно. Для прилавка без диалога;
+## с диалогом лавку зовёт сам таймлайн (do Story.shop("…")).
+@export var shop: StringName
 @export var lines := PackedStringArray()
 ## Когда стоит этот флаг, вместо lines звучат lines_after.
 @export var after_flag: StringName
@@ -38,6 +41,10 @@ extends Interactable
 @export var look_color := Color(0.3, 0.26, 0.22)
 ## На сколько фигура стоит глубже плоскости героя.
 @export var look_depth := 1.2
+## Не человек, а предмет (прилавок, ящик): ящик такого размера вместо фигуры. Ноль — фигура.
+@export var look_box := Vector3.ZERO
+## Глагол подсказки: «Поговорить: Кузнец», «Осмотреть: Прилавок».
+@export var prompt_verb := "Поговорить"
 
 var _next := 0
 ## Какие реплики звучали в прошлый раз: сменились (после события) — начинаем их с первой.
@@ -51,7 +58,7 @@ func _ready() -> void:
 	if appear_flag != &"" and not GameState.has_flag(appear_flag):
 		queue_free()
 		return
-	prompt = "Поговорить: %s" % npc_name
+	prompt = "%s: %s" % [prompt_verb, npc_name]
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(2.4, 2.4, 3.0)
@@ -60,6 +67,15 @@ func _ready() -> void:
 	add_child(shape)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = look_color
+	if look_box != Vector3.ZERO:
+		var crate := BoxMesh.new()
+		crate.size = look_box
+		crate.material = material
+		var crate_mesh := MeshInstance3D.new()
+		crate_mesh.mesh = crate
+		crate_mesh.position = Vector3(0.0, look_box.y * 0.5, -look_depth)
+		add_child(crate_mesh)
+		return
 	var body := CapsuleMesh.new()
 	body.radius = 0.36
 	body.height = 1.7
@@ -81,6 +97,9 @@ func _ready() -> void:
 func interact(by: Player) -> void:
 	if timeline != &"":
 		Story.talk(timeline)
+		return
+	if shop != &"":
+		Story.shop(shop)
 		return
 	if (gift_weapon != &"" or gift_item != &"") and not GameState.has_flag(gift_flag):
 		GameState.set_flag(gift_flag)

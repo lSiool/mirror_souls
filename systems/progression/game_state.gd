@@ -11,20 +11,22 @@ const GLASS_ITEM: StringName = &"tempered_glass"
 const GLASS_MATERIAL: Array[int] = [1, 1, 2, 2, 3]
 const GLASS_ECHOES: Array[int] = [100, 250, 500, 900, 1500]
 const GLASS_DAMAGE_STEP := 0.12
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 ## Луки — два простых, разного происхождения: [название, натяжение ×, урон ×]. Подобранный — в руке.
 const BOWS := {
 	&"bow_hunter": ["охотничий лук", 0.8, 0.85],
 	&"bow_guard": ["лук стражи", 1.2, 1.2],
 }
 ## Оружие ближнего боя, которое герой носит с собой: в руке одно, сменить — у осколка.
-const WEAPONS: Array[StringName] = [&"stick", &"sword", &"candlestick", &"staff", &"greatsword", &"axe", &"dagger", &"torch"]
+const WEAPONS: Array[StringName] = [&"stick", &"sword", &"candlestick", &"staff", &"greatsword", &"axe", &"dagger", &"torch", &"hammer"]
 ## Щит-гоплон: продаёт кузнец часовни (§6.2).
 const SHIELD_ITEM: StringName = &"shield_hoplon"
+## Пороги фонда деревни по стадиям восстановления (§8.3, черновик): леса, кровля, кузня, жители.
+const VILLAGE_STAGES: Array[int] = [300, 800, 2000, 5000]
 
 const SAVED_FIELDS: Array[String] = ["echoes", "flags", "weapon_id", "checkpoint_room", "checkpoint_reality",
 	"checkpoint_path", "killed", "broken_glass", "broken_forever", "hero_echo", "mastery", "weapon_glass", "items", "bow_id",
-	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots", "hero_origin"]
+	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots", "hero_origin", "village_fund"]
 
 ## Отзвуки прошлого (рабочее название; в интерфейсе — «Отзвуки») — валюта и опыт:
 ## выпадают из врагов, лежат в сундуках; тратятся у зеркала на «прожитые годы».
@@ -91,6 +93,8 @@ var hub_return := {}
 ## Награды уровней-забегов, которые герой не успел забрать (§8.11): id → сколько.
 ## Их продаёт торговец по обычной цене предмета.
 var run_leftovers := {}
+## Сколько отзвуков герой пожертвовал на восстановление деревни (§8.3). При гибели не теряется.
+var village_fund := 0
 ## Комнаты, где герой уже был: карта мира открывается по ним (§8.13). id → true.
 var visited_rooms := {}
 ## Опыт мастерства по типам оружия и шаги закалки по предметам.
@@ -215,7 +219,10 @@ func backup_save(reason: String) -> String:
 ## Перевод данных сохранения с версии from на from + 1 (зовёт SaveStore). Новое поле в
 ## SAVED_FIELDS = новая SAVE_VERSION и ветка здесь; без ветки поле просто получит значение по умолчанию.
 func _migrate(data: Dictionary, from: int) -> Dictionary:
-	# match from: 1: data["новое_поле"] = … — веток пока нет: версия одна.
+	match from:
+		1:
+			# Версия 2: фонд восстановления деревни (§8.3).
+			data["village_fund"] = 0
 	data["version"] = from + 1
 	return data
 
@@ -542,7 +549,40 @@ func visited(room: StringName) -> bool:
 
 
 func set_flag(id: StringName, value := true) -> void:
+	var changed: bool = flags.get(id, false) != value
 	flags[id] = value
+	if changed:
+		Events.flag_changed.emit(id, value)
+
+
+## Стадия восстановления деревни (§8.3): 0 — пепелище, дальше по порогам фонда VILLAGE_STAGES.
+func village_stage() -> int:
+	var stage := 0
+	for need: int in VILLAGE_STAGES:
+		if village_fund >= need:
+			stage += 1
+	return stage
+
+
+## Сколько ещё нужно до следующей стадии; 0 — деревня отстроена.
+func village_need() -> int:
+	var stage := village_stage()
+	return 0 if stage >= VILLAGE_STAGES.size() else VILLAGE_STAGES[stage] - village_fund
+
+
+## Пожертвовать отзвуки на деревню. Возвращает новую стадию, если она наступила, иначе 0.
+## Флаги village_stage_N читают комнаты (FlagShown), жители (appear_flag) и лавки (ShopData).
+func donate(amount: int) -> int:
+	amount = mini(amount, echoes)
+	if amount <= 0:
+		return 0
+	var before := village_stage()
+	add_echoes(-amount)
+	village_fund += amount
+	var after := village_stage()
+	for stage in range(before + 1, after + 1):
+		set_flag(StringName("village_stage_%d" % stage))
+	return after if after > before else 0
 
 
 func has_flag(id: StringName) -> bool:

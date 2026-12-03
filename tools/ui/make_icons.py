@@ -139,7 +139,7 @@ MILITIA_LEATHER = ('<path d="M20 16 L 28 12 Q 32 18 36 12 L 44 16 L 48 28 L 44 3
                    '<circle cx="32" cy="30" r="2" fill="#a49f96"/><circle cx="32" cy="42" r="2" fill="#a49f96"/>')
 
 ITEMS = {
-    "stick": ("#1c1712", STICK), "sword": ("#141a20", SWORD), "candlestick": ("#17181b", HAMMER),
+    "stick": ("#1c1712", STICK), "sword": ("#141a20", SWORD), "candlestick": ("#17181b", HAMMER), "hammer": ("#1a1614", HAMMER),
     "shield_hoplon": ("#1c1712", SHIELD), "bow_hunter": ("#1c1712", BOW), "bow_guard": ("#161a1e", BOW),
     "has_bow": ("#1c1712", BOW), "flask": ("#1c1214", FLASK), "flask_vessel": ("#1c1214", FLASK),
     "flask_potency": ("#12201c", POTENCY), "tempered_glass": ("#141a22", GLASS), "clear_glass": ("#141a22", CLEAR),

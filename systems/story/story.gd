@@ -28,6 +28,9 @@ var box: DialogueBox
 var cutscene: Node
 
 var _quiet_until := 0.0
+## Что сделать, когда идущий диалог кончится (лавка, сцена «деревня отстроилась»): по порядку.
+var _after_talk: Array[Callable] = []
+var shop_menu: ShopMenu
 
 
 func _ready() -> void:
@@ -66,9 +69,14 @@ func talk(timeline: StringName) -> bool:
 	_open_box()
 	Dialogic.start_timeline(TIMELINES % timeline)
 	await Dialogic.timeline_ended
-	_hold_hero(false)
+	# Отложенное таймлайном (лавка, сцена): диалог кончен, герой всё ещё не действует.
+	var later := _after_talk.duplicate()
+	_after_talk.clear()
 	if not inside:
 		_end(timeline)
+	for action: Callable in later:
+		await action.call()
+	_hold_hero(false)
 	return true
 
 
@@ -79,6 +87,9 @@ func can_talk() -> bool:
 
 ## Оборвать идущий диалог (катсцену пропустили, герой погиб).
 func stop_talk() -> void:
+	_after_talk.clear()
+	if shop_menu != null and shop_menu.is_open:
+		shop_menu.close()
 	if Dialogic.current_timeline != null:
 		Dialogic.end_timeline()
 
@@ -145,9 +156,72 @@ func pay(echoes: int) -> bool:
 	return true
 
 
+## Открыть лавку (data/shops/<id>.tres). Из таймлайна — откроется, когда реплики кончатся;
+## ждётся: await Story.shop(&"smith"). Герой на это время стоит, сюжет занят.
+func shop(id: StringName) -> void:
+	if Dialogic.current_timeline != null:
+		_after_talk.append(_shop_session.bind(id))
+		return
+	await _shop_session(id)
+	_hold_hero(false)
+
+
+func _shop_session(id: StringName) -> void:
+	if busy:
+		return
+	_begin(id)
+	_hold_hero(true)
+	await _run_shop(id)
+	_end(id)
+
+
+## Пожертвовать на восстановление деревни (§8.3). Новая стадия — после диалога короткая сцена:
+## затемнение, «прошло время», комната перестраивается на глазах. Возвращает, сколько ушло.
+func donate(amount: int) -> int:
+	var given := mini(amount, GameState.echoes)
+	var stage := GameState.donate(given)
+	if stage > 0:
+		_after_talk.append(_village_grows.bind(stage))
+	return given
+
+
 ## Строка-реплика вне окна диалога (как бормотание жителей): всплывает над HUD.
 func say(text: String) -> void:
 	Events.message.emit(text)
+
+
+func _run_shop(id: StringName) -> void:
+	var data := ShopData.by_id(id)
+	if data == null:
+		push_warning("Story: нет лавки %s" % id)
+		return
+	if shop_menu == null or not is_instance_valid(shop_menu):
+		shop_menu = ShopMenu.new()
+		add_child(shop_menu)
+	shop_menu.open(data)
+	await shop_menu.closed
+
+
+const STAGE_LINES := ["", "Во дворе поднялись леса: часовню латают.", "Над двором новая кровля.",
+	"В кузне снова стучит молот.", "Во двор вернулись люди. Деревня живёт."]
+
+
+func _village_grows(stage: int) -> void:
+	var rooms := get_tree().get_first_node_in_group(&"room_manager") as RoomManager
+	var cut := Cutscene.begin(self, &"village_grows")
+	if cut == null:
+		say(STAGE_LINES[stage])
+		return
+	cut.freeze()
+	await cut.fade(1.0, 0.8)
+	await cut.cards(PackedStringArray(["Прошло время…"]))
+	if rooms:
+		rooms.refresh_room()
+	await cut.fade(0.0, 1.0)
+	cut.say(STAGE_LINES[clampi(stage, 0, STAGE_LINES.size() - 1)])
+	cut.end()
+	if rooms:
+		rooms.save_now()
 
 
 # --- Внутреннее --------------------------------------------------------------
