@@ -32,6 +32,7 @@ func body() -> void:
 	await npc_talks()
 	await cutscene_plays()
 	await cutscene_skips()
+	await hut_intro()
 
 
 func dialogue() -> void:
@@ -208,3 +209,32 @@ func cutscene_skips() -> void:
 	fixed.end()
 	await seconds(0.3)
 	check(not Story.busy, "сюжет свободен")
+
+
+func hut_intro() -> void:
+	print("-- Пробуждение в избе — на общих шагах")
+	release_all()
+	main.queue_free()
+	await frames(2)
+	GameState.reset()
+	GameState.set_flag(&"dream_seen")
+	start_room = &"village_hut"
+	start_weapon = &""
+	await setup()
+	await seconds(0.3)
+	check(Story.busy and Story.current == &"hut_intro", "заставка идёт как катсцена")
+	check(player.lying and player.frozen, "герой лежит")
+	check(GameState.has_flag(&"intro_done"), "флаг заставки стоит с начала")
+	await seconds(3.0)
+	check(not Story.busy and not player.lying and not player.frozen, "герой встал, сюжет свободен")
+	check(messages.has("И теперь… это не сон."), "строки заставки прозвучали")
+	# Комната выгружена посреди сцены — сюжет не остаётся занятым.
+	var cut := Cutscene.begin(rooms.current_room, &"test_gone")
+	check(cut != null and Story.busy, "сцена с хозяином-комнатой")
+	main.queue_free()
+	await frames(3)
+	check(not Story.busy, "хозяин ушёл из дерева — сцена кончилась")
+	GameState.reset()
+	start_room = &"room_001"
+	start_weapon = &"sword"
+	await setup()

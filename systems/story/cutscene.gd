@@ -34,15 +34,23 @@ var _held := 0.0
 var _bars := false
 var _froze := false
 var _cam := false
+var _zoomed := false
 var _faded := false
 var _done := false
 
 
 ## Начать катсцену. null — уже идёт диалог или другая сцена (или эта уже сыграна, если дан played).
-static func begin(from: Node, scene_id: StringName, can_skip := false, played: StringName = &"") -> Cutscene:
-	if Story.busy or not from.is_inside_tree():
+## urgent — сцена, которую нельзя отложить (вступление босса, конец боя): идущий диалог обрывается,
+## прежняя сцена завершается. Узел from — хозяин: ушёл из дерева (комната выгружена) — сцена кончается.
+static func begin(from: Node, scene_id: StringName, can_skip := false, played: StringName = &"",
+		urgent := false) -> Cutscene:
+	if not from.is_inside_tree():
 		return null
 	if played != &"" and GameState.has_flag(played):
+		return null
+	if Story.busy and urgent:
+		Story.interrupt()
+	if Story.busy:
 		return null
 	var cut := Cutscene.new()
 	cut.id = scene_id
@@ -51,6 +59,7 @@ static func begin(from: Node, scene_id: StringName, can_skip := false, played: S
 	cut.name = "Cutscene_%s" % scene_id
 	cut.process_mode = Node.PROCESS_MODE_ALWAYS
 	Story.add_child(cut)
+	from.tree_exiting.connect(cut.end, CONNECT_ONE_SHOT)
 	Story.cutscene = cut
 	Story._begin(scene_id)
 	return cut
@@ -84,11 +93,27 @@ func bars(on: bool, time := 0.5) -> void:
 
 
 ## Герой в руках сцены: стоит (по умолчанию), лежит или сидит. Обратно — end() или release().
-func freeze(lie := false, sit := false) -> void:
+## settle = false — только отнять управление, не трогая состояние и место героя (сцена с первого
+## кадра комнаты, когда он ещё не встал на пол).
+func freeze(lie := false, sit := false, settle := true) -> void:
 	var hero := _hero()
-	if hero and not hero.is_dead():
-		_froze = true
+	if hero == null or hero.is_dead():
+		return
+	_froze = true
+	if settle:
 		hero.knock_down(lie, sit)
+	else:
+		hero.frozen = true
+		hero.lying = lie and not sit
+		hero.sitting = sit
+
+
+## Увеличение камеры без смены точки (камера по-прежнему идёт за героем).
+func zoom(factor: float, time := 0.6) -> void:
+	var rig := _camera()
+	if rig:
+		_zoomed = true
+		rig.zoom(factor, 0.0 if skipped else time)
 
 
 func release() -> void:
@@ -119,15 +144,15 @@ func wait(time: float) -> void:
 		left -= get_process_delta_time()
 
 
-## Камера держит точку at (мир) с увеличением zoom; ждёт, пока доедет.
-func cam(at: Vector3, zoom := 1.0, time := 0.6) -> void:
+## Камера держит точку at (мир) с увеличением factor; ждёт, пока доедет.
+func cam(at: Vector3, factor := 1.0, time := 0.6) -> void:
 	var rig := _camera()
 	if rig == null:
 		return
 	_cam = true
 	var blend := 0.0 if skipped else time
 	rig.hold(at + Vector3(0.0, rig.height_offset, 0.0), blend)
-	rig.zoom(zoom, blend)
+	rig.zoom(factor, blend)
 	await wait(time)
 
 
@@ -180,20 +205,24 @@ func until(what: Signal, limit := 10.0) -> void:
 # --- Конец -------------------------------------------------------------------
 
 ## Вернуть мир игроку: полосы, герой, камера, затемнение; поставить флаг «сыграна».
-func end() -> void:
+## restore = false — мир не трогать: сцену подхватывает другой код (RoomManager.wake_up уводит в
+## затемнение и сам вернёт героя и кадр). blend — за сколько возвращается камера.
+func end(restore := true, blend := 0.6) -> void:
 	if _done:
 		return
 	_done = true
-	if _bars:
-		bars(false)
-	release()
-	var rig := _camera()
-	if rig and _cam:
-		rig.release_hold(0.0 if skipped else 0.6)
-		rig.zoom(1.0, 0.0 if skipped else 0.6)
-	var hud := _hud()
-	if hud and _faded:
-		hud.fade_to(0.0, 0.4)
+	if restore and is_inside_tree():
+		if _bars:
+			bars(false)
+		release()
+		var rig := _camera()
+		if rig and _cam:
+			rig.release_hold(0.0 if skipped else blend)
+		if rig and (_cam or _zoomed):
+			rig.zoom(1.0, 0.0 if skipped else blend)
+		var hud := _hud()
+		if hud and _faded:
+			hud.fade_to(0.0, 0.4)
 	if played_flag != &"":
 		GameState.set_flag(played_flag)
 	if Story.cutscene == self:

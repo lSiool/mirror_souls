@@ -30,6 +30,7 @@ var _player: Player
 ## Идёт вступление: герой в руках сцены.
 var in_intro := false
 var _intro_t := 0.0
+var _cut: Cutscene
 
 
 func _ready() -> void:
@@ -61,14 +62,16 @@ func _on_boss_intro(who: Dummy) -> void:
 	in_intro = true
 	_intro_t = 0.0
 	_pull_inside()
-	_player.facing = signf(_boss.global_position.x - _player.global_position.x)
-	_player.knock_down(false)
-	var rig := _camera()
-	if rig:
-		var mid := (_player.global_position + _boss.global_position) * 0.5
-		rig.hold(mid + Vector3(0.0, rig.height_offset + 0.6, 0.0), INTRO_BLEND)
-		rig.zoom(INTRO_ZOOM, INTRO_BLEND)
-	Events.cinematic_bars.emit(true)
+	# Сцена срочная: идущий разговор обрывается. Шаги — общие (Cutscene, §9).
+	_cut = Cutscene.begin(self, &"boss_intro", false, &"", true)
+	if _cut == null:
+		in_intro = false
+		return
+	_cut.face(_boss.global_position)
+	_cut.freeze()
+	var mid := (_player.global_position + _boss.global_position) * 0.5
+	_cut.cam(mid + Vector3(0.0, 0.6, 0.0), INTRO_ZOOM, INTRO_BLEND)
+	_cut.bars(true)
 
 
 func _on_boss_engaged(who: Dummy) -> void:
@@ -87,17 +90,9 @@ func _end_intro() -> void:
 	if not in_intro:
 		return
 	in_intro = false
-	if is_instance_valid(_player) and not _player.is_dead():
-		_player.stand_up()
-	var rig := _camera()
-	if rig:
-		rig.release_hold(INTRO_BLEND)
-		rig.zoom(1.0, INTRO_BLEND)
-	Events.cinematic_bars.emit(false)
-
-
-func _camera() -> CameraRig:
-	return get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if is_instance_valid(_cut):
+		_cut.end(true, INTRO_BLEND)
+	_cut = null
 
 
 func _physics_process(delta: float) -> void:
