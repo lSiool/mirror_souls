@@ -29,7 +29,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-## «-- mannequin» — тот же лист на манекене UAL (сверка: виноват клип или модель); «-- rot=<радианы>» — поворот
+## «-- model=res://…glb» — другая модель героя; «-- mannequin» — тот же лист на манекене UAL (сверка: виноват клип или модель); «-- rot=<радианы>» — поворот
 ## фигуры к камере (0 — анфас, по умолчанию ¾ = -0.6, 2.5 — со спины); «-- one» — одна строка: 22 года, среднее.
 func _arg(name: String, fallback: String) -> String:
 	for a in OS.get_cmdline_user_args():
@@ -42,7 +42,7 @@ func _arg(name: String, fallback: String) -> String:
 
 func _run() -> void:
 	var mannequin := _arg("mannequin", "") != ""
-	_model = (load(UAL[0] if mannequin else HERO) as PackedScene).instantiate() as Node3D
+	_model = (load(UAL[0] if mannequin else _arg("model", HERO)) as PackedScene).instantiate() as Node3D
 	var skeleton := _model.find_child("GeneralSkeleton", true, false) as Skeleton3D
 	print("skeleton: ", skeleton.name if skeleton else "НЕТ GeneralSkeleton", "  bones: ", skeleton.get_bone_count() if skeleton else 0)
 	for node in _model.find_children("*", "MeshInstance3D", true, false):

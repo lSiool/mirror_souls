@@ -266,10 +266,10 @@ def alpha_clip(mat):
     nt.links.new(rnd.outputs[0], bsdf.inputs["Alpha"])
 
 
-def main():
-    args = sys.argv[sys.argv.index("--") + 1:]
-    out_glb = args[0]
-    out_blend = args[1] if len(args) > 1 else None
+def build_base(extra=None):
+    """Тело, слои и ключи формы на скелете манекена. extra(body, rig) → [сетки] — вещи из тела (build_hero_wear.py):
+    вызывается, пока у тела есть ключи, поверхности и помощники MakeHuman, до пересадки на скелет UAL;
+    их сетки проходят ту же чистку и ту же пересадку. Возвращает (rig, body, layers, extra_objs)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.preferences.addon_enable(module="bl_ext.blender_org.mpfb")
 
@@ -329,13 +329,14 @@ def main():
 
     # Части тела и чистка: поверхности, без помощников MakeHuman, группы — только кости.
     assign_regions(body, body.data.materials[0])
+    extra_objs = extra(body, rig) if extra else []
     delete_helpers(body)
-    for obj in [body] + list(layers.values()):
+    for obj in [body] + list(layers.values()) + extra_objs:
         for g in [g for g in obj.vertex_groups if g.name not in rig.data.bones]:
             obj.vertex_groups.remove(g)
         obj.modifiers.clear()
         arm = obj.modifiers.new("Armature", "ARMATURE"); arm.object = rig
-    rig = to_ual_skeleton(rig, [body] + list(layers.values()))
+    rig = to_ual_skeleton(rig, [body] + list(layers.values()) + extra_objs)
 
     body.name = body.data.name = "hero_body"
     for kind, name in LAYERS.items():
@@ -351,23 +352,39 @@ def main():
             img.scale(int(img.size[0] * k), int(img.size[1] * k))
             img.pack()  # экспорт берёт уменьшенные пиксели, а не файл из папки MPFB
             print("TEX", img.name, tuple(img.size))
+    return rig, body, layers, extra_objs
 
-    if out_blend:
-        bpy.ops.file.pack_all()
-        bpy.ops.wm.save_as_mainfile(filepath=out_blend)
-        print("SAVED", out_blend)
+
+def export_glb(path, rig, meshes):
+    """Скелет и данные сетки в .glb: glTF, Y вверх, ключи формы, без анимаций."""
     bpy.ops.object.select_all(action="DESELECT")
-    for o in [rig, body] + list(layers.values()):
+    for o in [rig] + meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = rig
-    os.makedirs(os.path.dirname(out_glb), exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=out_glb, use_selection=True, export_yup=True, export_apply=False,
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_yup=True, export_apply=False,
                               export_morph=True, export_morph_normal=True, export_skins=True,
                               export_animations=False, export_format="GLB")
-    print("GLB", out_glb)
-    for o in [body] + list(layers.values()):
+    print("GLB", path)
+    for o in meshes:
         print("MESH", o.name, len(o.data.vertices), "keys", len(o.data.shape_keys.key_blocks) - 1,
               "materials", [m.name for m in o.data.materials])
+
+
+def save_blend(path):
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    print("SAVED", path)
+
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1:]
+    out_glb = args[0]
+    out_blend = args[1] if len(args) > 1 else None
+    rig, body, layers, _ = build_base()
+    if out_blend:
+        save_blend(out_blend)
+    export_glb(out_glb, rig, [body] + list(layers.values()))
     print("BONES", len(rig.data.bones), [b.name for b in rig.data.bones])
 
 
