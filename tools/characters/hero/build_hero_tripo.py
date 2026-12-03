@@ -1,7 +1,7 @@
 """Основа тела героя из модели Tripo AI (этап C′): та же точка выхода, что у build_hero_base.py — assets/characters/hero/hero.glb.
 
   "D:\\Blender\\blender.exe" -b --python tools/characters/hero/build_hero_tripo.py -- <tripo.fbx> <hero.glb> [<hero_tripo.blend>]
-      [--target age_16=<модель.fbx|glb>] …
+      [--target age_16=<модель.fbx|glb>] [--head-mix age_16=0.6] …
 
 Модель Tripo — одна сетка (≈24,5 тыс. вершин, четырёхугольники, UV, одна текстура) на скелете Mixamo в почти T-позе.
 1. Рост → 1,73 м (как у прежней базы; HeroModel.HERO_SCALE считает от него). Руки, пальцы и ноги доворачиваются
@@ -144,8 +144,10 @@ def import_tripo(path):
     s = HEIGHT / (co[:, 2].max() - co[:, 2].min())
     shift = Vector((-(co[:, 0].max() + co[:, 0].min()) / 2, -(co[:, 1].max() + co[:, 1].min()) / 2, -co[:, 2].min()))
     m = Matrix.Scale(s, 4) @ Matrix.Translation(shift)
-    for o in [rig, mesh] if rig else [mesh]:
+    for o in [rig, mesh] if rig else [mesh]:  # в glb скелет и сетка вложены в пустышки с поворотом — мир сохранить
+        mw = o.matrix_world.copy()
         o.parent = None
+        o.matrix_world = mw
     for o in [rig, mesh] if rig else [mesh]:
         o.matrix_world = m @ o.matrix_world
         with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o], selected_editable_objects=[o]):
@@ -239,13 +241,37 @@ def smooth_field(values, edges, n, iters):
     return values
 
 
-def key_from_target(base_co, faces, path, body_idx, ref):
+def fit_target_joints(rig, heads, lengths):
+    """Скелет цели — по суставам базы: голова каждой кости в сустав базы, кость-звено вытянута до длины базы.
+    Тогда цель отличается от базы только формой, и ближайшая точка находит своё место (нос — нос, а не щёку)."""
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="POSE")
+    for pb in sorted(rig.pose.bones, key=lambda pb: len(pb.parent_recursive)):
+        name = mixamo_to_ual(pb.name)
+        if not name or name not in heads:
+            continue
+        m = rig.matrix_world @ pb.matrix
+        k = 1.0
+        kids = [c for c in pb.children if mixamo_to_ual(c.name) in heads]
+        if len(kids) == 1 and name in lengths:
+            cur = ((rig.matrix_world @ kids[0].matrix).translation - m.translation).length
+            k = lengths[name] / max(cur, 1e-4)
+        pb.matrix = rig.matrix_world.inverted() @ Matrix.LocRotScale(heads[name], m.to_3x3().normalized(), Vector((1, k, 1)))
+        bpy.context.view_layer.update()
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+MAX_TARGET_SHIFT = 0.04  # м: дальше — промах ближайшей точки, а не возраст
+
+
+def key_from_target(base_co, faces, path, body_idx, ref, heads, lengths):
     """Ключ — базовая сетка, обёрнутая на целевую модель (тот же человек в другом возрасте, та же поза):
-    цель доворачивается своим ригом в T-позу манекена, как база; ближайшая точка цели для каждой вершины,
-    поле смещений сглажено по сетке, рост — как у базы."""
+    цель доворачивается своим ригом в T-позу манекена и ставится по суставам базы; ближайшая точка цели для
+    каждой вершины, поле смещений сглажено по сетке и ограничено, рост — как у базы."""
     rig, mesh = import_tripo(path)
     if rig:
         pose_to_ual(rig, ref, mixamo_to_ual)
+        fit_target_joints(rig, heads, lengths)
         B.bake_pose([mesh])
         mesh.modifiers.clear()
         d = rig.data
@@ -262,6 +288,9 @@ def key_from_target(base_co, faces, path, body_idx, ref):
     idx = [np.array(n) if n else np.array([i]) for i, n in enumerate(nb)]
     for _ in range(10):
         disp = 0.5 * disp + 0.5 * np.array([disp[i].mean(axis=0) for i in idx])
+    ln = np.linalg.norm(disp, axis=1, keepdims=True)
+    disp *= np.minimum(1.0, MAX_TARGET_SHIFT / np.maximum(ln, 1e-9))
+    print("TARGET shift: median %.4f, 99%% %.4f м" % (np.median(ln), np.percentile(ln, 99)))
     me = mesh.data
     bpy.data.objects.remove(mesh); bpy.data.meshes.remove(me)
     return B.normalize_height(base_co + disp, body_idx, HEIGHT, 0.0)
@@ -312,12 +341,13 @@ def rebake_texture(mesh, size=MAX_TEXTURE):
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
-    targets = {}
-    while "--target" in args:
-        i = args.index("--target")
-        k, v = args[i + 1].split("=", 1)
-        targets[k] = v
-        del args[i:i + 2]
+    targets, head_mix = {}, {}
+    for flag, store, conv in (("--target", targets, str), ("--head-mix", head_mix, float)):
+        while flag in args:
+            i = args.index(flag)
+            k, v = args[i + 1].split("=", 1)
+            store[k] = conv(v)
+            del args[i:i + 2]
     tripo_path, out_glb = args[0], args[1]
     out_blend = args[2] if len(args) > 2 else None
 
@@ -388,9 +418,15 @@ def main():
         d = smooth_field(interp(mk[k] - m0, mtris, tri, bary), edges, len(tbase), 4)
         keys[k] = B.normalize_height(tbase + d, all_idx, HEIGHT, 0.0)
     faces = [list(p.vertices) for p in tmesh.data.polygons]
+    # голова и шея по весам MPFB (для --head-mix: лицо ключа ближе к базе 22 лет)
+    head_w = smooth_field(interp(W[:, [col["Head"], col["neck_01"]]].sum(axis=1), mtris, tri, bary), edges, len(tbase), 6)
     for k, path in targets.items():
         print("TARGET", k, path)
-        keys[k] = key_from_target(tbase, faces, path, all_idx, ref)
+        keys[k] = key_from_target(tbase, faces, path, all_idx, ref, heads, lengths)
+        if k in head_mix:  # доля смещения головы от цели: 1 — как у цели, 0 — лицо базы
+            f = 1.0 - (1.0 - head_mix[k]) * np.clip(head_w, 0, 1)
+            keys[k] = B.normalize_height(tbase + (keys[k] - tbase) * f[:, None], all_idx, HEIGHT, 0.0)
+            print("HEAD-MIX", k, head_mix[k])
     for k, co in keys.items():
         print(f"KEY {k:12s} сдвиг max {np.abs(co - tbase).max():.4f} м")
 
