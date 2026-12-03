@@ -4,6 +4,11 @@ extends Control
 
 signal chosen(resume: bool)
 
+## Сохранение читается: без этого кнопки «Продолжить» нет (§10.2).
+var can_resume := true
+## Что сказать о сохранении: восстановлено из копии, повреждено и отложено…
+var note := ""
+
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -14,9 +19,16 @@ func _ready() -> void:
 	box.custom_minimum_size = Vector2(320, 0)
 	box.add_theme_constant_override("separation", 12)
 	add_child(box)
-	var resume := _button(box, "Продолжить", true)
-	_button(box, "Новая игра", false)
-	resume.grab_focus()
+	if note != "":
+		var label := Label.new()
+		label.text = note
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_color_override("font_color", Color(0.9, 0.78, 0.55))
+		box.add_child(label)
+	var resume := _button(box, "Продолжить", true) if can_resume else null
+	var fresh := _button(box, "Новая игра", false)
+	(resume if resume else fresh).grab_focus()
 
 
 func _button(parent: Control, text: String, resume: bool) -> Button:

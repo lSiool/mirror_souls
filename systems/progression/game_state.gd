@@ -69,6 +69,9 @@ var active_spell := 0
 ## Сохранять ли на диск (тесты отключают) и куда.
 var saves_enabled := true
 var save_path := "user://save.sav"
+## Чем кончилось последнее чтение сохранения (probe_save / load_game) и что сказать игроку.
+var load_status := SaveStore.Status.NONE
+var load_note := ""
 var checkpoint_room: StringName
 var checkpoint_reality: StringName = &"normal"
 ## Путь к узлу точки возрождения относительно корня комнаты.
@@ -150,33 +153,50 @@ func apply_origin(origin: HeroOrigin, stats: PlayerStats) -> void:
 
 
 func has_save() -> bool:
-	return FileAccess.file_exists(save_path)
+	return SaveStore.exists(save_path)
 
 
 ## Записать мир; extra — то, что знает менеджер: где стоит герой и его параметры.
+## Как именно файл пишется и чем защищён — SaveStore (§10.2).
 func save_game(extra: Dictionary) -> void:
 	if not saves_enabled:
-		return
-	var file := FileAccess.open(save_path, FileAccess.WRITE)
-	if file == null:
-		push_warning("Не удалось сохранить игру: %s" % save_path)
 		return
 	var data := {}
 	for key: String in SAVED_FIELDS:
 		data[key] = get(key)
 	data["version"] = SAVE_VERSION
 	data["extra"] = extra
-	file.store_string(var_to_str(data))
+	SaveStore.write(save_path, data, SAVE_VERSION)
 
 
-## Прочитать мир. Возвращает extra из сохранения; пусто — читать нечего.
+## Посмотреть на сохранение до меню: читается ли оно. Испорченный файл здесь же откладывается,
+## прежняя копия встаёт на его место. Итог — в load_status и load_note (их показывает StartMenu).
+func probe_save() -> SaveStore.Status:
+	var found := SaveStore.read(save_path, SAVE_VERSION, _migrate)
+	load_status = found.status
+	load_note = found.note
+	return load_status
+
+
+## Можно ли продолжить игру: сохранение есть и читается.
+func can_resume() -> bool:
+	return load_status == SaveStore.Status.OK or load_status == SaveStore.Status.RESTORED
+
+
+## Прочитать мир. Возвращает extra из сохранения; пусто — читать нечего (почему — load_status).
 func load_game() -> Dictionary:
-	if not has_save():
+	var found := SaveStore.read(save_path, SAVE_VERSION, _migrate)
+	# Испорченный файл отложен (и копия поднята) раньше, в probe_save: ту пометку не затираем.
+	var restored: bool = found.status == SaveStore.Status.OK and load_status == SaveStore.Status.RESTORED
+	var set_aside: bool = found.status == SaveStore.Status.NONE and load_status == SaveStore.Status.FAILED
+	if not restored and not set_aside:
+		load_status = found.status
+		load_note = found.note
+	if not can_resume():
+		if load_status == SaveStore.Status.FAILED:
+			push_warning("Сохранение не прочитано: %s (%s)" % [save_path, load_note])
 		return {}
-	var data: Variant = str_to_var(FileAccess.get_file_as_string(save_path))
-	if not data is Dictionary or data.get("version", 0) != SAVE_VERSION:
-		push_warning("Сохранение не прочитано: %s" % save_path)
-		return {}
+	var data: Dictionary = found.data
 	for key: String in SAVED_FIELDS:
 		if data.has(key):
 			set(key, data[key])
@@ -185,6 +205,19 @@ func load_game() -> Dictionary:
 	Events.arrows_changed.emit()
 	Events.spells_changed.emit()
 	return data.get("extra", {})
+
+
+## Копия сохранения перед тем, как его затрёт новая игра. Возвращает путь копии (пусто — нечего копировать).
+func backup_save(reason: String) -> String:
+	return SaveStore.backup(save_path, reason) if saves_enabled else ""
+
+
+## Перевод данных сохранения с версии from на from + 1 (зовёт SaveStore). Новое поле в
+## SAVED_FIELDS = новая SAVE_VERSION и ветка здесь; без ветки поле просто получит значение по умолчанию.
+func _migrate(data: Dictionary, from: int) -> Dictionary:
+	# match from: 1: data["новое_поле"] = … — веток пока нет: версия одна.
+	data["version"] = from + 1
+	return data
 
 
 func add_echoes(amount: int) -> void:

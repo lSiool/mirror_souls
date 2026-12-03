@@ -101,9 +101,15 @@ func _ready() -> void:
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var resume := false
+	# Сохранение проверяется до меню: испорченное откладывается, игроку говорится, что с ним (§10.2).
+	GameState.probe_save()
+	var tell_once := GameState.load_status == SaveStore.Status.FAILED
 	while true:
-		if GameState.has_save():
+		if GameState.has_save() or tell_once:
+			tell_once = false
 			var menu := StartMenu.new()
+			menu.can_resume = GameState.can_resume()
+			menu.note = GameState.load_note
 			hud.add_child(menu)
 			resume = await menu.chosen
 			menu.queue_free()
@@ -116,6 +122,8 @@ func _ready() -> void:
 		var origin: HeroOrigin = await select.chosen
 		select.queue_free()
 		if origin:
+			# Прежняя игра не пропадает без следа: её сохранение остаётся копией рядом.
+			GameState.backup_save("newgame")
 			# Сбрасывает и мир, и героя: после выхода в главное меню в памяти ещё прошлая игра.
 			GameState.apply_origin(origin, player.stats)
 			break
@@ -149,9 +157,7 @@ func _setup_picture() -> void:
 ## Начать игру: новую — со стартовой комнаты, или с места из сохранения.
 func _begin(resume: bool) -> void:
 	var extra := GameState.load_game() if resume else {}
-	# Сохранение из старой версии, где комнаты уже нет, — начать заново, а не упасть.
-	if not extra.is_empty() and not ResourceLoader.exists(ROOM_PATH % extra["room"]):
-		extra = {}
+	var room: StringName = extra.get("room", &"")
 	if not ResourceLoader.exists(ROOM_PATH % GameState.checkpoint_room):
 		GameState.checkpoint_room = start_room
 		GameState.checkpoint_path = ^"Spawns/PlayerStart"
@@ -160,10 +166,22 @@ func _begin(resume: bool) -> void:
 		player.equip(GameState.weapon_id)
 		_load_room(NORMAL, start_room)
 		player.respawn(_checkpoint_position())
-	else:
-		player.stats.from_dict(extra["stats"])
+	elif room == &"" or not ResourceLoader.exists(ROOM_PATH % room) or not extra.get("position") is Vector3:
+		# Комнаты из сохранения больше нет (её переименовали или убрали): герой и мир — как были,
+		# а стоит он у главного осколка, если уже касался его, иначе — у своего последнего.
+		player.stats.from_dict(extra.get("stats", {}))
 		player.equip(GameState.weapon_id)
-		_load_room(extra["reality"], extra["room"])
+		if GameState.has_flag(StringName("shard_%s" % HUB_ROOM)) and ResourceLoader.exists(ROOM_PATH % HUB_ROOM):
+			GameState.checkpoint_room = HUB_ROOM
+			GameState.checkpoint_reality = NORMAL
+			GameState.checkpoint_path = HUB_SHARD
+		_load_room(GameState.checkpoint_reality, GameState.checkpoint_room)
+		player.respawn(_checkpoint_position())
+		Events.message.emit("Место из сохранения не найдено — герой у осколка.")
+	else:
+		player.stats.from_dict(extra.get("stats", {}))
+		player.equip(GameState.weapon_id)
+		_load_room(extra.get("reality", NORMAL), room)
 		player.respawn(extra["position"])
 	player.frozen = false
 	camera_rig.snap_to_target()
