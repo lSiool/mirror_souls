@@ -4,6 +4,9 @@ extends Interactable
 ## Может один раз отдать оружие. Заглушка до настоящих диалогов (Dialogic или Ink, §9).
 
 @export var npc_name := "Житель"
+## Диалог с выбором (Story, §9): имя таймлайна data/story/timelines/<имя>.dtl. Задан — разговор идёт
+## через него, а подарки, продажа и реплики ниже не используются (их ведёт сам таймлайн). Пусто — как раньше.
+@export var timeline: StringName
 @export var lines := PackedStringArray()
 ## Когда стоит этот флаг, вместо lines звучат lines_after.
 @export var after_flag: StringName
@@ -76,6 +79,9 @@ func _ready() -> void:
 
 
 func interact(by: Player) -> void:
+	if timeline != &"":
+		Story.talk(timeline)
+		return
 	if (gift_weapon != &"" or gift_item != &"") and not GameState.has_flag(gift_flag):
 		GameState.set_flag(gift_flag)
 		if gift_weapon != &"":

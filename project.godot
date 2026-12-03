@@ -21,12 +21,27 @@ Events="*res://systems/events.gd"
 GameState="*res://systems/progression/game_state.gd"
 HitStop="*res://systems/hit_stop.gd"
 Sfx="*res://systems/sfx.gd"
+Dialogic="*uid://ds2q0uclmolvu"
+Story="*res://systems/story/story.gd"
+
+[dialogic]
+
+directories/dch_directory={}
+directories/dtl_directory={
+"test_talk": "res://data/story/timelines/test_talk.dtl"
+}
+layout/style_directory={}
+text/input_action="interact"
 
 [display]
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/dialogic/plugin.cfg")
 
 [input]
 

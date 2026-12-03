@@ -1,0 +1,8 @@
+Старик: Здравствуй, путник.
+- Спросить о дороге
+	do GameState.set_flag("test_talk_asked")
+	Старик: Дорога одна — через мост.
+- Уйти молча
+	do Story.choose("test_talk", "left")
+if GameState.has_flag("test_talk_asked"):
+	Старик: Ступай.

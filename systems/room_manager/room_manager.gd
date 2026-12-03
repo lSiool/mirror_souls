@@ -458,7 +458,7 @@ func _travel_to_shard(room_id: StringName, in_reality: StringName, shard: NodePa
 func _unhandled_input(event: InputEvent) -> void:
 	var map := event.is_action_pressed("map")
 	var dev_map := event.is_action_pressed("debug_map")
-	if not (event.is_action_pressed("pause") or map or dev_map) or level_menu.is_open or _busy:
+	if not (event.is_action_pressed("pause") or map or dev_map) or level_menu.is_open or _busy or Story.busy:
 		return
 	if player.frozen or player.is_dead() or current_room == null:
 		return

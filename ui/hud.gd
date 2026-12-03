@@ -128,6 +128,7 @@ func _ready() -> void:
 	popup = ItemPopup.new()
 	add_child(popup)
 	Events.item_found.connect(popup.show_item)
+	add_to_group(&"hud")
 	Events.cinematic_bars.connect(_on_cinematic_bars)
 	_player.effects_changed.connect(_refresh_effects)
 	Events.message.connect(toast)
