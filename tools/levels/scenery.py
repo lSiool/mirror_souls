@@ -76,6 +76,8 @@ class Scene:
         self.nodes, self.subs, self.used = [], [], set()
         self.meshes = 0
         self.ext = dict(EXT)
+        # Ещё свойства корня комнаты (Room): климат, жетоны атаки… Пусто — корень как у всех.
+        self.room_props = []
 
     def use(self, key, kind, path):
         """Ещё один ext_resource только для этой комнаты (общий словарь EXT не трогаем: иначе меняются все комнаты)."""
@@ -325,13 +327,30 @@ class Scene:
         self.node(name, 'type="Node3D"', "Objects", [f"position = {v3(pos)}", 'script = ExtResource("firedamp")', f"size = {v3(size)}",
                   f"canary_at = {v3(canary)}"])
 
-    def ambush(self, name, pos, enemy, scene, cover=0, enemy_props=()):
+    def ambush(self, name, pos, enemy, scene, cover=0, enemy_props=(), held=False):
         """Засада со спины (§8.14): враг scene ждёт в укрытии (0 — стоячий гроб, 1 — вагонетка, 2 — груда костей)
-        и выходит, когда герой прошёл мимо; перед этим укрытие вздрагивает."""
+        и выходит, когда герой прошёл мимо; перед этим укрытие вздрагивает. held — сама не срабатывает:
+        врага выпускает комната-западня (trap_room)."""
         self.use("ambush", "Script", "res://world/traps/ambush.gd")
         self.enemy(enemy, scene, pos, ["dormant = true"] + list(enemy_props))
         self.node(name, 'type="Node3D"', "Objects", [f"position = {v3(pos)}", 'script = ExtResource("ambush")',
-                  f'enemy = NodePath("../{enemy}")', f"cover = {cover}"])
+                  f'enemy = NodePath("../{enemy}")', f"cover = {cover}"] + (["held = true"] if held else []))
+
+    def trap_room(self, name, pos, left, right, waves, bait="", reward="", flag="", height=8.0):
+        """Комната-западня (§8.14): взял приманку bait (или вошёл, если её нет) — на left и right встают туманные
+        стены, враги выходят волнами. waves — до трёх списков имён узлов в Objects: засады (ambush(..., held=True))
+        или сами враги (западня спрячет их до своей волны). reward — узел, скрытый до победы; flag — «пройдена навсегда»."""
+        self.use("trap_room", "Script", "res://world/traps/trap_room.gd")
+        props = [f"position = {v3(pos)}", 'script = ExtResource("trap_room")', f"left_x = {left}", f"right_x = {right}", f"height = {height}"]
+        if bait:
+            props.append(f'bait = NodePath("../{bait}")')
+        for i, wave in enumerate(waves[:3]):
+            props.append(f"wave_{i + 1} = Array[NodePath]([" + ", ".join(f'NodePath("../{n}")' for n in wave) + "])")
+        if reward:
+            props.append(f'reward = NodePath("../{reward}")')
+        if flag:
+            props.append(f'clear_flag = &"{flag}"')
+        self.node(name, 'type="Node3D"', "Objects", props)
 
     def crow_flock(self, name, pos, count=8, width=6.0, sentry=(1.5, 1.4, -1.5), z_near=-1.8, z_far=-3.6):
         """Вороны-сторожа (§8.14): стая клюёт в глубине кадра, сторож на столбе; громкое рядом — взлёт и шум для врагов."""
@@ -389,7 +408,8 @@ class Scene:
         subs += self.subs
         head = [f"[gd_scene load_steps={len(ext) + len(subs) + 1} format=3]"] + ext + subs
         root = (f'[node name="{self.name}" type="Node3D"]\nscript = ExtResource("room")\nroom_id = &"{self.room_id}"\ncenter_x = 0.0\nwidth = {self.width}\n'
-                f'mood = SubResource("Env_room")\nsun_color = Color({self.sun_color[0]}, {self.sun_color[1]}, {self.sun_color[2]}, 1)\nsun_energy = {self.sun_energy}')
+                f'mood = SubResource("Env_room")\nsun_color = Color({self.sun_color[0]}, {self.sun_color[1]}, {self.sun_color[2]}, 1)\nsun_energy = {self.sun_energy}'
+                + "".join("\n" + prop for prop in self.room_props))
         containers = [f'[node name="{c}" type="Node3D" parent="."]' for c in ("Geometry", "Decor", "Spawns", "Objects")]
         return "\n\n".join(head + [root] + containers + self.nodes) + "\n"
 

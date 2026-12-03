@@ -128,6 +128,21 @@ rooms = {
 "space": Array[PackedVector2Array]([PackedVector2Array(-25, 0, 25, 0, 25, 3.46, -25, 3.46)]),
 "top": 5.0
 },
+&"combat_range": {
+"bottom": -1.5,
+"doors": [],
+"glass": Array[PackedVector2Array]([]),
+"ladders": Array[Vector3]([]),
+"left": -45.0,
+"pillars": Array[PackedVector2Array]([]),
+"right": 45.0,
+"shards": {
+"Objects/MirrorShard": Vector2(-26, 0)
+},
+"solids": Array[PackedVector2Array]([PackedVector2Array(45, 0, -35.5, 0, -35.5, -1.5, 45, -1.5)]),
+"space": Array[PackedVector2Array]([PackedVector2Array(-35.5, 0, 45, 0, 45, 3.46, -35.56, 3.46, -35.56, -0.06, -35.5, -0.06)]),
+"top": 5.0
+},
 &"cursed_village": {
 "bottom": -1.5,
 "doors": [[Vector2(-29.3, 0), &"swamp"], [Vector2(29.3, 0), &"mine_yard"]],
