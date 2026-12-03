@@ -53,18 +53,9 @@ attack_time = 0.2
 recover_time = 0.55
 stagger_time = 0.6
 attack_lunge = 6.0
-body_color = Color(0.2, 0.17, 0.16, 1)
-max_poise = 12.0
-turn_time = 0.12
-backstab_allowed = false
-parry_allowed = false
-flinch_threshold = 0.0
-armored_attack = false
-hurt_voice = &""
-death_voice = &""
-echoes = 6"""
+body_color = Color(0.2, 0.17, 0.16, 1)"""
     write("actors/enemies/rat.tscn", enemy_scene("res://actors/enemies/rat.gd", '[node name="Rat" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3',
-                                                 "\n\n".join(subs), 25.0, props, "\n\n".join(nodes)))
+                                                 "\n\n".join(subs), 25.0, props, "\n\n".join(nodes), data="rat"))
 
 
 # ---------------------------------------------------------------- Мародёры
@@ -101,15 +92,11 @@ attack_time = 0.2
 recover_time = 0.7
 stagger_time = 0.8
 attack_lunge = 5.0
-body_color = Color({"0.24, 0.19, 0.15" if heavy else "0.18, 0.17, 0.15"}, 1)
-max_poise = {45 if heavy else 30}.0
-turn_time = 0.25
-flinch_threshold = {25.0 if heavy else 12.0}
-echoes = 45"""
+body_color = Color({"0.24, 0.19, 0.15" if heavy else "0.18, 0.17, 0.15"}, 1)"""
     name = "BanditHeavy" if heavy else "BanditKnife"
     write(f"actors/enemies/bandit_{kind}.tscn", enemy_scene("res://actors/enemies/bandit.gd",
           f'[node name="{name}" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3', "\n\n".join(subs), 90.0 if heavy else 70.0,
-          props, "\n\n".join(nodes)))
+          props, "\n\n".join(nodes), data=f"bandit_{kind}"))
 
 
 # ---------------------------------------------------------------- Утопленник
@@ -142,19 +129,9 @@ attack_time = 0.2
 recover_time = 0.55
 stagger_time = 1.0
 attack_lunge = 9.0
-body_color = Color(0.56, 0.53, 0.45, 1)
-climb_height = 1.1
-max_poise = 70.0
-poise_regen = 20.0
-turn_time = 0.25
-flinch_threshold = 22.0
-hurt_voice = &""
-death_voice = &"enemy_death_voice"
-echoes = 80
-weapon_type = &"sword"
-unholy = true"""
+body_color = Color(0.56, 0.53, 0.45, 1)"""
     write("actors/enemies/drowned_knight.tscn", enemy_scene("res://actors/enemies/drowned_knight.gd",
-          '[node name="DrownedKnight" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3', "\n\n".join(subs), 160.0, props, "\n\n".join(nodes)))
+          '[node name="DrownedKnight" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3', "\n\n".join(subs), 160.0, props, "\n\n".join(nodes), data="drowned_knight"))
 
 
 # ---------------------------------------------------------------- Призрак тумана
@@ -171,18 +148,13 @@ def fog_wraith():
 windup_time = 0.5
 attack_time = 0.55
 recover_time = 0.6
-backstab_allowed = false
-parry_allowed = false
-hurt_voice = &""
-death_voice = &""
-echoes = 25
 wake_range_x = 9.0
 wake_range_y = 6.0
 hover_height = 2.2
 hover_speed = 5.0
 dive_speed = 12.0"""
     write("actors/enemies/fog_wraith.tscn", enemy_scene("res://actors/enemies/fog_wraith.gd",
-          '[node name="FogWraith" type="CharacterBody3D"]\ncollision_layer = 0\ncollision_mask = 1', "\n\n".join(subs), 30.0, props, "\n\n".join(nodes)))
+          '[node name="FogWraith" type="CharacterBody3D"]\ncollision_layer = 0\ncollision_mask = 1', "\n\n".join(subs), 30.0, props, "\n\n".join(nodes), data="fog_wraith"))
 
 
 # ---------------------------------------------------------------- Полудница
@@ -219,15 +191,9 @@ attack_time = 0.2
 recover_time = 0.3
 stagger_time = 0.8
 attack_lunge = 3.0
-body_color = Color(0.86, 0.84, 0.76, 1)
-max_poise = 40.0
-turn_time = 0.2
-flinch_threshold = 18.0
-hurt_voice = &""
-echoes = 70
-unholy = true"""
+body_color = Color(0.86, 0.84, 0.76, 1)"""
     write("actors/enemies/poludnitsa.tscn", enemy_scene("res://actors/enemies/poludnitsa.gd",
-          '[node name="Poludnitsa" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3', "\n\n".join(subs), 110.0, props, "\n\n".join(nodes)))
+          '[node name="Poludnitsa" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3', "\n\n".join(subs), 110.0, props, "\n\n".join(nodes), data="poludnitsa"))
 
 
 # ---------------------------------------------------------------- Безмолвный Кузнец
@@ -273,30 +239,16 @@ def blacksmith():
              'transform = Transform3D(' + HAMMER_MODEL + ')',
              hitbox_nodes("Visual", "Shape_attack", (2.0, 1.2, 0), 22.0, 8.0), hurtbox_nodes("Shape_hurt", 1.5)]
     props = """body_color = Color(0.24, 0.22, 0.24, 1)
-hurt_voice = &""
-death_voice = &""
 detect_range = 13.0
 back_sense_range = 2.5
 chase_speed = 2.2
 attack_range = 3.3
 recover_time = 1.0
 stagger_time = 0.4
-max_poise = 300.0
-poise_regen = 30.0
-off_balance_time = 2.4
-turn_time = 1.0
-backstab_allowed = false
-parry_allowed = false
-roll_through = true
-flinch_threshold = 999.0
 windup_tint = 0.2
-echoes = 0
-rank = 2
-weapon_type = &"hammer"
-blind_resistance = 0.5
 mannequin_look = &"blacksmith\""""
     write("actors/enemies/blacksmith.tscn", enemy_scene("res://actors/enemies/blacksmith.gd",
-          '[node name="Blacksmith" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3', "\n\n".join(subs), 800.0, props, "\n\n".join(nodes)))
+          '[node name="Blacksmith" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3', "\n\n".join(subs), 800.0, props, "\n\n".join(nodes), data="blacksmith"))
 
 
 rat()

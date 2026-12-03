@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_talk2"]
+
+[resource]
+script = ExtResource("1_talk2")
+id = &"vampire"
+title = "Вампир"
+max_poise = 40.0
+turn_time = 0.2
+creature = 2
+unholy = true
+echoes = 60

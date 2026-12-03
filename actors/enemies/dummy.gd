@@ -64,6 +64,14 @@ const BLIND_STEP_BACK := 2.5
 enum Rank { COMMON, MINIBOSS, BOSS }
 const MASTERY_POINTS := {Rank.COMMON: 1.0, Rank.MINIBOSS: 2.0, Rank.BOSS: 5.0}
 
+## Свойства типа (EnemyData, data/enemies/): стойкость, разворот, спина, парирование, казнь и прочее,
+## что у врага одно на вид. Стоит первым нарочно: ресурс применяется сразу, и свойства, заданные
+## сценой или комнатой после него, остаются поверх. Пусто — работают числа экспортов ниже.
+@export var data: EnemyData:
+	set(value):
+		data = value
+		if data:
+			data.apply(self)
 @export var facing := -1.0
 ## Спит до раскрытия (засада за стеклом) — тогда сразу атакует.
 @export var dormant := false
@@ -147,6 +155,8 @@ var _flinch_for := -1.0
 @export var can_bleed := true
 ## Нежить или нечисть: святая склянка бьёт её во много раз сильнее (§6.2).
 @export var unholy := false
+## Сколько жетонов атаки занимает его удар (AttackTokens, §6): рядовой 1, тяжёлый 2, 0 — не спрашивает.
+@export_range(0, 3) var attack_weight := 1
 
 @export_group("Класс и сопротивления")
 ## Базовый класс (§6.3): от него зависит, как враг переживает общие эффекты — слепоту и будущие.

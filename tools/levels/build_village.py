@@ -804,8 +804,8 @@ max_health = {health}
 '''
 
 
-bat = enemy_scene('[ext_resource type="Script" path="res://actors/enemies/bat.gd" id="1_dummy"]',
-  '[node name="Bat" type="CharacterBody3D"]\ncollision_layer = 0\ncollision_mask = 1\nscript = ExtResource("1_dummy")',
+bat = enemy_scene('[ext_resource type="Script" path="res://actors/enemies/bat.gd" id="1_dummy"]\n[ext_resource type="Resource" path="res://data/enemies/bat.tres" id="9_data"]',
+  '[node name="Bat" type="CharacterBody3D"]\ncollision_layer = 0\ncollision_mask = 1\nscript = ExtResource("1_dummy")\ndata = ExtResource("9_data")',
   '''[sub_resource type="BoxShape3D" id="Shape_body"]
 size = Vector3(0.5, 0.4, 0.5)
 
@@ -825,11 +825,8 @@ size = Vector3(1.3, 1.1, 1.0)''',
 windup_time = 0.45
 attack_time = 0.5
 recover_time = 0.5
-backstab_allowed = false
-parry_allowed = false
 hurt_voice = &""
-death_voice = &""
-echoes = 10''',
+death_voice = &""''',
   '''[node name="Collision" type="CollisionShape3D" parent="."]
 shape = SubResource("Shape_body")
 
@@ -866,8 +863,8 @@ shape = SubResource("Shape_hurt")''')
 Path("actors/enemies/bat.tscn").write_text(bat, encoding="utf-8")
 
 
-wolf = enemy_scene('[ext_resource type="Script" path="res://actors/enemies/werewolf.gd" id="1_dummy"]',
-  '[node name="Werewolf" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3\nscript = ExtResource("1_dummy")',
+wolf = enemy_scene('[ext_resource type="Script" path="res://actors/enemies/werewolf.gd" id="1_dummy"]\n[ext_resource type="Resource" path="res://data/enemies/werewolf.tres" id="9_data"]',
+  '[node name="Werewolf" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3\nscript = ExtResource("1_dummy")\ndata = ExtResource("9_data")',
   """[sub_resource type="StandardMaterial3D" id="Mat_fur"]
 albedo_color = Color(0.09, 0.075, 0.07, 1)
 
@@ -939,14 +936,7 @@ detect_range = 26.0
 back_sense_range = 26.0
 chase_speed = 6.0
 attack_range = 2.4
-stagger_time = 0.2
-max_poise = 9999.0
-turn_time = 0.12
-backstab_allowed = false
-parry_allowed = false
-roll_through = true
-flinch_threshold = 999.0
-echoes = 0""",
+stagger_time = 0.2""",
   """[node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 shape = SubResource("Shape_body")

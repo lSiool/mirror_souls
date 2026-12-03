@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_h118g"]
+
+[resource]
+script = ExtResource("1_h118g")
+id = &"blacksmith"
+title = "Безмолвный Кузнец"
+max_poise = 300.0
+turn_time = 1.0
+backstab_allowed = false
+parry_allowed = false
+poise_regen = 30.0
+off_balance_time = 2.4
+flinch_threshold = 999.0
+rank = 2
+creature = 1
+blind_resistance = 0.5
+weapon_type = &"hammer"
+echoes = 0
+hurt_voice = &""
+death_voice = &""
+attack_weight = 0

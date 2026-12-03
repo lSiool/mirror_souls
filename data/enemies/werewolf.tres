@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_af2hx"]
+
+[resource]
+script = ExtResource("1_af2hx")
+id = &"werewolf"
+title = "Оборотень"
+max_poise = 9999.0
+turn_time = 0.12
+backstab_allowed = false
+parry_allowed = false
+flinch_threshold = 999.0
+creature = 3
+echoes = 0
+hurt_voice = &""
+death_voice = &""
+attack_weight = 0

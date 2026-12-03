@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://combat/hitboxes/hitbox.gd" id="2_hitbox"]
 [ext_resource type="Script" path="res://combat/hitboxes/hurtbox.gd" id="3_hurtbox"]
 [ext_resource type="Script" path="res://combat/damage/health.gd" id="4_health"]
+[ext_resource type="Resource" path="res://data/enemies/drowned_knight.tres" id="9_data"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_bone"]
 albedo_color = Color(0.62, 0.58, 0.5, 1.0)
@@ -71,6 +72,7 @@ size = Vector3(0.95, 2.0, 1.0)
 collision_layer = 4
 collision_mask = 3
 script = ExtResource("1_script")
+data = ExtResource("9_data")
 dormant = true
 patrol_distance = 1.5
 chase_speed = 3.4
@@ -83,16 +85,6 @@ recover_time = 0.55
 stagger_time = 1.0
 attack_lunge = 9.0
 body_color = Color(0.56, 0.53, 0.45, 1)
-climb_height = 1.1
-max_poise = 70.0
-poise_regen = 20.0
-turn_time = 0.25
-flinch_threshold = 22.0
-hurt_voice = &""
-death_voice = &"enemy_death_voice"
-echoes = 80
-weapon_type = &"sword"
-unholy = true
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)

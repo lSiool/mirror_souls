@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_2tkpo"]
+
+[resource]
+script = ExtResource("1_2tkpo")
+id = &"rat"
+title = "Крыса"
+max_poise = 12.0
+turn_time = 0.12
+backstab_allowed = false
+parry_allowed = false
+flinch_threshold = 0.0
+armored_attack = false
+creature = 5
+echoes = 6
+hurt_voice = &""
+death_voice = &""

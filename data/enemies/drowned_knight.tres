@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_hpxo5"]
+
+[resource]
+script = ExtResource("1_hpxo5")
+id = &"drowned_knight"
+title = "Утопленник"
+max_poise = 70.0
+turn_time = 0.25
+poise_regen = 20.0
+flinch_threshold = 22.0
+creature = 4
+weapon_type = &"sword"
+unholy = true
+echoes = 80
+climb_height = 1.1
+hurt_voice = &""
+attack_weight = 2

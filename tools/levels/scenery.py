@@ -394,19 +394,23 @@ class Scene:
         return "\n\n".join(head + [root] + containers + self.nodes) + "\n"
 
 
-def enemy_scene(script, root, subs, health, props, nodes):
-    """Сцена врага: CharacterBody3D, Health и узлы модели. Hitbox/Hurtbox — ext 2_hitbox/3_hurtbox."""
+def enemy_scene(script, root, subs, health, props, nodes, data=""):
+    """Сцена врага: CharacterBody3D, Health и узлы модели. Hitbox/Hurtbox — ext 2_hitbox/3_hurtbox.
+    data — имя ресурса EnemyData (data/enemies/<имя>.tres): свойства типа врага (стойкость, разворот,
+    спина, парирование, отзвуки…) живут там, а не в props; props после data остаются поверх."""
+    data_ext = f'\n[ext_resource type="Resource" path="res://data/enemies/{data}.tres" id="9_data"]' if data else ""
+    data_prop = '\ndata = ExtResource("9_data")' if data else ""
     return f'''[gd_scene format=3]
 
 [ext_resource type="Script" path="{script}" id="1_script"]
 [ext_resource type="Script" path="res://combat/hitboxes/hitbox.gd" id="2_hitbox"]
 [ext_resource type="Script" path="res://combat/hitboxes/hurtbox.gd" id="3_hurtbox"]
-[ext_resource type="Script" path="res://combat/damage/health.gd" id="4_health"]
+[ext_resource type="Script" path="res://combat/damage/health.gd" id="4_health"]{data_ext}
 
 {subs}
 
 {root}
-script = ExtResource("1_script")
+script = ExtResource("1_script"){data_prop}
 {props}
 
 {nodes}
