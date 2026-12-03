@@ -1251,6 +1251,16 @@ pickup_prompt = "Коснуться отзвука Безмолвного Куз
 look_size = Vector3(0.45, 1.1, 0.45)
 look_color = Color(0.5, 0.75, 1, 1)
 
+[node name="BossRecipe" type="Area3D" parent="Objects"]
+position = Vector3(6.5, 0, 0)
+script = ExtResource("pickup")
+item_id = &"recipe_heavy_hammer"
+flag = &"recipe_heavy_hammer"
+appear_flag = &"boss_smith_loot"
+pickup_prompt = "Подобрать рецепт"
+look_size = Vector3(0.5, 0.06, 0.36)
+look_color = Color(0.72, 0.64, 0.46, 1)
+
 [node name="LampPost" type="CSGBox3D" parent="Decor"]
 position = Vector3(-26.0, 2.1, -1.2)
 size = Vector3(0.2, 4.2, 0.2)

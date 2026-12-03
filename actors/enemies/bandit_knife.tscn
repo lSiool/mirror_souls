@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://combat/hitboxes/hitbox.gd" id="2_hitbox"]
 [ext_resource type="Script" path="res://combat/hitboxes/hurtbox.gd" id="3_hurtbox"]
 [ext_resource type="Script" path="res://combat/damage/health.gd" id="4_health"]
+[ext_resource type="Resource" path="res://data/enemies/bandit_knife.tres" id="9_data"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_cloth"]
 albedo_color = Color(0.2, 0.17, 0.13, 1.0)
@@ -63,6 +64,7 @@ size = Vector3(0.9, 1.9, 1.0)
 collision_layer = 4
 collision_mask = 3
 script = ExtResource("1_script")
+data = ExtResource("9_data")
 kind = 1
 dormant = true
 patrol_distance = 0.0
@@ -76,10 +78,6 @@ recover_time = 0.7
 stagger_time = 0.8
 attack_lunge = 5.0
 body_color = Color(0.18, 0.17, 0.15, 1)
-max_poise = 30.0
-turn_time = 0.25
-flinch_threshold = 12.0
-echoes = 45
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)

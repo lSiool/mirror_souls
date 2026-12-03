@@ -121,7 +121,7 @@ func _chase(delta: float) -> void:
 				_throwing = false
 				_set_state(State.WINDUP)
 			return
-		if absf(dx) > attack_range and _throw_wait <= 0.0:
+		if absf(dx) > attack_range and _throw_wait <= 0.0 and _may_attack(true):
 			_throw_wait = THROW_COOLDOWN
 			facing = signf(dx)
 			_throwing = true
@@ -134,6 +134,10 @@ func _chase(delta: float) -> void:
 			return
 	_throwing = false
 	super(delta)
+
+
+func _attack_is_ranged() -> bool:
+	return _throwing
 
 
 func _set_state(new_state: State) -> void:

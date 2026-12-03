@@ -65,6 +65,8 @@ var _busy := false
 var _sun_energy := 1.1
 var music: AudioStreamPlayer
 var level_menu: LevelMenu
+## Очередь врагов на удар (§6): ёмкость — у комнаты (Room.attack_tokens).
+var attack_tokens: AttackTokens
 
 @onready var player: Player = get_node(player_path)
 @onready var camera_rig: CameraRig = get_node(camera_rig_path)
@@ -74,6 +76,7 @@ var level_menu: LevelMenu
 
 
 func _ready() -> void:
+	add_to_group(&"room_manager")
 	Events.mirror_used.connect(_on_mirror_used)
 	Events.checkpoint_activated.connect(_on_checkpoint_activated)
 	Events.enemy_killed.connect(_on_enemy_killed)
@@ -81,6 +84,8 @@ func _ready() -> void:
 	Events.prop_broken.connect(_on_prop_broken)
 	Events.door_used.connect(_on_door_used)
 	Events.item_found.connect(func(_id: StringName) -> void: save_now())
+	attack_tokens = AttackTokens.new()
+	add_child(attack_tokens)
 	level_menu = LevelMenu.new()
 	hud.add_child(level_menu)
 	level_menu.closed.connect(_on_level_menu_closed)
@@ -101,9 +106,15 @@ func _ready() -> void:
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var resume := false
+	# Сохранение проверяется до меню: испорченное откладывается, игроку говорится, что с ним (§10.2).
+	GameState.probe_save()
+	var tell_once := GameState.load_status == SaveStore.Status.FAILED
 	while true:
-		if GameState.has_save():
+		if GameState.has_save() or tell_once:
+			tell_once = false
 			var menu := StartMenu.new()
+			menu.can_resume = GameState.can_resume()
+			menu.note = GameState.load_note
 			hud.add_child(menu)
 			resume = await menu.chosen
 			menu.queue_free()
@@ -116,6 +127,8 @@ func _ready() -> void:
 		var origin: HeroOrigin = await select.chosen
 		select.queue_free()
 		if origin:
+			# Прежняя игра не пропадает без следа: её сохранение остаётся копией рядом.
+			GameState.backup_save("newgame")
 			# Сбрасывает и мир, и героя: после выхода в главное меню в памяти ещё прошлая игра.
 			GameState.apply_origin(origin, player.stats)
 			break
@@ -149,9 +162,7 @@ func _setup_picture() -> void:
 ## Начать игру: новую — со стартовой комнаты, или с места из сохранения.
 func _begin(resume: bool) -> void:
 	var extra := GameState.load_game() if resume else {}
-	# Сохранение из старой версии, где комнаты уже нет, — начать заново, а не упасть.
-	if not extra.is_empty() and not ResourceLoader.exists(ROOM_PATH % extra["room"]):
-		extra = {}
+	var room: StringName = extra.get("room", &"")
 	if not ResourceLoader.exists(ROOM_PATH % GameState.checkpoint_room):
 		GameState.checkpoint_room = start_room
 		GameState.checkpoint_path = ^"Spawns/PlayerStart"
@@ -160,10 +171,22 @@ func _begin(resume: bool) -> void:
 		player.equip(GameState.weapon_id)
 		_load_room(NORMAL, start_room)
 		player.respawn(_checkpoint_position())
-	else:
-		player.stats.from_dict(extra["stats"])
+	elif room == &"" or not ResourceLoader.exists(ROOM_PATH % room) or not extra.get("position") is Vector3:
+		# Комнаты из сохранения больше нет (её переименовали или убрали): герой и мир — как были,
+		# а стоит он у главного осколка, если уже касался его, иначе — у своего последнего.
+		player.stats.from_dict(extra.get("stats", {}))
 		player.equip(GameState.weapon_id)
-		_load_room(extra["reality"], extra["room"])
+		if GameState.has_flag(StringName("shard_%s" % HUB_ROOM)) and ResourceLoader.exists(ROOM_PATH % HUB_ROOM):
+			GameState.checkpoint_room = HUB_ROOM
+			GameState.checkpoint_reality = NORMAL
+			GameState.checkpoint_path = HUB_SHARD
+		_load_room(GameState.checkpoint_reality, GameState.checkpoint_room)
+		player.respawn(_checkpoint_position())
+		Events.message.emit("Место из сохранения не найдено — герой у осколка.")
+	else:
+		player.stats.from_dict(extra.get("stats", {}))
+		player.equip(GameState.weapon_id)
+		_load_room(extra.get("reality", NORMAL), room)
 		player.respawn(extra["position"])
 	player.frozen = false
 	camera_rig.snap_to_target()
@@ -173,6 +196,12 @@ func _begin(resume: bool) -> void:
 
 
 ## Записать мир и где стоит герой. Мёртвый не сохраняется: смерть сохранится после возрождения.
+## Собрать текущую комнату заново, не трогая героя: мир изменился по флагу (FlagShown, жители) —
+## например, деревня отстроилась (§8.3). Убитые враги и разбитое остаются как были.
+func refresh_room() -> void:
+	_load_room(reality, current_room_id)
+
+
 func save_now() -> void:
 	if current_room == null or player.is_dead():
 		return
@@ -220,6 +249,7 @@ func _load_room(target_reality: StringName, room_id: StringName = current_room_i
 		var dead := room.get_node_or_null(path)
 		if dead:
 			dead.free()
+	attack_tokens.reset(room.attack_tokens)
 	add_child(room)
 	current_room = room
 	current_room_id = room_id
@@ -230,6 +260,7 @@ func _load_room(target_reality: StringName, room_id: StringName = current_room_i
 		if broken is GlassSurface or broken is Breakable:
 			broken.set_broken()
 	reality = target_reality
+	player.set_climate(room.climate)
 	_apply_mood()
 	var shard := current_room.get_node_or_null(GameState.checkpoint_path) as MirrorShard
 	if shard and GameState.checkpoint_reality == reality and GameState.checkpoint_room == room_id:
@@ -434,7 +465,7 @@ func _travel_to_shard(room_id: StringName, in_reality: StringName, shard: NodePa
 func _unhandled_input(event: InputEvent) -> void:
 	var map := event.is_action_pressed("map")
 	var dev_map := event.is_action_pressed("debug_map")
-	if not (event.is_action_pressed("pause") or map or dev_map) or level_menu.is_open or _busy:
+	if not (event.is_action_pressed("pause") or map or dev_map) or level_menu.is_open or _busy or Story.busy:
 		return
 	if player.frozen or player.is_dead() or current_room == null:
 		return

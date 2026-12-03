@@ -518,6 +518,10 @@ def cursed_village():
     s.node("BossEcho", 'type="Area3D"', "Objects", ["position = Vector3(4.0, 0, 0)", 'script = ExtResource("pickup")', 'flag = &"boss_smith_echo"',
            'appear_flag = &"boss_smith_loot"', "echoes = 500", 'pickup_prompt = "Коснуться отзвука Безмолвного Кузнеца"',
            "look_size = Vector3(0.45, 1.1, 0.45)", "look_color = Color(0.5, 0.75, 1, 1)"])
+    # Рецепт уникального оружия (§8.6): лежит у молота павшего; куёт кузнец часовни (data/recipes/heavy_hammer.tres).
+    s.node("BossRecipe", 'type="Area3D"', "Objects", ["position = Vector3(6.5, 0, 0)", 'script = ExtResource("pickup")', 'item_id = &"recipe_heavy_hammer"',
+           'flag = &"recipe_heavy_hammer"', 'appear_flag = &"boss_smith_loot"', 'pickup_prompt = "Подобрать рецепт"',
+           "look_size = Vector3(0.5, 0.06, 0.36)", "look_color = Color(0.72, 0.64, 0.46, 1)"])
     s.lantern_post(D, "Lamp", -26.0, -1.2, energy=0.9)
     s.dead_tree(D, "TreeA", -12.0, -4.0, 9.0)
     s.dead_tree(D, "TreeB", 28.0, -3.5, 8.0)

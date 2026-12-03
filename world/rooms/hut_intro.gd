@@ -27,20 +27,20 @@ func _ready() -> void:
 
 
 func run() -> void:
-	var player := get_tree().get_first_node_in_group("player") as Player
-	var rooms := owner.get_parent() as RoomManager
 	GameState.set_flag(FLAG)
-	player.frozen = true
-	player.lying = true
+	var cut := Cutscene.begin(self, &"hut_intro", false, &"", true)
+	if cut == null:
+		return
+	# Герой на кровати с первого кадра комнаты: место и состояние не трогаем.
+	cut.freeze(true, false, false)
 	if not GameState.has_flag(DREAM_FLAG):
 		GameState.set_flag(DREAM_FLAG)
-		await rooms.hud.play_cards(PackedStringArray(DREAM))
-	Events.message.emit("Крики. Пожар. Хаос.")
+		await cut.cards(PackedStringArray(DREAM))
+	cut.say("Крики. Пожар. Хаос.")
 	for i in HEARTBEATS:
 		Sfx.play_ui(&"heartbeat")
-		await get_tree().create_timer(HEARTBEAT_GAP).timeout
-	player.lying = false
-	player.frozen = false
+		await cut.wait(HEARTBEAT_GAP)
+	cut.end()
 	Events.message.emit("И теперь… это не сон.")
 	await get_tree().create_timer(CALL_DELAY).timeout
 	Sfx.play_ui(&"villager_call", SCREAM_DB)

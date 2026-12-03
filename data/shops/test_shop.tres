@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ShopData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/economy/shop_data.gd" id="1_shop"]
+
+[resource]
+script = ExtResource("1_shop")
+id = &"test_shop"
+title = "Пробная лавка"
+goods = Array[Dictionary]([{"item": &"throwing_knife"}, {"item": &"shield_hoplon", "price": 250, "once": true}, {"item": &"fire_flask", "need_stage": 2}, {"item": &"silver_stake", "need_flag": &"test_shop_secret"}])
+recipes = Array[StringName]([&"heavy_hammer"])
+forge_stage = 1
+leftovers = true

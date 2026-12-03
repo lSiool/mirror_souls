@@ -1,0 +1,141 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/mimic.gd" id="1_script"]
+[ext_resource type="Script" path="res://combat/hitboxes/hitbox.gd" id="2_hitbox"]
+[ext_resource type="Script" path="res://combat/hitboxes/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://combat/damage/health.gd" id="4_health"]
+[ext_resource type="Resource" path="res://data/enemies/mimic.tres" id="9_data"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.45, 0.28, 0.14, 1.0)
+
+[sub_resource type="StandardMaterial3D" id="Mat_lock"]
+albedo_color = Color(0.5, 0.42, 0.26, 1.0)
+
+[sub_resource type="StandardMaterial3D" id="Mat_tooth"]
+albedo_color = Color(0.86, 0.82, 0.7, 1.0)
+
+[sub_resource type="StandardMaterial3D" id="Mat_maw"]
+albedo_color = Color(0.35, 0.05, 0.07, 1.0)
+
+[sub_resource type="BoxShape3D" id="Shape_body"]
+size = Vector3(0.9, 0.8, 0.6)
+
+[sub_resource type="BoxMesh" id="Mesh_body"]
+size = Vector3(1.0, 0.6, 0.7)
+
+[sub_resource type="BoxMesh" id="Mesh_lid"]
+material = SubResource("Mat_wood")
+size = Vector3(1.0, 0.22, 0.7)
+
+[sub_resource type="BoxMesh" id="Mesh_lock"]
+material = SubResource("Mat_lock")
+size = Vector3(0.16, 0.2, 0.06)
+
+[sub_resource type="BoxMesh" id="Mesh_maw"]
+material = SubResource("Mat_maw")
+size = Vector3(0.9, 0.04, 0.6)
+
+[sub_resource type="BoxMesh" id="Mesh_tooth"]
+material = SubResource("Mat_tooth")
+size = Vector3(0.07, 0.14, 0.07)
+
+[sub_resource type="BoxShape3D" id="Shape_attack"]
+size = Vector3(1.3, 0.9, 1.0)
+
+[sub_resource type="BoxShape3D" id="Shape_hurt"]
+size = Vector3(1.0, 0.9, 0.8)
+
+[node name="Mimic" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_script")
+data = ExtResource("9_data")
+patrol_distance = 0.0
+patrol_speed = 1.4
+chase_speed = 2.8
+detect_range = 9.0
+back_sense_range = 9.0
+attack_range = 1.5
+windup_time = 0.6
+attack_time = 0.2
+recover_time = 1.0
+attack_lunge = 7.0
+windup_tint = 0.3
+body_color = Color(0.45, 0.28, 0.14, 1)
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("Shape_body")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+mesh = SubResource("Mesh_body")
+
+[node name="Lock" type="MeshInstance3D" parent="Visual/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0.37)
+mesh = SubResource("Mesh_lock")
+
+[node name="Lid" type="Node3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.35)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/Lid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, 0.35)
+mesh = SubResource("Mesh_lid")
+
+[node name="Teeth" type="Node3D" parent="Visual/Lid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.35)
+
+[node name="Maw" type="MeshInstance3D" parent="Visual/Lid/Teeth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
+mesh = SubResource("Mesh_maw")
+
+[node name="Tooth0" type="MeshInstance3D" parent="Visual/Lid/Teeth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -0.08, 0.3)
+mesh = SubResource("Mesh_tooth")
+
+[node name="Tooth1" type="MeshInstance3D" parent="Visual/Lid/Teeth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, -0.08, 0.3)
+mesh = SubResource("Mesh_tooth")
+
+[node name="Tooth2" type="MeshInstance3D" parent="Visual/Lid/Teeth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, -0.08, 0.3)
+mesh = SubResource("Mesh_tooth")
+
+[node name="Tooth3" type="MeshInstance3D" parent="Visual/Lid/Teeth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, -0.08, 0.3)
+mesh = SubResource("Mesh_tooth")
+
+[node name="Tooth4" type="MeshInstance3D" parent="Visual/Lid/Teeth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, -0.08, 0.3)
+mesh = SubResource("Mesh_tooth")
+
+[node name="Tooth5" type="MeshInstance3D" parent="Visual/Lid/Teeth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, -0.08, 0.3)
+mesh = SubResource("Mesh_tooth")
+
+[node name="AttackHitbox" type="Area3D" parent="Visual"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("2_hitbox")
+damage = 26.0
+knockback = 7.0
+
+[node name="Shape" type="CollisionShape3D" parent="Visual/AttackHitbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0.45, 0)
+shape = SubResource("Shape_attack")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("3_hurtbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("Shape_hurt")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("4_health")
+max_health = 90.0

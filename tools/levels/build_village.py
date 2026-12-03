@@ -702,6 +702,57 @@ npc(ch, "Glassblower", 7.5, "Стекольщик",
      'lines_after = PackedStringArray("Травница вернулась! Говорит, её держали разбойники на поваленном дубе.", '
      '"Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", '
      '"Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать.")'])
+# Лавки хаба (§8.3): прилавки рядом с хозяевами — окно ShopData; сами жители говорят как раньше.
+def counter(s, name, x, title, shop, size, color, extra=()):
+    npc(s, name, x, title, [], color, [f'shop = &"{shop}"', f"look_box = Vector3({size[0]}, {size[1]}, {size[2]})",
+                                         'prompt_verb = "Осмотреть"'] + list(extra))
+
+
+counter(ch, "SmithCounter", -21.6, "Прилавок кузнеца", "smith", (1.5, 0.9, 0.6), (0.24, 0.17, 0.11))
+counter(ch, "HerbCounter", -10.4, "Короб травницы", "herbalist", (1.0, 0.7, 0.6), (0.2, 0.24, 0.16), ['appear_flag = &"herbalist_rescued"'])
+counter(ch, "GlassCounter", 10.6, "Лавка стекольщика", "glassblower", (1.4, 1.0, 0.6), (0.2, 0.22, 0.28))
+# Ящик пожертвований: отзвуки на восстановление деревни, выбор суммы — таймлайн donation_box.
+npc(ch, "DonationBox", 1.6, "Ящик для пожертвований", [], (0.3, 0.24, 0.14),
+    ['timeline = &"donation_box"', "look_box = Vector3(0.7, 1.0, 0.5)", 'prompt_verb = "Осмотреть"'])
+
+
+# Восстановление деревни по стадиям (GameState.village_stage, флаги village_stage_N): куски двора под FlagShown.
+def staged(s, name, parent, stage, when_set=True):
+    s.ext["flagshown"] = ("Script", "res://world/common/flag_shown.gd")
+    s.node(name, 'type="Node3D"', parent, ['script = ExtResource("flagshown")', f'flag = &"village_stage_{stage}"',
+           f"shown_when_set = {'true' if when_set else 'false'}"])
+    return f"{parent}/{name}"
+
+
+# 0 → 1: груда обломков у нефа сменяется лесами.
+p = staged(ch, "Rubble", d, 1, False)
+ch.box(p, "RubbleA", (1.8, 0.35, -2.6), (1.6, 0.7, 0.9), "stone_dark", rot=(0, 0.4, 0.1))
+ch.box(p, "RubbleB", (2.9, 0.2, -2.2), (0.9, 0.4, 0.7), "char", rot=(0, -0.3, 0))
+p = staged(ch, "Scaffold", d, 1)
+for i, x in enumerate((1.4, 3.4)):
+    ch.box(p, f"ScaffoldPost{i}", (x, 3.0, -1.9), (0.16, 6.0, 0.16), "wood")
+for i, y in enumerate((2.0, 4.0, 5.9)):
+    ch.box(p, f"ScaffoldDeck{i}", (2.4, y, -1.9), (2.4, 0.1, 0.8), "wood")
+# 2: новая кровля над прилавком травницы и навес у нефа.
+p = staged(ch, "NewRoof", d, 2)
+ch.roof(p, "HerbRoof", (-13.0, 3.4, -1.8), (4.4, 1.2, 2.6), "wood")
+ch.box(p, "NaveAwning", (2.4, 6.3, -2.4), (2.8, 0.14, 1.6), "wood", rot=(0.2, 0, 0))
+# 3: кузня под крышей — стены, мехи, жар.
+p = staged(ch, "Forge", d, 3)
+ch.box(p, "ForgeBack", (-20.0, 2.2, -2.9), (5.6, 4.4, 0.4), "stone_dark")
+ch.roof(p, "ForgeRoof", (-20.0, 5.2, -2.0), (6.4, 1.6, 3.2), "wood_dark")
+for i, x in enumerate((-22.6, -17.4)):
+    ch.box(p, f"ForgePost{i}", (x, 2.2, -1.0), (0.2, 4.4, 0.2), "wood_dark")
+ch.box(p, "ForgeBellows", (-22.0, 0.8, -2.2), (0.9, 0.7, 0.6), "wood")
+ch.light(p, "ForgeGlow", (-20.4, 1.8, -0.6), (1.0, 0.45, 0.15), 1.8, 8.0)
+# 4: во двор вернулись люди.
+p = staged(ch, "Returned", "Objects", 4)
+for name, x, title, lines, color in (
+        ("Carpenter", -6.0, "Плотник", ["Думал, не вернусь. А тут уже стропила стоят.", "Кто-то платил за лес и гвозди. Не знаешь, кто?"], (0.3, 0.25, 0.18)),
+        ("Widow", 20.6, "Вдова", ["Дом сгорел, а двор живёт. Значит, и мы поживём.", "Огонь у костра теперь зовут твоим именем, парень."], (0.24, 0.2, 0.24))):
+    quoted = ", ".join('"' + l + '"' for l in lines)
+    ch.node(name, 'type="Area3D"', p, [f"position = Vector3({x}, 0, 0)", 'script = ExtResource("npc")', f'npc_name = "{title}"',
+            f"lines = PackedStringArray({quoted})", f"look_color = Color({color[0]}, {color[1]}, {color[2]}, 1)"])
 
 # ---------------------------------------------------------------- Часовня внутри
 ci = Scene("Chapel", "chapel", 28.0, 0.0,
@@ -804,8 +855,8 @@ max_health = {health}
 '''
 
 
-bat = enemy_scene('[ext_resource type="Script" path="res://actors/enemies/bat.gd" id="1_dummy"]',
-  '[node name="Bat" type="CharacterBody3D"]\ncollision_layer = 0\ncollision_mask = 1\nscript = ExtResource("1_dummy")',
+bat = enemy_scene('[ext_resource type="Script" path="res://actors/enemies/bat.gd" id="1_dummy"]\n[ext_resource type="Resource" path="res://data/enemies/bat.tres" id="9_data"]',
+  '[node name="Bat" type="CharacterBody3D"]\ncollision_layer = 0\ncollision_mask = 1\nscript = ExtResource("1_dummy")\ndata = ExtResource("9_data")',
   '''[sub_resource type="BoxShape3D" id="Shape_body"]
 size = Vector3(0.5, 0.4, 0.5)
 
@@ -825,11 +876,8 @@ size = Vector3(1.3, 1.1, 1.0)''',
 windup_time = 0.45
 attack_time = 0.5
 recover_time = 0.5
-backstab_allowed = false
-parry_allowed = false
 hurt_voice = &""
-death_voice = &""
-echoes = 10''',
+death_voice = &""''',
   '''[node name="Collision" type="CollisionShape3D" parent="."]
 shape = SubResource("Shape_body")
 
@@ -866,8 +914,8 @@ shape = SubResource("Shape_hurt")''')
 Path("actors/enemies/bat.tscn").write_text(bat, encoding="utf-8")
 
 
-wolf = enemy_scene('[ext_resource type="Script" path="res://actors/enemies/werewolf.gd" id="1_dummy"]',
-  '[node name="Werewolf" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3\nscript = ExtResource("1_dummy")',
+wolf = enemy_scene('[ext_resource type="Script" path="res://actors/enemies/werewolf.gd" id="1_dummy"]\n[ext_resource type="Resource" path="res://data/enemies/werewolf.tres" id="9_data"]',
+  '[node name="Werewolf" type="CharacterBody3D"]\ncollision_layer = 4\ncollision_mask = 3\nscript = ExtResource("1_dummy")\ndata = ExtResource("9_data")',
   """[sub_resource type="StandardMaterial3D" id="Mat_fur"]
 albedo_color = Color(0.09, 0.075, 0.07, 1)
 
@@ -939,14 +987,7 @@ detect_range = 26.0
 back_sense_range = 26.0
 chase_speed = 6.0
 attack_range = 2.4
-stagger_time = 0.2
-max_poise = 9999.0
-turn_time = 0.12
-backstab_allowed = false
-parry_allowed = false
-roll_through = true
-flinch_threshold = 999.0
-echoes = 0""",
+stagger_time = 0.2""",
   """[node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 shape = SubResource("Shape_body")
