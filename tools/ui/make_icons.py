@@ -161,6 +161,7 @@ MENU = {
     "slot_body": ("#121315", f'<path d="M20 16 L 26 14 Q 32 20 38 14 L 44 16 L 46 30 L 40 30 V 50 H 24 V 30 L 18 30 Z" {DIM}/>'),
     "slot_hands": ("#121315", f'<path d="M24 50 V 30 Q 24 26 27 26 V 16 M27 26 V 14 M32 26 V 12 M37 26 V 14 M40 50 V 26 Q 40 22 37 22" {DIM}/>'),
     "slot_legs": ("#121315", f'<path d="M22 14 H 42 L 40 50 H 34 L 32 28 L 30 50 H 24 Z" {DIM}/>'),
+    "slot_ring": ("#121315", f'<circle cx="32" cy="38" r="12" {DIM}/><circle cx="32" cy="38" r="8" {DIM}/><path d="M27 22 L32 15 L37 22 Z" {DIM}/>'),
     "slot_shield": ("#121315", f'<circle cx="32" cy="32" r="16" {DIM}/>'),
     "slot_weapon": ("#121315", f'<path d="M44 16 L 24 40 M18 34 L 30 46 M24 40 L 17 49" {DIM}/>'),
     "slot_bow": ("#121315", f'<path d="M24 14 Q 48 32 24 50 V 14" {DIM}/>'),

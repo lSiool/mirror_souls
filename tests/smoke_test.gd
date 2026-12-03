@@ -943,6 +943,9 @@ func inferno_tour() -> void:
 	game_state.set_armor(&"head", &"armor_felt_hood")
 	check(is_equal_approx(game_state.armor_resist(&"fire"), 0.75) and is_equal_approx(player.stats.resistance(&"fire"), 85.0),
 		"фартук и капюшон складываются: огонь −75 %%, в меню %d" % roundi(player.stats.resistance(&"fire")))
+	# Кольца (2026-12-03, как в Dark Souls): две ячейки, в них надевается только кольцо.
+	game_state.set_ring(0, &"armor_felt_hood")
+	check(game_state.ring_slots.size() == GameState.RING_SLOTS and game_state.ring_slots[0] == &"", "две ячейки колец; доспех в кольцо не надеть")
 	await put(Vector3(5.0, 0.1, 0.0), 1.0)
 	for slot: StringName in game_state.armor_slots:
 		game_state.armor_slots[slot] = &""

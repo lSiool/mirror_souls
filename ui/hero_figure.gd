@@ -67,6 +67,11 @@ func show_age(age: float, build := &"medium") -> void:
 	model.show_age(age, build)
 
 
+## Надетое на витрине: ячейка → id брони (GameState.armor_slots или HeroOrigin.armor).
+func dress(slots: Dictionary) -> void:
+	model.dress(slots)
+
+
 ## Оружие в руке витрины без героя: модель оружия или коробка-клинок, как у PlayerArms.set_weapon.
 func hold(weapon: WeaponData) -> void:
 	if model.hand == null:

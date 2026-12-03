@@ -107,6 +107,7 @@ func _card(origin: HeroOrigin) -> Control:
 ## Фигура героя этого происхождения: возраст, оружие в руке, живая стойка.
 func _pose(figure: HeroFigure, origin: HeroOrigin) -> void:
 	figure.show_age(origin.age, origin.build)
+	figure.dress(origin.armor)
 	var weapon := WeaponData.by_id(origin.weapon_id) if origin.weapon_id != &"" else null
 	figure.hold(weapon)
 	figure.model.play(&"Sword_Idle" if weapon else &"Idle")

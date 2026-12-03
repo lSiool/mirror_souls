@@ -24,7 +24,7 @@ const SHIELD_ITEM: StringName = &"shield_hoplon"
 
 const SAVED_FIELDS: Array[String] = ["echoes", "flags", "weapon_id", "checkpoint_room", "checkpoint_reality",
 	"checkpoint_path", "killed", "broken_glass", "broken_forever", "hero_echo", "mastery", "weapon_glass", "items", "bow_id",
-	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots", "hero_origin"]
+	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots", "ring_slots", "hero_origin"]
 
 ## Отзвуки прошлого (рабочее название; в интерфейсе — «Отзвуки») — валюта и опыт:
 ## выпадают из врагов, лежат в сундуках; тратятся у зеркала на «прожитые годы».
@@ -50,6 +50,10 @@ const SHIELD_SLOTS := 2
 var shield_slots := [SHIELD_ITEM, &""]
 ## Надетая броня по ячейкам (ArmorData.SLOTS): id доспеха или пусто.
 var armor_slots := {&"head": &"", &"body": &"", &"hands": &"", &"legs": &""}
+## Кольца (2026-12-03, как в Dark Souls): две ячейки, id кольца (ItemCatalog, раздел RING) или пусто.
+## Колец в мире пока нет — ячейки ждут; что даёт кольцо, решится вместе с первыми кольцами (§8.6).
+const RING_SLOTS := 2
+var ring_slots := [&"", &""]
 ## Происхождение героя (HeroOrigin, §1.3), выбранное в начале игры; пусто — игра начата без выбора (тесты).
 var hero_origin: StringName
 
@@ -398,6 +402,22 @@ func set_armor(slot: StringName, id: StringName) -> void:
 	if id != &"" and (data == null or data.slot != slot or item_count(id) <= 0):
 		return
 	armor_slots[slot] = id
+
+
+## Кольцо — предмет раздела RING (ItemCatalog).
+func is_ring(id: StringName) -> bool:
+	return ItemCatalog.ITEMS.has(id) and ItemCatalog.ITEMS[id][1] == ItemCatalog.Kind.RING
+
+
+## Надеть кольцо в ячейку 0…1 или снять (id пусто). Одно кольцо — в одной ячейке: из другой оно уходит.
+func set_ring(slot: int, id: StringName) -> void:
+	if slot < 0 or slot >= RING_SLOTS:
+		return
+	if id != &"" and (not is_ring(id) or item_count(id) <= 0):
+		return
+	if id != &"" and ring_slots.has(id):
+		ring_slots[ring_slots.find(id)] = &""
+	ring_slots[slot] = id
 
 
 ## Какую долю урона этого вида снимает надетая броня (огонь лавы — &"fire").

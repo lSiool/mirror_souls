@@ -6,7 +6,7 @@ extends HBoxContainer
 ## надеть. Меняется где угодно, кроме стрел: их гнёзда выбираются только у осколка (§6.2).
 ## Броня — пустые ячейки на будущее.
 
-enum Slot { WEAPON_1, WEAPON_2, SHIELD, BOW, ARROW_1, ARROW_2, ITEM_1, ITEM_2, ITEM_3, ITEM_4, HEAD, BODY, HANDS, LEGS, SHIELD_2 }
+enum Slot { WEAPON_1, WEAPON_2, SHIELD, BOW, ARROW_1, ARROW_2, ITEM_1, ITEM_2, ITEM_3, ITEM_4, HEAD, BODY, HANDS, LEGS, SHIELD_2, RING_1, RING_2 }
 
 ## Ряды: подпись и ячейки.
 const ROWS := [
@@ -15,17 +15,19 @@ const ROWS := [
 	["Лук · Стрелы", [Slot.BOW, Slot.ARROW_1, Slot.ARROW_2]],
 	["Расходники", [Slot.ITEM_1, Slot.ITEM_2, Slot.ITEM_3, Slot.ITEM_4]],
 	["Броня", [Slot.HEAD, Slot.BODY, Slot.HANDS, Slot.LEGS]],
+	["Кольца", [Slot.RING_1, Slot.RING_2]],
 ]
 const SLOT_NAMES := {
 	Slot.WEAPON_1: "Оружие I", Slot.WEAPON_2: "Оружие II", Slot.SHIELD: "Щит I", Slot.SHIELD_2: "Щит II", Slot.BOW: "Лук",
 	Slot.ARROW_1: "Стрелы I", Slot.ARROW_2: "Стрелы II", Slot.ITEM_1: "Расходник · верх",
 	Slot.ITEM_2: "Расходник · лево", Slot.ITEM_3: "Расходник · право", Slot.ITEM_4: "Расходник · низ",
 	Slot.HEAD: "Голова", Slot.BODY: "Тело", Slot.HANDS: "Руки", Slot.LEGS: "Ноги",
+	Slot.RING_1: "Кольцо I", Slot.RING_2: "Кольцо II",
 }
 ## Подпись в углу ячейки.
 const SLOT_TAGS := {
 	Slot.WEAPON_1: "I", Slot.WEAPON_2: "II", Slot.SHIELD: "I", Slot.SHIELD_2: "II", Slot.ARROW_1: "I", Slot.ARROW_2: "II",
-	Slot.ITEM_1: "1", Slot.ITEM_2: "2", Slot.ITEM_3: "3", Slot.ITEM_4: "4",
+	Slot.ITEM_1: "1", Slot.ITEM_2: "2", Slot.ITEM_3: "3", Slot.ITEM_4: "4", Slot.RING_1: "I", Slot.RING_2: "II",
 }
 ## Значок пустой ячейки.
 const EMPTY_ICONS := {
@@ -33,11 +35,13 @@ const EMPTY_ICONS := {
 	Slot.SHIELD_2: &"slot_shield", Slot.BOW: &"slot_bow",
 	Slot.ARROW_1: &"slot_arrow", Slot.ARROW_2: &"slot_arrow", Slot.ITEM_1: &"slot_item", Slot.ITEM_2: &"slot_item",
 	Slot.ITEM_3: &"slot_item", Slot.ITEM_4: &"slot_item", Slot.HEAD: &"slot_head", Slot.BODY: &"slot_body",
-	Slot.HANDS: &"slot_hands", Slot.LEGS: &"slot_legs",
+	Slot.HANDS: &"slot_hands", Slot.LEGS: &"slot_legs", Slot.RING_1: &"slot_ring", Slot.RING_2: &"slot_ring",
 }
 const ARMOR: Array[Slot] = [Slot.HEAD, Slot.BODY, Slot.HANDS, Slot.LEGS]
 ## Ячейка экрана → ячейка брони героя (GameState.armor_slots).
 const ARMOR_KEY := {Slot.HEAD: &"head", Slot.BODY: &"body", Slot.HANDS: &"hands", Slot.LEGS: &"legs"}
+## Кольца (GameState.ring_slots); пустые ячейки брони и колец — бледные.
+const RINGS: Array[Slot] = [Slot.RING_1, Slot.RING_2]
 const CELL := 84
 ## Пусто в списке выбора.
 const NONE := &"-"
@@ -133,7 +137,7 @@ func refresh(player: Player) -> void:
 		var empty := id == &"" or id == NONE
 		var locked := _locked(slot)
 		button.icon = ItemCatalog.icon(EMPTY_ICONS[slot] if empty else id)
-		button.modulate = Color(1, 1, 1, 0.55) if (slot in ARMOR and empty) or locked else Color.WHITE
+		button.modulate = Color(1, 1, 1, 0.55) if ((slot in ARMOR or slot in RINGS) and empty) or locked else Color.WHITE
 		var count := button.get_node("Count") as Label
 		count.text = str(GameState.item_count(id)) if not empty and _counts(slot) else ""
 	_dress_figure()
@@ -177,6 +181,9 @@ func _item_in(slot: Slot) -> StringName:
 			return GameState.quick_item(slot - Slot.ITEM_1)
 		Slot.HEAD, Slot.BODY, Slot.HANDS, Slot.LEGS:
 			var id: StringName = GameState.armor_slots[ARMOR_KEY[slot]]
+			return id if id != &"" and GameState.item_count(id) > 0 else &""
+		Slot.RING_1, Slot.RING_2:
+			var id: StringName = GameState.ring_slots[slot - Slot.RING_1]
 			return id if id != &"" and GameState.item_count(id) > 0 else &""
 	return &""
 
@@ -225,6 +232,11 @@ func _choices(slot: Slot) -> Array[StringName]:
 				var armor := ArmorData.by_id(id)
 				if armor and armor.slot == ARMOR_KEY[slot] and GameState.item_count(id) > 0:
 					result.append(id)
+		Slot.RING_1, Slot.RING_2:
+			result.append(NONE)
+			for id: StringName in ItemCatalog.ITEMS:
+				if GameState.is_ring(id) and GameState.item_count(id) > 0:
+					result.append(id)
 	return result
 
 
@@ -235,6 +247,10 @@ func _describe(slot: Slot) -> void:
 	if slot in ARMOR and id == &"":
 		_name.text = SLOT_NAMES[slot]
 		_text.text = "Пусто. Найденные доспехи надеваются здесь." if _choices(slot).size() > 1 else "Брони пока нет. Найденные доспехи будут надеваться здесь."
+		return
+	if slot in RINGS and id == &"":
+		_name.text = SLOT_NAMES[slot]
+		_text.text = "Пусто. Найденные кольца надеваются здесь." if _choices(slot).size() > 1 else "Колец пока нет. Найденные кольца будут надеваться здесь."
 		return
 	if id == &"":
 		_name.text = SLOT_NAMES[slot]
@@ -306,6 +322,8 @@ func _put(slot: Slot, id: StringName) -> void:
 			GameState.set_quick_slot(slot - Slot.ITEM_1, item)
 		Slot.HEAD, Slot.BODY, Slot.HANDS, Slot.LEGS:
 			GameState.set_armor(ARMOR_KEY[slot], item)
+		Slot.RING_1, Slot.RING_2:
+			GameState.set_ring(slot - Slot.RING_1, item)
 	Sfx.play(&"glass_glint", _player.global_position, -12.0)
 	close_list()
 	refresh(_player)
@@ -317,6 +335,7 @@ func _dress_figure() -> void:
 	if _figure == null or _figure.hand == null or _player == null or _player.model == null:
 		return
 	_holder.show_age(_player.stats.current_age, HeroOrigin.build_of(GameState.hero_origin))
+	_holder.dress(GameState.armor_slots)
 	for old in _figure.hand.get_children():
 		old.free()
 	for part in _player.model.hand.get_children():

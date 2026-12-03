@@ -83,6 +83,12 @@ var _shown_build := &""
 ## Телосложение героя по происхождению (HeroOrigin.build_of) — для update.
 var _origin := &""
 var _build := &"medium"
+## Сетка тела героя (поверхности skin_* — по частям тела) и надетое: ячейка → [id, сетки вещи].
+var _body: MeshInstance3D
+var _worn := {}
+## Что надето на героя сейчас (GameState.armor_slots) — для update: переодеваем, только когда сменилось.
+var _dressed_hash := 0
+static var _skin_off: ShaderMaterial
 ## Держатель оружия в правой руке — туда PlayerArms кладёт видимую копию клинка.
 var hand: Node3D
 ## Щит на левом предплечье, щит за спиной, лук в левой руке — туда PlayerArms переносит
@@ -119,6 +125,8 @@ func _ready() -> void:
 		var mesh := (node as MeshInstance3D).mesh as ArrayMesh
 		if mesh and mesh.get_blend_shape_count() > 0:
 			_shaped.append(node as MeshInstance3D)
+			if node.name == &"hero_body":
+				_body = node as MeshInstance3D
 	if not _shaped.is_empty():
 		base_scale = HERO_SCALE
 	# Модель glTF смотрит в +Z, герой — вправо (+X).
@@ -179,6 +187,65 @@ func show_age(age: float, build := &"medium") -> void:
 			var index := mesh.find_blend_shape_by_name(key)
 			if index >= 0:
 				mesh.set_blend_shape_value(index, weights[key])
+
+
+## Надетое на теле героя (§8.12, 2026-12-01): у каждой ячейки брони — вещь ArmorData.look на скелете героя
+## (ключи формы те же — садится на любой возраст и сложение), закрытые ею части тела не рисуются (hides).
+## slots — ячейка → id, как GameState.armor_slots. У манекена вещей нет.
+func dress(slots: Dictionary) -> void:
+	if _body == null:
+		return
+	for slot: StringName in ArmorData.SLOTS:
+		var id: StringName = slots.get(slot, &"")
+		var worn: Array = _worn.get(slot, [&"", []])
+		if worn[0] == id:
+			continue
+		for mesh: MeshInstance3D in worn[1]:
+			_shaped.erase(mesh)
+			mesh.queue_free()
+		_worn[slot] = [id, _put_on(ArmorData.by_id(id))]
+	_shown_age = -1.0
+	var hidden: Array[StringName] = []
+	for slot: StringName in _worn:
+		var data := ArmorData.by_id(_worn[slot][0])
+		if data:
+			hidden.append_array(data.hides)
+	for surface in _body.mesh.get_surface_count():
+		var part := _body.mesh.surface_get_material(surface)
+		var hide := part != null and StringName(part.resource_name) in hidden
+		_body.set_surface_override_material(surface, _hidden_skin() if hide else null)
+
+
+## Сетки вещи — на скелет героя (кости те же по именам); остальное из сцены вещи не нужно.
+func _put_on(data: ArmorData) -> Array[MeshInstance3D]:
+	var meshes: Array[MeshInstance3D] = []
+	if data == null or data.look == "" or not ResourceLoader.exists(data.look):
+		return meshes
+	var scene := (load(data.look) as PackedScene).instantiate()
+	for node in scene.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var at := mesh.transform
+		mesh.get_parent().remove_child(mesh)
+		mesh.owner = null
+		skeleton.add_child(mesh)
+		mesh.transform = at
+		mesh.skeleton = mesh.get_path_to(skeleton)
+		meshes.append(mesh)
+		var shapes := mesh.mesh as ArrayMesh
+		if shapes and shapes.get_blend_shape_count() > 0:
+			_shaped.append(mesh)
+	scene.free()
+	return meshes
+
+
+## Кожа под одеждой: поверхность не рисуется вовсе (не просвечивает в движении сквозь ткань).
+static func _hidden_skin() -> Material:
+	if _skin_off == null:
+		var shader := Shader.new()
+		shader.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled;\nvoid fragment() { discard; }\n"
+		_skin_off = ShaderMaterial.new()
+		_skin_off.shader = shader
+	return _skin_off
 
 
 ## Точка на кости: узел-держатель со сдвигом. У копии облика она уже есть — берём её.
@@ -306,6 +373,9 @@ func update(player: Player) -> void:
 		_origin = GameState.hero_origin
 		_build = HeroOrigin.build_of(_origin)
 	show_age(player.stats.current_age, _build)
+	if GameState.armor_slots.hash() != _dressed_hash:
+		_dressed_hash = GameState.armor_slots.hash()
+		dress(GameState.armor_slots)
 	if player.lying:
 		# Лежит (пробуждение в хижине): первый кадр «встать с пола».
 		hold(&"LayToIdle", 0.0)

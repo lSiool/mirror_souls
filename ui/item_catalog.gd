@@ -3,11 +3,11 @@ class_name ItemCatalog
 ## Значок — файл assets/ui/icons/<id>.svg (или .png): заменить стиль — заменить файлы, код не меняется.
 ## Грани берут имя из Facet, оружие — из своего .tres, если здесь имени нет.
 
-enum Kind { WEAPON, CONSUMABLE, AMMO, MATERIAL, RECIPE, KEY, NOTE, SPELL, ARMOR }
+enum Kind { WEAPON, CONSUMABLE, AMMO, MATERIAL, RECIPE, KEY, NOTE, SPELL, ARMOR, RING }
 
 const ICONS_DIR := "res://assets/ui/icons/"
 const KIND_NAMES := {Kind.WEAPON: "Оружие", Kind.CONSUMABLE: "Расходники", Kind.AMMO: "Стрелы", Kind.MATERIAL: "Материалы",
-	Kind.RECIPE: "Рецепты", Kind.KEY: "Ключевые", Kind.NOTE: "Записки", Kind.SPELL: "Заклинания", Kind.ARMOR: "Броня"}
+	Kind.RECIPE: "Рецепты", Kind.KEY: "Ключевые", Kind.NOTE: "Записки", Kind.SPELL: "Заклинания", Kind.ARMOR: "Броня", Kind.RING: "Кольца"}
 ## id → [название, раздел, описание].
 const ITEMS := {
 	&"stick": ["Брусок", Kind.WEAPON, "Крепкое полено из поленницы у хижины. Бьёт как меч, но слабее."],
