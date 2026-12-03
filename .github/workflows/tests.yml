@@ -1,0 +1,116 @@
+# Тесты «Осколков»: быстрые (разбор скриптов, проверки, наборы tests/suites, воспроизводимость
+# генераторов комнат) и сквозной смоук-тест отдельной задачей. Локально то же самое —
+# python tools/run_tests.py [--legacy].
+name: tests
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  GODOT: /opt/godot/Godot_v4.7.2-stable_linux.x86_64
+
+jobs:
+  suites:
+    name: наборы и генераторы
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Godot из кэша
+        id: godot
+        uses: actions/cache@v4
+        with:
+          path: /opt/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Скачать Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          sudo mkdir -p /opt/godot && sudo chown "$USER" /opt/godot
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /opt/godot
+
+      - name: Импорт ресурсов из кэша
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: import-${{ env.GODOT_VERSION }}-${{ github.sha }}
+          restore-keys: import-${{ env.GODOT_VERSION }}-
+
+      - name: Импорт
+        run: timeout 1200 "$GODOT" --headless --path . --import
+
+      - name: Генераторы комнат воспроизводимы
+        run: |
+          for generator in tools/levels/build_*.py; do
+            python3 "$generator" > /dev/null
+          done
+          git diff --exit-code --stat
+
+      - name: Разбор скриптов, проверки, наборы
+        run: python3 tools/run_tests.py --jobs 2 --logs test-logs
+
+      - name: Логи
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-suites
+          path: test-logs
+          if-no-files-found: ignore
+
+  smoke:
+    name: сквозной смоук-тест
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Godot из кэша
+        id: godot
+        uses: actions/cache@v4
+        with:
+          path: /opt/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Скачать Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          sudo mkdir -p /opt/godot && sudo chown "$USER" /opt/godot
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /opt/godot
+
+      - name: Импорт ресурсов из кэша
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: import-${{ env.GODOT_VERSION }}-${{ github.sha }}
+          restore-keys: import-${{ env.GODOT_VERSION }}-
+
+      - name: Импорт
+        run: timeout 1200 "$GODOT" --headless --path . --import
+
+      - name: Смоук-тест
+        run: |
+          mkdir -p test-logs
+          timeout 1800 "$GODOT" --headless --path . res://tests/smoke_test.tscn > test-logs/smoke.log 2>&1 || true
+          grep -E "FAIL|SCRIPT ERROR|RESULT" test-logs/smoke.log | tail -40
+          grep -q "^RESULT: PASS" test-logs/smoke.log
+
+      - name: Логи
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-smoke
+          path: test-logs
+          if-no-files-found: ignore
