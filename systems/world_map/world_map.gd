@@ -53,6 +53,7 @@ const ROOMS := {
 	&"trap_range": {"biome": &"tests", "x": -21.0, "y": -19.0},
 	&"combat_range": {"biome": &"tests", "x": -9.5, "y": -19.0},
 	&"frost_range": {"biome": &"tests", "x": -1.5, "y": -19.0},
+	&"story_range": {"biome": &"tests", "x": -9.5, "y": -23.0},
 	# Поля (§8.13): высоты общие для области, ноль комнат — земля двора; огороды и гумно ниже.
 	&"farmyard": {"biome": &"fields", "x": -31.0, "y": -0.15},
 	&"rye_field": {"biome": &"fields", "x": -42.0, "y": -0.15},

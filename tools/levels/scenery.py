@@ -250,6 +250,34 @@ class Scene:
         self.node(name, 'type="Area3D"', "Objects", [f"position = {v3((x, y, 0))}", 'script = ExtResource("npc")', f'npc_name = "{title}"',
                   f"lines = PackedStringArray({quoted})", f"look_color = Color({color[0]}, {color[1]}, {color[2]}, 1)"] + list(extra))
 
+    def flag_shown(self, name, parent, flag, when_set=True):
+        """Узел-обёртка FlagShown: его дети есть в комнате только при флаге мира (или только без него). Дети — parent=f"{parent}/{name}"."""
+        self.use("flagshown", "Script", "res://world/common/flag_shown.gd")
+        self.node(name, 'type="Node3D"', parent, ['script = ExtResource("flagshown")', f'flag = &"{flag}"',
+                  f"shown_when_set = {'true' if when_set else 'false'}"])
+
+    def story_scene(self, name, pos, scene_id, lines, played="", look_at="", zoom=1.15, timeline="", reach=1.5, need="", skippable=True):
+        """Катсцена-триггер StoryScene (§9): герой дошёл — полосы, камера на look_at (путь от узла), строки, диалог timeline."""
+        self.use("storyscene", "Script", "res://world/common/story_scene.gd")
+        quoted = ", ".join('"' + line + '"' for line in lines)
+        props = [f"position = {v3(pos)}", 'script = ExtResource("storyscene")', f'scene_id = &"{scene_id}"']
+        if played:
+            props.append(f'played_flag = &"{played}"')
+        if need:
+            props.append(f'need_flag = &"{need}"')
+        if reach != 1.5:
+            props.append(f"reach = {reach}")
+        if not skippable:
+            props.append("skippable = false")
+        if look_at:
+            props.append(f'look_at_path = NodePath("{look_at}")')
+        if zoom != 1.15:
+            props.append(f"zoom = {zoom}")
+        props.append(f"lines = PackedStringArray({quoted})")
+        if timeline:
+            props.append(f'timeline = &"{timeline}"')
+        self.node(name, 'type="Node3D"', "Objects", props)
+
     def ladder(self, name, x, y, height, exit_dir):
         self.node(name, 'type="Area3D"', "Objects", [f"position = Vector3({x}, {y}, 0)", 'script = ExtResource("ladder")', f"height = {height}", f"exit_dir = {exit_dir}"])
 

@@ -33,6 +33,7 @@ func body() -> void:
 	await cutscene_plays()
 	await cutscene_skips()
 	await hut_intro()
+	await polygon()
 
 
 func dialogue() -> void:
@@ -238,3 +239,102 @@ func hut_intro() -> void:
 	start_room = &"room_001"
 	start_weapon = &"sword"
 	await setup()
+
+
+## Реплика допечатана и ждёт кнопки (или показан выбор) — можно жать дальше.
+func settle() -> void:
+	await seconds(0.9)
+
+
+func polygon() -> void:
+	print("-- Полигон сюжета: выбор меняет комнату")
+	await fresh(&"story_range")
+	check(room_node("Objects/Stash") == null, "до выбора тайника нет")
+	check(room_node("Decor/CampLit") != null and room_node("Decor/CampCold") == null, "костёр горит")
+	var stranger := room_node("Objects/Stranger") as Npc
+	put(Vector3(stranger.global_position.x - 1.0, 0.1, 0.0), 1.0)
+	await seconds(0.4)
+	await key(&"interact")
+	await until_state(DialogicGameHandler.States.AWAITING_CHOICE)
+	await seconds(0.4)
+	check(Story.busy and Story.current == &"range_stranger", "кнопка «взаимодействие» начинает разговор")
+	check(Story.box.shown_choices().size() == 3, "три варианта (%d)" % Story.box.shown_choices().size())
+	# Третий вариант — расспросить: выбор не сделан, разговор можно начать снова.
+	Dialogic.Choices.select_choice(3)
+	await settle()
+	check(Story.box.text_label.get_parsed_text().begins_with("Стекольщик"), "ответ на расспрос")
+	await key(&"interact")
+	await settle()
+	check(not Story.busy and not Story.made(&"stranger"), "расспрос — не выбор")
+	await key(&"interact")
+	await until_state(DialogicGameHandler.States.AWAITING_CHOICE)
+	await seconds(0.4)
+	check(Story.box.shown_choices().size() == 3, "вопрос задан снова")
+	await key(&"interact")
+	await settle()
+	check(Story.chose(&"stranger", &"gave"), "первый вариант выбран кнопкой — выбор записан")
+	await key(&"interact")
+	await settle()
+	check(not Story.busy, "разговор кончился")
+	check(room_node("Objects/Stash") == null, "комната меняется не на глазах, а со следующего захода")
+	await key(&"interact")
+	await settle()
+	check(Story.box.text_label.get_parsed_text().begins_with("Твоя вода"), "после выбора у странника другие слова")
+	check(Dialogic.current_state != DialogicGameHandler.States.AWAITING_CHOICE, "и вопроса больше нет")
+	await key(&"interact")
+	await settle()
+	# Новый заход: тайник на месте.
+	rooms._load_room(RoomManager.NORMAL, &"story_range")
+	await seconds(0.5)
+	check(room_node("Objects/Stash/StashChest") != null, "поделился — у камня появился тайник")
+	check(room_node("Decor/CampLit") != null, "костёр по-прежнему горит")
+	# Другой выбор — другой мир.
+	GameState.flags.erase(&"choice_stranger_gave")
+	Story.choose(&"stranger", &"kept")
+	rooms._load_room(RoomManager.NORMAL, &"story_range")
+	await seconds(0.5)
+	check(room_node("Objects/Stash") == null and room_node("Decor/CampCold") != null and room_node("Decor/CampLit") == null,
+		"отказал — тайника нет, костёр остыл")
+
+	print("-- Полигон сюжета: катсцена без кода")
+	var scene := room_node("Objects/StatueScene") as StoryScene
+	var rig: CameraRig = get_tree().get_first_node_in_group(&"camera_rig")
+	messages.clear()
+	put(Vector3(scene.global_position.x - 4.0, 0.1, 0.0), 1.0)
+	await seconds(0.3)
+	check(not Story.busy, "вдали от статуи сцены нет")
+	put(Vector3(scene.global_position.x, 0.1, 0.0), 1.0)
+	await seconds(1.2)
+	check(Story.busy and Story.current == &"range_statue", "герой дошёл — сцена идёт")
+	check(player.frozen and rooms.hud._bars.size() == 2, "полосы и герой у сцены")
+	check(rig.global_position.x > player.global_position.x + 2.0, "камера ушла к статуе")
+	check(messages.has("Камень смотрит на тебя."), "первая строка")
+	await seconds(4.6)
+	check(messages.has("И, кажется, дышит."), "вторая строка")
+	check(Story.box != null and Story.box.is_open() and Story.box.name_label.text == "Голос из камня", "диалог внутри сцены")
+	await key(&"interact")
+	await settle()
+	await key(&"interact")
+	await seconds(1.5)
+	check(not Story.busy and not player.frozen, "сцена кончилась, герой свободен")
+	check(GameState.has_flag(&"story_range_statue"), "флаг «сыграна»")
+	put(Vector3(scene.global_position.x - 4.0, 0.1, 0.0), 1.0)
+	await seconds(0.2)
+	put(Vector3(scene.global_position.x, 0.1, 0.0), 1.0)
+	await seconds(0.6)
+	check(not Story.busy, "второй раз не играет")
+	# Пропуск: мир тот же, что после просмотра.
+	GameState.flags.erase(&"story_range_statue")
+	rooms._load_room(RoomManager.NORMAL, &"story_range")
+	await seconds(0.4)
+	scene = room_node("Objects/StatueScene") as StoryScene
+	put(Vector3(scene.global_position.x, 0.1, 0.0), 1.0)
+	await seconds(0.6)
+	check(Story.busy, "сцена идёт снова")
+	press("interact")
+	await seconds(1.6)
+	release("interact")
+	await seconds(0.6)
+	check(not Story.busy and not player.frozen, "удержание кнопки пропускает сцену")
+	check(GameState.has_flag(&"story_range_statue"), "пропущенная сцена тоже отмечена сыгранной")
+	check(Dialogic.current_timeline == null, "диалог пропущенной сцены не начался")

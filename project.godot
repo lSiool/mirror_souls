@@ -28,6 +28,8 @@ Story="*res://systems/story/story.gd"
 
 directories/dch_directory={}
 directories/dtl_directory={
+"range_statue": "res://data/story/timelines/range_statue.dtl",
+"range_stranger": "res://data/story/timelines/range_stranger.dtl",
 "test_talk": "res://data/story/timelines/test_talk.dtl"
 }
 layout/style_directory={}

@@ -102,6 +102,11 @@ func chose(id: StringName, option: StringName) -> bool:
 	return GameState.has_flag(StringName(CHOICE_FLAG % [id, option]))
 
 
+## Сделан ли выбор id (любой вариант).
+func made(id: StringName) -> bool:
+	return choice_of(id) != &""
+
+
 ## Что выбрано по id; пусто — выбора ещё не было.
 func choice_of(id: StringName) -> StringName:
 	var prefix := CHOICE_FLAG % [id, ""]
