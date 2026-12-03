@@ -65,6 +65,8 @@ var _busy := false
 var _sun_energy := 1.1
 var music: AudioStreamPlayer
 var level_menu: LevelMenu
+## Очередь врагов на удар (§6): ёмкость — у комнаты (Room.attack_tokens).
+var attack_tokens: AttackTokens
 
 @onready var player: Player = get_node(player_path)
 @onready var camera_rig: CameraRig = get_node(camera_rig_path)
@@ -81,6 +83,8 @@ func _ready() -> void:
 	Events.prop_broken.connect(_on_prop_broken)
 	Events.door_used.connect(_on_door_used)
 	Events.item_found.connect(func(_id: StringName) -> void: save_now())
+	attack_tokens = AttackTokens.new()
+	add_child(attack_tokens)
 	level_menu = LevelMenu.new()
 	hud.add_child(level_menu)
 	level_menu.closed.connect(_on_level_menu_closed)
@@ -238,6 +242,7 @@ func _load_room(target_reality: StringName, room_id: StringName = current_room_i
 		var dead := room.get_node_or_null(path)
 		if dead:
 			dead.free()
+	attack_tokens.reset(room.attack_tokens)
 	add_child(room)
 	current_room = room
 	current_room_id = room_id
