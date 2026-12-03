@@ -253,6 +253,7 @@ func _load_room(target_reality: StringName, room_id: StringName = current_room_i
 		if broken is GlassSurface or broken is Breakable:
 			broken.set_broken()
 	reality = target_reality
+	player.set_climate(room.climate)
 	_apply_mood()
 	var shard := current_room.get_node_or_null(GameState.checkpoint_path) as MirrorShard
 	if shard and GameState.checkpoint_reality == reality and GameState.checkpoint_room == room_id:

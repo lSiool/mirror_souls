@@ -34,6 +34,13 @@ MUD = '<path d="M14 42 q 6 -5 12 0 t 12 0 t 12 0 V 52 H 14 Z" fill="#3b2a18"/><p
 REGEN = '<path d="M32 12 C 40 24 46 31 46 38 A 14 14 0 0 1 18 38 C 18 31 24 24 32 12 Z" fill="#5f9e84"/><path d="M32 30 V 46 M24 38 H 40" stroke="#e6f4ee" stroke-width="3" stroke-linecap="round"/>'
 STAFF = '<path d="M20 54 L 42 16" stroke="#6e5034" stroke-width="5" stroke-linecap="round"/><circle cx="44" cy="13" r="6" fill="#b8dbff" fill-opacity="0.75" stroke="#e8f4ff" stroke-width="1.5"/>'
 GLINT = '<path d="M32 8 L 36 28 L 56 32 L 36 36 L 32 56 L 28 36 L 8 32 L 28 28 Z" fill="#fff6dc" stroke="#ffffff" stroke-width="1"/><circle cx="32" cy="32" r="5" fill="#ffffff"/>'
+# Климат комнаты (§8.2): холод, жара и «согрелся» у огня.
+COLD = ('<path d="M32 10 V 54 M13 21 L 51 43 M51 21 L 13 43" stroke="#9fd0ef" stroke-width="3.2" stroke-linecap="round"/>'
+        '<path d="M26 14 L 32 20 L 38 14 M26 50 L 32 44 L 38 50" stroke="#dff1fb" stroke-width="2.4" stroke-linecap="round" fill="none"/>')
+HEAT = ('<circle cx="32" cy="24" r="9" fill="#e9a23a"/><path d="M32 8 V 11 M32 37 V 40 M16 24 H 19 M45 24 H 48 M21 13 L 23 15 M43 13 L 41 15" stroke="#ffd27a" stroke-width="2.6" stroke-linecap="round"/>'
+        '<path d="M16 46 q 4 -4 8 0 t 8 0 t 8 0 t 8 0 M16 54 q 4 -4 8 0 t 8 0 t 8 0 t 8 0" stroke="#d0601e" stroke-width="2.6" stroke-linecap="round" fill="none"/>')
+WARM = ('<path d="M32 10 C 40 20 44 26 40 34 C 46 32 46 40 42 46 A 12 12 0 0 1 22 46 C 18 40 20 32 26 30 C 26 22 30 16 32 10 Z" fill="#e2792c"/>'
+        '<path d="M32 30 C 36 36 37 40 35 44 A 5 5 0 0 1 29 44 C 27 40 29 35 32 30 Z" fill="#ffd27a"/>')
 UNKNOWN = '<circle cx="32" cy="32" r="12" fill="none" stroke="#8a847c" stroke-width="2" stroke-dasharray="4 3"/>'
 
 # Боевые расходники (§6.2): без квадратной рамки — лежат в ромбе крестовины HUD.
@@ -139,6 +146,7 @@ ITEMS = {
     "facet_slot": ("#141a22", SLOT), "recipe_heavy_hammer": ("#1c1712", RECIPE), "chain_hook": ("#16181c", HOOK), "boss_smith_echo": ("#141a22", ECHO),
     "note": ("#1c1712", NOTE), "mud": ("#2a1f14", MUD), "regen": ("#12201c", REGEN), "unknown": ("#141112", UNKNOWN),
     "arrow": ("#1c1712", ARROW), "fire_arrow": ("#24160e", FIRE_ARROW), "poison_arrow": ("#1e1224", POISON_ARROW), "tar_arrow": ("#141110", TAR_ARROW), "poison": ("#1e1224", POISONED),
+    "cold": ("#101a22", COLD), "heat": ("#241a0c", HEAT), "warm": ("#24140c", WARM),
     "burning": ("#24140c", BURNING), "corroded": ("#16200c", CORRODED), "tar": ("#141110", TARRED),
     "staff": ("#141a22", STAFF), "greatsword": ("#141a20", GREATSWORD), "axe": ("#1c1712", AXE),
     "dagger": ("#141a20", DAGGER), "torch": ("#24140c", TORCH), "glint": ("#1a1a24", GLINT), "silver_stake": ("#161a20", STAKE),

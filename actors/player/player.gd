@@ -39,6 +39,14 @@ const MUD_SPEED := 0.55
 const MUD_JUMP := 0.8
 const MUD_ROLL_SPEED := 0.6
 const MUD_ROLL_COST := 1.8
+## Климат комнаты (§8.2, числа — черновик): в холоде выносливость восстанавливается медленнее,
+## в жару глоток зелья лечит слабее. Броня с сопротивлением cold / heat возвращает часть.
+const CLIMATE_COLD: StringName = &"cold"
+const CLIMATE_HEAT: StringName = &"heat"
+const COLD_STAMINA_REGEN := 0.6
+const HEAT_FLASK_HEAL := 0.75
+## Отошёл от огня — тепло держится столько секунд.
+const WARM_TIME := 30.0
 ## Смола (§6.2) держит сильнее грязи; у врагов — ещё сильнее (Statuses.TAR_SPEED).
 const TAR_SPEED := 0.35
 const TAR_JUMP := 0.6
@@ -259,6 +267,11 @@ var _ladder_up_wait := false
 var touching: Node3D
 ## Сколько зон грязи сейчас под героем.
 var mud_zones := 0
+## Климат комнаты (ставит RoomManager при загрузке): пусто, cold или heat.
+var climate: StringName
+## Сколько зон тепла (WarmZone) вокруг героя и сколько секунд он ещё согрет после них.
+var warm_zones := 0
+var warmth := 0.0
 var _combat_t := 99.0
 ## Глотки лечебного зелья; пополняются при отдыхе у осколка.
 var flasks := 0
@@ -505,11 +518,13 @@ func _tick(delta: float) -> void:
 			Sfx.play(&"glass_glint", global_position, -16.0)
 
 	_update_hook_target()
+	_update_climate(delta)
 	_regen_mana(delta)
 	if _stamina_delay > 0.0:
 		_stamina_delay -= delta
 	elif stamina < stats.max_stamina:
-		var regen := stats.mod(&"stamina_regen", stats.stamina_regen) * (stats.block_regen_mult if state == State.BLOCK else 1.0)
+		var regen := stats.mod(&"stamina_regen", stats.stamina_regen) * (stats.block_regen_mult if state == State.BLOCK else 1.0) \
+			* climate_mult(CLIMATE_COLD, COLD_STAMINA_REGEN)
 		stamina = minf(stamina + regen * delta, stats.max_stamina)
 		stamina_changed.emit(stamina, stats.max_stamina)
 
@@ -1012,6 +1027,45 @@ func in_combat() -> bool:
 				and absf(enemy.global_position.y - global_position.y) < 6.0:
 			return true
 	return false
+
+
+## Новая комната — новый климат; тепло от прежнего огня с собой не уносится.
+func set_climate(kind: StringName) -> void:
+	climate = kind
+	warm_zones = 0
+	warmth = 0.0
+	_update_climate(0.0)
+
+
+## Согрет: стоит у огня или недавно от него отошёл. Холод на согретого не действует.
+func is_warm() -> bool:
+	return warm_zones > 0 or warmth > 0.0
+
+
+## Во сколько раз климат kind режет то, что он режет (mult — в полную силу, без брони).
+## Не тот климат или герой согрет — 1. Сопротивление брони возвращает свою долю потери.
+func climate_mult(kind: StringName, mult: float) -> float:
+	if climate != kind or (kind == CLIMATE_COLD and is_warm()):
+		return 1.0
+	return lerpf(mult, 1.0, GameState.armor_resist(kind))
+
+
+## Значки климата под полосами HUD и остывание после огня.
+func _update_climate(delta: float) -> void:
+	if warm_zones <= 0 and warmth > 0.0:
+		warmth = maxf(warmth - delta, 0.0)
+	var cold := climate == CLIMATE_COLD
+	_show_effect(&"cold", cold and not is_warm())
+	_show_effect(&"warm", cold and is_warm())
+	_show_effect(&"heat", climate == CLIMATE_HEAT)
+
+
+func _show_effect(id: StringName, on: bool) -> void:
+	if on and not has_effect(id):
+		add_effect(id)
+	elif not on and has_effect(id):
+		effects.erase(id)
+		effects_changed.emit()
 
 
 func in_mud() -> bool:
@@ -1815,7 +1869,7 @@ func _drink_state(delta: float) -> void:
 	if not _sipped and _state_time >= stats.flask_drink_time * stats.flask_sip_at:
 		_sipped = true
 		var potency := stats.flask_heal + FLASK_POTENCY_STEP * GameState.item_count(&"flask_potency")
-		health.heal(stats.max_health * stats.mod(&"flask_heal", potency))
+		health.heal(stats.max_health * stats.mod(&"flask_heal", potency) * climate_mult(CLIMATE_HEAT, HEAT_FLASK_HEAL))
 		body.flash(Color(0.45, 1.0, 0.6))
 		HitSpark.spawn(get_parent(), global_position + Vector3(0.0, 1.2, 0.3), Color(0.5, 1.0, 0.65), 14)
 	if _state_time >= stats.flask_drink_time:

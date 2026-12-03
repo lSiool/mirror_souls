@@ -369,6 +369,18 @@ class Scene:
             props.append("poisoned = true")
         self.instance(name, "Objects", "chest", props)
 
+    def climate(self, kind):
+        """Климат комнаты (§8.2): "cold" — холод (выносливость восстанавливается медленнее, пока герой не согрелся),
+        "heat" — жара (зелье лечит слабее)."""
+        self.room_props.append(f'climate = &"{kind}"')
+
+    def warm_zone(self, name, pos, size=(5.0, 3.0, 4.4), campfire=True):
+        """Тепло у огня (§8.2): в холодной комнате герой здесь согревается, тепло держится и после. Костёр зона
+        складывает сама; campfire=False — если огонь рядом уже стоит."""
+        self.use("warm_zone", "Script", "res://world/common/warm_zone.gd")
+        self.node(name, 'type="Area3D"', "Objects", [f"position = {v3(pos)}", 'script = ExtResource("warm_zone")',
+                  f"size = {v3(size)}"] + ([] if campfire else ["campfire = false"]))
+
     def mimic(self, name, pos, reward, flag="", items=(), first=False):
         """Мимик (§8.14): выглядит как сундук, кусает того, кто открыл; ударить заранее — проснётся оглушённым.
         reward — отзвуки, items — предметы внутри, flag — убит навсегда; first — первый в игре: не добивает (§5.3)."""

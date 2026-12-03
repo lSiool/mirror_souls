@@ -1,6 +1,7 @@
-"""Полигон боя в группе (§6, §8.14): комната-западня с приманкой и волнами врагов, дальше — мимик.
-Комната тестовая — попасть в неё можно с тестовой карты (F4, осколок полигона); по ней ходит набор тестов
-tests/suites/trap_room_suite.gd. Запуск из корня проекта: python tools/levels/build_combat.py
+"""Полигоны боевых механик. combat_range (§6, §8.14): комната-западня с приманкой и волнами врагов, дальше — мимик.
+frost_range (§8.2): холодная комната — от костра к костру. Комнаты тестовые — попасть в них можно с тестовой карты
+(F4, осколок полигона); по ним ходят наборы tests/suites/ (trap_room, mimic, climate).
+Запуск из корня проекта: python tools/levels/build_combat.py
 """
 import sys
 from pathlib import Path
@@ -63,4 +64,36 @@ def combat_range():
     Path("world/rooms/combat_range.tscn").write_text(s.text(), encoding="utf-8")
 
 
+FROST = {"bg": (0.05, 0.06, 0.08), "amb": (0.5, 0.56, 0.66), "amb_e": 0.5, "fog": (0.42, 0.47, 0.55), "fog_d": 0.03}
+FROST_L, FROST_R = -30.0, 40.0
+
+
+def frost_range():
+    """Холод: выносливость возвращается медленнее; у костра герой согревается, тепло держится полминуты."""
+    s = Scene("FrostRange", "frost_range", FROST_R - FROST_L, FROST, sun_color=(0.7, 0.8, 0.95), sun_energy=0.35)
+    s.climate("cold")
+    s.wall("WallLeft", (FROST_L - 0.5, 8.0, 0), (1, 30, 4.4))
+    s.wall("WallRight", (FROST_R + 0.5, 8.0, 0), (1, 30, 4.4))
+    s.box(G, "Ground", ((FROST_L + FROST_R) / 2, -2.0, 0), (FROST_R - FROST_L + 11.0, 4.0, 4.4), "stone", True)
+    # Два костра: от первого до второго — 26 м холода, перебежка с запасом тепла.
+    s.warm_zone("CampNear", (-16.0, 0.0, 0.0))
+    s.warm_zone("CampFar", (10.0, 0.0, 0.0))
+    s.enemy("FrostRat", "rat", (26.0, 0.0, 0.0))
+    s.note("FrostSign", -22.0, 0.0, "Стужа", [
+        "«На холоде руки не слушаются: выдохся — отдышишься не скоро. Не дерись замёрзшим.",
+        "Постой у костра — тепло уйдёт с тобой и продержится с полминуты. Дальше — следующий костёр.»"])
+    k = bd.Kit(s)
+    k.sky(FROST_L, FROST_R, (0.05, 0.06, 0.09), (0.3, 0.34, 0.42))
+    k.far_ground(FROST_L, FROST_R)
+    k.mountains(FROST_L - 60, FROST_R + 60, -72, -1, 18, 36)
+    k.haze(FROST_L, FROST_R, 3, -20, 10, FROST["fog"], 0.4)
+    k.haze(FROST_L, FROST_R, 6, -38, 22, FROST["fog"], 0.55)
+    k.near_ground(FROST_L, FROST_R)
+    k.path_light(FROST_L, FROST_R, 0.0, (0.1, 0.12, 0.15))
+    s.shard("MirrorShard", -26.0, 0.0)
+    s.marker("PlayerStart", (-28.0, 0.1, 0))
+    Path("world/rooms/frost_range.tscn").write_text(s.text(), encoding="utf-8")
+
+
 combat_range()
+frost_range()

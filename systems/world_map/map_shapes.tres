@@ -238,6 +238,21 @@ rooms = {
 "space": Array[PackedVector2Array]([PackedVector2Array(-14, 6.6, -6, 6.6, -6, 6.54, -5.94, 6.54, -5.94, 10.06, -14.06, 10.06, -14.06, 6.54, -14, 6.54), PackedVector2Array(-3, 6, 5, 6, 5, 5.94, 5.06, 5.94, 5.06, 9.46, -3.06, 9.46, -3.06, 5.94, -3, 5.94), PackedVector2Array(8, 6.6, 15, 6.6, 15, 6.54, 15.06, 6.54, 15.06, 10.06, 7.94, 10.06, 7.94, 6.54, 8, 6.54), PackedVector2Array(-30, 0, 30, 0, 30, 3.46, 16.76, 3.46, 16.76, 7.86, 15.24, 7.86, 15.24, 3.46, -23.24, 3.46, -23.24, 5.6, -23.5, 5.6, -23.5, 6, -16.5, 6, -16.5, 5.94, -16.44, 5.94, -16.44, 9.46, -23.56, 9.46, -23.56, 7.26, -24.76, 7.26, -24.76, 3.46, -30, 3.46)]),
 "top": 11.6
 },
+&"frost_range": {
+"bottom": -1.5,
+"doors": [],
+"glass": Array[PackedVector2Array]([]),
+"ladders": Array[Vector3]([]),
+"left": -35.0,
+"pillars": Array[PackedVector2Array]([]),
+"right": 35.0,
+"shards": {
+"Objects/MirrorShard": Vector2(-26, 0)
+},
+"solids": Array[PackedVector2Array]([PackedVector2Array(35, 0, -35, 0, -35, -1.5, 35, -1.5)]),
+"space": Array[PackedVector2Array]([PackedVector2Array(-35, 0, 35, 0, 35, 3.46, -35, 3.46)]),
+"top": 5.0
+},
 &"gravedigger_quarter": {
 "bottom": -7.5,
 "doors": [[Vector2(30.5, 0), &"ossuary"], [Vector2(-30.5, 0), &"bell_tower"]],
