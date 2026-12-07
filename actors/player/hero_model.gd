@@ -12,6 +12,7 @@ extends Node3D
 
 const MODEL := preload("res://assets/characters/mannequin/ual1.glb")
 const EXTRA := preload("res://assets/characters/mannequin/ual2.glb")
+const DAGGER_CAPTURES := preload("res://assets/characters/mannequin/dagger_captures.res")
 ## Рост модели 1.83 м, капсула героя — 1.8.
 const SCALE := 0.98
 ## Модель героя (2026-11-30, §7.4): тело MPFB на скелете манекена — клипы те же; возраст и телосложение — ключи
@@ -134,7 +135,7 @@ func _ready() -> void:
 	scale = Vector3.ONE * base_scale
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	skeleton = model.find_child("GeneralSkeleton", true, false) as Skeleton3D
-	_merge_extra()
+	_merge_extra(anim.get_animation_library(&""))
 	# Кости без дорожки в клипе держат прежнюю позу, а не встают в покой: удар верхом тела
 	# в воздухе оставляет ноги в позе прыжка.
 	anim.deterministic = false
@@ -153,6 +154,7 @@ static func clip_library() -> AnimationLibrary:
 	var donor := MODEL.instantiate()
 	var lib := (donor.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation_library(&"")
 	donor.free()
+	_merge_extra(lib)
 	return lib
 
 
@@ -281,16 +283,16 @@ func _mount(bone_name: StringName, mount_name: StringName, at: Array) -> Node3D:
 
 
 ## Клипы второго набора — в общую библиотеку: скелет у них один.
-func _merge_extra() -> void:
-	var lib := anim.get_animation_library(&"")
+static func _merge_extra(lib: AnimationLibrary) -> void:
 	# Библиотека общая для всех копий модели: второй раз сливать не нужно.
 	if lib.has_animation(&"Consume"):
 		return
 	var extra := EXTRA.instantiate()
 	var from := (extra.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation_library(&"")
-	for clip in from.get_animation_list():
-		if not lib.has_animation(clip):
-			lib.add_animation(clip, from.get_animation(clip))
+	for library: AnimationLibrary in [from, DAGGER_CAPTURES]:
+		for clip in library.get_animation_list():
+			if not lib.has_animation(clip):
+				lib.add_animation(clip, library.get_animation(clip))
 	extra.free()
 
 
