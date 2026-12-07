@@ -216,6 +216,21 @@ func dress(slots: Dictionary) -> void:
 		_body.set_surface_override_material(surface, _hidden_skin() if hide else null)
 
 
+## Сетки надетой вещи в ячейке (пусто — ничего не видно) и спрятана ли часть тела под одеждой — для тестов и витрин.
+func worn(slot: StringName) -> Array:
+	return _worn.get(slot, [&"", []])[1]
+
+
+func is_hidden(part: StringName) -> bool:
+	if _body == null:
+		return false
+	for surface in _body.mesh.get_surface_count():
+		var skin := _body.mesh.surface_get_material(surface)
+		if skin and StringName(skin.resource_name) == part:
+			return _body.get_surface_override_material(surface) == _skin_off and _skin_off != null
+	return false
+
+
 ## Сетки вещи — на скелет героя (кости те же по именам); остальное из сцены вещи не нужно.
 func _put_on(data: ArmorData) -> Array[MeshInstance3D]:
 	var meshes: Array[MeshInstance3D] = []

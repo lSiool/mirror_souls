@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"militia"
 title = "Ополченец"
-description = "Двадцать два года, два из них — в деревенском ополчении. Держит меч и умеет отбить удар, носит кожаную куртку. Старше — бьёт крепче, но уже не так быстр."
+description = "Двадцать два года, два из них — в деревенском ополчении. Держит меч и умеет отбить удар, носит стёганку и сапоги. Старше — бьёт крепче, но уже не так быстр."
 age = 22
 weapon_id = &"sword"
 mastery = {
@@ -19,7 +19,9 @@ stat_points = {
 &"dexterity": 1
 }
 armor = {
-&"body": &"armor_militia_leather"
+&"body": &"armor_militia_leather",
+&"hands": &"armor_militia_bracers",
+&"legs": &"armor_militia_boots"
 }
 items = {
 &"throwing_knife": 3

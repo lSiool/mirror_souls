@@ -5,3 +5,5 @@
 [resource]
 script = ExtResource("1")
 slot = &"body"
+look = "res://assets/characters/hero/wear/armor_village_clothes.glb"
+hides = Array[StringName]([])

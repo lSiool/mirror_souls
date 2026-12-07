@@ -4,7 +4,9 @@ extends Node
 ##   godot --path . res://tools/characters/action_snapshot.tscn -- room=room_001 at=-9,0.1 press:block wait:0.1 shot:parry release:block
 ## Шаги: press:<действие>, release:<действие>, wait:<секунды>, shot:<имя> (герой крупно), wide:<имя> (шире), flag:<флаг мира>,
 ## near:<м> (встать слева от ближайшего врага), foestate:<состояние Dummy> (ближайшему врагу),
-## item:<предмет>, mastery:<тип оружия> (первая ступень), equip:<оружие>, foes:on (враги по умолчанию стоят). Картинки — в user://action_snapshots/.
+## item:<предмет>, mastery:<тип оружия> (первая ступень), equip:<оружие>, foes:on (враги по умолчанию стоят),
+## origin:<происхождение> (возраст, оружие и одежда героя, §1.3), wear:<вещь брони> (выдать и надеть; wear:-<ячейка> — снять).
+## Картинки — в user://action_snapshots/.
 
 const OUT := "user://action_snapshots"
 
@@ -81,6 +83,16 @@ func _ready() -> void:
 				if foe:
 					foe._set_state(Dummy.State[value])
 			"hp": _player.health.max_health = float(value)
+			"origin":
+				GameState.apply_origin(HeroOrigin.by_id(StringName(value)), _player.stats)
+				await get_tree().create_timer(0.1).timeout
+			"wear":
+				if value.begins_with("-"):
+					GameState.set_armor(StringName(value.trim_prefix("-")), &"")
+				else:
+					GameState.add_item(StringName(value))
+					GameState.set_armor(ArmorData.by_id(StringName(value)).slot, StringName(value))
+				await get_tree().create_timer(0.1).timeout
 	get_tree().quit()
 
 

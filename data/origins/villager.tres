@@ -9,7 +9,8 @@ title = "Деревенский парень"
 description = "Шестнадцать лет, ни меча, ни выучки — только чужая рубаха и злость. Зато молод: быстрее, ловчее, и вся жизнь впереди, чтобы вырасти."
 age = 16
 armor = {
-&"body": &"armor_village_clothes"
+&"body": &"armor_village_clothes",
+&"legs": &"armor_village_trousers"
 }
 build = &"thin"
 hair = &"messy_short"

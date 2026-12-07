@@ -1,0 +1,44 @@
+{
+ "armor_militia_boots": {
+  "meshes": [
+   "hero_wear_boots"
+  ],
+  "hides": [
+   "skin_shins"
+  ]
+ },
+ "armor_village_trousers": {
+  "meshes": [
+   "hero_wear_trousers"
+  ],
+  "hides": []
+ },
+ "armor_village_clothes": {
+  "meshes": [
+   "hero_wear_shirt"
+  ],
+  "hides": []
+ },
+ "armor_militia_leather": {
+  "meshes": [
+   "hero_wear_coat"
+  ],
+  "hides": []
+ },
+ "armor_knight_cuirass": {
+  "meshes": [
+   "hero_wear_cuirass"
+  ],
+  "hides": [
+   "skin_torso",
+   "skin_upperarms",
+   "skin_forearms"
+  ]
+ },
+ "armor_militia_bracers": {
+  "meshes": [
+   "hero_wear_bracers"
+  ],
+  "hides": []
+ }
+}

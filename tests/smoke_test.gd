@@ -5028,13 +5028,24 @@ func suite() -> void:
 		and hero.stats.points_in(PlayerStats.Param.VIGOR) == 2, "ополченец: 22 года, прошлый прогресс сброшен, свои очки")
 	check(game_state.weapon_id == &"sword" and hero.weapon != null and hero.weapon.id == &"sword" and hero.can_parry(),
 		"ополченец: меч в руке и парирование (1-я ступень мастерства)")
-	check(game_state.armor_slots[&"body"] == &"armor_militia_leather" and game_state.item_count(&"throwing_knife") == 3
+	check(game_state.armor_slots[&"body"] == &"armor_militia_leather" and game_state.armor_slots[&"hands"] == &"armor_militia_bracers"
+		and game_state.armor_slots[&"legs"] == &"armor_militia_boots" and game_state.item_count(&"throwing_knife") == 3
 		and game_state.hero_origin == &"militia" and game_state.has_flag(&"got_sword"),
-		"ополченец: кожаная куртка, ножи; кузнец меч не дарит")
+		"ополченец: стёганка, наручи, сапоги, ножи; кузнец меч не дарит")
+	# Броня видна на герое (§8.12): вещи на скелете, кожа под плотно закрытым не рисуется (под тканью остаётся — нет дыр у ворота и манжет).
+	if ResourceLoader.exists(ArmorData.by_id(&"armor_militia_leather").look):
+		check(not hero.model.worn(&"body").is_empty() and not hero.model.worn(&"legs").is_empty()
+			and hero.model.is_hidden(&"skin_shins") and not hero.model.is_hidden(&"skin_hands"),
+			"на ополченце видны стёганка и сапоги, голени под голенищами спрятаны, кисти открыты")
 	game_state.apply_origin(HeroOrigin.by_id(&"villager"), hero.stats)
 	check(hero.stats.age == 16 and hero.stats.points_in(PlayerStats.Param.VIGOR) == 0 and game_state.weapon_id == &""
-		and game_state.mastery_step(&"sword") == 0 and game_state.armor_slots[&"body"] == &"armor_village_clothes",
-		"деревенский парень: 16 лет, без оружия и ступеней, в рубахе")
+		and game_state.mastery_step(&"sword") == 0 and game_state.armor_slots[&"body"] == &"armor_village_clothes"
+		and game_state.armor_slots[&"legs"] == &"armor_village_trousers" and game_state.armor_slots[&"hands"] == &"",
+		"деревенский парень: 16 лет, без оружия и ступеней, в рубахе и штанах")
+	if ResourceLoader.exists(ArmorData.by_id(&"armor_village_clothes").look):
+		await frames(2)
+		check(hero.model.worn(&"hands").is_empty() and not hero.model.worn(&"body").is_empty() and not hero.model.is_hidden(&"skin_shins")
+			and not hero.model.is_hidden(&"skin_head"), "деревенский переодет: наручей нет, рубаха на месте, голова открыта")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game_state.save_path))
 	game_state.saves_enabled = false
 	game_state.save_path = real_save

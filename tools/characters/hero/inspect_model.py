@@ -1,4 +1,4 @@
-# Сводка по чужой модели персонажа (glb или fbx): сетки, вершины, грани, ключи формы, материалы, скелет и кости,
+# Сводка по чужой модели персонажа или вещи (glb, fbx или blend): сетки, вершины, грани, ключи формы, материалы, скелет и кости,
 # габариты и поза покоя рук. Нужна, чтобы решить, годится ли модель под скелет героя (UAL, 65 костей).
 #   "D:\Blender\blender.exe" -b --factory-startup --python tools/characters/hero/inspect_model.py -- <файл> [<снимок.png>]
 import sys
@@ -7,10 +7,16 @@ from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
 path = args[0]
-bpy.ops.wm.read_factory_settings(use_empty=True)
-if path.lower().endswith(".fbx"):
+if path.lower().endswith(".blend"):
+	bpy.ops.wm.open_mainfile(filepath=path)
+	for ob in list(bpy.context.scene.objects):
+		if ob.type in ("CAMERA", "LIGHT"):
+			bpy.data.objects.remove(ob)
+elif path.lower().endswith(".fbx"):
+	bpy.ops.wm.read_factory_settings(use_empty=True)
 	bpy.ops.import_scene.fbx(filepath=path)
 else:
+	bpy.ops.wm.read_factory_settings(use_empty=True)
 	bpy.ops.import_scene.gltf(filepath=path)
 
 low = Vector((1e9, 1e9, 1e9))
@@ -60,5 +66,9 @@ if len(args) > 1:
 	scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
 	scene.render.resolution_x = 800
 	scene.render.resolution_y = 1000
-	scene.render.filepath = args[1]
-	bpy.ops.render.render(write_still=True)
+	# Спереди и сбоку: снимок <имя>.png и <имя>_side.png.
+	for view, offset, turn in (("", Vector((0.0, -size * 2.2, 0.0)), 0.0), ("_side", Vector((size * 2.2, 0.0, 0.0)), 1.5708)):
+		cam.location = centre + offset
+		cam.rotation_euler = (1.5708, 0.0, turn)
+		scene.render.filepath = args[1].replace(".png", view + ".png")
+		bpy.ops.render.render(write_still=True)

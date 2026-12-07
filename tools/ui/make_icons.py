@@ -127,6 +127,17 @@ FELT_HOOD = ('<path d="M18 46 Q 16 16 32 12 Q 48 16 46 46 L 40 48 Q 40 30 32 28 
 # Одежда и броня стартовых героев (§1.3, 2026-11-29): рубаха с безрукавкой, кожаная куртка с ремнями.
 VILLAGE_CLOTHES = ('<path d="M20 16 L 28 12 Q 32 16 36 12 L 44 16 L 50 26 L 44 30 V 52 H 20 V 30 L 14 26 Z" fill="#8a8070" stroke="#b0a690" stroke-width="2"/>'
                    '<path d="M24 18 V 50 M40 18 V 50" stroke="#3a342c" stroke-width="5"/><path d="M20 40 H 44" stroke="#7a6040" stroke-width="2"/>')
+VILLAGE_TROUSERS = ('<path d="M22 12 H 42 L 44 40 H 36 L 33 22 L 30 40 H 20 Z" fill="#6a5a46" stroke="#8a7a60" stroke-width="2"/>'
+                    '<path d="M20 42 H 30 V 52 H 18 Z M34 42 H 44 L 46 52 H 34 Z" fill="#8a8070" stroke="#b0a690" stroke-width="1.5"/>'
+                    '<path d="M20 46 H 30 M34 46 H 44" stroke="#5a5040" stroke-width="1.5"/>')
+MILITIA_BRACERS = ('<path d="M18 14 L 30 14 L 32 40 L 30 52 H 20 L 16 40 Z" fill="#5a3e28" stroke="#8a6440" stroke-width="2"/>'
+                   '<path d="M34 14 L 46 14 L 48 40 L 44 52 H 34 L 32 40 Z" fill="#5a3e28" stroke="#8a6440" stroke-width="2"/>'
+                   '<path d="M21 20 L 27 24 M21 28 L 27 32 M37 20 L 43 24 M37 28 L 43 32" stroke="#c8b89a" stroke-width="1.5"/>')
+MILITIA_BOOTS = ('<path d="M20 10 H 30 V 36 H 20 Z M34 10 H 44 V 36 H 34 Z" fill="#4a4038" stroke="#6a5e50" stroke-width="1.5"/>'
+                 '<path d="M18 30 H 31 V 46 L 34 52 H 16 V 30 Z M33 30 H 46 V 52 H 30 L 33 46 Z" fill="#3e2a1a" stroke="#7a5638" stroke-width="2"/>')
+KNIGHT_CUIRASS = ('<path d="M18 16 L 28 12 Q 32 16 36 12 L 46 16 L 50 30 L 44 32 V 52 H 20 V 32 L 14 30 Z" fill="#3a3632" stroke="#8a8478" stroke-width="2"/>'
+                  '<path d="M24 22 H 40 V 34 Q 32 40 24 34 Z" fill="#7a7468" stroke="#b0aa9c" stroke-width="1.5"/>'
+                  '<path d="M22 40 H 42 M22 46 H 42" stroke="#6a5038" stroke-width="3"/>')
 MILITIA_LEATHER = ('<path d="M20 16 L 28 12 Q 32 18 36 12 L 44 16 L 48 28 L 44 30 V 52 H 20 V 30 L 16 28 Z" fill="#5a3e28" stroke="#8a6440" stroke-width="2"/>'
                    '<path d="M32 18 V 52" stroke="#2a1c12" stroke-width="2"/><path d="M20 30 H 44 M20 42 H 44" stroke="#2a1c12" stroke-width="3"/>'
                    '<circle cx="32" cy="30" r="2" fill="#a49f96"/><circle cx="32" cy="42" r="2" fill="#a49f96"/>')
@@ -145,6 +156,8 @@ ITEMS = {
     "crypt_key": ("#16181c", CRYPT_KEY), "lantern": ("#1c1712", LANTERN),
     "armor_fire_cloak": ("#1c1712", FIRE_CLOAK), "armor_smith_apron": ("#1c1712", SMITH_APRON), "armor_felt_hood": ("#16181c", FELT_HOOD),
     "armor_village_clothes": ("#1c1712", VILLAGE_CLOTHES), "armor_militia_leather": ("#1c1712", MILITIA_LEATHER),
+    "armor_village_trousers": ("#1c1712", VILLAGE_TROUSERS), "armor_militia_bracers": ("#1c1712", MILITIA_BRACERS),
+    "armor_militia_boots": ("#1c1712", MILITIA_BOOTS), "armor_knight_cuirass": ("#1c1712", KNIGHT_CUIRASS),
 }
 
 # Вкладки меню паузы и пустые ячейки снаряжения (§8.12, 2026-11-09): светлый контур на тёмном.
