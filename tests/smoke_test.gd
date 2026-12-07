@@ -4136,7 +4136,9 @@ func suite() -> void:
 	var spike_died := false
 	var spike_bled := false
 	for i in 8:
-		await put(Vector3(spike_x, -12.6, 0), 1.0)
+		# Не teleport: тот запомнил бы точку над кольями безопасной, а герой туда падает с края.
+		player.global_position = Vector3(spike_x, -12.6, 0)
+		await frames(3)
 		await seconds(0.3)
 		spike_bled = spike_bled or player.wound_t > 0.0
 		if player.is_dead():
