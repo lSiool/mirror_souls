@@ -4,14 +4,19 @@
    "hero_wear_boots"
   ],
   "hides": [
-   "skin_shins"
+   "skin_thighs",
+   "skin_shins",
+   "skin_feet"
   ]
  },
  "armor_village_trousers": {
   "meshes": [
    "hero_wear_trousers"
   ],
-  "hides": []
+  "hides": [
+   "skin_thighs",
+   "skin_shins"
+  ]
  },
  "armor_village_clothes": {
   "meshes": [
@@ -23,7 +28,9 @@
   "meshes": [
    "hero_wear_coat"
   ],
-  "hides": []
+  "hides": [
+   "skin_upperarms"
+  ]
  },
  "armor_knight_cuirass": {
   "meshes": [

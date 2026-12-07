@@ -114,6 +114,8 @@ def coarse_part(bone):
     p = part_of(bone) if bone else None
     if not p:
         return None
+    if bone == "Head":  # голова отдельно: иначе вершины рта находили шею MPFB, брали вес шеи — и на бегу рвало губу
+        return "head"
     base, _, side = p.partition("_")
     return COARSE[base] + ("_" + side if side else "")
 

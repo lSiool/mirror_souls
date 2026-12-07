@@ -5046,8 +5046,8 @@ func suite() -> void:
 		"деревенский парень: 16 лет, без оружия и ступеней, в рубахе и штанах")
 	if ResourceLoader.exists(ArmorData.by_id(&"armor_village_clothes").look):
 		await frames(2)
-		check(hero.model.worn(&"hands").is_empty() and not hero.model.worn(&"body").is_empty() and not hero.model.is_hidden(&"skin_shins")
-			and not hero.model.is_hidden(&"skin_head"), "деревенский переодет: наручей нет, рубаха на месте, голова открыта")
+		check(hero.model.worn(&"hands").is_empty() and not hero.model.worn(&"body").is_empty() and hero.model.is_hidden(&"skin_shins")
+			and not hero.model.is_hidden(&"skin_head"), "деревенский переодет: наручей нет, рубаха на месте, голени под штанами спрятаны, голова открыта")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game_state.save_path))
 	game_state.saves_enabled = false
 	game_state.save_path = real_save

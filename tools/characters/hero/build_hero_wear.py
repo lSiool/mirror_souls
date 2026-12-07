@@ -46,15 +46,16 @@ COVER_MIN = 0.95  # прятать поверхность кожи, только
 ITEMS = {
     "armor_militia_boots": dict(hides=["skin_thighs", "skin_shins", "skin_feet"], src="village_trousers.glb", layer=LEGS, part="boots",
         anchor="height", top=("spine_01", -0.01), bottom=("floor", 0.0),
-        fit=["skin_thighs", "skin_shins", "skin_feet"], cut_top=True, rigid_below=("calf_l", 0.02), legs=True),
+        fit=["skin_thighs", "skin_shins", "skin_feet"], cut_top=True, rigid_below=("calf_l", 0.02), legs=True,
+        force_hide=True),  # штанина закрывает ногу целиком, верх уходит под боксеры; стопа Tripo длиннее сапога
     "armor_village_trousers": dict(hides=["skin_thighs", "skin_shins"], src="militia_trousers.glb", layer=LEGS, part="trousers",
         anchor="height", top=("spine_01", -0.01), bottom=("floor", 0.0),
-        fit=["skin_thighs", "skin_shins"], cut_top=True, cut_feet=True, legs=True),
+        fit=["skin_thighs", "skin_shins"], cut_top=True, cut_feet=True, legs=True, force_hide=True),
     "armor_village_clothes": dict(hides=["skin_torso", "skin_upperarms", "skin_forearms"], src="village_shirt.blend", layer=BODY, part="shirt", drop=[".001", ".002"],
         anchor="span", collar=0.02, fit=["skin_torso", "skin_upperarms", "skin_forearms"], skirt=True),
-    "armor_militia_leather": dict(hides=["skin_torso", "skin_upperarms"], src="militia_coat.glb", layer=BODY, part="coat",
+    "armor_militia_leather": dict(hides=["skin_torso", "skin_upperarms"], src="quilted_tunic.glb", layer=BODY, part="coat",
         anchor="height", top=("neck_01", 0.07), bottom=("calf_l", -0.02),
-        fit=["skin_torso", "skin_upperarms"], skirt=True, arms_down=True),
+        fit=["skin_torso", "skin_upperarms"], skirt=True, arms_down=True, widen=1.11, fill_holes=24, clear=0.012),  # треугольники крупные: бугор кожи лез между вершинами  # дельты Tripo шире её плеч
     "armor_knight_cuirass": dict(hides=["skin_torso", "skin_upperarms", "skin_forearms"], src="knight_armor.glb", layer=BODY, part="cuirass", drop_beyond=0.395,
         anchor="span", collar=0.03, fit=["skin_torso", "skin_upperarms", "skin_forearms"], skirt=True,
         rigid_objects=True, force_hide=True),  # латы: щели между пластинами покажут изнанку, а не тело
@@ -132,6 +133,13 @@ def load_item(item_id, spec):
         bpy.ops.import_scene.gltf(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
     meshes = [o for o in new if o.type == "MESH"]
+    meshes = [o for o in meshes if "backup" not in o.name.lower()]  # запасные копии автора (_Apose_backup)
+    # Правка автора поверх нашей сцены (hero_wear.blend / hero_tripo.blend с телом): вещь уже стоит на теле —
+    # тело, скелет и прочие вещи из файла не берём, свою постановку не делаем.
+    placed = path == edited and any(o.name.startswith("hero_body") for o in meshes)
+    if placed:
+        own = [o for o in meshes if not o.name.startswith(("hero_body", "hero_wear_"))]
+        meshes = own or [o for o in meshes if o.name.split(".")[0] == f"hero_wear_{spec['part']}"]
     if path != edited:
         for o in list(meshes):  # остатки тела
             if any(o.name.endswith(s) for s in spec.get("drop", [])):
@@ -160,12 +168,17 @@ def load_item(item_id, spec):
     if len(meshes) > 1:
         bpy.ops.object.join()
     obj = bpy.context.view_layer.objects.active
+    obj.shape_key_clear()
     bm = bmesh.new(); bm.from_mesh(obj.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    if spec.get("fill_holes"):  # мелкие дыры в сетке (на шве плеча просвечивала кожа); ворот, манжеты, подол — большие
+        holes = bmesh.ops.holes_fill(bm, edges=bm.edges, sides=spec["fill_holes"])
+        print(f"FILL залатано дыр: {len(holes['faces'])}")
     bm.to_mesh(obj.data); bm.free()
     obj.name = obj.data.name = f"hero_wear_{spec['part']}"
-    print(f"LOAD {item_id}: {os.path.basename(path)}, {len(meshes)} объектов, {len(obj.data.vertices)} вершин")
-    return obj
+    print(f"LOAD {item_id}: {os.path.basename(path)}, {len(meshes)} объектов, {len(obj.data.vertices)} вершин"
+          + (" — уже на теле (правка автора)" if placed else ""))
+    return obj, placed
 
 
 def mesh_co(obj):
@@ -264,8 +277,12 @@ def place(obj, body, spec, body_co):
         top, bottom = landmark(body, spec["top"]), landmark(body, spec["bottom"])
         s = (top - bottom) / (hi[2] - lo[2])
         co = co * s
-        co += np.array([-(co[:, 0].max() + co[:, 0].min()) / 2, body.head("pelvis").y - (co[:, 1].max() + co[:, 1].min()) / 2,
-                        bottom - co[:, 2].min()])
+        low = co[co[:, 2] < co[:, 2].min() + 0.5 * (co[:, 2].max() - co[:, 2].min())]  # по низу: рукава бывают разной длины
+        co += np.array([body.head("pelvis").x - (low[:, 0].max() + low[:, 0].min()) / 2,
+                        body.head("pelvis").y - (co[:, 1].max() + co[:, 1].min()) / 2, bottom - co[:, 2].min()])
+    if spec.get("widen"):  # шире и глубже вокруг оси тела, высота та же
+        c = np.array([body.head("pelvis").x, body.head("spine_03").y])
+        co[:, :2] = c + (co[:, :2] - c) * spec["widen"]
     if spec.get("legs"):  # каждая штанина — на свою ногу героя; к поясу сдвиг сходит на нет
         crotch = body.head("thigh_l").z - 0.08
         knee = body.head("calf_l").z
@@ -347,12 +364,12 @@ def sleeve_region(co, body):
 
 
 def sleeve_angle(co, body):
-    """Угол рукава вниз от горизонтали: главная ось левого рукава."""
-    sl = co[sleeve_region(co, body) & (co[:, 0] > body.head("pelvis").x)]
-    d = np.linalg.svd(sl - sl.mean(0), full_matrices=False)[2][0]
-    if d[0] < 0:
-        d = -d
-    return math.atan2(-d[2], d[0])
+    """Угол рукава вниз от горизонтали: от плечевого сустава героя к центру манжеты левого рукава."""
+    h = co[:, 2].min() + 0.5 * (co[:, 2].max() - co[:, 2].min())
+    up = co[(co[:, 2] > h) & (co[:, 0] > body.head("pelvis").x)]
+    tip = up[up[:, 0] > 0.9 * up[:, 0].max()].mean(axis=0)
+    sh = body.head("upperarm_l")
+    return math.atan2(sh.z - tip[2], tip[0] - sh.x)
 
 
 def sleeve_mask(body, co, work_co):
@@ -364,7 +381,7 @@ def sleeve_mask(body, co, work_co):
         ax = H - S; L = np.linalg.norm(ax); ax /= L
         t = (co - S) @ ax
         d = np.linalg.norm((co - S) - np.outer(t, ax), axis=1)
-        near |= (t > 0.0) & (t < L + 0.05) & (d < 0.13)
+        near |= (t > 0.08) & (t < L + 0.05) & (d < 0.13)  # над суставом ткань на торсе: иначе уходит в дельту
     hw = torso_halfwidth(body)
     out = np.abs(co[:, 0] - body.head("pelvis").x) > hw(co[:, 2]) + 0.005
     return near & out
@@ -475,6 +492,11 @@ def push_out(co, tree, clearance, edges, faces, iters=3, reach=0.03):
                 continue
             n = np.array(nrm)
             if np.dot(n, vn[i]) < 0.3:
+                # нормаль ткани смотрит иначе — проверить лучом, не внутри ли тела: луч наружу по нормали кожи
+                # упирается в кожу изнутри (с изнанки грани) — значит внутри; на поверхность с зазором
+                hit = tree.ray_cast(Vector(p), Vector(n), reach + 0.03)
+                if hit[0] is not None and np.dot(np.array(hit[1]), n) > 0:
+                    push[i] = np.array(hit[0]) - p + n * clearance
                 continue
             sd = np.dot(p - np.array(loc), n)
             if sd < clearance:
@@ -503,21 +525,26 @@ def coverage(body, body_co, item_tree, surface):
 # ---------- сборка ----------
 
 def build_item(item_id, spec, body, inner):
-    obj = load_item(item_id, spec)
+    obj, placed_by_author = load_item(item_id, spec)
     rest_co = body.co
-    if spec["anchor"] == "bracers":
+    if placed_by_author:
+        pass
+    elif spec["anchor"] == "bracers":
         place_bracers(obj, body)
     else:
         place(obj, body, spec, rest_co)
-    if spec.get("arms_down"):
+    posed = False
+    if spec.get("arms_down") and not placed_by_author:
         angle = sleeve_angle(mesh_co(obj), body)
-        pose_arms(body, angle)
-        print(f"POSE руки вниз на {math.degrees(angle):.1f}°")
-    work_co = posed_body(body) if spec.get("arms_down") else rest_co
+        if angle > math.radians(5):  # рукава опущены; в настоящей T-позе позировать не нужно
+            pose_arms(body, angle)
+            posed = True
+        print(f"POSE рукава вниз на {math.degrees(angle):.1f}°", "— позирую руки" if posed else "— T-поза")
+    work_co = posed_body(body) if posed else rest_co
     co = mesh_co(obj)
     edges = edges_of(obj)
     # веса — с ближайшей кожи (в позе подгонки)
-    if spec.get("arms_down"):
+    if posed:
         # рукав (вдоль руки, за плечом) — с кожи рук, остальное — только с торса и бёдер: иначе бока под
         # мышками получают веса руки и при подъёме рук в T-позу их тянет вверх крыльями
         sleeve = sleeve_mask(body, co, work_co)
@@ -529,17 +556,22 @@ def build_item(item_id, spec, body, inner):
                 tri[mask], bary[mask] = t_, b_
     else:
         tri, bary, dist = correspond(body, work_co, co)
-    W = smooth_field(interp(body.W, body.tris, tri, bary), edges, len(co), 3 if spec.get("arms_down") else 6)
+    W = smooth_field(interp(body.W, body.tris, tri, bary), edges, len(co), 3 if posed else 6)
     if spec.get("skirt"):
         W = skirt_weights(body, co, W)
     groups = loose_parts(len(co), edges)
     sizes = np.bincount(groups, minlength=len(co))
     small = sizes[groups] < 0.02 * len(co)
+    if spec.get("skirt"):  # мелкие детали на подоле тоже мягкие — подол ведут бёдра
+        small &= co[:, 2] > body.head("thigh_l").z
     if small.any():
         W = rigidify(W, np.where(small, groups, -1), small)
     if spec.get("rigid_objects"):
         pid = np.empty(len(co), int); obj.data.attributes["part_id"].data.foreach_get("value", pid)
-        W = rigidify(W, pid, share=0.7)
+        # пластины ниже бедра (набедренники, полы) — мягкие, их ведут бёдра; иначе в кувырке нога их прошивает
+        hip = body.head("thigh_l").z
+        cz = {g: co[pid == g, 2].mean() for g in np.unique(pid)}
+        W = rigidify(W, np.where([cz[g] > hip for g in pid], pid, -1), np.array([cz[g] > hip for g in pid]), share=0.7)
     if "rigid_below" in spec:
         knee = landmark(body, spec["rigid_below"])
         low = co[:, 2] < knee
@@ -547,7 +579,7 @@ def build_item(item_id, spec, body, inner):
         hard = np.zeros_like(W); hard[np.arange(len(co)), top] = 1
         W = np.where(low[:, None], smooth_field(hard, edges, len(co), 2), W)
     # стёганка: в T-позу обратным скиннингом
-    if spec.get("arms_down"):
+    if posed:
         # из позы подгонки в T-позу — смешением обратных поворотов костей (как обычный скиннинг):
         # обращать смешанную матрицу нельзя — обратная к смеси поворотов раздувает объём пузырями
         Minv = np.linalg.inv(deform_matrices(body))
@@ -578,7 +610,7 @@ def build_item(item_id, spec, body, inner):
 
     def outward(shape_co, key):
         bco = rest_co if key is None else body.key_co[key]
-        shape_co = push_out(shape_co, body.tree(bco)[0], CLEAR_BODY, edges, tris_)
+        shape_co = push_out(shape_co, body.tree(bco)[0], spec.get("clear", CLEAR_BODY), edges, tris_, reach=0.06)  # мышцы Tripo глубоко в ткани
         for o in inner:
             ico = o["co"] if key is None else o["keys"][key]
             t = BVHTree.FromPolygons([Vector(v) for v in ico], o["faces"])
@@ -649,6 +681,10 @@ def shrink_textures(objs):
         for m in o.data.materials:
             if not m or not m.node_tree:
                 continue
+            for n in m.node_tree.nodes:  # ткань и кожа — матовые: без блеска «лака»
+                if n.type == "BSDF_PRINCIPLED":
+                    n.inputs["Roughness"].default_value = 1.0
+                    n.inputs["Metallic"].default_value = 0.0
             for n in m.node_tree.nodes:
                 if n.type == "TEX_IMAGE" and n.image and max(n.image.size) > MAX_TEXTURE:
                     k = MAX_TEXTURE / max(n.image.size)
