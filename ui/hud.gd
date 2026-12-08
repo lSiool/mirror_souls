@@ -128,6 +128,7 @@ func _ready() -> void:
 	Events.item_found.connect(popup.show_item)
 	add_to_group(&"hud")
 	Events.cinematic_bars.connect(_on_cinematic_bars)
+	Events.prompt_hidden.connect(func(on: bool) -> void: prompt_label.visible = not on)
 	_player.effects_changed.connect(_refresh_effects)
 	Events.message.connect(toast)
 	Events.boss_engaged.connect(_on_boss_engaged)

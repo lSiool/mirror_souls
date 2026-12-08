@@ -84,6 +84,8 @@ func _ready() -> void:
 	Events.prop_broken.connect(_on_prop_broken)
 	Events.door_used.connect(_on_door_used)
 	Events.item_found.connect(func(_id: StringName) -> void: save_now())
+	Events.room_refresh_requested.connect(refresh_room)
+	Events.save_requested.connect(save_now)
 	attack_tokens = AttackTokens.new()
 	add_child(attack_tokens)
 	level_menu = LevelMenu.new()
@@ -106,7 +108,7 @@ func _ready() -> void:
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var resume := false
-	# Сохранение проверяется до меню: испорченное откладывается, игроку говорится, что с ним (§10.2).
+	# Сохранение проверяется до меню: испорченное откладывается, игроку говорится, что с ним (§8.9).
 	GameState.probe_save()
 	var tell_once := GameState.load_status == SaveStore.Status.FAILED
 	while true:
@@ -195,13 +197,13 @@ func _begin(resume: bool) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 
-## Записать мир и где стоит герой. Мёртвый не сохраняется: смерть сохранится после возрождения.
 ## Собрать текущую комнату заново, не трогая героя: мир изменился по флагу (FlagShown, жители) —
 ## например, деревня отстроилась (§8.3). Убитые враги и разбитое остаются как были.
 func refresh_room() -> void:
 	_load_room(reality, current_room_id)
 
 
+## Записать мир и где стоит герой. Мёртвый не сохраняется: смерть сохранится после возрождения.
 func save_now() -> void:
 	if current_room == null or player.is_dead():
 		return

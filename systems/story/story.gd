@@ -209,7 +209,6 @@ const STAGE_LINES := ["", "Во дворе поднялись леса: часо
 
 
 func _village_grows(stage: int) -> void:
-	var rooms := get_tree().get_first_node_in_group(&"room_manager") as RoomManager
 	var cut := Cutscene.begin(self, &"village_grows")
 	if cut == null:
 		say(STAGE_LINES[stage])
@@ -217,13 +216,11 @@ func _village_grows(stage: int) -> void:
 	cut.freeze()
 	await cut.fade(1.0, 0.8)
 	await cut.cards(PackedStringArray(["Прошло время…"]))
-	if rooms:
-		rooms.refresh_room()
+	Events.room_refresh_requested.emit()
 	await cut.fade(0.0, 1.0)
 	cut.say(STAGE_LINES[clampi(stage, 0, STAGE_LINES.size() - 1)])
 	cut.end()
-	if rooms:
-		rooms.save_now()
+	Events.save_requested.emit()
 
 
 # --- Внутреннее --------------------------------------------------------------
@@ -252,9 +249,7 @@ func _hold_hero(on: bool) -> void:
 	if hero:
 		hero.in_menu = on
 	# Подсказка «[E] Поговорить» под окном диалога или лавки не нужна.
-	var hud := get_tree().get_first_node_in_group(&"hud") as Hud
-	if hud:
-		hud.prompt_label.visible = not on
+	Events.prompt_hidden.emit(on)
 
 
 func _hero() -> Player:

@@ -15,6 +15,12 @@ signal cinematic_bars(on: bool)
 signal message(text: String)
 ## Флаг мира сменил значение (GameState.set_flag): для мест, которые отвечают на событие сразу.
 signal flag_changed(id: StringName, value: bool)
+## Мир изменился по флагу (деревня отстроилась, §8.3): менеджер комнаты собирает её заново, герой на месте.
+signal room_refresh_requested
+## Сохранить игру сейчас (после сюжетной сцены): пишет менеджер комнаты.
+signal save_requested
+## Спрятать подсказку «[E] …» (идёт диалог или лавка) или вернуть её (рисует Hud).
+signal prompt_hidden(on: bool)
 signal checkpoint_activated(shard: MirrorShard)
 signal player_died
 signal echoes_changed(total: int)
