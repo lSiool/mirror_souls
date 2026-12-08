@@ -24,10 +24,6 @@ var _time := 0.0
 @onready var legs: Array[Node3D] = [$Visual/LegA, $Visual/LegB, $Visual/LegC, $Visual/LegD]
 
 
-func _init() -> void:
-	creature = CreatureKind.Kind.BEAST
-
-
 func _ready() -> void:
 	super()
 	_time = randf() * 5.0

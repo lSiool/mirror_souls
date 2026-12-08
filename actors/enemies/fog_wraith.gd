@@ -12,10 +12,6 @@ var _wing_materials: Array[StandardMaterial3D] = []
 @onready var eyes: Array[Node3D] = [$Visual/EyeA, $Visual/EyeB]
 
 
-func _init() -> void:
-	creature = CreatureKind.Kind.SPIRIT
-
-
 func _ready() -> void:
 	super()
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

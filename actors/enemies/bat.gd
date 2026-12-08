@@ -20,10 +20,6 @@ var _dive_to := Vector3.ZERO
 @onready var wing_right: Node3D = $Visual/WingRight
 
 
-func _init() -> void:
-	creature = CreatureKind.Kind.BEAST
-
-
 func _ready() -> void:
 	super()
 	state = State.PATROL

@@ -39,7 +39,6 @@ var _rustle_sound := 0.0
 
 
 func _init() -> void:
-	creature = CreatureKind.Kind.SPIRIT
 	graybox_arms = false
 
 

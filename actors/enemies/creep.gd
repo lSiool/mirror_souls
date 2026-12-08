@@ -35,7 +35,6 @@ var _wake_time := 1.2
 
 
 func _init() -> void:
-	creature = CreatureKind.Kind.BEAST
 	mannequin_look = EnemyModel.CREEP
 
 

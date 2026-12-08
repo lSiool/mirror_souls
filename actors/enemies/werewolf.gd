@@ -71,7 +71,6 @@ var _scene_clip := &""
 
 
 func _init() -> void:
-	creature = CreatureKind.Kind.WEREWOLF
 	# Модель недавно обращённого (2026-11-16, docs/CHARACTER_PIPELINE.md): звериные клипы Mixamo
 	# («Mutant …», «Zombie Scream», «Zombie Biting»), без них — общие клипы манекена.
 	mannequin_look = EnemyModel.WEREWOLF_YOUNG

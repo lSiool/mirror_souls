@@ -73,10 +73,7 @@ var _recover_base := 0.0
 
 
 func _init() -> void:
-	creature = CreatureKind.Kind.VAMPIRE
 	mannequin_look = EnemyModel.VAMPIRE
-	# Нечисть: святая вода жжёт её во много раз сильнее.
-	unholy = true
 
 
 func _ready() -> void:

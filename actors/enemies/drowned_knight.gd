@@ -46,7 +46,6 @@ var shield_broken := false
 
 
 func _init() -> void:
-	creature = CreatureKind.Kind.SKELETON
 	graybox_arms = false
 	# На манекене (2026-11-11): кости, ржавый шлем, меч и щит — черты облика EnemyModel.DROWNED.
 	mannequin_look = EnemyModel.DROWNED

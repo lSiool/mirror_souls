@@ -39,7 +39,6 @@ class Lure extends Interactable:
 
 
 func _init() -> void:
-	creature = CreatureKind.Kind.BEAST
 	graybox_arms = false
 	dormant = true
 

@@ -113,10 +113,6 @@ var _rising := false
 var _smoke: GPUParticles3D
 
 
-func _init() -> void:
-	creature = CreatureKind.Kind.CURSED
-
-
 func _ready() -> void:
 	super()
 	leaves_statue = true
