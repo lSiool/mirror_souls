@@ -282,9 +282,7 @@ def run_exit():
     s.marker("FromVillage", (-13.0, 0.1, 0))
     s.marker("HeroEcho", (-1.5, 0.1, 0))
     s.marker("Wake", (1.7, 0.1, 0))
-    s.node("Peddler", 'type="Area3D"', "Objects", ["position = Vector3(11.0, 0, 0)", 'script = ExtResource("npc")', 'npc_name = "Погорелец"',
-           'lines = PackedStringArray("Всё сгорело. Всё.", "Иди к часовне. Там ещё есть люди.")',
-           "look_color = Color(0.28, 0.2, 0.16, 1)", "sells_leftovers = true"])
+    # Упущенное на забеге продаёт стекольщик в хабе (решено 2026-12-07), торговца здесь нет.
     save(s, "run_exit")
 
 

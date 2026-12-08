@@ -6,6 +6,6 @@
 script = ExtResource("1_shop")
 id = &"smith"
 title = "Прилавок кузнеца"
-goods = Array[Dictionary]([{"item": &"throwing_knife"}, {"item": &"throwing_axe"}, {"item": &"fire_arrow"}])
+goods = Array[Dictionary]([{"item": &"throwing_knife"}, {"item": &"throwing_axe"}, {"item": &"fire_arrow"}, {"item": &"shield_hoplon", "price": 250, "once": true}])
 recipes = Array[StringName]([&"heavy_hammer"])
 forge_stage = 1

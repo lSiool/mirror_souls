@@ -1,11 +1,11 @@
 class_name Npc
 extends Interactable
 ## Житель, с которым можно поговорить: реплики идут по кругу. После важного события — другие.
-## Может один раз отдать оружие. Заглушка до настоящих диалогов (Dialogic или Ink, §9).
+## Может один раз отдать оружие или предмет. Разговор с выбором — timeline (Story), торговля — shop (ShopData).
 
 @export var npc_name := "Житель"
 ## Диалог с выбором (Story, §9): имя таймлайна data/story/timelines/<имя>.dtl. Задан — разговор идёт
-## через него, а подарки, продажа и реплики ниже не используются (их ведёт сам таймлайн). Пусто — как раньше.
+## через него, а подарки и реплики ниже не используются (их ведёт сам таймлайн). Пусто — как раньше.
 @export var timeline: StringName
 ## Лавка (ShopData, data/shops/<id>.tres): разговор открывает её окно. Для прилавка без диалога;
 ## с диалогом лавку зовёт сам таймлайн (do Story.shop("…")).
@@ -23,17 +23,6 @@ extends Interactable
 @export var gift_line := ""
 ## Подарок-предмет вместо оружия (GameState.add_item), тоже один раз — по gift_flag.
 @export var gift_item: StringName
-## Товар за отзвуки (кузнец — щит): первый разговор — предложение, следующий — покупка,
-## если отзвуков хватает. Пусто — не торгует. Купленный товар больше не предлагают.
-@export var sell_item: StringName
-@export var sell_price := 0
-@export var sell_offer := ""
-@export var sell_line := ""
-## Продаёт то, что герой не успел забрать на уровне-забеге (§8.11): по одной находке,
-## по обычной цене; первый разговор — предложение, следующий — покупка.
-@export var sells_leftovers := false
-@export var leftover_offer := "Подобрал на пожарище. Тебе нужнее"
-@export var leftover_line := "Держи. Больше не теряй."
 ## Есть только когда стоит этот флаг (Травница — после спасения). Пусто — всегда.
 @export var appear_flag: StringName
 ## Рассказывает слухи (Rumors, §8.14): каждый разговор — намёк на ловушку или засаду в одном из последних открытых мест.
@@ -49,8 +38,6 @@ extends Interactable
 var _next := 0
 ## Какие реплики звучали в прошлый раз: сменились (после события) — начинаем их с первой.
 var _after_pool := false
-var _offered := false
-var _leftover_offered: StringName
 
 
 func _ready() -> void:
@@ -111,31 +98,6 @@ func interact(by: Player) -> void:
 			Events.item_found.emit(gift_item)
 		_say(gift_line)
 		return
-	if sells_leftovers and not GameState.run_leftovers.is_empty():
-		var id: StringName = GameState.run_leftovers.keys()[0]
-		if _leftover_offered == id and GameState.buy_leftover(id):
-			_leftover_offered = &""
-			Events.item_found.emit(id)
-			_say(leftover_line)
-			return
-		if _leftover_offered != id:
-			_leftover_offered = id
-			var count: int = GameState.run_leftovers[id]
-			var title := ItemCatalog.display_name(id) + (" ×%d" % count if count > 1 else "")
-			_say("%s: %s (%d отзвуков, у тебя %d)" % [leftover_offer, title, ItemCatalog.price(id) * count, GameState.echoes])
-			return
-	# Не хватает отзвуков — предложит один раз, дальше обычные реплики.
-	if sell_item != &"" and GameState.item_count(sell_item) == 0:
-		var affordable := GameState.echoes >= sell_price
-		if _offered and affordable:
-			GameState.add_echoes(-sell_price)
-			GameState.add_item(sell_item)
-			_say(sell_line)
-			return
-		if not _offered:
-			_offered = true
-			_say("%s (%d отзвуков, у тебя %d)" % [sell_offer, sell_price, GameState.echoes])
-			return
 	if tells_rumors:
 		var rumor := Rumors.next_untold()
 		if rumor != &"":

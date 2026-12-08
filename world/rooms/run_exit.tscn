@@ -347,11 +347,3 @@ position = Vector3(-1.5, 0.1, 0)
 
 [node name="Wake" type="Marker3D" parent="Spawns"]
 position = Vector3(1.7, 0.1, 0)
-
-[node name="Peddler" type="Area3D" parent="Objects"]
-position = Vector3(11.0, 0, 0)
-script = ExtResource("npc")
-npc_name = "Погорелец"
-lines = PackedStringArray("Всё сгорело. Всё.", "Иди к часовне. Там ещё есть люди.")
-look_color = Color(0.28, 0.2, 0.16, 1)
-sells_leftovers = true

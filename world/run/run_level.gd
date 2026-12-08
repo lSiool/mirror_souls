@@ -27,7 +27,7 @@ extends Node3D
 ## Огонь за фронтом: доля здоровья в секунду.
 @export var burn_rate := 0.3
 ## Награды уровня: флаг «забрано» (сундука или находки) и предмет под тем же номером.
-## Не забранное к концу забега уходит торговцу (GameState.run_leftovers).
+## Не забранное к концу забега продаёт стекольщик в хабе (GameState.run_leftovers).
 @export var reward_flags: Array[StringName] = []
 @export var reward_items: Array[StringName] = []
 ## Сколько штук под тем же номером; короче списка наград — по одной.

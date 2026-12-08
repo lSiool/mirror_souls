@@ -3902,15 +3902,19 @@ func suite() -> void:
 	check(player.weapon.id == &"sword" and game_state.has_flag(&"got_sword"), "кузнец отдал меч")
 	var echoes_yard: int = game_state.echoes
 	game_state.add_echoes(300 - game_state.echoes)
-	await seconds(0.2)
-	await tap("interact")
-	await frames(3)
-	check(messages[-1].contains("гоплон") and messages[-1].contains("250") and game_state.item_count(GameState.SHIELD_ITEM) == 0,
-		"кузнец предлагает щит за 250 отзвуков")
-	await tap("interact")
+	# Гоплон — товар прилавка кузнеца (решено 2026-12-07): сам кузнец щит больше не продаёт.
+	var smith_shop := ShopData.by_id(&"smith")
+	var hoplon := {}
+	for offer: Dictionary in Shop.offers(smith_shop):
+		if offer.item == GameState.SHIELD_ITEM:
+			hoplon = offer
+	check(hoplon.get("price", 0) == 250 and hoplon.get("locked", "x") == "" and game_state.item_count(GameState.SHIELD_ITEM) == 0,
+		"на прилавке кузнеца — гоплон за 250 отзвуков")
+	check(Shop.buy(smith_shop, hoplon), "гоплон куплен")
 	await frames(3)
 	check(game_state.item_count(GameState.SHIELD_ITEM) == 1 and game_state.echoes == 50 and player.shield_in_hand(),
 		"купил щит — он в руке (%d отзвуков)" % game_state.echoes)
+	await seconds(0.2)
 	await tap("interact")
 	await frames(3)
 	check((room_node("Objects/Smith") as Npc)._next == 1, "дальше кузнец рассказывает")
@@ -4695,24 +4699,25 @@ func suite() -> void:
 	await put((waiting[0] as Node3D).global_position, 1.0)
 	await tap("interact")
 	check(game_state.echoes == 300 and game_state.hero_echo.is_empty(), "коснулся отзвука — отзвуки вернулись")
-	# Торговец продаёт упущенное по обычной цене.
+	# Упущенное продаёт стекольщик в хабе по обычной цене (решено 2026-12-07); за воротами торговца нет.
 	await seconds(0.8)
-	var peddler := room_node("Objects/Peddler") as Npc
+	check(room_node("Objects/Peddler") == null, "за воротами забега торговца нет")
+	var glass_shop := ShopData.by_id(&"glassblower")
 	var first_left: StringName = game_state.run_leftovers.keys()[0]
 	var left_count: int = game_state.run_leftovers[first_left]
 	var left_price: int = ItemCatalog.price(first_left) * left_count
 	var left_before: int = game_state.item_count(first_left)
-	await put(peddler.global_position + Vector3(0.0, 0.1, 0.0))
-	messages.clear()
-	await tap("interact")
-	check(messages.size() == 1 and messages[0].contains(ItemCatalog.display_name(first_left)) and messages[0].contains(str(left_price)),
-		"торговец предлагает упущенное с ценой (%s)" % [messages])
+	var leftover_offer := func() -> Dictionary:
+		for offer: Dictionary in Shop.offers(glass_shop):
+			if offer.kind == Shop.Kind.LEFTOVER and offer.item == first_left:
+				return offer
+		return {}
 	game_state.echoes = left_price - 1
-	await tap("interact")
-	check(game_state.run_leftovers.has(first_left), "не хватает отзвуков — не продаёт")
+	var offered: Dictionary = leftover_offer.call()
+	check(offered.get("price", 0) == left_price and offered.get("count", 0) == left_count, "стекольщик предлагает упущенное с ценой (%s)" % [offered])
+	check(not Shop.buy(glass_shop, offered) and game_state.run_leftovers.has(first_left), "не хватает отзвуков — не продаёт")
 	game_state.echoes = left_price + 50
-	await tap("interact")
-	await tap("interact")
+	check(Shop.buy(glass_shop, leftover_offer.call()), "упущенное куплено")
 	check(not game_state.run_leftovers.has(first_left) and game_state.item_count(first_left) == left_before + left_count and game_state.echoes == 50,
 		"купил упущенное за обычную цену")
 	# Назад дороги нет: дверь в комнате-прототипе закрыта.

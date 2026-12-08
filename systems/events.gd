@@ -42,7 +42,7 @@ signal glass_broken(glass: GlassSurface)
 signal prop_broken(prop: Breakable)
 ## Уровень-забег (§8.11): герой пересёк линию старта — пошло обрушение.
 signal run_started(run: RunLevel)
-## Забег окончен — пройден или провален; вход закрыт, не забранное ушло торговцу.
+## Забег окончен — пройден или провален; вход закрыт, не забранное продаёт стекольщик в хабе.
 signal run_finished(run: RunLevel)
 signal reality_changed(reality: StringName)
 signal interact_prompt_changed(text: String)

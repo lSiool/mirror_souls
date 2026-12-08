@@ -149,7 +149,8 @@ func menu() -> void:
 	var shop := Story.shop_menu
 	check(Story.busy and shop != null and shop.is_open and shop.shop.id == &"smith", "«взаимодействие» у прилавка открывает лавку")
 	check(player.in_menu, "герой у прилавка не действует")
-	check(shop.offers.size() == 3 and shop.offers[0].item == &"throwing_knife", "три товара (%d)" % shop.offers.size())
+	check(shop.offers.size() == 4 and shop.offers[0].item == &"throwing_knife" and shop.offers[3].item == &"shield_hoplon",
+		"четыре товара, последний — гоплон (%d)" % shop.offers.size())
 	await key(&"pause")
 	check(shop.is_open == false, "«пауза» закрывает лавку, а не открывает меню")
 	check(not rooms.level_menu.is_open, "меню паузы не открылось")
