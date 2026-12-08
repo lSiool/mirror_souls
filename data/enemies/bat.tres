@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_ork5k"]
+
+[resource]
+script = ExtResource("1_ork5k")
+id = &"bat"
+title = "Летучая мышь"
+backstab_allowed = false
+parry_allowed = false
+creature = 5
+echoes = 10
+hurt_voice = &""
+death_voice = &""

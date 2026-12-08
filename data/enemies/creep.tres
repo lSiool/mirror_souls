@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_opd8r"]
+
+[resource]
+script = ExtResource("1_opd8r")
+id = &"creep"
+title = "Крип"
+max_poise = 60.0
+turn_time = 0.25
+creature = 5
+echoes = 60

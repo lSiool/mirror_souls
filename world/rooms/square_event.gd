@@ -52,23 +52,25 @@ func _on_wolf_health(current: float, maximum: float) -> void:
 func _finish(scarred: bool) -> void:
 	_done = true
 	var rooms := owner.get_parent() as RoomManager
-	rooms.hud.cinematic(true)
-	rooms.camera_rig.zoom(CLOSE_UP, 1.2)
+	# Сцена срочная (конец боя): шаги — общие (Cutscene, §9).
+	var cut := Cutscene.begin(self, &"square_wolf", false, &"", true)
+	cut.bars(true)
+	cut.zoom(CLOSE_UP, 1.2)
 	if scarred:
 		GameState.set_flag(SCARRED)
-		Events.message.emit("На морде зверя остаётся отметина от палки.")
+		cut.say("На морде зверя остаётся отметина от палки.")
 	# Бой окончен: герой замер на земле, лицом к зверю, больше его ничто не ранит.
-	_player.knock_down(false)
+	cut.freeze()
 	_player.hurtbox.invulnerable = true
-	var to_wolf := _wolf.global_position.x - _player.global_position.x
-	if to_wolf != 0.0:
-		_player.facing = signf(to_wolf)
+	cut.face(_wolf.global_position)
 	await _wolf.maul(_player)
 	_wolf.heed_call()
 	Sfx.play_ui(&"distant_howl", HOWL_DB)
-	Events.message.emit("Из леса доносится зов. Зверь замирает и поднимает морду.")
-	await get_tree().create_timer(LISTEN_TIME).timeout
+	cut.say("Из леса доносится зов. Зверь замирает и поднимает морду.")
+	await cut.wait(LISTEN_TIME)
 	_wolf.flee()
-	Events.message.emit("Зверь уходит в лес. В глазах темнеет…")
-	await get_tree().create_timer(FADE_AFTER_FLEE).timeout
+	cut.say("Зверь уходит в лес. В глазах темнеет…")
+	await cut.wait(FADE_AFTER_FLEE)
+	# Дальше ведёт wake_up: затемнение, новая комната, герой и кадр — его.
+	cut.end(false)
 	rooms.wake_up(FIRE_OUT, ^"Spawns/AfterWolf", "Огонь стих. Деревня молчит.")

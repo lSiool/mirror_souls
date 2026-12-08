@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_ou6p6"]
+
+[resource]
+script = ExtResource("1_ou6p6")
+id = &"poludnitsa"
+title = "Полудница"
+max_poise = 40.0
+turn_time = 0.2
+flinch_threshold = 18.0
+creature = 6
+unholy = true
+echoes = 70
+hurt_voice = &""

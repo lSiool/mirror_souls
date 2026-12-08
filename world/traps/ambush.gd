@@ -21,8 +21,15 @@ const BONE := Color(0.72, 0.68, 0.58)
 @export var cue_distance := 5.0
 ## На сколько герой должен пройти за укрытие, чтобы враг вышел у него за спиной.
 @export var pass_distance := 2.0
+## Сама не срабатывает: врага выпускает кто-то другой (комната-западня TrapRoom зовёт spring()).
+@export var held := false
 
 var sprung_already := false
+
+## Враг засады; после spring() — обычный враг комнаты.
+var hidden_enemy: Dummy:
+	get:
+		return _enemy
 
 var _enemy: Dummy
 var _cover: Node3D
@@ -60,6 +67,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var dx := hero.global_position.x - global_position.x
 	if absf(hero.global_position.y - global_position.y) > 2.5:
+		return
+	if held:
 		return
 	if not _cued and absf(dx) < cue_distance:
 		_cued = true

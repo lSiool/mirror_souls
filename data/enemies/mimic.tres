@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"mimic"
+title = "Мимик"
+max_poise = 60.0
+turn_time = 0.5
+backstab_allowed = false
+flinch_threshold = 30.0
+creature = 5
+echoes = 120
+climb_height = 0.0
+hurt_voice = &""
+death_voice = &""

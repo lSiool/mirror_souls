@@ -1,9 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://actors/enemies/dummy.gd" id="1_dummy"]
 [ext_resource type="Script" path="res://combat/hitboxes/hitbox.gd" id="2_hitbox"]
 [ext_resource type="Script" path="res://combat/hitboxes/hurtbox.gd" id="3_hurtbox"]
 [ext_resource type="Script" path="res://combat/damage/health.gd" id="4_health"]
+[ext_resource type="Resource" path="res://data/enemies/dummy.tres" id="9_data"]
 
 [sub_resource type="BoxShape3D" id="Shape_body"]
 size = Vector3(0.9, 1.6, 0.9)
@@ -31,6 +32,7 @@ size = Vector3(1.0, 1.7, 1.0)
 collision_layer = 4
 collision_mask = 3
 script = ExtResource("1_dummy")
+data = ExtResource("9_data")
 mannequin_look = &"soldier"
 body_color = Color(0.3, 0.35, 0.44, 1)
 

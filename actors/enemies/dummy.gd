@@ -59,11 +59,24 @@ const BLIND_MIN := 0.5
 ## Первая четверть слепоты — отшатнулся (у стандартной слепоты — секунда), дальше трёт глаза.
 const BLIND_RECOIL_SHARE := 0.25
 const BLIND_STEP_BACK := 2.5
+## Ожидание очереди на удар (жетоны атаки, §6): на сколько дальше удара стоит ждущий и как пятится.
+const WAIT_GAP_MIN := 1.5
+const WAIT_GAP_MAX := 3.0
+const WAIT_SLACK := 0.3
+const WAIT_STEP_BACK := 0.6
 
 ## Кто он для мастерства оружия героя. Кто из врагов мини-босс — решим позже; пока босс один — Кузнец.
 enum Rank { COMMON, MINIBOSS, BOSS }
 const MASTERY_POINTS := {Rank.COMMON: 1.0, Rank.MINIBOSS: 2.0, Rank.BOSS: 5.0}
 
+## Свойства типа (EnemyData, data/enemies/): стойкость, разворот, спина, парирование, казнь и прочее,
+## что у врага одно на вид. Стоит первым нарочно: ресурс применяется сразу, и свойства, заданные
+## сценой или комнатой после него, остаются поверх. Пусто — работают числа экспортов ниже.
+@export var data: EnemyData:
+	set(value):
+		data = value
+		if data:
+			data.apply(self)
 @export var facing := -1.0
 ## Спит до раскрытия (засада за стеклом) — тогда сразу атакует.
 @export var dormant := false
@@ -147,6 +160,8 @@ var _flinch_for := -1.0
 @export var can_bleed := true
 ## Нежить или нечисть: святая склянка бьёт её во много раз сильнее (§6.2).
 @export var unholy := false
+## Сколько жетонов атаки занимает его удар (AttackTokens, §6): рядовой 1, тяжёлый 2, 0 — не спрашивает.
+@export_range(0, 3) var attack_weight := 1
 
 @export_group("Класс и сопротивления")
 ## Базовый класс (§6.3): от него зависит, как враг переживает общие эффекты — слепоту и будущие.
@@ -503,12 +518,55 @@ func _chase(delta: float) -> void:
 		_brake(30.0, delta)
 		return
 	_turn_t = -1.0
+	var tokens := AttackTokens.of(self)
 	if absf(dx) <= attack_range:
-		velocity.x = 0.0
-		_set_state(State.WINDUP)
+		# В группе бьют по очереди (жетоны атаки, §6): нет жетона — ждёт рядом.
+		if _may_attack():
+			velocity.x = 0.0
+			_set_state(State.WINDUP)
+		else:
+			_wait_turn(dx, delta)
+	elif tokens and tokens.busy_for(self) and absf(dx) <= attack_range + _wait_gap():
+		_wait_turn(dx, delta)
 	else:
 		velocity.x = facing * chase_speed
 		_try_climb()
+
+
+## Можно ли начать атаку: жетон атаки свободен (или их в сцене нет). ranged — бросок, выстрел.
+func _may_attack(ranged := false) -> bool:
+	var tokens := AttackTokens.of(self)
+	return tokens == null or tokens.request(self, ranged)
+
+
+## Удар, который он начинает, — дальний (бросок, выстрел): у таких своя очередь жетонов.
+func _attack_is_ranged() -> bool:
+	return false
+
+
+## На сколько дальше своего удара он стоит, пока ждёт очереди: у каждого своё, чтобы не строем.
+func _wait_gap() -> float:
+	return WAIT_GAP_MIN + (absi(hash(name)) % 100) / 100.0 * (WAIT_GAP_MAX - WAIT_GAP_MIN)
+
+
+## Ждёт очереди на удар: лицом к герою, на своей дистанции; подошёл ближе — отступает на шаг.
+func _wait_turn(dx: float, delta: float) -> void:
+	var keep := attack_range + _wait_gap()
+	if absf(dx) < keep - WAIT_SLACK and _ground_behind():
+		velocity.x = -facing * patrol_speed * WAIT_STEP_BACK
+	elif absf(dx) > keep + WAIT_SLACK:
+		velocity.x = facing * patrol_speed
+	else:
+		_brake(30.0, delta)
+
+
+## Есть ли пол за спиной на шаг назад: ждущий не пятится в пропасть и в стену.
+func _ground_behind() -> bool:
+	if not is_on_floor() or _blocked_by_world():
+		return false
+	var from := global_position + Vector3(-facing * 0.9, 0.4, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 1.4, 1)
+	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## Шум: враг, который не видит героя, идёт к месту шума и осматривается.
@@ -1024,6 +1082,13 @@ func _set_state(new_state: State) -> void:
 		_on_attack_ended()
 	var was_blind := state == State.BLINDED
 	state = new_state
+	# Жетон атаки (§6): занят с замаха до конца отхода, особые ходы берут его без спроса.
+	var tokens := AttackTokens.of(self)
+	if tokens:
+		if new_state == State.WINDUP or new_state == State.ATTACK:
+			tokens.take(self, _attack_is_ranged())
+		elif new_state != State.RECOVER:
+			tokens.release(self)
 	_state_time = 0.0
 	_flinch_for = -1.0
 	floored_by_blow = false

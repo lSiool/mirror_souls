@@ -100,7 +100,7 @@ func _hover() -> void:
 		return
 	var goal := _player.global_position + Vector3(sin(_time * 1.4) * 2.2, hover_height, 0.0)
 	velocity = (goal - global_position).limit_length(hover_speed)
-	if _state_time >= hover_time:
+	if _state_time >= hover_time and _may_attack():
 		_set_state(State.WINDUP)
 
 

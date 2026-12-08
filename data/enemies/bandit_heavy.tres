@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_ukxml"]
+
+[resource]
+script = ExtResource("1_ukxml")
+id = &"bandit_heavy"
+title = "Мародёр с дубиной"
+max_poise = 45.0
+turn_time = 0.25
+flinch_threshold = 25.0
+echoes = 45
+attack_weight = 2

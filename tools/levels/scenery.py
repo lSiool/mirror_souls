@@ -76,6 +76,8 @@ class Scene:
         self.nodes, self.subs, self.used = [], [], set()
         self.meshes = 0
         self.ext = dict(EXT)
+        # Ещё свойства корня комнаты (Room): климат, жетоны атаки… Пусто — корень как у всех.
+        self.room_props = []
 
     def use(self, key, kind, path):
         """Ещё один ext_resource только для этой комнаты (общий словарь EXT не трогаем: иначе меняются все комнаты)."""
@@ -248,6 +250,34 @@ class Scene:
         self.node(name, 'type="Area3D"', "Objects", [f"position = {v3((x, y, 0))}", 'script = ExtResource("npc")', f'npc_name = "{title}"',
                   f"lines = PackedStringArray({quoted})", f"look_color = Color({color[0]}, {color[1]}, {color[2]}, 1)"] + list(extra))
 
+    def flag_shown(self, name, parent, flag, when_set=True):
+        """Узел-обёртка FlagShown: его дети есть в комнате только при флаге мира (или только без него). Дети — parent=f"{parent}/{name}"."""
+        self.use("flagshown", "Script", "res://world/common/flag_shown.gd")
+        self.node(name, 'type="Node3D"', parent, ['script = ExtResource("flagshown")', f'flag = &"{flag}"',
+                  f"shown_when_set = {'true' if when_set else 'false'}"])
+
+    def story_scene(self, name, pos, scene_id, lines, played="", look_at="", zoom=1.15, timeline="", reach=1.5, need="", skippable=True):
+        """Катсцена-триггер StoryScene (§9): герой дошёл — полосы, камера на look_at (путь от узла), строки, диалог timeline."""
+        self.use("storyscene", "Script", "res://world/common/story_scene.gd")
+        quoted = ", ".join('"' + line + '"' for line in lines)
+        props = [f"position = {v3(pos)}", 'script = ExtResource("storyscene")', f'scene_id = &"{scene_id}"']
+        if played:
+            props.append(f'played_flag = &"{played}"')
+        if need:
+            props.append(f'need_flag = &"{need}"')
+        if reach != 1.5:
+            props.append(f"reach = {reach}")
+        if not skippable:
+            props.append("skippable = false")
+        if look_at:
+            props.append(f'look_at_path = NodePath("{look_at}")')
+        if zoom != 1.15:
+            props.append(f"zoom = {zoom}")
+        props.append(f"lines = PackedStringArray({quoted})")
+        if timeline:
+            props.append(f'timeline = &"{timeline}"')
+        self.node(name, 'type="Node3D"', "Objects", props)
+
     def ladder(self, name, x, y, height, exit_dir):
         self.node(name, 'type="Area3D"', "Objects", [f"position = Vector3({x}, {y}, 0)", 'script = ExtResource("ladder")', f"height = {height}", f"exit_dir = {exit_dir}"])
 
@@ -325,13 +355,30 @@ class Scene:
         self.node(name, 'type="Node3D"', "Objects", [f"position = {v3(pos)}", 'script = ExtResource("firedamp")', f"size = {v3(size)}",
                   f"canary_at = {v3(canary)}"])
 
-    def ambush(self, name, pos, enemy, scene, cover=0, enemy_props=()):
+    def ambush(self, name, pos, enemy, scene, cover=0, enemy_props=(), held=False):
         """Засада со спины (§8.14): враг scene ждёт в укрытии (0 — стоячий гроб, 1 — вагонетка, 2 — груда костей)
-        и выходит, когда герой прошёл мимо; перед этим укрытие вздрагивает."""
+        и выходит, когда герой прошёл мимо; перед этим укрытие вздрагивает. held — сама не срабатывает:
+        врага выпускает комната-западня (trap_room)."""
         self.use("ambush", "Script", "res://world/traps/ambush.gd")
         self.enemy(enemy, scene, pos, ["dormant = true"] + list(enemy_props))
         self.node(name, 'type="Node3D"', "Objects", [f"position = {v3(pos)}", 'script = ExtResource("ambush")',
-                  f'enemy = NodePath("../{enemy}")', f"cover = {cover}"])
+                  f'enemy = NodePath("../{enemy}")', f"cover = {cover}"] + (["held = true"] if held else []))
+
+    def trap_room(self, name, pos, left, right, waves, bait="", reward="", flag="", height=8.0):
+        """Комната-западня (§8.14): взял приманку bait (или вошёл, если её нет) — на left и right встают туманные
+        стены, враги выходят волнами. waves — до трёх списков имён узлов в Objects: засады (ambush(..., held=True))
+        или сами враги (западня спрячет их до своей волны). reward — узел, скрытый до победы; flag — «пройдена навсегда»."""
+        self.use("trap_room", "Script", "res://world/traps/trap_room.gd")
+        props = [f"position = {v3(pos)}", 'script = ExtResource("trap_room")', f"left_x = {left}", f"right_x = {right}", f"height = {height}"]
+        if bait:
+            props.append(f'bait = NodePath("../{bait}")')
+        for i, wave in enumerate(waves[:3]):
+            props.append(f"wave_{i + 1} = Array[NodePath]([" + ", ".join(f'NodePath("../{n}")' for n in wave) + "])")
+        if reward:
+            props.append(f'reward = NodePath("../{reward}")')
+        if flag:
+            props.append(f'clear_flag = &"{flag}"')
+        self.node(name, 'type="Node3D"', "Objects", props)
 
     def crow_flock(self, name, pos, count=8, width=6.0, sentry=(1.5, 1.4, -1.5), z_near=-1.8, z_far=-3.6):
         """Вороны-сторожа (§8.14): стая клюёт в глубине кадра, сторож на столбе; громкое рядом — взлёт и шум для врагов."""
@@ -349,6 +396,31 @@ class Scene:
         if poisoned:
             props.append("poisoned = true")
         self.instance(name, "Objects", "chest", props)
+
+    def climate(self, kind):
+        """Климат комнаты (§8.2): "cold" — холод (выносливость восстанавливается медленнее, пока герой не согрелся),
+        "heat" — жара (зелье лечит слабее)."""
+        self.room_props.append(f'climate = &"{kind}"')
+
+    def warm_zone(self, name, pos, size=(5.0, 3.0, 4.4), campfire=True):
+        """Тепло у огня (§8.2): в холодной комнате герой здесь согревается, тепло держится и после. Костёр зона
+        складывает сама; campfire=False — если огонь рядом уже стоит."""
+        self.use("warm_zone", "Script", "res://world/common/warm_zone.gd")
+        self.node(name, 'type="Area3D"', "Objects", [f"position = {v3(pos)}", 'script = ExtResource("warm_zone")',
+                  f"size = {v3(size)}"] + ([] if campfire else ["campfire = false"]))
+
+    def mimic(self, name, pos, reward, flag="", items=(), first=False):
+        """Мимик (§8.14): выглядит как сундук, кусает того, кто открыл; ударить заранее — проснётся оглушённым.
+        reward — отзвуки, items — предметы внутри, flag — убит навсегда; first — первый в игре: не добивает (§5.3)."""
+        self.use("mimic", "PackedScene", "res://actors/enemies/mimic.tscn")
+        props = [f"position = {v3(pos)}", f"echoes = {reward}"]
+        if items:
+            props.append("items = Array[StringName]([" + ", ".join(f'&"{i}"' for i in items) + "])")
+        if flag:
+            props.append(f'flag_id = &"{flag}"')
+        if first:
+            props.append("non_lethal = true")
+        self.instance(name, "Objects", "mimic", props)
 
     def note(self, name, x, y, title, lines):
         quoted = ", ".join('"' + line + '"' for line in lines)
@@ -389,24 +461,29 @@ class Scene:
         subs += self.subs
         head = [f"[gd_scene load_steps={len(ext) + len(subs) + 1} format=3]"] + ext + subs
         root = (f'[node name="{self.name}" type="Node3D"]\nscript = ExtResource("room")\nroom_id = &"{self.room_id}"\ncenter_x = 0.0\nwidth = {self.width}\n'
-                f'mood = SubResource("Env_room")\nsun_color = Color({self.sun_color[0]}, {self.sun_color[1]}, {self.sun_color[2]}, 1)\nsun_energy = {self.sun_energy}')
+                f'mood = SubResource("Env_room")\nsun_color = Color({self.sun_color[0]}, {self.sun_color[1]}, {self.sun_color[2]}, 1)\nsun_energy = {self.sun_energy}'
+                + "".join("\n" + prop for prop in self.room_props))
         containers = [f'[node name="{c}" type="Node3D" parent="."]' for c in ("Geometry", "Decor", "Spawns", "Objects")]
         return "\n\n".join(head + [root] + containers + self.nodes) + "\n"
 
 
-def enemy_scene(script, root, subs, health, props, nodes):
-    """Сцена врага: CharacterBody3D, Health и узлы модели. Hitbox/Hurtbox — ext 2_hitbox/3_hurtbox."""
+def enemy_scene(script, root, subs, health, props, nodes, data=""):
+    """Сцена врага: CharacterBody3D, Health и узлы модели. Hitbox/Hurtbox — ext 2_hitbox/3_hurtbox.
+    data — имя ресурса EnemyData (data/enemies/<имя>.tres): свойства типа врага (стойкость, разворот,
+    спина, парирование, отзвуки…) живут там, а не в props; props после data остаются поверх."""
+    data_ext = f'\n[ext_resource type="Resource" path="res://data/enemies/{data}.tres" id="9_data"]' if data else ""
+    data_prop = '\ndata = ExtResource("9_data")' if data else ""
     return f'''[gd_scene format=3]
 
 [ext_resource type="Script" path="{script}" id="1_script"]
 [ext_resource type="Script" path="res://combat/hitboxes/hitbox.gd" id="2_hitbox"]
 [ext_resource type="Script" path="res://combat/hitboxes/hurtbox.gd" id="3_hurtbox"]
-[ext_resource type="Script" path="res://combat/damage/health.gd" id="4_health"]
+[ext_resource type="Script" path="res://combat/damage/health.gd" id="4_health"]{data_ext}
 
 {subs}
 
 {root}
-script = ExtResource("1_script")
+script = ExtResource("1_script"){data_prop}
 {props}
 
 {nodes}

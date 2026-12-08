@@ -13,6 +13,8 @@ signal boss_intro(boss: Dummy)
 signal cinematic_bars(on: bool)
 ## Короткая надпись игроку над подсказкой.
 signal message(text: String)
+## Флаг мира сменил значение (GameState.set_flag): для мест, которые отвечают на событие сразу.
+signal flag_changed(id: StringName, value: bool)
 signal checkpoint_activated(shard: MirrorShard)
 signal player_died
 signal echoes_changed(total: int)

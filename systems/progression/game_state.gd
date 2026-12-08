@@ -11,20 +11,22 @@ const GLASS_ITEM: StringName = &"tempered_glass"
 const GLASS_MATERIAL: Array[int] = [1, 1, 2, 2, 3]
 const GLASS_ECHOES: Array[int] = [100, 250, 500, 900, 1500]
 const GLASS_DAMAGE_STEP := 0.12
-const SAVE_VERSION := 1
+const SAVE_VERSION := 3
 ## Луки — два простых, разного происхождения: [название, натяжение ×, урон ×]. Подобранный — в руке.
 const BOWS := {
 	&"bow_hunter": ["охотничий лук", 0.8, 0.85],
 	&"bow_guard": ["лук стражи", 1.2, 1.2],
 }
 ## Оружие ближнего боя, которое герой носит с собой: в руке одно, сменить — у осколка.
-const WEAPONS: Array[StringName] = [&"stick", &"sword", &"candlestick", &"staff", &"greatsword", &"axe", &"dagger", &"torch"]
+const WEAPONS: Array[StringName] = [&"stick", &"sword", &"candlestick", &"staff", &"greatsword", &"axe", &"dagger", &"torch", &"hammer"]
 ## Щит-гоплон: продаёт кузнец часовни (§6.2).
 const SHIELD_ITEM: StringName = &"shield_hoplon"
+## Пороги фонда деревни по стадиям восстановления (§8.3, черновик): леса, кровля, кузня, жители.
+const VILLAGE_STAGES: Array[int] = [300, 800, 2000, 5000]
 
 const SAVED_FIELDS: Array[String] = ["echoes", "flags", "weapon_id", "checkpoint_room", "checkpoint_reality",
 	"checkpoint_path", "killed", "broken_glass", "broken_forever", "hero_echo", "mastery", "weapon_glass", "items", "bow_id",
-	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots", "ring_slots", "hero_origin"]
+	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots", "ring_slots", "hero_origin", "village_fund"]
 
 ## Отзвуки прошлого (рабочее название; в интерфейсе — «Отзвуки») — валюта и опыт:
 ## выпадают из врагов, лежат в сундуках; тратятся у зеркала на «прожитые годы».
@@ -73,6 +75,9 @@ var active_spell := 0
 ## Сохранять ли на диск (тесты отключают) и куда.
 var saves_enabled := true
 var save_path := "user://save.sav"
+## Чем кончилось последнее чтение сохранения (probe_save / load_game) и что сказать игроку.
+var load_status := SaveStore.Status.NONE
+var load_note := ""
 var checkpoint_room: StringName
 var checkpoint_reality: StringName = &"normal"
 ## Путь к узлу точки возрождения относительно корня комнаты.
@@ -92,6 +97,8 @@ var hub_return := {}
 ## Награды уровней-забегов, которые герой не успел забрать (§8.11): id → сколько.
 ## Их продаёт торговец по обычной цене предмета.
 var run_leftovers := {}
+## Сколько отзвуков герой пожертвовал на восстановление деревни (§8.3). При гибели не теряется.
+var village_fund := 0
 ## Комнаты, где герой уже был: карта мира открывается по ним (§8.13). id → true.
 var visited_rooms := {}
 ## Опыт мастерства по типам оружия и шаги закалки по предметам.
@@ -154,33 +161,50 @@ func apply_origin(origin: HeroOrigin, stats: PlayerStats) -> void:
 
 
 func has_save() -> bool:
-	return FileAccess.file_exists(save_path)
+	return SaveStore.exists(save_path)
 
 
 ## Записать мир; extra — то, что знает менеджер: где стоит герой и его параметры.
+## Как именно файл пишется и чем защищён — SaveStore (§10.2).
 func save_game(extra: Dictionary) -> void:
 	if not saves_enabled:
-		return
-	var file := FileAccess.open(save_path, FileAccess.WRITE)
-	if file == null:
-		push_warning("Не удалось сохранить игру: %s" % save_path)
 		return
 	var data := {}
 	for key: String in SAVED_FIELDS:
 		data[key] = get(key)
 	data["version"] = SAVE_VERSION
 	data["extra"] = extra
-	file.store_string(var_to_str(data))
+	SaveStore.write(save_path, data, SAVE_VERSION)
 
 
-## Прочитать мир. Возвращает extra из сохранения; пусто — читать нечего.
+## Посмотреть на сохранение до меню: читается ли оно. Испорченный файл здесь же откладывается,
+## прежняя копия встаёт на его место. Итог — в load_status и load_note (их показывает StartMenu).
+func probe_save() -> SaveStore.Status:
+	var found := SaveStore.read(save_path, SAVE_VERSION, _migrate)
+	load_status = found.status
+	load_note = found.note
+	return load_status
+
+
+## Можно ли продолжить игру: сохранение есть и читается.
+func can_resume() -> bool:
+	return load_status == SaveStore.Status.OK or load_status == SaveStore.Status.RESTORED
+
+
+## Прочитать мир. Возвращает extra из сохранения; пусто — читать нечего (почему — load_status).
 func load_game() -> Dictionary:
-	if not has_save():
+	var found := SaveStore.read(save_path, SAVE_VERSION, _migrate)
+	# Испорченный файл отложен (и копия поднята) раньше, в probe_save: ту пометку не затираем.
+	var restored: bool = found.status == SaveStore.Status.OK and load_status == SaveStore.Status.RESTORED
+	var set_aside: bool = found.status == SaveStore.Status.NONE and load_status == SaveStore.Status.FAILED
+	if not restored and not set_aside:
+		load_status = found.status
+		load_note = found.note
+	if not can_resume():
+		if load_status == SaveStore.Status.FAILED:
+			push_warning("Сохранение не прочитано: %s (%s)" % [save_path, load_note])
 		return {}
-	var data: Variant = str_to_var(FileAccess.get_file_as_string(save_path))
-	if not data is Dictionary or data.get("version", 0) != SAVE_VERSION:
-		push_warning("Сохранение не прочитано: %s" % save_path)
-		return {}
+	var data: Dictionary = found.data
 	for key: String in SAVED_FIELDS:
 		if data.has(key):
 			set(key, data[key])
@@ -189,6 +213,26 @@ func load_game() -> Dictionary:
 	Events.arrows_changed.emit()
 	Events.spells_changed.emit()
 	return data.get("extra", {})
+
+
+## Копия сохранения перед тем, как его затрёт новая игра. Возвращает путь копии (пусто — нечего копировать).
+func backup_save(reason: String) -> String:
+	return SaveStore.backup(save_path, reason) if saves_enabled else ""
+
+
+## Перевод данных сохранения с версии from на from + 1 (зовёт SaveStore). Новое поле в
+## SAVED_FIELDS = новая SAVE_VERSION и ветка здесь; без ветки поле просто получит значение по умолчанию.
+func _migrate(data: Dictionary, from: int) -> Dictionary:
+	match from:
+		1:
+			# Версия 2: фонд восстановления деревни (§8.3).
+			data["village_fund"] = 0
+		2:
+			# Версия 3: две ячейки колец (§8.12). В сейвах dev до слияния с форком поле уже бывает.
+			if not data.has("ring_slots"):
+				data["ring_slots"] = [&"", &""]
+	data["version"] = from + 1
+	return data
 
 
 func add_echoes(amount: int) -> void:
@@ -529,7 +573,40 @@ func visited(room: StringName) -> bool:
 
 
 func set_flag(id: StringName, value := true) -> void:
+	var changed: bool = flags.get(id, false) != value
 	flags[id] = value
+	if changed:
+		Events.flag_changed.emit(id, value)
+
+
+## Стадия восстановления деревни (§8.3): 0 — пепелище, дальше по порогам фонда VILLAGE_STAGES.
+func village_stage() -> int:
+	var stage := 0
+	for need: int in VILLAGE_STAGES:
+		if village_fund >= need:
+			stage += 1
+	return stage
+
+
+## Сколько ещё нужно до следующей стадии; 0 — деревня отстроена.
+func village_need() -> int:
+	var stage := village_stage()
+	return 0 if stage >= VILLAGE_STAGES.size() else VILLAGE_STAGES[stage] - village_fund
+
+
+## Пожертвовать отзвуки на деревню. Возвращает новую стадию, если она наступила, иначе 0.
+## Флаги village_stage_N читают комнаты (FlagShown), жители (appear_flag) и лавки (ShopData).
+func donate(amount: int) -> int:
+	amount = mini(amount, echoes)
+	if amount <= 0:
+		return 0
+	var before := village_stage()
+	add_echoes(-amount)
+	village_fund += amount
+	var after := village_stage()
+	for stage in range(before + 1, after + 1):
+		set_flag(StringName("village_stage_%d" % stage))
+	return after if after > before else 0
 
 
 func has_flag(id: StringName) -> bool:

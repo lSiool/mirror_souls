@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_dstet"]
+
+[resource]
+script = ExtResource("1_dstet")
+id = &"fog_wraith"
+title = "Туманный призрак"
+backstab_allowed = false
+parry_allowed = false
+creature = 6
+echoes = 25
+hurt_voice = &""
+death_voice = &""
