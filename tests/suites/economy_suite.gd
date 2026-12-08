@@ -167,7 +167,7 @@ func menu() -> void:
 	check(GameState.item_count(&"throwing_axe") == 1 and GameState.echoes == 55, "вниз — следующая строка")
 	await key(&"move_up")
 	await key(&"move_up")
-	check(shop._at == 2, "вверх с первой строки — на последнюю")
+	check(shop._at == shop.offers.size() - 1, "вверх с первой строки — на последнюю")
 	check(not shop.buy(7), "строки с таким номером нет")
 	await key(&"roll")
 	await seconds(0.5)
