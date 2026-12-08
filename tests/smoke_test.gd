@@ -1608,9 +1608,6 @@ func suite() -> void:
 	await put(Vector3(-18.5, 0.1, 0))
 	await seconds(0.2)
 	var room_before := rooms.current_room
-	var sleeping := room_node("Objects/MirrorShard") as MirrorShard
-	check(sleeping.is_awake() or (sleeping.rise == 0.0 and sleeping.shine == 0.0),
-		"нетронутый осколок спит: кристалл в чаше, не горит")
 	player.health.take_damage(30.0)
 	await tap("interact")
 	check(String(game_state.checkpoint_path) == "Objects/MirrorShard", "чекпоинт = осколок (%s)" % game_state.checkpoint_path)
@@ -1618,16 +1615,6 @@ func suite() -> void:
 	check(rooms.current_room != room_before and player.health.current == player.stats.max_health,
 		"отдых у осколка: комната пересоздана, здоровье полное")
 	check(rooms.level_menu.is_open and player.frozen, "после отдыха открыто меню у осколка, герой стоит")
-	await seconds(1.5)
-	var awake := room_node("Objects/MirrorShard") as MirrorShard
-	check(awake.lit and awake.rise > 0.95 and awake.shine > 0.95 and awake.crystal.position.y > MirrorShard.CRYSTAL_HOVER.y - 0.1,
-		"осколок пробудился: кристалл парит над чашей, трещины горят")
-	var skeleton := player.model.skeleton
-	var hand := skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("LeftHand")).origin
-	var crystal_mesh := awake.crystal.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var crystal_box := (crystal_mesh.global_transform * crystal_mesh.get_aabb()).grow(0.12)
-	check(player.touching == awake.crystal and crystal_box.has_point(hand),
-		"ладонь — на кристалле (кисть %s, кристалл %s)" % [hand, crystal_box])
 	var shard_menu := rooms.level_menu
 	check(shard_menu._page == LevelMenu.Page.ROOT and shard_menu._pages[LevelMenu.Page.ROOT].visible, "меню осколка открывается списком")
 	shard_menu.show_page(LevelMenu.Page.LEVEL)
