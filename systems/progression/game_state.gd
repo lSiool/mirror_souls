@@ -165,7 +165,7 @@ func has_save() -> bool:
 
 
 ## Записать мир; extra — то, что знает менеджер: где стоит герой и его параметры.
-## Как именно файл пишется и чем защищён — SaveStore (§10.2).
+## Как именно файл пишется и чем защищён — SaveStore (§8.9).
 func save_game(extra: Dictionary) -> void:
 	if not saves_enabled:
 		return

@@ -4,7 +4,9 @@
 name: tests
 
 on:
+  # Только основные ветки и PR: ветки сессий не гоняют CI на каждый коммит (решено 2026-12-07).
   push:
+    branches: [dev, main]
   pull_request:
 
 concurrency:
