@@ -6,5 +6,6 @@
 script = ExtResource("1")
 slot = &"body"
 resist = {
-&"fire": 0.5
+&"fire": 0.5,
+&"heat": 0.25
 }

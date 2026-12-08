@@ -52,7 +52,10 @@ func body() -> void:
 	var want := lerpf(Player.COLD_STAMINA_REGEN, 1.0, 0.5)
 	check(is_equal_approx(player.climate_mult(&"cold", Player.COLD_STAMINA_REGEN), want), "тёплая шапка возвращает половину потери (×%.2f)" % want)
 	hood.resist = kept
-	check(is_equal_approx(player.climate_mult(&"cold", Player.COLD_STAMINA_REGEN), Player.COLD_STAMINA_REGEN), "без сопротивления — снова в полную силу")
+	check(is_equal_approx(player.climate_mult(&"cold", Player.COLD_STAMINA_REGEN), lerpf(Player.COLD_STAMINA_REGEN, 1.0, kept.get(&"cold", 0.0))),
+		"капюшон в своём сопротивлении холоду (%.0f %%)" % (kept.get(&"cold", 0.0) * 100.0))
+	GameState.set_armor(&"head", &"")
+	check(is_equal_approx(player.climate_mult(&"cold", Player.COLD_STAMINA_REGEN), Player.COLD_STAMINA_REGEN), "без брони — снова в полную силу")
 
 	print("== Жара")
 	rooms.current_room.climate = &"heat"

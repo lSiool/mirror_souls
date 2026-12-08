@@ -5,5 +5,8 @@
 [resource]
 script = ExtResource("1")
 slot = &"hands"
+resist = {
+&"cold": 0.1
+}
 look = "res://assets/characters/hero/wear/armor_militia_bracers.glb"
 hides = Array[StringName]([])
