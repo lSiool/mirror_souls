@@ -4,17 +4,18 @@ extends Node
 ## рядом и ждут очереди — у героя есть окно на каждого, а толпа не превращается в кашу.
 ##
 ## Узел живёт у RoomManager (группа attack_tokens); без него (витрины, инструменты) врагов
-## никто не сдерживает. Ёмкость — Room.attack_tokens, вес удара — EnemyData.attack_weight
+## никто не сдерживает. Ёмкость — Room.attack_tokens (ближний бой) и Room.ranged_tokens (броски, выстрелы), вес удара — EnemyData.attack_weight
 ## (рядовой 1, тяжёлый 2; 0 — жетонов не спрашивает и не занимает: босс).
 ## - Обычная атака из погони спрашивает request(): нет места — враг ждёт (Dummy._wait_turn).
 ## - Особые ходы (засада из-за стекла, удар хвостом, контрудар) жетон берут без спроса — take():
 ##   внезапность остаётся, но место занято, и остальные подождут.
-## - Броски и выстрелы — отдельная очередь на RANGED_CAP: стрелок не мешает ближним, а двое не кидают разом.
-## - Первым получает жетон тот, кто ждёт дольше. Чужой жетон освободился — пауза GAP: окно герою.
+## - Броски и выстрелы — отдельная очередь на ranged_capacity (2): стрелки бьют из-за спин ближних и им не мешают,
+##   так что на героя разом идут двое вблизи и двое издали (решено автором 2026-12-08).
+## - Первым получает жетон тот, кто ждёт дольше. Чужой жетон освободился — пауза GAP в своей очереди: окно герою;
+##   выстрел ближних не задерживает, и наоборот.
 ## Пока врагов не больше, чем жетонов, бой идёт ровно как без них.
 
 const GROUP := &"attack_tokens"
-const RANGED_CAP := 1
 ## Пауза между чужим ударом и своим, с.
 const GAP := 0.4
 ## Жетон, который держат дольше, считается потерянным (враг завис, упал за край).
@@ -24,13 +25,16 @@ const FORGET := 0.5
 
 ## Сколько весов ударов сразу; 0 и меньше — без предела.
 var capacity := 2
+## Сколько бросков и выстрелов сразу; 0 и меньше — без предела.
+var ranged_capacity := 2
 
 ## враг → {weight, ranged, at}
 var _holders := {}
 ## враг → {since, last}
 var _waiting := {}
-var _free_at := 0.0
-var _freed_by: Dummy
+## Своя очередь (ranged: false — ближние, true — стрелки) → когда кончится пауза и кто её начал.
+var _free_at := {false: 0.0, true: 0.0}
+var _freed_by := {false: null, true: null}
 
 
 static func of(node: Node) -> AttackTokens:
@@ -42,12 +46,13 @@ func _ready() -> void:
 
 
 ## Новая комната: никто ничего не держит.
-func reset(room_capacity: int) -> void:
+func reset(room_capacity: int, room_ranged := 2) -> void:
 	capacity = room_capacity
+	ranged_capacity = room_ranged
 	_holders.clear()
 	_waiting.clear()
-	_free_at = 0.0
-	_freed_by = null
+	_free_at = {false: 0.0, true: 0.0}
+	_freed_by = {false: null, true: null}
 
 
 ## Можно ли врагу начать атаку сейчас. Да — жетон его (до release). Нет — он встал в очередь.
@@ -56,7 +61,7 @@ func request(enemy: Dummy, ranged := false) -> bool:
 		return true
 	_prune()
 	var now := _now()
-	if _fits(enemy, ranged) and _first_in_line(enemy, ranged) and (now >= _free_at or _freed_by == enemy):
+	if _fits(enemy, ranged) and _first_in_line(enemy, ranged) and (now >= _free_at[ranged] or _freed_by[ranged] == enemy):
 		_waiting.erase(enemy)
 		_holders[enemy] = {"weight": enemy.attack_weight, "ranged": ranged, "at": now}
 		return true
@@ -86,9 +91,10 @@ func take(enemy: Dummy, ranged := false) -> void:
 func release(enemy: Dummy) -> void:
 	if not _holders.has(enemy):
 		return
+	var ranged: bool = _holders[enemy].ranged
 	_holders.erase(enemy)
-	_free_at = _now() + GAP
-	_freed_by = enemy
+	_free_at[ranged] = _now() + GAP
+	_freed_by[ranged] = enemy
 
 
 func holds(enemy: Dummy) -> bool:
@@ -107,7 +113,7 @@ func attackers(ranged := false) -> int:
 
 func _fits(enemy: Dummy, ranged: bool) -> bool:
 	if ranged:
-		return attackers(true) < RANGED_CAP
+		return ranged_capacity <= 0 or attackers(true) < ranged_capacity
 	if capacity <= 0:
 		return true
 	var used := 0

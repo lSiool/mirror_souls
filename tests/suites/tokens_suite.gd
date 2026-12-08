@@ -77,6 +77,28 @@ func body() -> void:
 	_pack[0].on_revealed()
 	check(tokens.attackers() == 0 and tokens.request(_pack[0]), "вес 0 — жетонов не занимает и не ждёт")
 
+	print("== Стрелки — своя очередь на двоих (решено 2026-12-08)")
+	_clear()
+	_spawn([-6.0, -7.5, -9.0, 6.0, 7.5, 9.0])
+	for enemy in _pack:
+		enemy.process_mode = Node.PROCESS_MODE_DISABLED
+	await seconds(AttackTokens.GAP + 0.1)
+	var archers := _pack.slice(0, 3)
+	var blades := _pack.slice(3, 6)
+	check(tokens.ranged_capacity == 2 and tokens.request(archers[0], true) and tokens.request(archers[1], true)
+		and not tokens.request(archers[2], true), "стреляют разом двое, третий ждёт")
+	check(tokens.request(blades[0]) and tokens.request(blades[1]) and tokens.attackers() == 2 and tokens.attackers(true) == 2,
+		"двое вблизи бьют вместе с двумя стрелками — очереди не мешают друг другу")
+	tokens.release(blades[0])
+	check(not tokens.request(archers[2], true), "удар мечника стрелку места не дал: стрелков всё ещё двое")
+	tokens.release(archers[0])
+	check(tokens.request(blades[2]) == false and not tokens.request(archers[2], true), "в каждой очереди — своя пауза после удара")
+	await seconds(AttackTokens.GAP + 0.1)
+	check(tokens.request(archers[2], true) and tokens.request(blades[2]), "после паузы оба ждущих получают жетоны")
+	tokens.ranged_capacity = 0
+	check(tokens.request(archers[0], true), "ranged_tokens = 0 — стрелков без предела")
+	tokens.ranged_capacity = 2
+
 	print("== Жетон возвращается")
 	_clear()
 	_spawn([-3.0, 3.0, 4.5])

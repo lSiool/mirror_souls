@@ -251,7 +251,7 @@ func _load_room(target_reality: StringName, room_id: StringName = current_room_i
 		var dead := room.get_node_or_null(path)
 		if dead:
 			dead.free()
-	attack_tokens.reset(room.attack_tokens)
+	attack_tokens.reset(room.attack_tokens, room.ranged_tokens)
 	add_child(room)
 	current_room = room
 	current_room_id = room_id
