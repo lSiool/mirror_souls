@@ -231,7 +231,7 @@ body_color = Color(0.86, 0.84, 0.76, 1)"""
 
 # ---------------------------------------------------------------- Безмолвный Кузнец
 # Как модель молота лежит в узле Hammer (glb_axis.py): базис по строкам, затем origin.
-HAMMER_MODEL = "-1.2938, 1.1760, -1.1835, 1.4140, 1.5678, 0.0121, 0.8856, -0.7852, -1.7483, -0.0165, 1.2187, 0.0058"
+HAMMER_MODEL = "-2.674, 0, 0, 0, 2.674, 0, 0, 0, -2.674, 0, -0.27, 0"
 
 
 def hidden(node):
@@ -240,8 +240,10 @@ def hidden(node):
 
 
 def blacksmith():
-    # Модель молота (ComfyUI → TRELLIS.2, art/concepts/props/prop_hammer_smith_v01.png): вдоль +Y, хват в начале координат
-    # (D:\AI\comfy_tools\glb_axis.py --length 2.45 --grip 0.12 --butt thin). Куски-примитивы ниже скрыты, но остаются:
+    # Модель молота (концепт art/concepts/props/prop_hammer_smith_v02.png → Tripo HD → навершие выровнено и ужато до 40 тыс.,
+    # $MS_AI_ROOT/comfy_tools/glb_hd_to_game.py): в файле уже вдоль +Y, длина 1; здесь — разворот на 180° вокруг Y и масштаб
+    # до 2,67 м, хват над кольцом навершия (0,27 м от торца) — в начале координат, центр головки — на прозрачной Head (2,1).
+    # Куски-примитивы ниже скрыты, но остаются:
     # головка (Head) прозрачна — на ней держатся свечение и огонь второй фазы, след удара и статуя.
     subs = ['[ext_resource type="PackedScene" path="res://assets/props/hammer_smith/prop_hammer_smith.glb" id="5_model"]',
             material("Mat_iron", (0.32, 0.31, 0.33)), material("Mat_wood", (0.2, 0.13, 0.08)), material("Mat_scar", (0.16, 0.14, 0.15)),
