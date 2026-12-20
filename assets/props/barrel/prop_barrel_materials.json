@@ -1,0 +1,40 @@
+{
+ "source": "git c19b12f:assets/props/barrel/prop_barrel.glb (исходник TRELLIS.2; рецепт применяется к нему, не к готовой модели)",
+ "command": "glb_materials.py apply <source> prop_barrel_materials.json assets/props/barrel/prop_barrel.glb",
+ "zones": {
+  "k": 6,
+  "xyz": 0.0,
+  "lw": 0.3,
+  "mr": 0.6,
+  "seed": 1,
+  "smooth": 4
+ },
+ "materials": {
+  "0": "wood",
+  "3": "wood",
+  "4": "wood",
+  "1": "iron_rusty",
+  "2": "iron_rusty",
+  "5": "iron_rusty"
+ },
+ "rules": [
+  {
+   "zones": [
+    1,
+    2,
+    5
+   ],
+   "box": {
+    "y": [
+     0.83,
+     1.0
+    ]
+   },
+   "material": "wood",
+   "why": "крышка — дерево, обруча на ней нет"
+  }
+ ],
+ "delight": 0.0,
+ "note": "клёпки и мох — дерево, обручи — ржавое железо; зоны с подсказкой металла TRELLIS (mr)",
+ "labeled_by": "Claude по снимкам zones.glb рядом с PBR и концептом, 2026-12-20"
+}

@@ -1,0 +1,27 @@
+{
+ "source": "git c19b12f:assets/props/alembic/prop_alembic.glb (исходник TRELLIS.2; рецепт применяется к нему, не к готовой модели)",
+ "command": "glb_materials.py apply <source> prop_alembic_materials.json assets/props/alembic/prop_alembic.glb",
+ "zones": {
+  "k": 10,
+  "xyz": 0.05,
+  "lw": 0.4,
+  "seed": 1,
+  "smooth": 4
+ },
+ "materials": {
+  "0": "glass",
+  "4": "glass",
+  "6": "glass",
+  "7": "glass",
+  "1": "brass",
+  "2": "brass",
+  "3": "brass",
+  "5": "brass",
+  "8": "brass",
+  "9": "brass"
+ },
+ "rules": [],
+ "delight": 0.0,
+ "note": "колба — стекло, оправа, манометр и подставка — латунь",
+ "labeled_by": "Claude по снимкам zones.glb рядом с PBR и концептом, 2026-12-20"
+}
