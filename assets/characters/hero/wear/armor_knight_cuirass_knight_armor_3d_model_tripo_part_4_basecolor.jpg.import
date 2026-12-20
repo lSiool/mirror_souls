@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqe2sdkqccv72"
-path="res://.godot/imported/armor_knight_cuirass_knight_armor_3d_model_tripo_part_4_basecolor.jpg-bf34912b05551543576c00aa0853bc6d.ctex"
+path.s3tc="res://.godot/imported/armor_knight_cuirass_knight_armor_3d_model_tripo_part_4_basecolor.jpg-bf34912b05551543576c00aa0853bc6d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a268fecd2325c767b3b5437b8c1edcfd"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/hero/wear/armor_knight_cuirass_knight_armor_3d_model_tripo_part_4_basecolor.jpg"
-dest_files=["res://.godot/imported/armor_knight_cuirass_knight_armor_3d_model_tripo_part_4_basecolor.jpg-bf34912b05551543576c00aa0853bc6d.ctex"]
+dest_files=["res://.godot/imported/armor_knight_cuirass_knight_armor_3d_model_tripo_part_4_basecolor.jpg-bf34912b05551543576c00aa0853bc6d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

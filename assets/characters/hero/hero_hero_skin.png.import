@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqxwl7rb8g5o"
-path="res://.godot/imported/hero_hero_skin.png-44ac0a1302cbf2762af1e1f4cafe1fba.ctex"
+path.s3tc="res://.godot/imported/hero_hero_skin.png-44ac0a1302cbf2762af1e1f4cafe1fba.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "51325f1b39b7bfd7f41013b742cb99cd"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/hero/hero_hero_skin.png"
-dest_files=["res://.godot/imported/hero_hero_skin.png-44ac0a1302cbf2762af1e1f4cafe1fba.ctex"]
+dest_files=["res://.godot/imported/hero_hero_skin.png-44ac0a1302cbf2762af1e1f4cafe1fba.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

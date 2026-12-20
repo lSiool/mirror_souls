@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb8q6ephurkfg"
-path="res://.godot/imported/prop_deadtree_0.png-5f5532ce9983efee656ebc00243ba700.ctex"
+path.s3tc="res://.godot/imported/prop_deadtree_0.png-5f5532ce9983efee656ebc00243ba700.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e564b349f999b6d4950e8b5e0f84f067"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/deadtree/prop_deadtree_0.png"
-dest_files=["res://.godot/imported/prop_deadtree_0.png-5f5532ce9983efee656ebc00243ba700.ctex"]
+dest_files=["res://.godot/imported/prop_deadtree_0.png-5f5532ce9983efee656ebc00243ba700.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
