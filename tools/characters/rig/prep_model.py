@@ -1,6 +1,6 @@
 """Подготовка модели персонажа из конвейера ComfyUI к авторигу.
 
-  "/d/Blender/blender.exe" -b --python tools/characters/rig/prep_model.py -- <model.glb> <out.blend> <рост_м> [имя_объекта]
+  "$MS_BLENDER" -b --python tools/characters/rig/prep_model.py -- <model.glb> <out.blend> <рост_м> [имя_объекта]
 
 Импорт .glb → одна сетка с именем (по умолчанию Werewolf_Young — так её ищут остальные скрипты рига) →
 рост по высоте, начало координат под ногами по центру, масштаб применён. Морда должна смотреть в −Y (так выходит из TRELLIS).

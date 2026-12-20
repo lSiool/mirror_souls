@@ -1,6 +1,6 @@
 """Лист поз для проверки рига глазами (Blender, без окна).
 
-  "/d/Blender/blender.exe" -b --python tools/characters/rig/pose_sheet.py -- <blend> <out_prefix>
+  "$MS_BLENDER" -b --python tools/characters/rig/pose_sheet.py -- <blend> <out_prefix>
 
 Позы: покой, голова вниз/поворот, руки вверх/вперёд, шаг ногой. Каждая — спереди-сбоку (¾) и крупно голова.
 Объекты: Werewolf_Young (сетка), Werewolf_Rig (скелет, кости mixamorig_*).

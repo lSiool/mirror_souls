@@ -1,8 +1,8 @@
 """Одежда и броня героя из моделей Tripo, подогнанные к телу Tripo (этап D): тот же скелет UAL и те же ключи формы.
 
-  "D:\\Blender\\blender.exe" -b --python tools/characters/hero/build_hero_wear.py -- [<id> …]
+  "$MS_BLENDER" -b --python tools/characters/hero/build_hero_wear.py -- [<id> …]
 
-Тело — art/blender/hero_tripo.blend (его пишет build_hero_tripo.py). Исходники вещей — D:\\Downloads\\hero_wear\\
+Тело — art/blender/hero_tripo.blend (его пишет build_hero_tripo.py). Исходники вещей — <загрузки>/hero_wear/ (tools/paths.py DOWNLOADS)
 (у Tripo каждая вещь нормализована к высоте 1, рига нет). Если автор поправил вещь руками, генератор берёт
 art/blender/hero_wear_src/<id>.blend — все сетки из него, как есть (остатки тела там уже убраны).
 Выход: assets/characters/hero/wear/<id>.glb (скелет UAL, сетки hero_wear_<часть>, ключи формы тела),
@@ -28,8 +28,11 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.interpolate import poly_3d_calc
 
-ROOT = "D:/Dev/mirror_souls"
-SRC = "D:/Downloads/hero_wear"
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+import paths  # noqa: E402 — tools/paths.py
+
+ROOT = paths.REPO.as_posix()
+SRC = (paths.DOWNLOADS / "hero_wear").as_posix()
 SRC_EDIT = f"{ROOT}/art/blender/hero_wear_src"
 BODY_BLEND = f"{ROOT}/art/blender/hero_tripo.blend"
 OUT_DIR = f"{ROOT}/assets/characters/hero/wear"

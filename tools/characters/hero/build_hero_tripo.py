@@ -1,6 +1,6 @@
 """Основа тела героя из модели Tripo AI (этап C′): та же точка выхода, что у build_hero_base.py — assets/characters/hero/hero.glb.
 
-  "D:\\Blender\\blender.exe" -b --python tools/characters/hero/build_hero_tripo.py -- <tripo.fbx> <hero.glb> [<hero_tripo.blend>]
+  "$MS_BLENDER" -b --python tools/characters/hero/build_hero_tripo.py -- <tripo.fbx> <hero.glb> [<hero_tripo.blend>]
       [--target age_16=<модель.fbx|glb>] [--head-mix age_16=0.6] …
 
 Модель Tripo — одна сетка (≈24,5 тыс. вершин, четырёхугольники, UV, одна текстура) на скелете Mixamo в почти T-позе.

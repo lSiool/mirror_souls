@@ -1,6 +1,6 @@
 """Текстуры глаз для набора art/blender/kit_eyes.blend (свои, без сторонних лицензий).
 
-  "D:\\AI\\ComfyUI_windows_portable\\python_embeded\\python.exe" -I tools/characters/eyes/make_eye_textures.py [имя r,g,b форма] ...
+  "$MS_AI_ROOT/ComfyUI_windows_portable/python_embeded/python.exe" -I tools/characters/eyes/make_eye_textures.py [имя r,g,b форма] ...
 
 Без аргументов — набор по умолчанию (PRESETS). Картинки — art/eyes/eye_<имя>.png, 512×512.
 Раскладка: глаз «спереди» — центр картинки = центр зрачка; радужка — круг радиусом IRIS доли полуширины,

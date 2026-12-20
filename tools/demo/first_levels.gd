@@ -1,7 +1,7 @@
 extends Node
 ## Запись демо первых уровней: бот проходит хижину, горящую улицу, дом с крысами, бой с оборотнем,
 ## двор часовни, часовню и начало леса. Запуск с записью видео (Movie Maker):
-##   godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie D:/Downloads/rec/demo.avi res://tools/demo/first_levels.tscn
+##   godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie $MS_DOWNLOADS/rec/demo.avi res://tools/demo/first_levels.tscn
 ## Бот жмёт те же кнопки, что игрок; переходы между комнатами — через двери.
 
 var player: Player

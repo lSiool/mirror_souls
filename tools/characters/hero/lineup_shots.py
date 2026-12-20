@@ -1,7 +1,7 @@
 """MPFB-герои в ряд: головы по возрастам (старение лица) или тела по уровням мышц (этап B плана героя).
 
-  "D:\\Blender\\blender.exe" -b <hero_mpfb.blend> --python tools/characters/hero/lineup_shots.py -- <png_prefix>
-  "D:\\Blender\\blender.exe" -b <hero_muscle.blend> --python tools/characters/hero/lineup_shots.py -- <png_prefix> --body
+  "$MS_BLENDER" -b <hero_mpfb.blend> --python tools/characters/hero/lineup_shots.py -- <png_prefix>
+  "$MS_BLENDER" -b <hero_muscle.blend> --python tools/characters/hero/lineup_shots.py -- <png_prefix> --body
 
 Коллекции MUSCLE_<лет>_<уровень> — в порядке создания, иначе MPFB_<лет> по возрастанию. Кадр — по скелету:
 голова по кости head, тело целиком (--body). Снимки: <prefix>_<front|tq|side>_<clay|color>.png, каждый — ряд.

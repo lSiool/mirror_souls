@@ -17,8 +17,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COMFY = Path("D:/AI/ComfyUI_windows_portable")
-GEN3 = Path("D:/AI/comfy_tools/gen3.py")
+sys.path.insert(0, str(ROOT / "tools"))
+import paths  # noqa: E402
+
+COMFY = paths.COMFY
+GEN3 = paths.COMFY_TOOLS / "gen3.py"
 
 ## Отрицания из промптов → утвердительно (профиль env сам добавляет туман — катакомбам нужна чистая тьма).
 NEGATIVES = {

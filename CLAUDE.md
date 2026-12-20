@@ -8,6 +8,8 @@
 
 Godot не в PATH, путь — `/c/Program Files/Godot/Godot.exe`.
 
+**Пути вне репозитория** (две машины: ноутбук — диск `D:`, ПК — `C:\Users\stasn\D`): переменные окружения пользователя `MS_AI_ROOT` (ComfyUI, `comfy_tools`, RGBMocap, video2rig), `MS_BLENDER` (blender.exe), `MS_DOWNLOADS`; в командах — `"$MS_BLENDER" -b …`. Python-инструменты берут их из `tools/paths.py` (без переменных сам выбирает `D:\` или `~/D`; `python tools/paths.py` — проверка). Новый путь к чему-то вне репозитория — только через `tools/paths.py`, не строкой `D:/…`.
+
 - Импорт после новых ресурсов или `.uid`: `"/c/Program Files/Godot/Godot.exe" --headless --path . --import`
 - Смоук-тест (около 16 минут, запускать в фоне): `timeout 1500 "/c/Program Files/Godot/Godot.exe" --headless --path . res://tests/smoke_test.tscn > <scratchpad>/smoke.log 2>&1`, в конце лога `RESULT: PASS (0 failures)`. Искать `FAIL|SCRIPT ERROR|RESULT`.
   - **Всегда с `timeout`**: после `SCRIPT ERROR` тест не выходит, а висит. Не убивать все `Godot.exe` — у автора может быть открыт редактор.
@@ -134,7 +136,7 @@ Godot не в PATH, путь — `/c/Program Files/Godot/Godot.exe`.
 - Отступы в GDScript — табы. `GAME_DESIGN.md`, `README.md`, большинство `.gd` и генераторы — с CRLF; правки должны сохранять окончания строк.
 - Решения по дизайну записываются в `GAME_DESIGN.md` (нужный § + строка в §14 «Журнал решений» с датой); заметные фичи — пунктом в `README.md` «Текущий этап».
 - Декор переднего плана может перекрывать героя — это не баг; главное, чтобы предмет подходил месту.
-- Большие загрузки (архивы, бандлы ассетов) — в `D:\Downloads`, не на C:.
+- Большие загрузки (архивы, бандлы ассетов) — в `$MS_DOWNLOADS`, не в `%TEMP%` и не в репозиторий.
 - Картинки и 3D-модели делаются локально в ComfyUI по конвейеру из [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md). На каждый ассет четыре варианта (A, B, C, D), финальный выбирает автор, затем при необходимости TRELLIS.2 → `.glb` → `assets/`.
 - Референсы чужих фильмов и игр (`art/refs/`) в git не попадают. Наш утверждённый концепт-арт — `art/concepts/` (в git), структура — `art/README.md`.
 - Персонажи (враги по семействам и стадиям, боссы, NPC) — каталог `docs/characters/README.md`; новый персонаж — строка в каталоге и карточка по `_template.md`.

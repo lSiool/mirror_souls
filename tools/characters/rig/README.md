@@ -1,6 +1,6 @@
 # Авториг персонажа (Mixamo) и гибрид весов — скрипты Blender
 
-Запуск: `"/d/Blender/blender.exe" -b [файл.blend] --python tools/characters/rig/<скрипт>.py -- <аргументы>`.
+Запуск: `"$MS_BLENDER" -b [файл.blend] --python tools/characters/rig/<скрипт>.py -- <аргументы>`.
 Порядок (оборотень, 2026-11-17; подробно — docs/CHARACTER_PIPELINE.md §4а):
 
 1. `export_obj.py blend <папка>` — модель без скелета → OBJ + текстуры; упаковать в ZIP, загрузить в Mixamo (Upload Character), расставить маркеры, скачать FBX «Original Pose» (дождаться конца загрузки — размер перестал расти).
@@ -13,7 +13,7 @@
 
 Имена объектов (Werewolf_Young, Werewolf_Rig) — пока под оборотня; для нового персонажа — поправить в скриптах или переименовать объекты.
 
-Короткий путь (оборотень v2, 2026-11-28 — модель из конвейера TRELLIS + Hi3D, `D:\AI\comfy_tools\hi3d_pipeline.py`):
+Короткий путь (оборотень v2, 2026-11-28 — модель из конвейера TRELLIS + Hi3D, `$MS_AI_ROOT/comfy_tools/hi3d_pipeline.py`):
 
 1. `prep_model.py <final.glb> <out.blend> <рост>` — импорт, рост, стопы на пол → `export_obj.py blend <папка>` → ZIP → Mixamo.
 2. `mixamo_rig_import.py` → `align_bbox.py` → `rig_stretch.py` и `pose_sheet.py <blend> <префикс>` (лист поз глазами).

@@ -1,6 +1,6 @@
 """Вставить пару глаз из набора art/blender/kit_eyes.blend в сцену рига персонажа.
 
-  "/d/Blender/blender.exe" -b --python tools/characters/eyes/place_eyes.py -- <rig.blend> <вид> x_l x_r z y диаметр [имя_объекта] [утопить]
+  "$MS_BLENDER" -b --python tools/characters/eyes/place_eyes.py -- <rig.blend> <вид> x_l x_r z y диаметр [имя_объекта] [утопить]
 
 вид — объект Eye_<вид> в наборе: wolf, human_blue/brown/green, cat, reptile, dragon, goat, evil, demon, undead, mystic (Eye Kit, eyekit_render.py), human, slit (свои). x_l, x_r — центры глазниц по X, z — высота,
 y — передняя точка глазницы (замер лучом спереди), диаметр — м. Глаз ставится так, что его передняя точка

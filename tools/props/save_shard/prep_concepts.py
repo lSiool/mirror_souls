@@ -1,7 +1,7 @@
 """Картинка пьедестала осколка (§8.4) для TRELLIS.2: из концепта автора вырезается пьедестал,
 кончик кристалла над ним, летящая крошка и водяной знак закрашиваются цветом фона.
 
-  "D:\\AI\\ComfyUI_windows_portable\\python_embeded\\python.exe" -I tools/props/save_shard/prep_concepts.py <папка_вывода>
+  "$MS_AI_ROOT/ComfyUI_windows_portable/python_embeded/python.exe" -I tools/props/save_shard/prep_concepts.py <папка_вывода>
 
 Кристалл не генерируется: стекло TRELLIS лепит плохо, его строит make_crystal.py в Blender.
 """

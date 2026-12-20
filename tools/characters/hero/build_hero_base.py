@@ -1,6 +1,6 @@
 """Основа тела героя для игры (этап C): одна сетка MPFB2 на скелете манекена UAL (to_ual_skeleton), ключи формы, части тела, слои.
 
-  "D:\\Blender\\blender.exe" -b --python tools/characters/hero/build_hero_base.py -- <hero.glb> [<hero_base.blend>]
+  "$MS_BLENDER" -b --python tools/characters/hero/build_hero_base.py -- <hero.glb> [<hero_base.blend>]
 
 База — 22 года, средний уровень мышц (BASE_LEVEL), среднее телосложение. Ключи формы на теле и на каждом слое:
   build_thin, build_heavy             — телосложение от макроса weight (мышцы те же);
@@ -146,7 +146,7 @@ def delete_helpers(body):
 ## между разными позами покоя приближённо — ломались плечи, стопы, колени. Поэтому тело ставится в позу покоя
 ## манекена (кости рук и ног доворачиваются до направления костей UAL — без скрутки вдоль кости), форма с ключами
 ## запекается в этой позе, а скелет заменяется копией скелета UAL с суставами героя: оси костей те же, что у UAL.
-UAL = "D:/Dev/mirror_souls/assets/characters/mannequin/ual1.glb"
+UAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "assets", "characters", "mannequin", "ual1.glb")
 UAL_NAME = {"Root": "root", "head": "Head"}  # MPFB → UAL, остальные имена совпадают
 # Доворачиваются только руки и ноги: от них клипы ждут T-позу. Таз, позвоночник, шея и ключицы остаются в позе MPFB:
 # у манекена таз наклонён на ~15° и ключицы отведены назад — довернув их, тело прогибалось в пояснице и горбилось

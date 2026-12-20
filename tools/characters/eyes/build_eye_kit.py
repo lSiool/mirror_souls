@@ -1,6 +1,6 @@
 """Собрать набор глаз art/blender/kit_eyes.blend из текстур art/eyes/eye_<имя>.png.
 
-  "/d/Blender/blender.exe" -b --python tools/characters/eyes/build_eye_kit.py
+  "$MS_BLENDER" -b --python tools/characters/eyes/build_eye_kit.py
 
 Каждый глаз — объект Eye_<имя>: глазное яблоко диаметром 1 (масштаб ставит place_eyes.py), центр в нуле,
 смотрит в −Y (вперёд, как персонажи). Развёртка — проекция спереди: центр текстуры = зрачок.

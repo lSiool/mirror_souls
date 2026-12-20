@@ -1,6 +1,6 @@
 """Веса ног после авторига Mixamo: переход между костями — узкой полосой у сустава, а не по всей длине.
 
-  "/d/Blender/blender.exe" -b --python tools/characters/rig/leg_weights.py -- <rig.blend> <out.blend> [колено щиколотка носок]
+  "$MS_BLENDER" -b --python tools/characters/rig/leg_weights.py -- <rig.blend> <out.blend> [колено щиколотка носок]
 
 Mixamo размазывает веса Leg/Foot/ToeBase по всей голени и стопе — длинная звериная стопа гнётся «бананом»,
 голень — дугой. Здесь для вершин ноги ниже колена (+запас) вес считается по плоскостям-биссектрисам суставов

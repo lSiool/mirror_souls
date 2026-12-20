@@ -1,6 +1,6 @@
 """Щиколотка (голова кости Foot) — в скакательный сустав модели, как в игровых ригах оборотней.
 
-  "/d/Blender/blender.exe" -b --python tools/characters/rig/hock_joint.py -- <rig.blend> <out.blend> [z_от z_до]
+  "$MS_BLENDER" -b --python tools/characters/rig/hock_joint.py -- <rig.blend> <out.blend> [z_от z_до]
 
 Mixamo ставит лодыжку по-человечески, у земли. У звероногой модели настоящий сгиб — скакательный сустав:
 самая задняя точка голени на сбоку. Скрипт для каждой ноги ищет его среди вершин, где ведут Leg/Foot этой ноги,

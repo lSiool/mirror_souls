@@ -1,6 +1,6 @@
 """Ручные правки из файла проверки рига (werewolf_rig_check.blend) → рабочий риг для выгрузки.
 
-  "/d/Blender/blender.exe" -b --factory-startup --disable-autoexec --python tools/characters/rig/adopt_check_edits.py -- \
+  "$MS_BLENDER" -b --factory-startup --disable-autoexec --python tools/characters/rig/adopt_check_edits.py -- \
       <check.blend> <out_rig.blend> [перед_y перед_z]
 
 Автор правит модель руками в файле проверки (сшивает сетку, двигает кости, глаза, веса). Здесь из этого файла

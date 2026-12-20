@@ -1,6 +1,6 @@
 """Сравнение тел героя (этап B): MPFB против нашей генерации — одна сцена .blend и снимки при одном свете.
 
-  "D:\\Blender\\blender.exe" -b --python tools/characters/hero/compare_shots.py -- \\
+  "$MS_BLENDER" -b --python tools/characters/hero/compare_shots.py -- \\
       <out.blend> <png_prefix> <hero_mpfb.blend> <gen16.glb> <gen22.glb>
 
 В сцене слева направо: MPFB 16, генерация 16, MPFB 22, генерация 22. MPFB берётся из hero_mpfb.blend целиком

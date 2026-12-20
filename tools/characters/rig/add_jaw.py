@@ -1,6 +1,6 @@
 """Кость челюсти mixamorig_Jaw (дочь Head) и её веса — как в игровых ригах «человеческий скелет + доп. кости».
 
-  "/d/Blender/blender.exe" -b --python tools/characters/rig/add_jaw.py -- <rig.blend> <out.blend> \
+  "$MS_BLENDER" -b --python tools/characters/rig/add_jaw.py -- <rig.blend> <out.blend> \
       [ось_y ось_z перед_y перед_z [низ_z назад_y0 назад_y1]]
 
 Числа — мировые координаты (м), снимаются со снимка головы сбоку с сеткой (см. README рига):

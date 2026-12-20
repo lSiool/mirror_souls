@@ -1,6 +1,6 @@
 """Осколок сохранения (§8.4) в Blender: кристалл строится здесь, пьедестал берётся из TRELLIS.2 + Hi3D.
 
-  "D:\\Blender\\blender.exe" -b --python tools/props/save_shard/build_save_shard.py -- [пьедестал.glb] [--force]
+  "$MS_BLENDER" -b --python tools/props/save_shard/build_save_shard.py -- [пьедестал.glb] [--force]
 
 Готовый art/blender/save_shard.blend без --force не перезаписывается: кристалл в нём могли поправить руками.
 Правку из .blend в игру выгружает export_save_shard.py.

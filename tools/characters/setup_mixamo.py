@@ -6,7 +6,7 @@ Mixamo (Y Bot) отдаёт скелет с костями mixamorig_Hips, mixam
 
 Клипы — в assets/characters/anims/mixamo/ (папка в .gitignore: исходные FBX Mixamo по лицензии
 Adobe нельзя выкладывать в открытый доступ; что из них берём в игру и где храним — решает автор).
-Скачанные наборы и отдельные клипы лежат в D:\\Downloads\\mixamo.
+Скачанные наборы и отдельные клипы лежат в $MS_DOWNLOADS/mixamo.
 
 Запуск из корня проекта: python tools/characters/setup_mixamo.py
 Потом импорт: "/c/Program Files/Godot/Godot.exe" --headless --path . --import

@@ -37,7 +37,7 @@ gen3.bat char_hero_boy "A 15-year-old village boy, thin and wiry, messy dark hai
 
 ## Основа тела (этап C, 2026-11-30)
 Модель: `assets/characters/hero/hero.glb`. Её собирает генератор `tools/characters/hero/build_hero_base.py` (Blender + MPFB2; общие куски — из `build_mpfb_hero.py`), вручную модель не правится:
-`"D:\Blender\blender.exe" -b --python tools/characters/hero/build_hero_base.py -- assets/characters/hero/hero.glb art/blender/hero_base.blend`.
+`"$MS_BLENDER" -b --python tools/characters/hero/build_hero_base.py -- assets/characters/hero/hero.glb art/blender/hero_base.blend`.
 База — 22 года, средний уровень мышц (выбор автора), среднее телосложение, рост 1,73 м. Ассеты MakeHuman — CC0. Трусы вырезаны из базовой сетки.
 
 **Ключи формы** — одни и те же на теле и на каждом слое, значение 1 — тело варианта целиком. Рост во всех ключах равен росту базы, рост в игре задаёт скелет (`AgeLook.body_scale`).
@@ -92,8 +92,8 @@ gen3.bat char_hero_boy "A 15-year-old village boy, thin and wiry, messy dark hai
 
 Шов идёт по суставу: грань относится к части, чья кость сильнее всего влияет на её вершины. Веса для швов почти не сглажены. Мелкие оторванные островки (меньше 200 граней) отдаются окружающей поверхности, чтобы, спрятав торс, игра не продырявила подбородок. Раскраска поверхностей — `art/blender/hero_compare/tripo_surfaces.png`.
 Генератор — `tools/characters/hero/build_hero_tripo.py` (MPFB-база берётся из `build_hero_base.build_base`):
-`"D:\Blender\blender.exe" -b --python tools/characters/hero/build_hero_tripo.py -- <tripo.fbx> assets/characters/hero/hero.glb art/blender/hero_tripo.blend [--target age_16=<модель>]`.
-Исходник — FBX из Tripo: 24,5 тыс. вершин, четырёхугольники, одна текстура, скелет Mixamo. Лежит в `D:\Downloads\hero_tripo\fbx\`.
+`"$MS_BLENDER" -b --python tools/characters/hero/build_hero_tripo.py -- <tripo.fbx> assets/characters/hero/hero.glb art/blender/hero_tripo.blend [--target age_16=<модель>]`.
+Исходник — FBX из Tripo: 24,5 тыс. вершин, четырёхугольники, одна текстура, скелет Mixamo. Лежит в `$MS_DOWNLOADS\hero_tripo\fbx\`.
 
 **Модель:** мускулистый взрослый, лысый, шрам через бровь, серьга-гвоздик, серые боксеры (отдельный кусок той же сетки, в `skin_torso`). Глаза и брови нарисованы на текстуре — отдельных сеток глаз, бровей, ресниц и зубов нет; волос нет.
 
@@ -115,7 +115,7 @@ gen3.bat char_hero_boy "A 15-year-old village boy, thin and wiry, messy dark hai
 
 **Ключ из целевой модели.** `--target <ключ>=<модель>`: цель доворачивается своим ригом в T-позу манекена, как база, затем базовая сетка обёртывается на неё — ближайшая точка цели, поле смещений сглажено, рост как у базы. Это для `age_16`, когда придёт модель того же парня в 16 лет: FBX из Tripo со скелетом Mixamo, в той же позе. Проверено на самой модели как цели: сдвиг ключа 1 мм.
 
-**`age_16` — из модели Tripo 16 лет (2026-12-04).** Источник: `D:\Downloads\hero_tripo\age16\hero16.glb` (glb из Tripo, скелет Mixamo).
+**`age_16` — из модели Tripo 16 лет (2026-12-04).** Источник: `$MS_DOWNLOADS\hero_tripo\age16\hero16.glb` (glb из Tripo, скелет Mixamo).
 1. Цель доворачивается в T-позу манекена.
 2. Её скелет ставится по суставам базы (`fit_target_joints`): голова каждой кости — в сустав базы, кость-звено — длиной как у базы. Без этого ближайшие точки промахивались: нос цеплялся за щёку, бедро — за другую ногу.
 3. Смещения дальше 4 см обрезаются (медиана 5 мм).
@@ -124,7 +124,7 @@ gen3.bat char_hero_boy "A 15-year-old village boy, thin and wiry, messy dark hai
 Сравнение лиц (22 · 16 как в модели · 16 со смесью) — `art/blender/hero_compare/tripo_age16_faces.png`.
 Текстура общая — взрослого: щетина и шрам остаются и в 16.
 Команда:
-`"D:\Blender\blender.exe" -b --python tools/characters/hero/build_hero_tripo.py -- <tripo.fbx> assets/characters/hero/hero.glb art/blender/hero_tripo.blend --target age_16=D:/Downloads/hero_tripo/age16/hero16.glb --head-mix age_16=0.6`.
+`"$MS_BLENDER" -b --python tools/characters/hero/build_hero_tripo.py -- <tripo.fbx> assets/characters/hero/hero.glb art/blender/hero_tripo.blend --target age_16=$MS_DOWNLOADS/hero_tripo/age16/hero16.glb --head-mix age_16=0.6`.
 
 Пока не сделано:
 - Отдельные глаза (kit_eyes, свечение) — глаза нарисованы.
@@ -135,8 +135,8 @@ gen3.bat char_hero_boy "A 15-year-old village boy, thin and wiry, messy dark hai
 
 ## Одежда (этап D, 2026-12-07)
 Вещи из Tripo подогнаны к телу Tripo генератором `tools/characters/hero/build_hero_wear.py`:
-`"D:\Blender\blender.exe" -b --python tools/characters/hero/build_hero_wear.py`.
-Тело берётся из `art/blender/hero_tripo.blend`, исходники — из `D:\Downloads\hero_wear\`. Если автор поправил вещь руками, генератор берёт `art/blender/hero_wear_src/<id>.blend` (все сетки из файла, как есть).
+`"$MS_BLENDER" -b --python tools/characters/hero/build_hero_wear.py`.
+Тело берётся из `art/blender/hero_tripo.blend`, исходники — из `$MS_DOWNLOADS\hero_wear\`. Если автор поправил вещь руками, генератор берёт `art/blender/hero_wear_src/<id>.blend` (все сетки из файла, как есть).
 Выход:
 - `assets/characters/hero/wear/<id>.glb` — скелет UAL, ключи формы тела, импорт с `ue_bone_map.tres`, без сжатия и LOD;
 - `art/blender/hero_wear.blend` — тело и все вещи;

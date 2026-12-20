@@ -6,7 +6,7 @@
 
 Берёт кандидатов из audio/_source/freesound/candidates.json (их качает freesound_fetch.py), подписи событий —
 из таблицы docs/SOUND_PLAN.md. Превью встраиваются в страницу: первые 5 с, моно, mp3 96 кбит/с (нужен ffmpeg —
-в PATH или в D:/Downloads/ffmpeg). Выбор хранит сама страница (артефакт с capability `db`, коллекция `picks`,
+в PATH или в <загрузки>/ffmpeg, tools/paths.py). Выбор хранит сама страница (артефакт с capability `db`, коллекция `picks`,
 документ на событие: picks — id звуков, none — ничего не подошло, note — заметка); Claude читает его оттуда.
 """
 
@@ -19,6 +19,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import paths  # noqa: E402
 FS = ROOT / "audio" / "_source" / "freesound"
 PLAN = ROOT / "docs" / "SOUND_PLAN.md"
 CLIP_SECONDS = 5
@@ -28,7 +30,7 @@ def ffmpeg():
     found = shutil.which("ffmpeg")
     if found:
         return found
-    for exe in Path("D:/Downloads/ffmpeg").rglob("ffmpeg.exe"):
+    for exe in (paths.DOWNLOADS / "ffmpeg").rglob("ffmpeg.exe"):
         return str(exe)
     sys.exit("нет ffmpeg")
 

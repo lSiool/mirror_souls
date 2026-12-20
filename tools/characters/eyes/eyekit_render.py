@@ -1,6 +1,6 @@
 """Текстуры глаз из бесплатного Eye Kit (CG Boost, шейдеры «Jim's Eyeball/Iris Shader») для набора kit_eyes.blend.
 
-  "/d/Blender/blender.exe" -b --factory-startup --disable-autoexec art/blender/eyekit/Eye_Kit_Demo_Models.blend \
+  "$MS_BLENDER" -b --factory-startup --disable-autoexec art/blender/eyekit/Eye_Kit_Demo_Models.blend \
       --python tools/characters/eyes/eyekit_render.py -- [вариант ...] [--size 1024] [--out art/eyes]
 
 Без вариантов — все из VARIANTS. Результат: art/eyes/eye_<вариант>.png — вид спереди, глаз во весь кадр

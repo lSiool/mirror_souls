@@ -1,6 +1,6 @@
 """Creep (CGTrader, andriichykrii, Royalty Free no AI) → .glb для Godot со всеми анимациями.
 
-  "/d/Blender/blender.exe" -b --factory-startup --disable-autoexec <rig.blend> --python tools/characters/rig/creep_prepare.py -- \
+  "$MS_BLENDER" -b --factory-startup --disable-autoexec <rig.blend> --python tools/characters/rig/creep_prepare.py -- \
       <tex_dir> <out.glb> [размер_текстур=2048]
 
 У рига автора кисти и стопы — корневые кости (цели IK), колени и локти — по полюсам KneeIK/ElbowIK. Гуманоидная

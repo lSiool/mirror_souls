@@ -21,7 +21,10 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT_DIR = Path("D:/AI/ComfyUI_windows_portable/ComfyUI/output/mirror_souls")
+sys.path.insert(0, str(ROOT / "tools"))
+import paths  # noqa: E402
+
+OUT_DIR = paths.COMFY_OUTPUT
 WIDTH = 1024
 
 

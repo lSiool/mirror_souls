@@ -1,6 +1,6 @@
 """Замер тел из hero_muscle.blend: обхват икры и ширина спины на уровне широчайших — подогнать уровни мышц.
 
-  "D:\\Blender\\blender.exe" -b art/blender/hero_muscle.blend --python tools/characters/hero/measure_muscle.py
+  "$MS_BLENDER" -b art/blender/hero_muscle.blend --python tools/characters/hero/measure_muscle.py
 
 Икра — вершины с весом calf_l > 0.6, срезы по 1 см, наибольший обхват ≈ π·(ширина + глубина)/2.
 Спина — срез ±1,5 см у головы spine_03 без рук: ширина торса по X (широчайшие разводят её)."""

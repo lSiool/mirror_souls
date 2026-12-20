@@ -1,6 +1,6 @@
 """Пальцы по сетке (кости с именами Mixamo) — когда авториг Mixamo пальцев не нашёл.
 
-  "/d/Blender/blender.exe" -b --python tools/characters/rig/add_fingers.py -- <rig.blend> <out.blend> [доля_среза=0.3 eps=0.014]
+  "$MS_BLENDER" -b --python tools/characters/rig/add_fingers.py -- <rig.blend> <out.blend> [доля_среза=0.3 eps=0.014]
 
 Mixamo на когтистой кисти даёт «указательный палец» из 4 костей по 5 мм у кончика когтя (оборотень v2, даже при
 Standard Skeleton 65) — кисть фактически одна кость. Сетка грубая и местами разорвана, поэтому пальцы ищутся

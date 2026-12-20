@@ -59,10 +59,10 @@
 
 ## 2. Модель — TRELLIS.2
 ```bat
-D:\AI\ComfyUI_windows_portable\python_embeded\python.exe -I D:\AI\comfy_tools\to3d.py <картинка> char_<id> --texture 2048
+$MS_AI_ROOT\ComfyUI_windows_portable\python_embeded\python.exe -I $MS_AI_ROOT\comfy_tools\to3d.py <картинка> char_<id> --texture 2048
 ```
 Персонажам — текстура 2048. Результат — `ComfyUI\output\3d\char_<id>_00001.glb`, кладём в `assets/characters/<id>/<id>_trellis.glb`.
-Снимки с пяти сторон — `D:\AI\comfy_tools\glb_views.gd` (README там же).
+Снимки с пяти сторон — `$MS_AI_ROOT\comfy_tools\glb_views.gd` (README там же).
 
 ## 3. Blender: подготовка (`art/models/<id>/<id>.blend`, Godot эту папку не видит)
 1. Пустая сцена, `Файл → Импорт → glTF`.
@@ -124,7 +124,7 @@ Foot — плюсна вниз-вперёд до подушечек, ToeBase —
 Если ретопологию пробовать снова — Instant Meshes (BSD, бесплатно) или Quad Remesher (платно), не воксели.
 
 ## 4б. Модель из конвейера TRELLIS + Hi3D → игра (оборотень v2, 2026-11-28)
-Модель — `D:\AI\comfy_tools\hi3d_pipeline.py` (черновик Hi3D → правка в Blender → чистовик; скилл Claude `mirror-souls-3d`).
+Модель — `$MS_AI_ROOT\comfy_tools\hi3d_pipeline.py` (черновик Hi3D → правка в Blender → чистовик; скилл Claude `mirror-souls-3d`).
 Дальше — скилл `mirror-souls-character` и «короткий путь» в `tools/characters/rig/README.md`:
 `prep_model.py` → Mixamo (Original Pose) → `mixamo_rig_import.py` + `align_bbox.py` → `rig_stretch.py` / `pose_sheet.py` →
 `replace_teeth.py` → `tools/characters/eyes/place_eyes.py` → `export_hybrid.py` → импорт → витрина.
@@ -146,7 +146,7 @@ Foot — плюсна вниз-вперёд до подушечек, ToeBase —
 ## 5. Анимации (дальше)
 Где брать для гуманоидных чудовищ (на наш скелет лягут через гуманоидный профиль):
 - **Mixamo** (mixamo.com, бесплатно с аккаунтом Adobe): серии «Mutant …» (Mutant Idle, Walking, Run, Jumping, Swiping, Roaring, Dying), «Zombie …», «Creature …».
-  Скачивание: FBX Binary, 30 fps, Without Skin, Keyframe Reduction — none, для ходьбы и бега — In Place. Файлы — в `D:\Downloads\mixamo`,
+  Скачивание: FBX Binary, 30 fps, Without Skin, Keyframe Reduction — none, для ходьбы и бега — In Place. Файлы — в `$MS_DOWNLOADS\mixamo`,
   в проект — `assets/characters/anims/mixamo/` (не в git: исходники Mixamo нельзя выкладывать), затем `python tools/characters/setup_mixamo.py` и импорт.
 - **Quaternius** (quaternius.com, CC0) — Universal Animation Library, уже в проекте (`assets/characters/mannequin/ual1.glb`, `ual2.glb`).
 - Просмотр клипов на манекене — `tools/characters/clip_viewer.gd`, листы кадров — `tools/characters/anim_sheet.gd`.
@@ -162,7 +162,7 @@ Foot — плюсна вниз-вперёд до подушечек, ToeBase —
 **Нарезка зацикленной записи (кинжал, 2026-11-30):** `tools/characters/mocap_split.gd -- <библиотека.res> <выход.res> <анимация>@<период>@<начало>` — каждый повтор как есть, отдельным клипом; автор смотрит их в витрине (`Mc_<файл>_<клип>`) и выбирает. Выбранные — `assets/characters/anims/mocap/dagger_picked.res` (не в git), каждый клип только опущен целиком на пол. В оружие — через `WeaponClips` («mc:библиотека#клип»). Сглаживание и усреднение повторов автор забраковал — движение не трогать.
 
 Своя съёмка движения → клип. Только GEM-X: из моделей RGB MoCap лишь у него лицензия для платной игры (docs/LICENSES.md).
-- Установлено в `D:\AI\RGBMocap` (не в git): основа `install.cmd`, затем `tools/setup_gemx.py`, модели — 9 файлов (~7 ГБ).
+- Установлено в `$MS_AI_ROOT\RGBMocap` (не в git): основа `install.cmd`, затем `tools/setup_gemx.py`, модели — 9 файлов (~7 ГБ).
   PyPI у автора медленный (45–180 КБ/с) — установщик падает по лимиту времени; пакеты из `installer/gemx-runtime-lock.json`
   докачать параллельно curl'ом в `.setup/gemx-downloads/` (имена без `
 `), потом снова `setup_gemx.py`.

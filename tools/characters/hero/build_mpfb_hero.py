@@ -1,8 +1,8 @@
 """Герой на MPFB2 (этап B плана героя): мужчина в трусах на скелете «game engine» — 16 и 22 года для сравнения
 и опоры старения лица (18, 26, 35, 55): одна база, возраст — макрос MakeHuman + цели лица (FACE).
 
-  "D:\\Blender\\blender.exe" -b --python tools/characters/hero/build_mpfb_hero.py -- <out.blend> [glb_dir]
-  "D:\\Blender\\blender.exe" -b --python tools/characters/hero/build_mpfb_hero.py -- <hero_muscle.blend> --muscle
+  "$MS_BLENDER" -b --python tools/characters/hero/build_mpfb_hero.py -- <out.blend> [glb_dir]
+  "$MS_BLENDER" -b --python tools/characters/hero/build_mpfb_hero.py -- <hero_muscle.blend> --muscle
 
 Нужно расширение MPFB (extensions.blender.org) и набор makehuman_system_assets (CC0) в папке данных MPFB.
 Все взятые ассеты — из набора system assets, CC0. Трусов-мужских в наборах CC0 нет, поэтому трусы

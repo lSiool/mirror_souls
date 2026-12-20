@@ -7,7 +7,7 @@ extends Node3D
 ## 1/2/3 — скорость ×1 / ×0.5 / ×0.25, C — камера (сбоку, как в игре / три четверти),
 ## T — жертва вкл/выкл, , и . — кадр назад/вперёд на паузе.
 ## Видео всех вариантов подряд (каждый — дважды, с подписью):
-## "/c/Program Files/Godot/Godot.exe" --path . --write-movie D:/Downloads/mixamo/finishers.avi --fixed-fps 30 res://tools/characters/clip_viewer.tscn -- movie
+## "/c/Program Files/Godot/Godot.exe" --path . --write-movie $MS_DOWNLOADS/mixamo/finishers.avi --fixed-fps 30 res://tools/characters/clip_viewer.tscn -- movie
 
 const MIXAMO := "res://assets/characters/anims/mixamo"
 const MODEL := "res://assets/characters/mannequin/ual1.glb"

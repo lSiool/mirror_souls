@@ -1,6 +1,6 @@
 """Зубам — свой материал (слоновая кость) вместо цвета, снятого с текстуры TRELLIS (там тёмная пасть).
 
-  "/d/Blender/blender.exe" -b --python tools/characters/rig/teeth_material.py -- <blend> <teeth.json> [расстояние_м]
+  "$MS_BLENDER" -b --python tools/characters/rig/teeth_material.py -- <blend> <teeth.json> [расстояние_м]
 
 teeth.json: {"teeth": [[[x,y,z], ...], ...]} — вершины каждого зуба в координатах модели (м), например зубы из сцены
 ручной правки, перенесённые по габаритам. Грани сетки Werewolf_Young, чьи центры лежат ближе `расстояние` (по умолчанию

@@ -1,6 +1,6 @@
 # Сводка по чужой модели персонажа или вещи (glb, fbx или blend): сетки, вершины, грани, ключи формы, материалы, скелет и кости,
 # габариты и поза покоя рук. Нужна, чтобы решить, годится ли модель под скелет героя (UAL, 65 костей).
-#   "D:\Blender\blender.exe" -b --factory-startup --python tools/characters/hero/inspect_model.py -- <файл> [<снимок.png>]
+#   "$MS_BLENDER" -b --factory-startup --python tools/characters/hero/inspect_model.py -- <файл> [<снимок.png>]
 import sys
 import bpy
 from mathutils import Vector

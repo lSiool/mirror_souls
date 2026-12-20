@@ -1,6 +1,6 @@
 """Осколок сохранения (§8.4): выгрузить модели из art/blender/save_shard.blend в игру — после ручной правки.
 
-  "D:\Blender\blender.exe" -b art/blender/save_shard.blend --python tools/props/save_shard/export_save_shard.py
+  "$MS_BLENDER" -b art/blender/save_shard.blend --python tools/props/save_shard/export_save_shard.py
 
 Берёт объекты SaveShardCrystal и SaveShardPedestal как есть (с их поворотом и масштабом). Кристаллу начало
 координат ставится в центр рамки: от него считаются подъём над чашей и касание ладонью (MirrorShard).
