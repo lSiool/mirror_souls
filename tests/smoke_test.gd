@@ -4467,6 +4467,11 @@ func suite() -> void:
 	await seconds(0.2)
 	await tap("interact")
 	await frames(3)
+	if game_state.echoes == echoes_smith:
+		# Рецепт молота лежит там же: первым мог взяться он.
+		check(game_state.has_flag(&"recipe_heavy_hammer"), "первым взят рецепт, что лежит там же")
+		await tap("interact")
+		await frames(3)
 	check(game_state.echoes == echoes_smith + 500, "отзвук босса берётся касанием")
 	await seconds(1.0)
 	await rooms._rest()
