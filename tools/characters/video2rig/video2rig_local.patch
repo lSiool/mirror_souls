@@ -1,0 +1,56 @@
+diff --git a/video2rig/creature.py b/video2rig/creature.py
+index f144937..0e15f8c 100644
+--- a/video2rig/creature.py
++++ b/video2rig/creature.py
+@@ -133,6 +133,9 @@ class Creature:
+         """The channel (0 X, 2 Z) a knee or elbow bends about: the axis nearest the normal of the plane its bone and
+         the one above it make in the rig's own rest pose (where the joint's axes are set up; a quadruped's joints
+         stand a little bent there); when the two lie in line (a T-pose arm), the bend role from axis_roles."""
++        own = self.cfg.get('bend_axes', {}).get(self.rig.names[j])   # local patch: a leg standing turned out picked Z
++        if own is not None:
++            return int(own)
+         rig = self.rig
+         par = rig.parents[j]
+         if par >= 0 and j in rig.chan_of:
+diff --git a/video2rig/reader/fit.py b/video2rig/reader/fit.py
+index 9cfc6fe..9c0f3d3 100644
+--- a/video2rig/reader/fit.py
++++ b/video2rig/reader/fit.py
+@@ -42,9 +42,13 @@ SETTINGS = {
+                                # missed by 12.7 px; at .005 3.0), and the walk and the fall fitted closer too
+                                # (3.3 / 1.7, 3.8 / 2.5 px against 3.5 / 2.1, 4.7 / 3.7), their acceleration up a quarter
+     'w_vel': 2.0,              # every joint angle's (and the body turn's) change from frame to frame, per rad^2
++    'w_vel_legs': 0.0,         # (local, 2026-12-22) the same for thighs, shins and feet when above 0: a run needs loose legs
++                               # (at 30 the far leg stayed under the body) while the arms on a shaft need the 30
+     'w_rest': .05,             # pull of every joint angle toward the start pose, per rad^2
+     'w_floor': .5,             # a foot's keypoint under the floor, per px^2
+     'feet_share': .05,         # feet: keypoints within this share of the height above the floor in the start pose
++    'feet_keep': 0.0,          # (local, 2026-12-22) a foot keypoint keeps this share of its start-pose height above the
++                               # floor; with feet_share .08 the ankles count too: a robe hid one and it sank to the floor
+ }
+ 
+ 
+@@ -417,8 +421,11 @@ def fit_clip(cr, clip, uv, conf, kps, s=SETTINGS, log=print, narrow=None):
+         axis_w[fi, 1] = s['front_height']
+     up = f64(cr.up)
+     feet = np.nonzero(trig.body & ((X0 @ cr.up - cr.floor) <= s['feet_share'] * cr.height))[0]
++    foot_floor = f64(cr.floor + s['feet_keep'] * np.maximum(X0[feet] @ cr.up - cr.floor, 0))
+     pairs = end_pairs(kps)
+     rest = f64(p0[joint_ch])
++    leg_ch = {rig.index(rig.names[j], x) for j, x in rig.channels if any(n in rig.names[j] for n in ('UpLeg', 'Leg', 'Foot', 'Toe'))}
++    vel_w = f64([s['w_vel_legs'] if s['w_vel_legs'] > 0 and int(c) in leg_ch else s['w_vel'] for c in joint_ch])
+     log(f'fit {clip}: {T} frames, {V} panel(s), {len(kps)} keypoints, {len(joint_ch) // 3} bones, '
+         f'{len(feet)} keypoints of the feet' + ('' if tri is not None else '; one panel: the start pose as the start'))
+ 
+@@ -440,9 +447,9 @@ def fit_clip(cr, clip, uv, conf, kps, s=SETTINGS, log=print, narrow=None):
+             cost = torch.cat([cost[:, :, :b], torch.zeros_like(pick)[..., None], cost[:, :, b + 1:]], -1)
+         data = cost.sum()
+         acc = ((X[2:] - 2 * X[1:-1] + X[:-2]) ** 2).sum() * k ** 2 * s['w_acc']
+-        vel = (((joints[1:] - joints[:-1]) ** 2).sum() + ((turn[1:] - turn[:-1]) ** 2).sum()) * s['w_vel']
++        vel = (((joints[1:] - joints[:-1]) ** 2) * vel_w).sum() + ((turn[1:] - turn[:-1]) ** 2).sum() * s['w_vel']
+         prior = ((joints - rest) ** 2).sum() * s['w_rest']
+-        floor = (torch.relu(cr.floor - X[:, feet] @ up) ** 2).sum() * k ** 2 * s['w_floor'] if len(feet) else \
++        floor = (torch.relu(foot_floor - X[:, feet] @ up) ** 2).sum() * k ** 2 * s['w_floor'] if len(feet) else \
+             torch.zeros((), dtype=torch.float64)
+         parts = dict(data=data, acc=acc, vel=vel, prior=prior, floor=floor)
+         return data + acc + vel + prior + floor, parts, pix

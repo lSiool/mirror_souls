@@ -95,11 +95,15 @@ const SWEEP_HIT := 2.42
 const SWEEP_PAST := 2.78
 const SWEEP_AFTER := [[0.0, 2.78], [0.35, 3.0], [0.6, 3.55], [1.0, 4.1]]
 const SWEEP_HOLD := 3.0
-## Таран своим клипом: задняя нога встаёт в землю к RAM_STAMP, дальше сжался и ждёт, к концу замаха — толчок. Бег снят
-## на 2,2 с — дольше самого длинного разбега (RAM_LIMIT), по кругу его не гоняем.
-const RAM_CLIP := [[0.0, 0.45], [0.6, 0.92], [0.85, 1.85], [1.0, 2.08]]
-const RAM_RUN := 2.08
-const RAM_AFTER := [[0.0, 4.42], [0.35, 4.7], [1.0, 5.1]]
+## Таран своим клипом (дубль 2, выбор автора): отступил, осел с молотом на плече к RAM_STAMP, сжался и ждёт, к концу
+## замаха — толчок. Стопа в клипе идёт по земле со скоростью 7,3 м/с, разбег — 11, поэтому бег быстрее снятого в RAM_PACE
+## раз, иначе ноги скользят. Дольше снятого (упёрся в толпу) — назад на целый цикл шага.
+const RAM_CLIP := [[0.0, 0.15], [0.6, 0.72], [0.85, 1.85], [1.0, 2.12]]
+const RAM_RUN := 2.12
+const RAM_PACE := 1.5
+const RAM_RUN_END := 4.35
+const RAM_STRIDE := 0.77
+const RAM_AFTER := [[0.0, 4.46], [0.35, 4.67], [1.0, 5.1]]
 ## Пошатывание своим клипом: удар, ниже всего, выпрямился. Сбитая стойкость — до низа за STUMBLE_TIME, дальше колено.
 const REEL_FROM := 0.78
 const REEL_LOW := 1.6
@@ -1107,13 +1111,14 @@ func _sweep_at(t: float) -> float:
 	return _along(SWEEP_AFTER, t / recover_time)
 
 
-## Таран: удар ногой — на доле RAM_STAMP замаха; бег — темпом клипа, пока бежит; дальше тормозит.
+## Таран: удар ногой — на доле RAM_STAMP замаха; бег — в темп земле (RAM_PACE), пока бежит; дальше тормозит.
 func _ram_at(t: float) -> float:
 	match state:
 		State.WINDUP:
 			return _along(RAM_CLIP, t / windup_time)
 		State.ATTACK:
-			return RAM_RUN + t
+			var at := RAM_RUN + t * RAM_PACE
+			return at if at < RAM_RUN_END else RAM_RUN_END - RAM_STRIDE + fmod(at - RAM_RUN_END, RAM_STRIDE)
 	return _along(RAM_AFTER, t / recover_time)
 
 
