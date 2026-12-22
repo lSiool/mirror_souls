@@ -246,6 +246,9 @@ func leap() -> void:
 				landed = smith._state_time
 		elif smith.state == Dummy.State.RECOVER:
 			head = smith.hammer_head.global_position.y - smith.global_position.y
+			if landed < 0.0 and top > 1.0:
+				# Без клипа бьёт в тот же такт, в который приземлился.
+				landed = struck
 			break
 	var own := smith.model.own_clips.has(EnemyModel.SMITH_LEAP)
 	check(warned > (0.85 if own else 0.5), "замах предупреждает (%.2f с)" % warned)
