@@ -40,5 +40,9 @@ assets/characters/creep/
 # Орк Берсерк (CGTrader, dremorn, Royalty Free no AI): исходные FBX не выкладывать — только локально.
 assets/characters/anims/ork/
 
+# Клипы video2rig с роликов MiniMax H3: лицензия запрещает результаты в США, ЕС, Великобритании и Южной Корее
+# (docs/LICENSES.md) — только локально; без них Кузнец бьёт позой под молотом.
+assets/characters/silent_smith/clips/
+
 # Free Animation Pack (CGTrader, animasterstudio, Royalty Free no AI): исходные FBX не выкладывать.
 assets/characters/anims/idle_pack/

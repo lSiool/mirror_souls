@@ -27,8 +27,12 @@ const PHALANGES := ["Proximal", "Intermediate", "Distal"]
 
 ## Что держит кисть (0 — правая, 1 — левая): ось рукояти в мире; нулевая — кисть свободна.
 var axes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
-## Левая ладонь — на рукояти на столько (м, в мире) дальше правой к оружию; 0 — левая сама по себе.
+## Левая ладонь — на рукояти на столько (м, в мире) дальше правой к оружию (минус — ближе к концу рукояти);
+## 0 — левая сама по себе. follow — насколько она уже там (входит в хват плавно).
 var follow_gap := 0.0
+var follow := 1.0
+## Зовётся перед работой, по позе этого кадра: удар своим клипом ставит оси рукояти по молоту из клипа.
+var before := Callable()
 
 var _hands: Array[int] = []
 var _forearms: Array[int] = []
@@ -55,6 +59,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var skeleton := get_skeleton()
 	if skeleton == null or _hands.size() < 2:
 		return
+	if before.is_valid():
+		before.call()
 	for side in 2:
 		var axis := axes[side]
 		if axis == Vector3.ZERO:
@@ -83,7 +89,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 				continue
 			var rest := skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
 			skeleton.set_bone_pose_rotation(bone, rest * Quaternion(Vector3.RIGHT, CURL[entry[1]]))
-	if follow_gap > 0.0 and axes[0] != Vector3.ZERO and axes[1] != Vector3.ZERO:
+	if follow_gap != 0.0 and axes[0] != Vector3.ZERO and axes[1] != Vector3.ZERO:
 		_follow(skeleton)
 
 
@@ -95,7 +101,7 @@ func _follow(skeleton: Skeleton3D) -> void:
 	var hand := skeleton.get_bone_global_pose(_hands[1])
 	var basis := hand.basis.orthonormalized()
 	var wrist := right + along * follow_gap - basis * PALM
-	reach(skeleton, _uppers[1], _forearms[1], _hands[1], wrist)
+	reach(skeleton, _uppers[1], _forearms[1], _hands[1], hand.origin.lerp(wrist, follow))
 	var moved := skeleton.get_bone_global_pose(_hands[1])
 	skeleton.set_bone_global_pose(_hands[1], Transform3D(basis, moved.origin))
 

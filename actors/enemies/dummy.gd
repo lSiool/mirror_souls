@@ -870,7 +870,7 @@ func weapon_gap() -> float:
 		# Только что появился: скелет ещё не обновлялся — молот ляжет в ладонь до первого кадра.
 		if not model.holding:
 			return 0.0
-		var held := model.get_parent_node_3d().global_transform.affine_inverse() * model.palm_point(0) - _grip_point(_grip_points()[0])
+		var held := model.get_parent_node_3d().global_transform.affine_inverse() * model.palm_point(0) - _grip_point(model.grip_at)
 		return Vector2(held.x, held.y).length()
 	if arms == null or _grip == null:
 		return 0.0

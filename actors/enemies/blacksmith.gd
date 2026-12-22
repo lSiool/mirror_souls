@@ -52,6 +52,20 @@ const POSE_SHOULDER := 1.0
 ## ноги; следующий удар серии — с другого плеча. Доля замаха, пока молот лежит на плече.
 const SLAM_TILT := 0.55
 const SHOULDER_SHARE := 0.5
+## Удар сверху своим клипом (EnemyModel.SMITH_SLAM, 2026-12-22), отметки в секундах клипа: молот из-за спины пошёл
+## вверх, верх замаха, навершие в полу, последний кадр «лежит». Из пола молот поднимается тем же путём, каким упал, —
+## клип назад: и следующий удар серии, и отход (наверху молот отдаёт клип и опускается за спину).
+const CLIP_FROM := 0.85
+const CLIP_TOP := 1.38
+const CLIP_HIT := 1.97
+const CLIP_LIES := 2.8
+## Падение молота — почти в темпе клипа (с), но не дольше половины замаха; остальное время — подъём.
+const CLIP_FALL := 0.6
+## Насколько задержан удар «с паузой наверху»; наверху молот не замирает, а доходит ещё чуть-чуть (с клипа).
+const HELD_EXTRA := 0.6
+const HELD_DRIFT := 0.14
+## Доля отхода, пока молот лежит, где упал.
+const LIES_SHARE := 0.6
 ## Сидит на камне: молот стоит навершием в землю перед ним, кисть — на конце рукояти.
 const POSE_SEATED := -2.75
 ## Верх камня, на котором он сидит до боя (SeatStone в build_forest.py), над его ногами.
@@ -70,6 +84,8 @@ const STATUE_LOOT_DELAY := 0.5
 const LOOT_AHEAD := 1.3
 
 enum Blow { SWEEP, SLAM, SLAM_HELD, SLAM_BIG, DRAG, LEAP, HANDS }
+
+const SLAMS := [Blow.SLAM, Blow.SLAM_HELD, Blow.SLAM_BIG]
 
 const COOLDOWNS := {Blow.DRAG: 6.0, Blow.LEAP: 7.0, Blow.HANDS: 9.0}
 
@@ -314,7 +330,8 @@ func _transition() -> void:
 	attack_hitbox.active = false
 	hurtbox.invulnerable = true
 	_set_state(State.DORMANT)
-	var kneel := create_tween().set_parallel(true)
+	# Молот крутим в физическом такте — руки на кадре отрисовки ложатся уже на повёрнутую рукоять.
+	var kneel := create_tween().set_parallel(true).set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	kneel.tween_property(visual, "position:y", -0.6, 0.35)
 	kneel.tween_property(body_mesh, "rotation:z", -0.4, 0.35)
 	kneel.tween_property(hammer, "rotation:z", POSE_KNEEL, 0.35)
@@ -497,7 +514,8 @@ func _configure(blow: Blow, quick: bool) -> void:
 	_quick = quick
 	var k := PHASE_SPEEDUP if phase == 2 else 1.0
 	# Крест: первый удар сверху — с правого плеча, следующий в серии — с другого.
-	if blow in [Blow.SLAM, Blow.SLAM_HELD, Blow.SLAM_BIG]:
+	# Своим клипом — прямо сверху: навершие не гуляет вбок.
+	if blow in SLAMS and not (model and model.own_clips.has(EnemyModel.SMITH_SLAM)):
 		_tilt = -_tilt if quick and _tilt != 0.0 else SLAM_TILT
 	else:
 		_tilt = 0.0
@@ -514,7 +532,7 @@ func _configure(blow: Blow, quick: bool) -> void:
 			windup_time = (0.9 if quick else slam_windup) * k
 			if blow == Blow.SLAM_HELD:
 				# Задержка наверху: ранний перекат уходит в пустоту.
-				windup_time += 0.6
+				windup_time += HELD_EXTRA
 			attack_lunge = 1.5 if quick else 0.5
 			# Молот тяжёл: и между ударами серии он лежит у пола.
 			recover_time = (0.6 if more else slam_stuck) * k
@@ -597,7 +615,7 @@ func _death_scene() -> void:
 	_spirit(false)
 	_douse_hammer()
 	# Из любой позы — замаха, удара, прыжка — плавно на колени: в этой позе он и застынет.
-	var kneel := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var kneel := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	kneel.tween_property(visual, "position:y", KNEEL_Y, 1.4)
 	kneel.tween_property(body_mesh, "rotation:z", KNEEL_TILT, 1.4)
 	kneel.tween_property(hammer, "rotation:z", POSE_KNEEL - 0.4, 1.1)
@@ -907,6 +925,37 @@ func _afterimage() -> void:
 	tween.tween_callback(copy.queue_free)
 
 
+# --- Удар сверху своим клипом ------------------------------------------------------
+
+## Где клип удара сверху должен быть через after секунд (с клипа); −1 — сейчас ведёт не он. Навершие приходит в пол
+## ровно к концу замаха: тогда же включается хитбокс и бьёт волна.
+func slam_clip_at(after := 0.0) -> float:
+	if _blow not in SLAMS or _scene_running:
+		return -1.0
+	var t := _state_time + after
+	match state:
+		State.WINDUP:
+			var fall := minf(CLIP_FALL, windup_time * 0.5)
+			var held := HELD_EXTRA if _blow == Blow.SLAM_HELD else 0.0
+			var raise := windup_time - fall - held
+			var top := CLIP_TOP - (HELD_DRIFT if held > 0.0 else 0.0)
+			if t < raise:
+				return lerpf(CLIP_HIT + attack_time, top, smoothstep(0.0, 1.0, t / raise)) if _quick else lerpf(CLIP_FROM, top, t / raise)
+			if t < raise + held:
+				return lerpf(top, CLIP_TOP, (t - raise) / held)
+			return lerpf(CLIP_TOP, CLIP_HIT, clampf((t - (windup_time - fall)) / fall, 0.0, 1.0))
+		State.ATTACK:
+			return CLIP_HIT + t
+		State.RECOVER:
+			var lies := recover_time * LIES_SHARE
+			var lying := CLIP_HIT + attack_time
+			if t < lies:
+				return minf(lying + t, CLIP_LIES)
+			# В «лежит» он почти не движется — подъём начинается с того же кадра.
+			return lerpf(minf(lying + lies, CLIP_LIES), CLIP_TOP, smoothstep(0.0, 1.0, minf((t - lies) / (recover_time - lies), 1.0)))
+	return -1.0
+
+
 # --- Каждый кадр -----------------------------------------------------------------
 
 func _update_extra(delta: float) -> void:
@@ -934,6 +983,9 @@ func _update_extra(delta: float) -> void:
 	hammer.position.z = 0.75 * facing
 	if _scene_running or state == State.DORMANT or state == State.DEAD:
 		return
+	if model and model.slamming:
+		# Молот ведёт клип.
+		return
 	var down := POSE_FLOOR if _blow in [Blow.SLAM, Blow.SLAM_HELD, Blow.SLAM_BIG, Blow.LEAP] else POSE_SWEPT
 	var pose := POSE_DRAG
 	var speed := 5.0
@@ -953,14 +1005,15 @@ func _update_extra(delta: float) -> void:
 			speed = 40.0
 		State.RECOVER:
 			# Молот лежит, где упал, потом его с трудом вытаскивают.
-			pose = down if _state_time < recover_time * 0.6 else POSE_DRAG
+			pose = down if _state_time < recover_time * LIES_SHARE else POSE_DRAG
 			speed = 3.0
 		State.OFF_BALANCE:
 			pose = POSE_KNEEL
 			speed = 6.0
 	# Наклон плоскости удара (крест): держится, пока молот не потащат обратно за спину.
-	var tilt := _tilt if state in [State.WINDUP, State.ATTACK] or (state == State.RECOVER and _state_time < recover_time * 0.6) else 0.0
+	var tilt := _tilt if state in [State.WINDUP, State.ATTACK] or (state == State.RECOVER and _state_time < recover_time * LIES_SHARE) else 0.0
 	hammer.rotation.x = lerpf(hammer.rotation.x, tilt, 1.0 - exp(-speed * delta))
+	hammer.rotation.y = lerpf(hammer.rotation.y, 0.0, 1.0 - exp(-speed * delta))
 	# Слепота: молот в одной руке навершием в землю — позу ведёт Dummy._update_arms.
 	if state == State.BLINDED:
 		return

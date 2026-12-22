@@ -37,7 +37,7 @@ func _ready() -> void:
 	var lib := AnimationLibrary.new()
 	for file in ResourceLoader.list_directory(CLIPS):
 		if file.ends_with(".glb"):
-			var clip := _clip(CLIPS + file)
+			var clip := EnemyModel.prop_clip(CLIPS + file)
 			lib.add_animation(clip.resource_name, clip)
 			_queue.append(StringName(clip.resource_name))
 	_anim.add_animation_library(&"v2r", lib)
@@ -53,23 +53,6 @@ func _next() -> void:
 	if not _once:
 		_queue.append(clip)
 	_anim.play("v2r/" + clip)
-
-
-## Кости и молот в файле — отдельные клипы, но импорт кладёт в каждый все дорожки (чужие — неподвижные): молот
-## берём только из клипа молота, кости — только из клипа скелета. Дважды одна дорожка складывается с собой.
-static func _clip(path: String) -> Animation:
-	var scene := (load(path) as PackedScene).instantiate()
-	var from := scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	var out := Animation.new()
-	out.resource_name = path.get_file().get_basename()
-	for name in from.get_animation_list():
-		var part := from.get_animation(name)
-		out.length = maxf(out.length if out.get_track_count() else 0.0, part.length)
-		for t in part.get_track_count():
-			if String(part.track_get_path(t)).ends_with("Grip") == String(name).ends_with("Grip"):
-				part.copy_track(t, out)
-	scene.free()
-	return out
 
 
 ## Серый пол, свет и две камеры рядом: сбоку, как в игре, и три четверти.
