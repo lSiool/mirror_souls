@@ -118,7 +118,13 @@ func sweeps() -> void:
 	var front := 0
 	var ahead := -9.0
 	var highest := 0.0
+	# Навершие впереди: насколько низко прошло — достаёт ли героя.
+	var lowest := 9.0
 	var gap := 0.0
+	var twist := 0.0
+	var skeleton := smith.model.hero.skeleton
+	var start := smith.global_position.x
+	var reach := 0.0
 	var last := smith.state
 	for i in 600:
 		await get_tree().physics_frame
@@ -129,15 +135,31 @@ func sweeps() -> void:
 			var head := smith.hammer_head.global_position - smith.global_position
 			ahead = maxf(ahead, head.x * smith.facing)
 			highest = maxf(highest, head.y)
-		elif last == Dummy.State.ATTACK:
+			if head.x * smith.facing > 1.2:
+				lowest = minf(lowest, head.y)
+		if smith.clip_name() == EnemyModel.SMITH_SWEEP:
+			twist = maxf(twist, _twist(skeleton))
+			reach = maxf(reach, (smith.global_position.x - start) * smith.facing)
+		if last == Dummy.State.ATTACK and smith.state != last:
 			front += int(ahead > 1.2)
 			ahead = -9.0
 		if last == Dummy.State.RECOVER and smith.state == Dummy.State.CHASE:
 			break
 		last = smith.state
 	check(front == 2, "оба раза навершие проходит перед ним (%d)" % front)
-	check(highest < 2.6 or not smith.model.own_clips.has(EnemyModel.SMITH_SWEEP), "боковой — не сверху (навершие до %.2f м)" % highest)
+	check((highest < 3.2 and lowest < 2.0) or not smith.model.own_clips.has(EnemyModel.SMITH_SWEEP), "боковой — от плеча, не сверху, впереди — на высоте героя (навершие от %.2f до %.2f м)" % [highest, lowest])
 	check(gap < 0.15, "молот в руке (разрыв до %.2f м)" % gap)
+	if smith.model.own_clips.has(EnemyModel.SMITH_SWEEP):
+		check(twist < 70.0, "поясницу не скручивает (плечи к тазу до %.0f°)" % twist)
+		check(reach > 1.8 and reach < 3.0, "оба раза шагает вперёд, сколько давал рывок (всего %.1f м)" % reach)
+
+
+## Поворот плеч к тазу вокруг вертикали, градусы.
+func _twist(skeleton: Skeleton3D) -> float:
+	var line := func(left: String, right: String) -> Vector2:
+		var across := skeleton.get_bone_global_pose(skeleton.find_bone(left)).origin - skeleton.get_bone_global_pose(skeleton.find_bone(right)).origin
+		return Vector2(across.x, across.z)
+	return absf(rad_to_deg((line.call("LeftUpperLeg", "RightUpperLeg") as Vector2).angle_to(line.call("LeftUpperArm", "RightUpperArm"))))
 
 
 ## Кузнец в at разбегается на героя в hero_x; roll — герой перекатывается навстречу перед ударом.

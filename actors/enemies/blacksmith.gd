@@ -108,13 +108,21 @@ const HELD_EXTRA := 0.6
 const HELD_DRIFT := 0.14
 ## Доля отхода, пока молот лежит, где упал.
 const LIES_SHARE := 0.6
-## Боковой своим клипом: доля состояния → секунда клипа. Замах, замах следующего в серии (назад тем же путём), отход.
-const SWEEP_WINDUP := [[0.0, 0.45], [0.55, 1.05], [0.78, 2.1], [1.0, 2.42]]
-const SWEEP_QUICK := [[0.0, 3.0], [0.65, 2.1], [1.0, 2.42]]
-const SWEEP_HIT := 2.42
-const SWEEP_PAST := 2.78
-const SWEEP_AFTER := [[0.0, 2.78], [0.35, 3.0], [0.6, 3.55], [1.0, 4.1]]
-const SWEEP_HOLD := 3.0
+## Боковой своим клипом (второй съёмки, дубль 1): доля состояния → секунда клипа. Замах из стойки, замах следующего в
+## серии (назад тем же путём, подтянув ногу), отход в стойку.
+const SWEEP_WINDUP := [[0.0, 0.5], [0.45, 1.1], [0.58, 2.2], [1.0, 2.75]]
+const SWEEP_QUICK := [[0.0, 3.1], [0.55, 2.3], [1.0, 2.75]]
+const SWEEP_HIT := 2.75
+const SWEEP_PAST := 2.98
+const SWEEP_AFTER := [[0.0, 2.98], [0.2, 3.2], [0.45, 3.95], [1.0, 4.7]]
+const SWEEP_HOLD := 3.1
+## Шаг бокового — не рывок в момент удара, а настоящий: [секунда клипа, на сколько ушёл вперёд, м при росте 1]
+## (step_cut.py). Вперёд — в SWEEP_REACH раз дальше снятого: столько же, сколько давал рывок (1,3 м); назад — как снято.
+const SWEEP_STEP := [[0.0, 0.0], [2.3, 0.0], [2.43, 0.05], [2.53, 0.136], [2.62, 0.239], [2.72, 0.318], [2.82, 0.371], [2.92, 0.419],
+		[3.1, 0.48], [4.0, 0.48], [4.18, 0.398], [4.28, 0.324], [4.38, 0.252], [4.47, 0.185], [4.57, 0.128], [4.76, 0.052], [5.06, 0.0]]
+const SWEEP_REACH := 1.65
+const SWEEP_LUNGE := 2.0
+const SWEEP_SIZE := 1.6
 ## Таран своим клипом (дубль 2, выбор автора): отступил, осел с молотом на плече к RAM_STAMP, сжался и ждёт, к концу
 ## замаха — толчок. Стопа в клипе идёт по земле со скоростью 7,3 м/с, разбег — 11, поэтому бег быстрее снятого в RAM_PACE
 ## раз, иначе ноги скользят. Дольше снятого (упёрся в толпу) — назад на целый цикл шага.
@@ -616,7 +624,7 @@ func _configure(blow: Blow, quick: bool) -> void:
 	match blow:
 		Blow.SWEEP:
 			windup_time = (0.6 if quick else sweep_windup) * k
-			attack_lunge = 7.5
+			attack_lunge = SWEEP_LUNGE if _sweep_clip() else 7.5
 			recover_time = (0.3 if more else sweep_recover) * k
 			attack_hitbox.damage = 22.0
 		Blow.SLAM, Blow.SLAM_HELD, Blow.SLAM_BIG:
@@ -1210,6 +1218,20 @@ func _sweep_at(t: float) -> float:
 	return _along(SWEEP_AFTER, t / recover_time)
 
 
+func _sweep_clip() -> bool:
+	return model != null and model.own_clips.has(EnemyModel.SMITH_SWEEP)
+
+
+## Шаг бокового на следующий такт — в темп клипу, чтобы стопы не ехали. Замах следующего в серии назад не двигает.
+func _sweep_step(delta: float) -> void:
+	var way := _along(SWEEP_STEP, clip_at(delta)) - _along(SWEEP_STEP, clip_at())
+	if is_zero_approx(way) or (way < 0.0 and state != State.RECOVER):
+		return
+	var speed := way * SWEEP_SIZE * (SWEEP_REACH if way > 0.0 else 1.0) / delta
+	# Плюс то, что за такт съест торможение.
+	velocity.x = facing * (speed + signf(speed) * (20.0 if state == State.ATTACK else 30.0) * delta)
+
+
 ## Таран: удар ногой — на доле RAM_STAMP замаха; бег — в темп земле (RAM_PACE), пока бежит; дальше тормозит.
 func _ram_at(t: float) -> float:
 	match state:
@@ -1286,6 +1308,8 @@ func _update_extra(delta: float) -> void:
 			_afterimage()
 	elif state == State.WINDUP and _blow == Blow.RAM:
 		_ram_windup(delta)
+	if _blow == Blow.SWEEP and _sweep_clip() and state in [State.WINDUP, State.ATTACK, State.RECOVER]:
+		_sweep_step(delta)
 	_update_steps(delta)
 	# Модель стоит глубже героя (Visual в сцене), молот — между ними, куда бы босс ни смотрел.
 	hammer.position.z = 0.75 * facing
