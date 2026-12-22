@@ -4,11 +4,12 @@ extends Node
 ##
 ##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/smith_slam_video.tscn -- moves=sweep,ram,knee
 
-## Приём → серии ударов; ram и knee — свои постановки (_ram, _knee).
+## Приём → серии ударов; ram, ram_low (молот поперёк груди) и knee — свои постановки (_ram, _knee).
 const MOVES := {
 	"slam": [[Blacksmith.Blow.SLAM, Blacksmith.Blow.SLAM], [Blacksmith.Blow.SLAM_HELD]],
 	"sweep": [[Blacksmith.Blow.SWEEP], [Blacksmith.Blow.SWEEP, Blacksmith.Blow.SWEEP, Blacksmith.Blow.SLAM_HELD]],
 	"ram": [],
+	"ram_low": [],
 	"knee": [],
 }
 
@@ -46,8 +47,8 @@ func _ready() -> void:
 	_smith = smith
 	for name: String in _wanted():
 		print("SLAM MOVE ", name)
-		if name == "ram":
-			await _ram()
+		if name.begins_with("ram"):
+			await _ram(name == "ram_low")
 		elif name == "knee":
 			await _knee()
 		for move: Array in MOVES[name]:
@@ -82,7 +83,7 @@ func _do(chain: Array[Blacksmith.Blow], side: float) -> void:
 
 
 ## Сначала по герою, потом мимо (героя убрали с пути после удара ногой) — в туманную стену.
-func _ram() -> void:
+func _ram(low: bool) -> void:
 	_follow = true
 	# Сам пусть не разбегается, пока расставляем.
 	_smith._cooldowns[Blacksmith.Blow.RAM] = 99.0
@@ -92,12 +93,14 @@ func _ram() -> void:
 	_player.teleport(Vector3(1.5, y, 0.0))
 	_player.hurtbox.invulnerable = false
 	await _wait(0.6)
+	_next_ram(low)
 	await _do(chain, -1.0)
 	_player.health.current = _player.health.max_health
 	_player.hurtbox.invulnerable = true
 	_smith.global_position.x = -1.0
 	_player.teleport(Vector3(-7.5, y, 0.0))
 	await _wait(0.8)
+	_next_ram(low)
 	_smith._begin(chain, -1.0)
 	while not _smith._ram_stamped:
 		await get_tree().physics_frame
@@ -106,6 +109,12 @@ func _ram() -> void:
 	while _smith.state != Dummy.State.CHASE:
 		await get_tree().physics_frame
 	_follow = false
+
+
+## Следующий таран — этого вида: прежний уже шёл дважды подряд.
+func _next_ram(low: bool) -> void:
+	_smith._ram_low = not low
+	_smith._ram_same = 2
 
 
 ## Стойка сбита: отшатнулся и на колено.

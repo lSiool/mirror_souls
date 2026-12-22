@@ -104,6 +104,11 @@ const RAM_PACE := 1.5
 const RAM_RUN_END := 4.35
 const RAM_STRIDE := 0.77
 const RAM_AFTER := [[0.0, 4.46], [0.35, 4.67], [1.0, 5.1]]
+## Второй таран: молот поперёк груди, сам — в низком приседе. Удар, скорость и замах те же, другой только вид. Своего
+## торможения не снято: оседает в тот же присед и выпрямляется — начало клипа назад.
+const LOW_CLIP := [[0.0, 0.2], [0.36, 0.44], [0.6, 0.56], [0.85, 0.6], [1.0, 0.66]]
+const LOW_RUN := 0.66
+const LOW_AFTER := [[0.0, 0.56], [0.4, 0.47], [1.0, 0.2]]
 ## Пошатывание своим клипом: удар, ниже всего, выпрямился. Сбитая стойкость — до низа за STUMBLE_TIME, дальше колено.
 const REEL_FROM := 0.78
 const REEL_LOW := 1.6
@@ -156,6 +161,9 @@ var _leap_x := 0.0
 var _ram_left := 0.0
 var _ram_stamped := false
 var _ram_hit := false
+## Каким клипом этот таран (true — молот поперёк груди) и сколько раз подряд уже был такой.
+var _ram_low := false
+var _ram_same := 0
 var _step_t := 0.0
 ## Область удара молота из сцены — таран её сужает.
 var _hammer_box := Vector3.ZERO
@@ -603,6 +611,7 @@ func _configure(blow: Blow, quick: bool) -> void:
 			attack_hitbox.knockback = 12.0
 			_ram_stamped = false
 			_ram_hit = false
+			_pick_ram()
 		Blow.LEAP:
 			windup_time = 0.75 * k
 			attack_time = 1.6
@@ -813,6 +822,15 @@ func _on_hurt(hitbox: Hitbox) -> void:
 
 
 # --- Таран -----------------------------------------------------------------------
+
+## Вид тарана — случайно, но не больше двух одинаковых подряд.
+func _pick_ram() -> void:
+	var low := randf() < 0.5
+	if low == _ram_low and _ram_same >= 2:
+		low = not low
+	_ram_same = _ram_same + 1 if low == _ram_low else 1
+	_ram_low = low
+
 
 ## Замах: пятится, на ударе ногой решает, куда и сколько бежать.
 func _ram_windup(delta: float) -> void:
@@ -1063,7 +1081,10 @@ func clip_name() -> StringName:
 			elif _blow == Blow.SWEEP:
 				clip = EnemyModel.SMITH_SWEEP
 			elif _blow == Blow.RAM:
-				clip = EnemyModel.SMITH_BRAKE if state == State.RECOVER else EnemyModel.SMITH_RAM
+				if _ram_low and model.own_clips.has(EnemyModel.SMITH_RAM_LOW):
+					clip = EnemyModel.SMITH_BRAKE_LOW if state == State.RECOVER else EnemyModel.SMITH_RAM_LOW
+				else:
+					clip = EnemyModel.SMITH_BRAKE if state == State.RECOVER else EnemyModel.SMITH_RAM
 		State.STAGGER:
 			clip = EnemyModel.SMITH_STAGGER
 		State.OFF_BALANCE:
@@ -1083,6 +1104,8 @@ func clip_at(after := 0.0) -> float:
 			return _sweep_at(t)
 		EnemyModel.SMITH_RAM, EnemyModel.SMITH_BRAKE:
 			return _ram_at(t)
+		EnemyModel.SMITH_RAM_LOW, EnemyModel.SMITH_BRAKE_LOW:
+			return _ram_low_at(t)
 		EnemyModel.SMITH_STAGGER:
 			if state == State.OFF_BALANCE:
 				return lerpf(REEL_FROM, REEL_LOW, clampf(t / STUMBLE_TIME, 0.0, 1.0))
@@ -1120,6 +1143,16 @@ func _ram_at(t: float) -> float:
 			var at := RAM_RUN + t * RAM_PACE
 			return at if at < RAM_RUN_END else RAM_RUN_END - RAM_STRIDE + fmod(at - RAM_RUN_END, RAM_STRIDE)
 	return _along(RAM_AFTER, t / recover_time)
+
+
+## Второй таран: бега снято 4,4 с — на самый долгий разбег хватает без повтора.
+func _ram_low_at(t: float) -> float:
+	match state:
+		State.WINDUP:
+			return _along(LOW_CLIP, t / windup_time)
+		State.ATTACK:
+			return LOW_RUN + t * RAM_PACE
+	return _along(LOW_AFTER, t / recover_time)
 
 
 ## Удар сверху: навершие приходит в пол ровно к концу замаха — тогда же включается хитбокс и бьёт волна.

@@ -3,6 +3,8 @@ extends "res://tests/suite_base.gd"
 ## перекат сквозь него спасает, а стена арены оглушает. С клипами video2rig (их нет в git) и без них.
 
 var smith: Blacksmith
+## Вид тарана, который сейчас проверяем.
+var _low := false
 ## Насколько клип отставал от удара, худшее (с клипа).
 var _drift := 0.0
 
@@ -23,7 +25,9 @@ func body() -> void:
 	check(smith._engaged, "Кузнец встал")
 	smith.chase_speed = 0.0
 	await sweeps()
-	await ram()
+	picks()
+	await ram(false)
+	await ram(true)
 	check(_drift < 0.35, "клипы идут вместе с ударами (отставание до %.2f с)" % _drift)
 
 
@@ -92,7 +96,9 @@ func charge(at: float, hero_x: float, roll: bool) -> Dictionary:
 	player.health.current = player.health.max_health
 	var full := player.health.current
 	var chain: Array[Blacksmith.Blow] = [Blacksmith.Blow.RAM]
+	next_ram(_low)
 	smith._begin(chain, side)
+	check(smith._ram_low == _low, "вид тарана — заданный")
 	var seen := {"warned": 0.0, "gap": 0.0, "path": 0.0, "end": -1, "hurt": 0.0}
 	var start := at
 	var rolled := false
@@ -123,8 +129,32 @@ func charge(at: float, hero_x: float, roll: bool) -> Dictionary:
 	return seen
 
 
-func ram() -> void:
-	print("== Таран")
+## Вид тарана случаен, но трёх одинаковых подряд не бывает.
+func picks() -> void:
+	print("== Таран: какой из двух")
+	var row := 0
+	var longest := 0
+	var low := 0
+	var last := false
+	for i in 200:
+		smith._pick_ram()
+		row = row + 1 if smith._ram_low == last and i > 0 else 1
+		last = smith._ram_low
+		longest = maxi(longest, row)
+		low += int(last)
+	check(longest <= 2, "подряд не больше двух одинаковых (было %d)" % longest)
+	check(low > 60 and low < 140, "оба вида попадаются поровну (%d из 200)" % low)
+
+
+## Следующий таран будет этого вида: прежний вид уже шёл дважды.
+func next_ram(low: bool) -> void:
+	smith._ram_low = not low
+	smith._ram_same = 2
+
+
+func ram(low: bool) -> void:
+	print("== Таран, молот ", "поперёк груди" if low else "на плече")
+	_low = low
 	var hit: Dictionary = await charge(-2.0, 4.5, false)
 	check(hit.warned > 1.1, "замах предупреждает (%.2f с)" % hit.warned)
 	check(hit.hurt > 0.0, "стоящего на месте сбивает (урон %.0f)" % hit.hurt)
