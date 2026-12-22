@@ -65,6 +65,8 @@ const SMITH_BRAKE := &"Smith_Brake"
 ## Второй таран, молот поперёк груди, и его торможение.
 const SMITH_RAM_LOW := &"Smith_Ram_Low"
 const SMITH_BRAKE_LOW := &"Smith_Brake_Low"
+## Прыжок второй фазы: замах от земли, полёт, удар в выпаде.
+const SMITH_LEAP := &"Smith_Leap"
 const SMITH_STAGGER := &"Smith_Stagger"
 const OWN_CLIPS := {
 BLACKSMITH: {
@@ -74,6 +76,7 @@ BLACKSMITH: {
 	SMITH_BRAKE: ["res://assets/characters/silent_smith/clips/smith_ram.glb", "prop"],
 	SMITH_RAM_LOW: ["res://assets/characters/silent_smith/clips/smith_ram_low.glb", "prop"],
 	SMITH_BRAKE_LOW: ["res://assets/characters/silent_smith/clips/smith_ram_low.glb", "prop"],
+	SMITH_LEAP: ["res://assets/characters/silent_smith/clips/smith_leap.glb", "prop"],
 	SMITH_STAGGER: ["res://assets/characters/silent_smith/clips/smith_stagger.glb", "prop"],
 },
 CREEP: {

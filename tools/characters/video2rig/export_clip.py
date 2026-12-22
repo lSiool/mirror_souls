@@ -7,6 +7,9 @@ r"""Движение video2rig -> клип .glb на скелете игры (б
 Стойка.blend — исходный файл персонажа (build_stance.py): по ней руки доводятся до хвата в каждом кадре. Ладонь ложится
 на рукоять (вдоль неё может скользить), кисть встаёт к рукояти, как в стойке, локоть остаётся в своей плоскости.
 
+ground=50,67 (последним) — прыжок: в этих кадрах клипа (24 к/с) высота прыжка вычитается, нижняя стопа остаётся на полу —
+в игре вверх поднимает физика.
+
 Предмет: имя объекта, точка конца рукояти и направление вдоль неё в стартовой позе (build_stance.py). В .glb он — узел
 <Имя>Grip: начало — на конце рукояти, +Y в Godot — вдоль неё к навершию, как у узла молота Кузнеца.
 """
@@ -15,6 +18,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 a = sys.argv[sys.argv.index('--') + 1:]
+ground = [float(x) for x in a.pop().split('=')[1].split(',')] if a[-1].startswith('ground=') else None
 out, name, prop = a[0], a[1], a[2:]
 sc = bpy.context.scene
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
@@ -76,7 +80,34 @@ def hold(stance, at, way, ob):
     print('HOLD наибольший сдвиг кисти, м (кадр):', {k: (round(v[0], 3), v[1]) for k, v in worst.items()})
 
 
+def stay(ob):
+    """Прыжок без подъёма: таз и предмет опускаются на высоту нижней стопы."""
+    hips = arm.pose.bones['mixamorig_Hips']
+    low = lambda: min((arm.matrix_world @ p).z for s in ('Left', 'Right')
+                      for p in (arm.pose.bones[f'mixamorig_{s}ToeBase'].head, arm.pose.bones[f'mixamorig_{s}ToeBase'].tail))
+    k, rows = sc.render.fps / 24, []
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        rows.append((f, low(), hips.matrix.copy(), ob.matrix_world.copy() if ob else None))
+    floor = min(r[1] for r in rows)
+    top = 0
+    for f, z, body, thing in rows:
+        if not ground[0] * k <= f - f0 <= ground[1] * k:
+            continue
+        lift = Matrix.Translation((0, 0, floor - z))
+        top = max(top, z - floor)
+        sc.frame_set(f)
+        hips.matrix = lift @ body
+        hips.keyframe_insert('location', frame=f)
+        if ob:
+            ob.matrix_world = lift @ thing
+            ob.keyframe_insert('location', frame=f)
+    print('GROUND вычтена высота прыжка, м:', round(top, 2))
+
+
 keep = {arm}
+if ground:
+    stay(bpy.data.objects[prop[0]] if prop else None)
 if prop:
     ob = bpy.data.objects[prop[0]]
     at, way = (Vector(float(x) for x in s.split(',')) for s in prop[1:3])

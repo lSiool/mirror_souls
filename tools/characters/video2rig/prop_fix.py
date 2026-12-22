@@ -10,6 +10,9 @@
   3. ключи — 72 в секунду.
 Последний параметр — для бокового удара, секунды клипа: с первой по вторую навершие поворачивается на четверть оборота
 (боёк идёт по ходу удара, а не плашмя), с третьей по четвёртую — обратно; между ними не крутится.
+Рукоять прошла сквозь одежду или навершие ушло в пол — отвести один конец, другой стоит на месте (сколько угодно таких):
+  end:68,71,97,104:0.11,-0.07,0.05 — конец рукояти (head — навершие), кадры клипа: с первого по второй уходит, с третьего
+  по четвёртый возвращается; сдвиг в метрах (x — его левая сторона, −y — вперёд, z — вверх). Ладони идут за рукоятью.
 Пишет out/<клип><метка>-fix.npz. Импорт в Blender — при 72 кадрах/с (--python-expr, см. export_clip.py).
 """
 import json
@@ -24,6 +27,8 @@ sys.path.insert(0, '.')
 from video2rig.common import Project
 from video2rig.reader.fit import KeypointRig, creature_for, projector
 
+nudges = [a.split(':') for a in sys.argv if a.startswith(('end:', 'head:'))]
+sys.argv = [a for a in sys.argv if not a.startswith(('end:', 'head:'))]
 root, clip, tag, prop, at, way = sys.argv[1:7]
 out_tag = sys.argv[7] if len(sys.argv) > 7 else '-fix'
 quarter_at = [float(x) for x in sys.argv[8].split(',')] if len(sys.argv) > 8 else None
@@ -117,6 +122,13 @@ for init in ('fit', 'palms'):
     if best is None or loss.item() < best[0]:
         best = (loss.item(), base.detach().numpy(), d.detach().numpy(), off.detach().norm(dim=-1).numpy())
 _, base, s, off = best
+reach = float(along.max())
+for which, when, shift in nudges:
+    f = [float(x) for x in when.split(',')]
+    w = np.interp(np.arange(T), f, [0, 1, 1, 0])
+    move = (w * w * (3 - 2 * w))[:, None] * np.array([float(x) for x in shift.split(',')])
+    end, head = base + move * (which == 'end'), base + s * reach + move * (which == 'head')
+    base, s = end, (head - end) / np.linalg.norm(head - end, axis=1, keepdims=True)
 
 # Навершие. Перенос без кручения от кадра к кадру, затем плавная поправка к вертикальной плоскости рукояти.
 # Навершие симметрично: пол-оборота — то же положение, поэтому поправка считается по модулю 180 градусов.

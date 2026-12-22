@@ -4,12 +4,13 @@ extends Node
 ##
 ##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/smith_slam_video.tscn -- moves=sweep,ram,knee
 
-## Приём → серии ударов; ram, ram_low (молот поперёк груди) и knee — свои постановки (_ram, _knee).
+## Приём → серии ударов; ram, ram_low (молот поперёк груди), leap и knee — свои постановки (_ram, _leap, _knee).
 const MOVES := {
 	"slam": [[Blacksmith.Blow.SLAM, Blacksmith.Blow.SLAM], [Blacksmith.Blow.SLAM_HELD]],
 	"sweep": [[Blacksmith.Blow.SWEEP], [Blacksmith.Blow.SWEEP, Blacksmith.Blow.SWEEP, Blacksmith.Blow.SLAM_HELD]],
 	"ram": [],
 	"ram_low": [],
+	"leap": [],
 	"knee": [],
 }
 
@@ -49,6 +50,8 @@ func _ready() -> void:
 		print("SLAM MOVE ", name)
 		if name.begins_with("ram"):
 			await _ram(name == "ram_low")
+		elif name == "leap":
+			await _leap()
 		elif name == "knee":
 			await _knee()
 		for move: Array in MOVES[name]:
@@ -117,6 +120,17 @@ func _next_ram(low: bool) -> void:
 	_smith._ram_same = 2
 
 
+## Прыжок второй фазы: с 7,5 м на героя, перед камнем — ноги видны.
+func _leap() -> void:
+	_follow = true
+	_smith.global_position.x = 1.5
+	_player.teleport(Vector3(-6.0, _smith.global_position.y + 0.1, 0.0))
+	await _wait(0.6)
+	var chain: Array[Blacksmith.Blow] = [Blacksmith.Blow.LEAP]
+	await _do(chain, -1.0)
+	_follow = false
+
+
 ## Стойка сбита: отшатнулся и на колено.
 func _knee() -> void:
 	_places()
@@ -156,7 +170,7 @@ func _process(_delta: float) -> void:
 		_cam.global_position.x = _smith.global_position.x - 1.5
 		_cam.fov = 46.0
 	var model := _smith.model
-	print("SLAM %d %s t=%.2f clip=%s/%s/%.1f angle=%.2f roll=%.2f head=%.2f gap=%.3f right=%.2f left=%.2f" % [Engine.get_frames_drawn(),
-		Dummy.State.keys()[_smith.state], _smith._state_time, "%.2f" % model.hero.anim.current_animation_position if model.clip_leads else "-", model.hero.anim.is_playing(), model.hero.anim.speed_scale,
+	print("SLAM %d %s x=%.2f y=%.2f hx=%.2f t=%.2f clip=%s/%s/%.1f angle=%.2f roll=%.2f head=%.2f gap=%.3f right=%.2f left=%.2f" % [Engine.get_frames_drawn(),
+		Dummy.State.keys()[_smith.state], _smith.global_position.x, _smith.global_position.y, _smith.hammer_head.global_position.x, _smith._state_time, "%.2f" % model.hero.anim.current_animation_position if model.clip_leads else "-", model.hero.anim.is_playing(), model.hero.anim.speed_scale,
 		_smith.hammer.rotation.z, _smith.hammer.rotation.y, _smith.hammer_head.global_position.y - _smith.global_position.y,
 		_smith.weapon_gap(), model.grip_at.y, model._clip_gap])

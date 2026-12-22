@@ -1,5 +1,5 @@
 extends "res://tests/suite_base.gd"
-## Боковой удар и таран Кузнеца (§6.3): боковой идёт перед ним и не сверху; таран предупреждает замахом, сбивает стоящего,
+## Боковой удар, таран и прыжок Кузнеца (§6.3): боковой идёт перед ним и не сверху; таран предупреждает замахом, сбивает стоящего,
 ## перекат сквозь него спасает, а стена арены оглушает. С клипами video2rig (их нет в git) и без них.
 
 var smith: Blacksmith
@@ -28,6 +28,7 @@ func body() -> void:
 	picks()
 	await ram(false)
 	await ram(true)
+	await leap()
 	check(_drift < 0.35, "клипы идут вместе с ударами (отставание до %.2f с)" % _drift)
 
 
@@ -127,6 +128,62 @@ func charge(at: float, hero_x: float, roll: bool) -> Dictionary:
 	seen.hurt = full - player.health.current
 	player.health.current = player.health.max_health
 	return seen
+
+
+## Прыжок второй фазы: приземлился перед стоящим героем, ударил молотом, волны — после стоп; следом бьют волны.
+func leap() -> void:
+	print("== Прыжок")
+	for i in 600:
+		if smith.state == Dummy.State.CHASE:
+			break
+		await get_tree().physics_frame
+	smith.global_position.x = 9.0
+	await put(Vector3(1.0, 0.1, 0.0), 1.0)
+	player.restore()
+	player.hurtbox.invulnerable = false
+	player._combat_t = 99.0
+	player.health.current = player.health.max_health
+	var stood := player.global_position.x
+	var floor_y := smith.global_position.y
+	var chain: Array[Blacksmith.Blow] = [Blacksmith.Blow.LEAP]
+	smith._begin(chain, -1.0)
+	var warned := 0.0
+	var top := 0.0
+	var landed := -1.0
+	var struck := -1.0
+	var gap := 0.0
+	var head := 9.0
+	for i in 400:
+		await get_tree().physics_frame
+		gap = maxf(gap, smith.weapon_gap())
+		watch()
+		if smith.state == Dummy.State.WINDUP:
+			warned = smith._state_time
+		elif smith.state == Dummy.State.ATTACK:
+			top = maxf(top, smith.global_position.y - floor_y)
+			struck = smith._state_time
+			if smith.is_on_floor() and top > 1.0 and landed < 0.0:
+				landed = smith._state_time
+		elif smith.state == Dummy.State.RECOVER:
+			head = smith.hammer_head.global_position.y - smith.global_position.y
+			break
+	var own := smith.model.own_clips.has(EnemyModel.SMITH_LEAP)
+	check(warned > (0.85 if own else 0.5), "замах предупреждает (%.2f с)" % warned)
+	check(top > 2.0, "взлетает (%.1f м)" % top)
+	check(landed > 0.0 and struck - landed < 0.3, "удар сразу за стопами (через %.2f с)" % (struck - landed))
+	check(head < 0.9 or not own, "в момент удара навершие у пола (%.2f м)" % head)
+	var space := absf(smith.global_position.x - stood)
+	check(space < 3.0, "приземлился рядом с тем местом, где стоял герой (%.1f м)" % space)
+	check(player.health.current < player.health.max_health, "стоящего на месте достаёт (урон %.0f)" % (player.health.max_health - player.health.current))
+	player.hurtbox.invulnerable = true
+	print("   герой: стоял %.1f, теперь %.1f; Кузнец %.1f" % [stood, player.global_position.x, smith.global_position.x])
+	for i in 200:
+		if smith.state != Dummy.State.RECOVER:
+			break
+		await get_tree().physics_frame
+		gap = maxf(gap, smith.weapon_gap())
+		watch()
+	check(gap < 0.15, "молот в руке (разрыв до %.2f м)" % gap)
 
 
 ## Вид тарана случаен, но трёх одинаковых подряд не бывает.

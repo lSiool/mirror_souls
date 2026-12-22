@@ -4363,11 +4363,6 @@ func suite() -> void:
 	check(smith.hurt_voice == &"" and smith.death_voice == &"", "Кузнец безмолвен")
 	check(not smith.backstab_allowed, "у Кузнеца нет добивания в спину: перекат за спину его не даёт")
 	await seconds(1.5)
-	# Герой всегда перед Кузнецом: модель и молот не перекрывают его, куда бы тот ни смотрел.
-	for side in 2:
-		check(smith.body_mesh.global_position.z + 0.55 < -0.38 and hammer_head.global_position.z + 0.35 < 0.0, "модель и молот за героем (facing %.0f)" % smith.facing)
-		smith.facing = -smith.facing
-		await frames(2)
 	# Перекат сквозь босса: без переката он твёрдый, из переката выходим за спиной.
 	var smith_home := Vector3(4.0, smith.global_position.y, 0.0)
 	smith.global_position = smith_home

@@ -33,6 +33,18 @@ const HUMAN_COLOR := Color(0.42, 0.33, 0.28)
 const LEAP_UP := 13.0
 const LEAP_AIR := 0.85
 const LEAP_MAX_X := 12.0
+const LEAP_WINDUP := 0.75
+## Прыжок своим клипом (дубль 5, выбор автора): отвёл молот назад к земле, замер, мах тянет вверх; в воздухе молот за
+## спиной, стопы касаются пола — и через LEAP_SLAM секунд бьёт навершие, волны — от него. Замах длиннее: его видно.
+## Приземляется не на героя, а на LEAP_REACH ближе — бьёт молот. Высоты в клипе нет, вверх поднимает физика.
+const LEAP_CLIP_WINDUP := 1.2
+const LEAP_REACH := 1.8
+const LEAP_SLAM := 0.17
+const LEAP_CLIP := [[0.0, 0.3], [0.38, 0.92], [0.76, 1.85], [1.0, 2.1]]
+const LEAP_FLIGHT := [[0.0, 2.1], [0.2, 2.25], [0.7, 2.6], [0.87, 2.75]]
+const LEAP_LANDED := 2.75
+const LEAP_HIT := 2.94
+const LEAP_AFTER := [[0.0, 2.94], [0.4, 3.85], [1.0, 4.7]]
 ## Таран (§6.3, 2026-12-22). Замах читается по шагам: пятится и опускает шлем, на доле RAM_STAMP бьёт ногой в землю —
 ## до удара ногой ещё доворачивается за героем, после направление и длина разбега решены. Бежит чуть дальше того места,
 ## где герой стоял; быстрее бега героя, поэтому уходить — перекатом сквозь него. Пробежал мимо и упёрся в стену — оглушён.
@@ -158,6 +170,8 @@ var _engaged := false
 var _scene_running := false
 var _cooldowns := {}
 var _leap_x := 0.0
+## Когда приземлился (по _state_time); −1 — ещё в воздухе.
+var _leap_down := -1.0
 var _ram_left := 0.0
 var _ram_stamped := false
 var _ram_hit := false
@@ -613,8 +627,9 @@ func _configure(blow: Blow, quick: bool) -> void:
 			_ram_hit = false
 			_pick_ram()
 		Blow.LEAP:
-			windup_time = 0.75 * k
+			windup_time = (LEAP_CLIP_WINDUP if _leap_clip() else LEAP_WINDUP) * k
 			attack_time = 1.6
+			_leap_down = -1.0
 			attack_lunge = 0.0
 			recover_time = 1.2
 			attack_hitbox.damage = 38.0
@@ -633,7 +648,10 @@ func _on_attack_started() -> void:
 		Blow.LEAP:
 			velocity.y = LEAP_UP
 			if _player:
-				_leap_x = clampf((_player.global_position.x - global_position.x) / LEAP_AIR, -LEAP_MAX_X, LEAP_MAX_X)
+				var path := _player.global_position.x - global_position.x
+				if _leap_clip():
+					path = signf(path) * maxf(absf(path) - LEAP_REACH, 0.0)
+				_leap_x = clampf(path / LEAP_AIR, -LEAP_MAX_X, LEAP_MAX_X)
 		Blow.HANDS:
 			attack_hitbox.active = false
 			_cast_hands()
@@ -642,6 +660,24 @@ func _on_attack_started() -> void:
 			Sfx.play(&"boulder_rumble", global_position, -4.0)
 		_:
 			Sfx.play(&"sword_swing", global_position, 4.0)
+
+
+func _leap_clip() -> bool:
+	return model != null and model.own_clips.has(EnemyModel.SMITH_LEAP)
+
+
+## Полёт и приземление. Клипом: сперва стопы, потом навершие — удар и волны от него; без клипа — сразу.
+func _leap_run() -> void:
+	if _leap_down < 0.0:
+		velocity.x = _leap_x
+		if is_on_floor() and _state_time > 0.2:
+			_leap_down = _state_time
+	if _leap_down < 0.0:
+		return
+	velocity.x = 0.0
+	if not _leap_clip() or _state_time >= _leap_down + LEAP_SLAM:
+		_impact(true)
+		_set_state(State.RECOVER)
 
 
 ## Удар о камень: заметно и без попадания по герою.
@@ -1085,6 +1121,8 @@ func clip_name() -> StringName:
 					clip = EnemyModel.SMITH_BRAKE_LOW if state == State.RECOVER else EnemyModel.SMITH_RAM_LOW
 				else:
 					clip = EnemyModel.SMITH_BRAKE if state == State.RECOVER else EnemyModel.SMITH_RAM
+			elif _blow == Blow.LEAP:
+				clip = EnemyModel.SMITH_LEAP
 		State.STAGGER:
 			clip = EnemyModel.SMITH_STAGGER
 		State.OFF_BALANCE:
@@ -1106,6 +1144,8 @@ func clip_at(after := 0.0) -> float:
 			return _ram_at(t)
 		EnemyModel.SMITH_RAM_LOW, EnemyModel.SMITH_BRAKE_LOW:
 			return _ram_low_at(t)
+		EnemyModel.SMITH_LEAP:
+			return _leap_at(t)
 		EnemyModel.SMITH_STAGGER:
 			if state == State.OFF_BALANCE:
 				return lerpf(REEL_FROM, REEL_LOW, clampf(t / STUMBLE_TIME, 0.0, 1.0))
@@ -1155,6 +1195,18 @@ func _ram_low_at(t: float) -> float:
 	return _along(LOW_AFTER, t / recover_time)
 
 
+## Прыжок: в воздухе — по времени полёта, а нижний кадр ждёт пола (внизу может оказаться яма); дальше — от приземления.
+func _leap_at(t: float) -> float:
+	match state:
+		State.WINDUP:
+			return _along(LEAP_CLIP, t / windup_time)
+		State.ATTACK:
+			if _leap_down < 0.0:
+				return _along(LEAP_FLIGHT, t)
+			return lerpf(LEAP_LANDED, LEAP_HIT, clampf((t - _leap_down) / LEAP_SLAM, 0.0, 1.0))
+	return _along(LEAP_AFTER, t / recover_time)
+
+
 ## Удар сверху: навершие приходит в пол ровно к концу замаха — тогда же включается хитбокс и бьёт волна.
 func _slam_at(t: float) -> float:
 	match state:
@@ -1191,10 +1243,7 @@ func _update_extra(delta: float) -> void:
 			Blow.RAM:
 				_ram_run(delta)
 			Blow.LEAP:
-				velocity.x = _leap_x
-				if is_on_floor() and _state_time > 0.2:
-					_impact(true)
-					_set_state(State.RECOVER)
+				_leap_run()
 		_trail_t -= delta
 		if _trail_t <= 0.0 and _blow != Blow.RAM:
 			_trail_t = 0.03
