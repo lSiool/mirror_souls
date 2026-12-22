@@ -18,7 +18,7 @@ extends Node3D
 ## GripHands разворачивает кулак поперёк рукояти, и молот ложится в ладонь правой кисти
 ## по итоговой позе скелета — оружие всегда в руке. Тащит молот за спиной — одной рукой,
 ## поднял — двумя; чем выше молот, тем ближе левая кисть подъезжает к правой по древку.
-## Ходит тяжёлым шагом проклятого (Zombie_Walk_Fwd), волок — бегом. Сцены (сидит на камне,
+## Ходит тяжёлым шагом проклятого (Zombie_Walk_Fwd), таран — бегом. Сцены (сидит на камне,
 ## на колене) — клипами по Dummy._model_pose().
 ##
 ## Вампир перед превращением в мышь (Vampire): глаза разгораются (eyes_flare), руки раскинуты, плащ
@@ -54,13 +54,22 @@ const ARM_ROOM := {WEREWOLF_YOUNG: Vector2(0.37, 0.45)}
 ## «@Имя» — клип из самой модели (.glb с анимациями); третьим и четвёртым — отрезок клипа, с и по (с):
 ## у Creep в одном клипе автора удар повторён несколько раз.
 const MIXAMO := "res://assets/characters/anims/mixamo/%s.fbx"
-## Удар сверху Кузнеца (video2rig, 2026-12-22: MiniMax H3 → подгонка → tools/characters/video2rig/export_clip.py).
-## Режим prop — кости и молот вместе: молот ведёт дорожка узла HammerGrip. Клипа в git нет (лицензия H3 —
-## docs/LICENSES.md); нет файла — прежняя поза под молотом (SMITH_POSES).
+## Движения Кузнеца (video2rig, 2026-12-22: MiniMax H3 → подгонка → tools/characters/video2rig/export_clip.py).
+## Режим prop — кости и молот вместе: молот ведёт дорожка узла HammerGrip. Клипов в git нет (лицензия H3 —
+## docs/LICENSES.md); нет файла — прежняя поза под молотом (SMITH_POSES). Какой клип и какой его кадр — Blacksmith.clip_name/clip_at.
 const SMITH_SLAM := &"Smith_Slam"
+const SMITH_SWEEP := &"Smith_Sweep"
+const SMITH_RAM := &"Smith_Ram"
+## Конец того же клипа под своим именем: из бега в торможение — плавный переход, а не перемотка.
+const SMITH_BRAKE := &"Smith_Brake"
+const SMITH_STAGGER := &"Smith_Stagger"
 const OWN_CLIPS := {
 BLACKSMITH: {
 	SMITH_SLAM: ["res://assets/characters/silent_smith/clips/smith_overhead.glb", "prop"],
+	SMITH_SWEEP: ["res://assets/characters/silent_smith/clips/smith_sweep.glb", "prop"],
+	SMITH_RAM: ["res://assets/characters/silent_smith/clips/smith_ram.glb", "prop"],
+	SMITH_BRAKE: ["res://assets/characters/silent_smith/clips/smith_ram.glb", "prop"],
+	SMITH_STAGGER: ["res://assets/characters/silent_smith/clips/smith_stagger.glb", "prop"],
 },
 CREEP: {
 	&"Idle": ["@Idle1", "loop"],
@@ -172,9 +181,11 @@ const TWO_HANDS_UNTIL := 1.95
 ## Как быстро тело Кузнеца входит в свою позу и отдаёт её клипу (вздрог, сцены).
 const SMITH_BLEND := 5.0
 ## Вход в клип удара и выход из него (с), руки на выходе — быстрее (доля); начало узла HammerGrip (конец рукояти) — на столько ниже начала молота (м).
-const SLAM_BLEND := 0.25
-const SLAM_OUT := 0.45
-const SLAM_OUT_ARMS := 3.0
+const CLIP_BLEND := 0.25
+const CLIP_OUT := 0.45
+## Отстал от удара больше чем на столько (с клипа) — ставится на место сразу.
+const CLIP_DRIFT := 0.3
+const CLIP_OUT_ARMS := 3.0
 const HAMMER_ORIGIN := 0.27
 ## Дыхание в стойке: размах наклона и частота.
 const BREATH := 0.03
@@ -211,15 +222,18 @@ var _weapon: Node3D
 var _grip_hands: GripHands
 ## Где на оружии лежит правая ладонь (пространство оружия).
 var grip_at := Vector3.ZERO
-## Удар сверху клипом: идёт ли, насколько вошёл, молот в клипе, поворот молота на входе и перевёрнут ли он вокруг
-## рукояти (навершие симметрично — берём сторону, до которой ближе).
-var slamming := false
-var _slam := 0.0
-var _slam_grip: Node3D
-var _slam_from := Basis.IDENTITY
-var _slam_flip := Basis.IDENTITY
-var _slam_at := 0.0
-var _slam_gap := 0.0
+## Движение клипом с молотом: ведёт ли, какой клип, насколько вошёл (_clip_share) и насколько молот довернулся до клипа
+## (_clip_turn: клип сменился — снова с нуля), поворот молота на входе и перевёрнут ли он вокруг рукояти (навершие
+## симметрично — берём сторону, до которой ближе).
+var clip_leads := false
+var _prop_clip := &""
+var _clip_turn := 0.0
+var _clip_share := 0.0
+var _clip_grip: Node3D
+var _clip_from := Basis.IDENTITY
+var _clip_flip := Basis.IDENTITY
+var _clip_palm := 0.0
+var _clip_gap := 0.0
 var _palms: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 ## Скелет уже обновлялся и оружие лежит в ладони (до первого обновления ладоней ещё нет).
 var holding := false
@@ -275,10 +289,10 @@ func _setup(body_material: Material) -> void:
 			player.name = &"AnimationPlayer"
 			own.add_child(player)
 		player.add_animation_library(&"", _library(own_lib))
-		if own_clips.has(SMITH_SLAM):
-			_slam_grip = Node3D.new()
-			_slam_grip.name = &"HammerGrip"
-			own.add_child(_slam_grip)
+		if look == BLACKSMITH and not own_clips.is_empty():
+			_clip_grip = Node3D.new()
+			_clip_grip.name = &"HammerGrip"
+			own.add_child(_clip_grip)
 		hero.add_child(own)
 	lean.add_child(hero)
 	var mesh := hero.find_child("Mannequin", true, false) as MeshInstance3D
@@ -313,8 +327,8 @@ func _setup(body_material: Material) -> void:
 		_grip_hands = GripHands.new()
 		_grip_hands.name = &"GripHands"
 		hero.skeleton.add_child(_grip_hands)
-		if _slam_grip:
-			_grip_hands.before = _slam_hold
+		if _clip_grip:
+			_grip_hands.before = _clip_hold
 		grip_at = _enemy._grip_points()[0]
 		# Кости сглаживание физики не ждут, а оружие отставало от рук на кадр.
 		_weapon.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -607,7 +621,7 @@ func _weapon_to_hand() -> void:
 	_palms = [to_visual * _grip_hands.palm(0), to_visual * _grip_hands.palm(1)]
 	holding = true
 	grip_at = _enemy._grip_points()[0]
-	grip_at.y = lerpf(grip_at.y, _slam_at, _slam)
+	grip_at.y = lerpf(grip_at.y, _clip_palm, _clip_share)
 	_weapon.position = _palms[0] - _weapon.basis * grip_at
 
 
@@ -627,7 +641,7 @@ func update(delta: float) -> void:
 	# Сцена (сидит, на колене) — свой клип; таз на месте, хоть Visual и опущен для примитивов.
 	var scene_pose := enemy._model_pose()
 	if look == BLACKSMITH:
-		_update_slam(delta)
+		_update_prop_clip(delta)
 		# Примитивы Кузнеца в сценах опускают Visual (сел, встал на колено) — у манекена это делают
 		# клипы, поэтому ноги остаются на земле.
 		position.y = -enemy.visual.position.y + _seat(scene_pose == &"Sitting_Idle")
@@ -639,6 +653,9 @@ func update(delta: float) -> void:
 		lean.rotation.z = 0.0
 		if _smith:
 			_smith_weights(0.0, 0.0, delta)
+			if holding:
+				# Blacksmith повернул молот — рукоять снова в ладони.
+				_weapon.position = _palms[0] - _weapon.basis * grip_at
 		_scene_pose = scene_pose
 		_update_palms(false, t, delta)
 		return
@@ -764,7 +781,7 @@ func _update_blacksmith(state: Dummy.State, delta: float) -> void:
 	var body := 1.0
 	var legs := 1.0
 	var walking := false
-	if slamming:
+	if clip_leads:
 		_smith_pose = _pose_for(_weapon.rotation.z)
 		_smith_weights(0.0, 0.0, delta)
 		return
@@ -791,7 +808,7 @@ func _update_blacksmith(state: Dummy.State, delta: float) -> void:
 				hero.play(&"NinjaJump_Idle", tempo)
 				legs = 0.0
 			elif state == Dummy.State.ATTACK and enemy.attack_time > 0.5 and speed > WALK_SPEED:
-				# Волок: бежит, молот за спиной высекает искры.
+				# Таран без клипа: бежит, молот на плече, корпус вперёд.
 				hero.play(&"Jog_Fwd", clampf(speed / (JOG_SPEED * size), 0.7, 1.4))
 				legs = 0.0
 				walking = true
@@ -799,9 +816,9 @@ func _update_blacksmith(state: Dummy.State, delta: float) -> void:
 				hero.play(&"Zombie_Walk_Fwd", speed / (WALK_SPEED * size))
 				legs = 0.0
 				walking = true
-			elif hero._clip == SMITH_SLAM:
-				# Опускает поднятый молот за спину — не рывком.
-				hero.play(&"Idle", tempo, SLAM_OUT)
+			elif _prop_clip != &"" and hero._clip == _prop_clip:
+				# Клип отпустил: молот уходит за спину не рывком.
+				hero.play(&"Idle", tempo, CLIP_OUT)
 			else:
 				hero.play(&"Idle", tempo)
 	if state == Dummy.State.BLINDED and enemy.blind_reaction == CreatureKind.Reaction.RUB_EYES:
@@ -827,67 +844,75 @@ func _update_blacksmith(state: Dummy.State, delta: float) -> void:
 		_weapon.position = _palms[0] - _weapon.basis * grip_at
 
 
-## Удар сверху клипом: кадр клипа — по времени удара (Blacksmith.slam_clip_at), поэтому смола и остановки боя его
+## Движение клипом: кадр клипа — по времени удара (Blacksmith.clip_at), поэтому смола и остановки боя его
 ## не сбивают. Клип отпустил — молот дальше ведёт Blacksmith с того места, где он есть.
-func _update_slam(delta: float) -> void:
-	if _slam_grip == null:
+func _update_prop_clip(delta: float) -> void:
+	if _clip_grip == null:
 		return
 	var smith := _enemy as Blacksmith
-	var at := smith.slam_clip_at()
+	var at := smith.clip_at()
 	if at >= 0.0:
-		if not slamming:
-			slamming = true
-			_slam_from = _weapon.basis.orthonormalized()
-			hero._clip = SMITH_SLAM
+		var clip: StringName = smith.clip_name()
+		if not clip_leads or clip != _prop_clip:
+			clip_leads = true
+			_prop_clip = clip
+			_clip_turn = 0.0
+			_clip_from = _weapon.basis.orthonormalized()
+			hero._clip = clip
 			hero._clip_end = 0.0
-			hero.anim.play(SMITH_SLAM, SLAM_BLEND)
+			hero.anim.play(clip, CLIP_BLEND)
 			hero.anim.seek(at, true)
-			_slam_flip = Basis.IDENTITY
-			if _slam_basis(at).x.dot(_slam_from.x) < 0.0:
-				_slam_flip = Basis(Vector3.UP, PI)
+			_clip_flip = Basis.IDENTITY
+			if _clip_basis(at).x.dot(_clip_from.x) < 0.0:
+				_clip_flip = Basis(Vector3.UP, PI)
+		elif not hero.anim.is_playing() or absf(hero.anim.current_animation_position - at) > CLIP_DRIFT:
+			# Смена клипа попала на остановку времени (HitStop) — плеер встаёт и дальше сам не идёт.
+			hero.anim.play(clip)
+			hero.anim.seek(at, true)
 		# Назад — подъём молота от пола.
-		hero.anim.speed_scale = clampf((smith.slam_clip_at(delta) - hero.anim.current_animation_position) / maxf(delta, 0.001), -6.0, 6.0)
-	elif slamming:
-		slamming = false
+		hero.anim.speed_scale = clampf((smith.clip_at(delta) - hero.anim.current_animation_position) / maxf(delta, 0.001), -6.0, 6.0)
+	elif clip_leads:
+		clip_leads = false
 		# Из двух одинаковых сторон навершия — та, что без разворота вокруг рукояти.
 		if absf(_weapon.rotation.y) > PI * 0.5:
 			_weapon.basis = _weapon.basis * Basis(Vector3.UP, PI)
-	_slam = move_toward(_slam, 1.0 if slamming else 0.0, delta / (SLAM_BLEND if slamming else SLAM_OUT))
+	_clip_turn = minf(_clip_turn + delta / CLIP_BLEND, 1.0)
+	_clip_share = move_toward(_clip_share, 1.0 if clip_leads else 0.0, delta / (CLIP_BLEND if clip_leads else CLIP_OUT))
 
 
 ## Молот в клипе на времени at, в мире: прямо из дорожек — на узле он в начале удара смешан с прошлым.
-func _slam_pose(at: float) -> Transform3D:
-	var clip := hero.anim.get_animation(SMITH_SLAM)
+func _clip_pose(at: float) -> Transform3D:
+	var clip := hero.anim.get_animation(_prop_clip)
 	var turn := clip.rotation_track_interpolate(clip.find_track(^"HammerGrip", Animation.TYPE_ROTATION_3D), at)
 	var origin := clip.position_track_interpolate(clip.find_track(^"HammerGrip", Animation.TYPE_POSITION_3D), at)
-	return (_slam_grip.get_parent() as Node3D).global_transform * Transform3D(Basis(turn), origin)
+	return (_clip_grip.get_parent() as Node3D).global_transform * Transform3D(Basis(turn), origin)
 
 
 ## Поворот молота из клипа (пространство Visual).
-func _slam_basis(at: float) -> Basis:
-	return (get_parent_node_3d().global_basis.orthonormalized().inverse() * _slam_pose(at).basis).orthonormalized() * _slam_flip
+func _clip_basis(at: float) -> Basis:
+	return (get_parent_node_3d().global_basis.orthonormalized().inverse() * _clip_pose(at).basis).orthonormalized() * _clip_flip
 
 
 ## Перед работой кулаков, по позе этого кадра: молот — как в клипе, обе ладони — там, где держат его в клипе.
-func _slam_hold() -> void:
-	if not slamming:
+func _clip_hold() -> void:
+	if not clip_leads:
 		_grip_hands.follow = 1.0
 		return
 	var at := hero.anim.current_animation_position
-	var hammer := _slam_pose(at)
+	var hammer := _clip_pose(at)
 	var along := hammer.basis.y.normalized()
 	var skeleton := hero.skeleton
 	var spots: Array[float] = []
 	for side: String in ["RightHand", "LeftHand"]:
 		var palm := skeleton.global_transform * (skeleton.get_bone_global_pose(skeleton.find_bone(side)) * GripHands.PALM)
 		spots.append((palm - hammer.origin).dot(along) - HAMMER_ORIGIN)
-	_slam_at = spots[0]
-	_slam_gap = spots[1] - spots[0]
-	_weapon.basis = _slam_from.slerp(_slam_basis(at), smoothstep(0.0, 1.0, _slam))
+	_clip_palm = spots[0]
+	_clip_gap = spots[1] - spots[0]
+	_weapon.basis = _clip_from.slerp(_clip_basis(at), smoothstep(0.0, 1.0, _clip_turn))
 	var axis := (get_parent_node_3d().global_basis * _weapon.basis.y).normalized()
 	_grip_hands.axes = [axis, axis]
-	_grip_hands.follow_gap = _slam_gap
-	_grip_hands.follow = _slam
+	_grip_hands.follow_gap = _clip_gap
+	_grip_hands.follow = _clip_share
 
 
 ## Тело Кузнеца входит в позу и отдаёт её клипу плавно; без физики (статуя) — сразу.
@@ -917,7 +942,7 @@ static func _pose_for(angle: float) -> Array:
 ## Кузнец в бою: правая ладонь идёт по дуге своей позы (не ниже, чем позволяет пол под навершием),
 ## локти — к полюсам позы, левая кисть — выше по древку, а у поднятого молота подъезжает к правой.
 func _hold_hammer() -> void:
-	_ik.influence = 1.0 - (_slam if slamming else clampf(1.0 - (1.0 - _slam) * SLAM_OUT_ARMS, 0.0, 1.0))
+	_ik.influence = 1.0 - (_clip_share if clip_leads else clampf(1.0 - (1.0 - _clip_share) * CLIP_OUT_ARMS, 0.0, 1.0))
 	var visual := get_parent_node_3d()
 	var points := _enemy._grip_points()
 	var angle := _weapon.rotation.z
@@ -939,7 +964,7 @@ func _hold_hammer() -> void:
 		# IK ведёт левую кисть к древку, точно на место её кладёт GripHands (follow_gap).
 		var gap := minf(pose[8], points[1].y - points[0].y)
 		_targets[1].global_position = visual.global_transform * _wrist_for(grip + along * gap, -1.0)
-		_grip_hands.follow_gap = lerpf((visual.global_basis * along * gap).length(), _slam_gap, _slam)
+		_grip_hands.follow_gap = lerpf((visual.global_basis * along * gap).length(), _clip_gap, _clip_share)
 	else:
 		_grip_hands.follow_gap = 0.0
 		# Левая свободна: висит у бедра.

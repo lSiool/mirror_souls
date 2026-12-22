@@ -11,7 +11,8 @@ extends Dummy
 ##
 ## Фаза 1: боковой; крест — два удара сверху наискосок (с правого плеча в пол слева, пауза у пола,
 ## из-за левого плеча в пол справа), каждый с волной; серия «боковой, боковой, сверху с задержкой»;
-## волок — тащит молот с искрами и бьёт снизу. Перед первым ударом сверху кладёт молот на плечо.
+## таран — пятится, опускает шлем и бьёт ногой в землю, потом бежит плечом вперёд; от переката уходит в туманную
+## стену и оглушён. Перед первым ударом сверху кладёт молот на плечо.
 ## Фаза 2 добавляет: прыжок на героя с кольцом волн, три удара сверху подряд, руки духа из земли.
 ## Побеждён один раз за игру (boss_flag).
 
@@ -32,8 +33,29 @@ const HUMAN_COLOR := Color(0.42, 0.33, 0.28)
 const LEAP_UP := 13.0
 const LEAP_AIR := 0.85
 const LEAP_MAX_X := 12.0
-const DRAG_SPEED := 8.0
-const DRAG_TIME := 0.75
+## Таран (§6.3, 2026-12-22). Замах читается по шагам: пятится и опускает шлем, на доле RAM_STAMP бьёт ногой в землю —
+## до удара ногой ещё доворачивается за героем, после направление и длина разбега решены. Бежит чуть дальше того места,
+## где герой стоял; быстрее бега героя, поэтому уходить — перекатом сквозь него. Пробежал мимо и упёрся в стену — оглушён.
+const RAM_WINDUP := 1.25
+const RAM_STAMP := 0.6
+const RAM_BACK := 0.9
+const RAM_FROM := 4.0
+const RAM_SPEED := 11.0
+const RAM_ACCEL := 0.3
+const RAM_PAST := 4.0
+const RAM_MIN := 6.0
+const RAM_MAX := 13.0
+## Предел разбега по времени — на случай, если не бежится (смола, толпа).
+const RAM_LIMIT := 2.0
+## Попал — ещё столько метров и тормозит.
+const RAM_AFTER_HIT := 0.8
+const RAM_STUN := 2.0
+## Отскок от стены (м/с): из тумана его должно быть видно.
+const RAM_REBOUND := 7.5
+const RAM_STEP := 0.27
+## Бьёт плечом, а не молотом: область удара узкая и вплотную к телу.
+const RAM_BOX := Vector3(1.4, 2.6, 4.0)
+const RAM_BOX_X := 0.75
 const HAND_WARN := 0.9
 const HAND_DAMAGE := 18.0
 const RING_DAMAGE := 8.0
@@ -66,6 +88,23 @@ const HELD_EXTRA := 0.6
 const HELD_DRIFT := 0.14
 ## Доля отхода, пока молот лежит, где упал.
 const LIES_SHARE := 0.6
+## Боковой своим клипом: доля состояния → секунда клипа. Замах, замах следующего в серии (назад тем же путём), отход.
+const SWEEP_WINDUP := [[0.0, 0.45], [0.55, 1.05], [0.78, 2.1], [1.0, 2.42]]
+const SWEEP_QUICK := [[0.0, 3.0], [0.65, 2.1], [1.0, 2.42]]
+const SWEEP_HIT := 2.42
+const SWEEP_PAST := 2.78
+const SWEEP_AFTER := [[0.0, 2.78], [0.35, 3.0], [0.6, 3.55], [1.0, 4.1]]
+const SWEEP_HOLD := 3.0
+## Таран своим клипом: задняя нога встаёт в землю к RAM_STAMP, дальше сжался и ждёт, к концу замаха — толчок. Бег снят
+## на 2,2 с — дольше самого длинного разбега (RAM_LIMIT), по кругу его не гоняем.
+const RAM_CLIP := [[0.0, 0.45], [0.6, 0.92], [0.85, 1.85], [1.0, 2.08]]
+const RAM_RUN := 2.08
+const RAM_AFTER := [[0.0, 4.42], [0.35, 4.7], [1.0, 5.1]]
+## Пошатывание своим клипом: удар, ниже всего, выпрямился. Сбитая стойкость — до низа за STUMBLE_TIME, дальше колено.
+const REEL_FROM := 0.78
+const REEL_LOW := 1.6
+const REEL_UP := 3.3
+const STUMBLE_TIME := 0.6
 ## Сидит на камне: молот стоит навершием в землю перед ним, кисть — на конце рукояти.
 const POSE_SEATED := -2.75
 ## Верх камня, на котором он сидит до боя (SeatStone в build_forest.py), над его ногами.
@@ -83,11 +122,11 @@ const STATUE_LOOT_DELAY := 0.5
 ## Насколько впереди статуи ложится отзвук босса.
 const LOOT_AHEAD := 1.3
 
-enum Blow { SWEEP, SLAM, SLAM_HELD, SLAM_BIG, DRAG, LEAP, HANDS }
+enum Blow { SWEEP, SLAM, SLAM_HELD, SLAM_BIG, RAM, LEAP, HANDS }
 
 const SLAMS := [Blow.SLAM, Blow.SLAM_HELD, Blow.SLAM_BIG]
 
-const COOLDOWNS := {Blow.DRAG: 6.0, Blow.LEAP: 7.0, Blow.HANDS: 9.0}
+const COOLDOWNS := {Blow.RAM: 7.0, Blow.LEAP: 7.0, Blow.HANDS: 9.0}
 
 ## Флаг мира «побеждён»: открывает Главное Зеркало, отдых его не воскрешает.
 @export var boss_flag: StringName = &"boss_smith"
@@ -110,7 +149,13 @@ var _engaged := false
 var _scene_running := false
 var _cooldowns := {}
 var _leap_x := 0.0
-var _spark_t := 0.0
+var _ram_left := 0.0
+var _ram_stamped := false
+var _ram_hit := false
+var _step_t := 0.0
+## Область удара молота из сцены — таран её сужает.
+var _hammer_box := Vector3.ZERO
+var _hammer_box_x := 0.0
 var _trail_t := 0.0
 var _pattern := 0
 ## Наклон плоскости удара сверху (крест): плюс — с правого плеча, минус — с левого, 0 — прямо.
@@ -127,11 +172,17 @@ var _rising := false
 @onready var eyes: Array[Node3D] = [$Visual/Head/EyeA, $Visual/Head/EyeB]
 ## Дым духа над шлемом своей модели (_dress_model).
 var _smoke: GPUParticles3D
+@onready var _attack_shape: CollisionShape3D = attack_hitbox.find_children("*", "CollisionShape3D")[0]
 
 
 func _ready() -> void:
 	super()
 	leaves_statue = true
+	# Форма общая на все экземпляры сцены — своя копия.
+	_attack_shape.shape = _attack_shape.shape.duplicate()
+	_hammer_box = (_attack_shape.shape as BoxShape3D).size
+	_hammer_box_x = _attack_shape.position.x
+	attack_hitbox.hit_landed.connect(_on_ram_landed)
 	if model:
 		_dress_model()
 		_spirit_glow(true)
@@ -258,7 +309,7 @@ func _spirit_glow(on: bool) -> void:
 
 ## Сцена для манекена: сидит на камне, стоит на колене (вторая фаза, сбитая стойкость, смерть).
 func _model_pose() -> StringName:
-	if statue or state == State.DEAD or state == State.OFF_BALANCE:
+	if statue or state == State.DEAD or (state == State.OFF_BALANCE and clip_name() == &""):
 		return &"Fixing_Kneeling"
 	if seated and not _engaged and not _rising:
 		return &"Sitting_Idle"
@@ -463,8 +514,8 @@ func _chase(delta: float) -> void:
 		if phase == 2 and distance > 3.5 and _cooldowns[Blow.HANDS] <= 0.0:
 			_begin([Blow.HANDS], dx)
 			return
-		if distance > 4.0 and distance < 10.0 and _cooldowns[Blow.DRAG] <= 0.0:
-			_begin([Blow.DRAG], dx)
+		if distance > 4.0 and distance < 10.0 and _cooldowns[Blow.RAM] <= 0.0:
+			_begin([Blow.RAM], dx)
 			return
 		if distance <= attack_range and _chain.is_empty():
 			_chain = _close_pattern()
@@ -522,9 +573,11 @@ func _configure(blow: Blow, quick: bool) -> void:
 	var more := _chain.size() > 1
 	attack_time = 0.18
 	attack_hitbox.knockback = 8.0
+	(_attack_shape.shape as BoxShape3D).size = RAM_BOX if blow == Blow.RAM else _hammer_box
+	_attack_shape.position.x = RAM_BOX_X if blow == Blow.RAM else _hammer_box_x
 	match blow:
 		Blow.SWEEP:
-			windup_time = (0.45 if quick else sweep_windup) * k
+			windup_time = (0.6 if quick else sweep_windup) * k
 			attack_lunge = 7.5
 			recover_time = (0.3 if more else sweep_recover) * k
 			attack_hitbox.damage = 22.0
@@ -537,13 +590,15 @@ func _configure(blow: Blow, quick: bool) -> void:
 			# Молот тяжёл: и между ударами серии он лежит у пола.
 			recover_time = (0.6 if more else slam_stuck) * k
 			attack_hitbox.damage = 40.0 if blow == Blow.SLAM_BIG else 34.0
-		Blow.DRAG:
-			windup_time = 0.7 * k
-			attack_time = DRAG_TIME
-			attack_lunge = DRAG_SPEED
-			recover_time = 1.0
-			attack_hitbox.damage = 20.0
-			attack_hitbox.knockback = 11.0
+		Blow.RAM:
+			windup_time = RAM_WINDUP * k
+			attack_time = RAM_LIMIT
+			attack_lunge = RAM_FROM
+			recover_time = 1.3
+			attack_hitbox.damage = 26.0
+			attack_hitbox.knockback = 12.0
+			_ram_stamped = false
+			_ram_hit = false
 		Blow.LEAP:
 			windup_time = 0.75 * k
 			attack_time = 1.6
@@ -569,6 +624,9 @@ func _on_attack_started() -> void:
 		Blow.HANDS:
 			attack_hitbox.active = false
 			_cast_hands()
+		Blow.RAM:
+			_step_t = 0.0
+			Sfx.play(&"boulder_rumble", global_position, -4.0)
 		_:
 			Sfx.play(&"sword_swing", global_position, 4.0)
 
@@ -739,14 +797,76 @@ func _stand_as_statue() -> void:
 func _on_hurt(hitbox: Hitbox) -> void:
 	if _scene_running or state == State.DORMANT:
 		return
+	var reeling := state == State.STAGGER
 	super(hitbox)
 	if state == State.DEAD or health.is_dead():
 		return
-	# Сбитая стойкость: Кузнец на колене — время добить.
-	if state == State.STAGGER:
+	# Сбитая стойкость: Кузнец на колене — время добить. Оглушён стеной (таран) — удары его не роняют, пока не сбили стойку.
+	if state == State.STAGGER and (not reeling or _state_time == 0.0):
 		_set_state(State.OFF_BALANCE)
 	if phase == 1 and health.current <= health.max_health * PHASE_AT:
 		_transition()
+
+
+# --- Таран -----------------------------------------------------------------------
+
+## Замах: пятится, на ударе ногой решает, куда и сколько бежать.
+func _ram_windup(delta: float) -> void:
+	if _ram_stamped:
+		return
+	if _player and absf(_player.global_position.x - global_position.x) > 0.1:
+		facing = signf(_player.global_position.x - global_position.x)
+	if _state_time < windup_time * RAM_STAMP * 0.6:
+		# Плюс то, что за такт съест торможение замаха.
+		velocity.x = -facing * (RAM_BACK + 30.0 * delta)
+	if _state_time < windup_time * RAM_STAMP:
+		return
+	_ram_stamped = true
+	var ahead := absf(_player.global_position.x - global_position.x) if _player else RAM_MIN
+	_ram_left = clampf(ahead + RAM_PAST, RAM_MIN, RAM_MAX)
+	Sfx.play(&"boulder_crash", global_position, -8.0)
+	Events.camera_shake_requested.emit(0.35, 0.25)
+	_dust(18)
+
+
+func _ram_run(delta: float) -> void:
+	var speed := lerpf(RAM_FROM, RAM_SPEED, minf(_state_time / RAM_ACCEL, 1.0)) * statuses.time_mult()
+	velocity.x = facing * speed
+	_ram_left -= speed * delta
+	_step_t -= delta
+	if _step_t <= 0.0:
+		_step_t = RAM_STEP
+		Events.camera_shake_requested.emit(0.14, 0.12)
+		_dust(8)
+	var wall := _state_time > 0.1 and _blocked_by_world()
+	if wall and not _ram_hit:
+		_ram_crash()
+	elif wall or _ram_left <= 0.0:
+		_set_state(State.RECOVER)
+
+
+## Влетел в стену: оглушён и отшатывается — награда за то, что герой заманил его к краю арены.
+func _ram_crash() -> void:
+	stagger_time = RAM_STUN
+	_set_state(State.STAGGER)
+	velocity.x = -facing * RAM_REBOUND
+	Events.camera_shake_requested.emit(0.8, 0.4)
+	HitStop.stop(0.08)
+	Sfx.play(&"boulder_crash", global_position, 3.0)
+	HitSpark.spawn(get_parent(), global_position + Vector3(facing * 0.9, 1.6, 0.0), Color(0.62, 0.56, 0.85), 40)
+	for arena in get_tree().get_nodes_in_group("boss_arena"):
+		arena.flare()
+
+
+func _on_ram_landed(_hurtbox: Hurtbox) -> void:
+	if state == State.ATTACK and _blow == Blow.RAM:
+		_ram_hit = true
+		_ram_left = minf(_ram_left, RAM_AFTER_HIT)
+		Events.camera_shake_requested.emit(0.5, 0.25)
+
+
+func _dust(amount: int) -> void:
+	HitSpark.spawn(get_parent(), global_position + Vector3(0.0, 0.1, -0.3), Color(0.5, 0.46, 0.4), amount)
 
 
 # --- Приёмы ----------------------------------------------------------------------
@@ -925,14 +1045,80 @@ func _afterimage() -> void:
 	tween.tween_callback(copy.queue_free)
 
 
-# --- Удар сверху своим клипом ------------------------------------------------------
+# --- Движения своими клипами --------------------------------------------------------
 
-## Где клип удара сверху должен быть через after секунд (с клипа); −1 — сейчас ведёт не он. Навершие приходит в пол
-## ровно к концу замаха: тогда же включается хитбокс и бьёт волна.
-func slam_clip_at(after := 0.0) -> float:
-	if _blow not in SLAMS or _scene_running:
-		return -1.0
+## Какой клип с молотом ведёт сейчас; пусто — поза под молотом (или файла клипа нет).
+func clip_name() -> StringName:
+	if _scene_running or statue or model == null:
+		return &""
+	var clip := &""
+	match state:
+		State.WINDUP, State.ATTACK, State.RECOVER:
+			if _blow in SLAMS:
+				clip = EnemyModel.SMITH_SLAM
+			elif _blow == Blow.SWEEP:
+				clip = EnemyModel.SMITH_SWEEP
+			elif _blow == Blow.RAM:
+				clip = EnemyModel.SMITH_BRAKE if state == State.RECOVER else EnemyModel.SMITH_RAM
+		State.STAGGER:
+			clip = EnemyModel.SMITH_STAGGER
+		State.OFF_BALANCE:
+			# Стойка сбита: отшатнулся, потом колено.
+			if _state_time < STUMBLE_TIME:
+				clip = EnemyModel.SMITH_STAGGER
+	return clip if model.own_clips.has(clip) else &""
+
+
+## Где клип должен быть через after секунд (с клипа); −1 — сейчас ведёт не клип.
+func clip_at(after := 0.0) -> float:
 	var t := _state_time + after
+	match clip_name():
+		EnemyModel.SMITH_SLAM:
+			return _slam_at(t)
+		EnemyModel.SMITH_SWEEP:
+			return _sweep_at(t)
+		EnemyModel.SMITH_RAM, EnemyModel.SMITH_BRAKE:
+			return _ram_at(t)
+		EnemyModel.SMITH_STAGGER:
+			if state == State.OFF_BALANCE:
+				return lerpf(REEL_FROM, REEL_LOW, clampf(t / STUMBLE_TIME, 0.0, 1.0))
+			return lerpf(REEL_FROM, REEL_UP, clampf(t / stagger_time, 0.0, 1.0))
+	return -1.0
+
+
+## Кадр клипа по доле состояния x: table — строки [доля, секунда клипа] по порядку, между ними ровно.
+static func _along(table: Array, x: float) -> float:
+	for i in range(1, table.size()):
+		if x <= table[i][0]:
+			return remap(x, table[i - 1][0], table[i][0], table[i - 1][1], table[i][1])
+	return table[-1][1]
+
+
+## Боковой: навершие проходит перед ним, пока включён хитбокс.
+func _sweep_at(t: float) -> float:
+	match state:
+		State.WINDUP:
+			return _along(SWEEP_QUICK if _quick else SWEEP_WINDUP, t / windup_time)
+		State.ATTACK:
+			return lerpf(SWEEP_HIT, SWEEP_PAST, clampf(t / attack_time, 0.0, 1.0))
+	if _chain.size() > 1:
+		# В серии молот остаётся там, куда его унесло, — следующий удар начинается оттуда.
+		return lerpf(SWEEP_PAST, SWEEP_HOLD, clampf(t / recover_time, 0.0, 1.0))
+	return _along(SWEEP_AFTER, t / recover_time)
+
+
+## Таран: удар ногой — на доле RAM_STAMP замаха; бег — темпом клипа, пока бежит; дальше тормозит.
+func _ram_at(t: float) -> float:
+	match state:
+		State.WINDUP:
+			return _along(RAM_CLIP, t / windup_time)
+		State.ATTACK:
+			return RAM_RUN + t
+	return _along(RAM_AFTER, t / recover_time)
+
+
+## Удар сверху: навершие приходит в пол ровно к концу замаха — тогда же включается хитбокс и бьёт волна.
+func _slam_at(t: float) -> float:
 	match state:
 		State.WINDUP:
 			var fall := minf(CLIP_FALL, windup_time * 0.5)
@@ -964,26 +1150,24 @@ func _update_extra(delta: float) -> void:
 		Events.boss_engaged.emit(self)
 	if state == State.ATTACK:
 		match _blow:
-			Blow.DRAG:
-				velocity.x = facing * DRAG_SPEED
-				_spark_t -= delta
-				if _spark_t <= 0.0:
-					_spark_t = 0.05
-					HitSpark.spawn(get_parent(), hammer_head.global_position, Color(1.0, 0.65, 0.25), 6)
+			Blow.RAM:
+				_ram_run(delta)
 			Blow.LEAP:
 				velocity.x = _leap_x
 				if is_on_floor() and _state_time > 0.2:
 					_impact(true)
 					_set_state(State.RECOVER)
 		_trail_t -= delta
-		if _trail_t <= 0.0:
+		if _trail_t <= 0.0 and _blow != Blow.RAM:
 			_trail_t = 0.03
 			_afterimage()
+	elif state == State.WINDUP and _blow == Blow.RAM:
+		_ram_windup(delta)
 	# Модель стоит глубже героя (Visual в сцене), молот — между ними, куда бы босс ни смотрел.
 	hammer.position.z = 0.75 * facing
 	if _scene_running or state == State.DORMANT or state == State.DEAD:
 		return
-	if model and model.slamming:
+	if model and model.clip_leads:
 		# Молот ведёт клип.
 		return
 	var down := POSE_FLOOR if _blow in [Blow.SLAM, Blow.SLAM_HELD, Blow.SLAM_BIG, Blow.LEAP] else POSE_SWEPT
@@ -994,18 +1178,19 @@ func _update_extra(delta: float) -> void:
 			# Тяжело поднимает и держит наверху.
 			match _blow:
 				Blow.SWEEP: pose = POSE_BACK
-				Blow.DRAG: pose = POSE_DRAG
+				# Таран без клипа: молот на плечо.
+				Blow.RAM: pose = POSE_SHOULDER
 				Blow.SLAM, Blow.SLAM_HELD, Blow.SLAM_BIG:
 					# Сперва на плечо, потом над головой; следующий в серии — сразу от пола вверх.
 					pose = POSE_SHOULDER if not _quick and _state_time < windup_time * SHOULDER_SHARE else POSE_OVERHEAD
 				_: pose = POSE_OVERHEAD
 			speed = 3.0
 		State.ATTACK:
-			pose = POSE_DRAG if _blow == Blow.DRAG else (POSE_OVERHEAD if _blow in [Blow.LEAP, Blow.HANDS] else down)
+			pose = POSE_SHOULDER if _blow == Blow.RAM else (POSE_OVERHEAD if _blow in [Blow.LEAP, Blow.HANDS] else down)
 			speed = 40.0
 		State.RECOVER:
 			# Молот лежит, где упал, потом его с трудом вытаскивают.
-			pose = down if _state_time < recover_time * LIES_SHARE else POSE_DRAG
+			pose = down if _blow != Blow.RAM and _state_time < recover_time * LIES_SHARE else POSE_DRAG
 			speed = 3.0
 		State.OFF_BALANCE:
 			pose = POSE_KNEEL

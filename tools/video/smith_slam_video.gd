@@ -1,12 +1,22 @@
 extends Node
-## Видео ударов сверху Кузнеца в его комнате (§6.3): крест (два подряд) и удар с задержкой, герой стоит рядом
-## неуязвимый. Печатает замеры по кадрам: угол молота, высота навершия, разрыв хвата.
+## Видео приёмов Кузнеца в его комнате (§6.3), герой неуязвимый. Печатает замеры по кадрам: угол молота, высота навершия,
+## разрыв хвата. moves — какие приёмы (MOVES), по умолчанию удары сверху; таран: первый — в героя, второй — мимо, в стену.
 ##
-##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/smith_slam_video.tscn
+##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/smith_slam_video.tscn -- moves=sweep,ram,knee
 
-const MOVES := [[Blacksmith.Blow.SLAM, Blacksmith.Blow.SLAM], [Blacksmith.Blow.SLAM_HELD]]
+## Приём → серии ударов; ram и knee — свои постановки (_ram, _knee).
+const MOVES := {
+	"slam": [[Blacksmith.Blow.SLAM, Blacksmith.Blow.SLAM], [Blacksmith.Blow.SLAM_HELD]],
+	"sweep": [[Blacksmith.Blow.SWEEP], [Blacksmith.Blow.SWEEP, Blacksmith.Blow.SWEEP, Blacksmith.Blow.SLAM_HELD]],
+	"ram": [],
+	"knee": [],
+}
 
 var _smith: Blacksmith
+var _player: Player
+var _cam: Camera3D
+## Камера едет за Кузнецом (таран).
+var _follow := false
 
 
 func _ready() -> void:
@@ -26,21 +36,85 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	smith.chase_speed = 0.0
 	# В сторону от камня, на котором сидел: ноги видны.
-	smith.global_position.x -= 6.0
+	smith.global_position.x = 0.0
 	player.teleport(Vector3(smith.global_position.x - 3.6, smith.global_position.y + 0.1, 0.0))
 	rooms.hud.visible = false
 	_film(smith)
 	await _wait(1.5)
 	print("SLAM START frame ", Engine.get_frames_drawn())
+	_player = player
 	_smith = smith
-	for move: Array in MOVES:
-		var chain: Array[Blacksmith.Blow] = []
-		chain.assign(move)
-		smith._begin(chain, -1.0)
-		while smith.state != Dummy.State.CHASE:
-			await get_tree().physics_frame
+	for name: String in _wanted():
+		print("SLAM MOVE ", name)
+		if name == "ram":
+			await _ram()
+		elif name == "knee":
+			await _knee()
+		for move: Array in MOVES[name]:
+			var chain: Array[Blacksmith.Blow] = []
+			chain.assign(move)
+			_places()
+			await _wait(0.5)
+			await _do(chain, -1.0)
 	await _wait(0.3)
 	get_tree().quit()
+
+
+func _wanted() -> PackedStringArray:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("moves="):
+			return arg.trim_prefix("moves=").split(",")
+	return ["slam"]
+
+
+## Каждая серия — с одного места: боковые теснят героя к краю арены, а там дверь в соседнюю комнату.
+func _places() -> void:
+	_cam.global_position.x = -0.8
+	_cam.fov = 32.0
+	_smith.global_position.x = 0.0
+	_player.teleport(Vector3(-3.6, _smith.global_position.y + 0.1, 0.0))
+
+
+func _do(chain: Array[Blacksmith.Blow], side: float) -> void:
+	_smith._begin(chain, side)
+	while _smith.state != Dummy.State.CHASE:
+		await get_tree().physics_frame
+
+
+## Сначала по герою, потом мимо (героя убрали с пути после удара ногой) — в туманную стену.
+func _ram() -> void:
+	_follow = true
+	# Сам пусть не разбегается, пока расставляем.
+	_smith._cooldowns[Blacksmith.Blow.RAM] = 99.0
+	var chain: Array[Blacksmith.Blow] = [Blacksmith.Blow.RAM]
+	var y := _smith.global_position.y + 0.1
+	_smith.global_position.x = 8.0
+	_player.teleport(Vector3(1.5, y, 0.0))
+	_player.hurtbox.invulnerable = false
+	await _wait(0.6)
+	await _do(chain, -1.0)
+	_player.health.current = _player.health.max_health
+	_player.hurtbox.invulnerable = true
+	_smith.global_position.x = -1.0
+	_player.teleport(Vector3(-7.5, y, 0.0))
+	await _wait(0.8)
+	_smith._begin(chain, -1.0)
+	while not _smith._ram_stamped:
+		await get_tree().physics_frame
+	await _wait(0.25)
+	_player.teleport(Vector3(3.0, y, 0.0))
+	while _smith.state != Dummy.State.CHASE:
+		await get_tree().physics_frame
+	_follow = false
+
+
+## Стойка сбита: отшатнулся и на колено.
+func _knee() -> void:
+	_places()
+	await _wait(0.5)
+	_smith._set_state(Dummy.State.OFF_BALANCE)
+	while _smith.state != Dummy.State.CHASE:
+		await get_tree().physics_frame
 
 
 ## Крупно и светло: комната тёмная, а смотрим на руки и молот.
@@ -51,11 +125,12 @@ func _film(smith: Blacksmith) -> void:
 	add_child(cam)
 	cam.look_at_from_position(at + Vector3(0.0, 0.4, 11.5), at)
 	cam.make_current()
+	_cam = cam
 	for x: float in [-4.0, 5.0]:
 		var lamp := OmniLight3D.new()
 		lamp.light_energy = 7.0
 		lamp.omni_range = 16.0
-		add_child(lamp)
+		cam.add_child(lamp)
 		lamp.global_position = at + Vector3(x, 2.5, 5.0)
 
 
@@ -66,8 +141,13 @@ func _wait(seconds: float) -> void:
 func _process(_delta: float) -> void:
 	if _smith == null:
 		return
+	# Неуязвимость герой сбрасывает сам каждый кадр; погибнет — комната перезагрузится посреди съёмки.
+	_player.health.current = _player.health.max_health
+	if _follow:
+		_cam.global_position.x = _smith.global_position.x - 1.5
+		_cam.fov = 46.0
 	var model := _smith.model
-	print("SLAM %d %s t=%.2f clip=%s angle=%.2f roll=%.2f head=%.2f gap=%.3f right=%.2f left=%.2f" % [Engine.get_frames_drawn(),
-		Dummy.State.keys()[_smith.state], _smith._state_time, "%.2f" % model.hero.anim.current_animation_position if model.slamming else "-",
+	print("SLAM %d %s t=%.2f clip=%s/%s/%.1f angle=%.2f roll=%.2f head=%.2f gap=%.3f right=%.2f left=%.2f" % [Engine.get_frames_drawn(),
+		Dummy.State.keys()[_smith.state], _smith._state_time, "%.2f" % model.hero.anim.current_animation_position if model.clip_leads else "-", model.hero.anim.is_playing(), model.hero.anim.speed_scale,
 		_smith.hammer.rotation.z, _smith.hammer.rotation.y, _smith.hammer_head.global_position.y - _smith.global_position.y,
-		_smith.weapon_gap(), model.grip_at.y, model._slam_gap])
+		_smith.weapon_gap(), model.grip_at.y, model._clip_gap])

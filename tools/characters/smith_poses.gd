@@ -1,5 +1,5 @@
 extends Node3D
-## Лист поз Кузнеца (§6.3): стоит, идёт, замахи, удар, волок — сбоку, в три четверти и крупно кисти
+## Лист поз Кузнеца (§6.3): стоит, идёт, замахи, удар, таран — сбоку, в три четверти и крупно кисти
 ## на рукояти (третий ряд, спереди-сбоку), на ровном сером фоне, чтобы видно было руки и ноги. Нужен рендер — запускать без --headless:
 ## "/c/Program Files/Godot/Godot.exe" --path . res://tools/characters/smith_poses.tscn
 ## Картинка — user://smith_poses/sheet.png.
@@ -7,7 +7,7 @@ extends Node3D
 const OUT := "user://smith_poses"
 const CELL := Vector2i(360, 420)
 ## Поза: имя, состояние, угол молота, наклон плоскости удара (крест), скорость, время атаки
-## (больше 0.5 — волок).
+## (больше 0.5 — таран).
 const POSES := [
 	["stand", Dummy.State.CHASE, Blacksmith.POSE_DRAG, 0.0, 0.0, 0.18],
 	["walk", Dummy.State.CHASE, Blacksmith.POSE_DRAG, 0.0, 1.4, 0.18],
@@ -18,7 +18,7 @@ const POSES := [
 	["x2_top", Dummy.State.WINDUP, Blacksmith.POSE_OVERHEAD, -Blacksmith.SLAM_TILT, 0.0, 0.18],
 	["x2_floor", Dummy.State.RECOVER, Blacksmith.POSE_FLOOR, -Blacksmith.SLAM_TILT, 0.0, 0.18],
 	["swept", Dummy.State.ATTACK, Blacksmith.POSE_SWEPT, 0.0, 0.0, 0.18],
-	["drag_run", Dummy.State.ATTACK, Blacksmith.POSE_DRAG, 0.0, 8.0, 0.75],
+	["ram_run", Dummy.State.ATTACK, Blacksmith.POSE_SHOULDER, 0.0, 8.0, 0.75],
 ]
 
 var _smith: Blacksmith

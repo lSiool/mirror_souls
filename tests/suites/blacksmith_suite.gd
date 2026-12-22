@@ -1,6 +1,7 @@
 extends "res://tests/suite_base.gd"
 ## Удар сверху Кузнеца (§6.3): своим клипом (EnemyModel.SMITH_SLAM, файла в git нет — лицензия) и без него, позой под
 ## молотом. Навершие приходит в пол к удару, следующий в серии снова поднимает молот, молот всегда в руке.
+## Боковой и таран — набор blacksmith_moves.
 
 var smith: Blacksmith
 
@@ -38,9 +39,9 @@ func body() -> void:
 	if with_clip:
 		await slams("клипом", true)
 		# Дать ему выйти из клипа — потом отключаем.
-		await seconds(EnemyModel.SLAM_OUT + 0.2)
+		await seconds(EnemyModel.CLIP_OUT + 0.2)
 		smith.model.own_clips = {}
-		smith.model._slam_grip = null
+		smith.model._clip_grip = null
 	else:
 		print("   (клипа удара на диске нет — проверяется только поза под молотом)")
 	await slams("без клипа", false)
@@ -48,8 +49,8 @@ func body() -> void:
 	print("== Удар прерван")
 	await strike([Blacksmith.Blow.SLAM], 0.6)
 	smith._set_state(Dummy.State.OFF_BALANCE)
-	await seconds(0.8)
-	check(not smith.model.slamming and smith.weapon_gap() < 0.05, "сбит в замахе: молот в руке, клип отпустил")
+	await seconds(1.4)
+	check(not smith.model.clip_leads and smith.weapon_gap() < 0.05, "сбит в замахе: молот в руке, клип отпустил")
 
 
 ## Начать серию и подождать.
@@ -82,7 +83,7 @@ func slams(how: String, by_clip: bool) -> void:
 		player.health.current = player.health.max_health
 		var head := smith.hammer_head.global_position.y - smith.global_position.y
 		gap = maxf(gap, smith.weapon_gap())
-		led = led or smith.model.slamming
+		led = led or smith.model.clip_leads
 		if smith.state == Dummy.State.WINDUP:
 			top = maxf(top, head)
 		elif smith.state == Dummy.State.ATTACK and smith._state_time > 0.08 and top > 0.0:

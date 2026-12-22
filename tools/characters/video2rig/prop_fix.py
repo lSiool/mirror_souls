@@ -1,13 +1,15 @@
 """Длинный предмет в руках (молот) после подгонки video2rig: без кручения вокруг рукояти и без отставания на ударе.
 
   cd <video2rig>; .venv/Scripts/python.exe <репозиторий>/tools/characters/video2rig/prop_fix.py \
-      work/silent_smith h3_overhead_s1 -v30 Hammer .32,-.28,1.0 -.85,-.08,.45 [-fix]
+      work/silent_smith h3_overhead_s1 -v30 Hammer .32,-.28,1.0 -.85,-.08,.45 [-fix [0.4,1.0,2.6,3.4]]
 
 Читатель video2rig видит у молота три точки вдоль рукояти, поворот вокруг неё не виден — подгонка ставила навершие
 наугад (до 90 градусов за кадр), а сглаживание не пускало быстрый взмах. Здесь тело не трогаем, предмет решаем заново:
   1. рукоять — по прочитанным точкам обоих видов и через ладони (ладонь — где рукоять лежала в руке на стартовой позе);
   2. навершие — длинной стороной всегда в вертикальной плоскости рукояти, бойками вдоль удара, без проворотов.
   3. ключи — 72 в секунду.
+Последний параметр — для бокового удара, секунды клипа: с первой по вторую навершие поворачивается на четверть оборота
+(боёк идёт по ходу удара, а не плашмя), с третьей по четвёртую — обратно; между ними не крутится.
 Пишет out/<клип><метка>-fix.npz. Импорт в Blender — при 72 кадрах/с (--python-expr, см. export_clip.py).
 """
 import json
@@ -24,6 +26,7 @@ from video2rig.reader.fit import KeypointRig, creature_for, projector
 
 root, clip, tag, prop, at, way = sys.argv[1:7]
 out_tag = sys.argv[7] if len(sys.argv) > 7 else '-fix'
+quarter_at = [float(x) for x in sys.argv[8].split(',')] if len(sys.argv) > 8 else None
 P0 = np.array([float(x) for x in at.split(',')])
 S0 = np.array([float(x) for x in way.split(',')])
 S0 /= np.linalg.norm(S0)
@@ -129,6 +132,11 @@ err = np.arctan2(np.einsum('ti,ti->t', np.cross(h, flat), s), np.einsum('ti,ti->
 z = sure * np.exp(2j * err)
 g = np.exp(-0.5 * (np.arange(-24, 25) / 8.0) ** 2)
 fix = np.unwrap(np.angle(np.convolve(np.pad(z, 24, 'edge'), g, 'valid'))) / 2
+if quarter_at:
+    sec = np.asarray(data['times'][:T], dtype=float) - float(data['times'][0])
+    ease = lambda a, b: (lambda u: u * u * (3 - 2 * u))(np.clip((sec - a) / (b - a), 0, 1))
+    quarter = np.pi / 2 * (ease(*quarter_at[:2]) - ease(*quarter_at[2:]))
+    fix, err = fix + quarter, err + quarter
 for t in range(T):
     c, q, v = np.cos(fix[t]), np.sin(fix[t]), s[t]
     K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])

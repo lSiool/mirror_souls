@@ -1,0 +1,143 @@
+extends "res://tests/suite_base.gd"
+## Боковой удар и таран Кузнеца (§6.3): боковой идёт перед ним и не сверху; таран предупреждает замахом, сбивает стоящего,
+## перекат сквозь него спасает, а стена арены оглушает. С клипами video2rig (их нет в git) и без них.
+
+var smith: Blacksmith
+## Насколько клип отставал от удара, худшее (с клипа).
+var _drift := 0.0
+
+
+func _init() -> void:
+	start_room = &"cursed_village"
+	time_limit = 90.0
+
+
+func body() -> void:
+	player.hurtbox.invulnerable = true
+	smith = room_node("Objects/Blacksmith") as Blacksmith
+	await put(Vector3(smith.global_position.x - 5.0, 0.1, 0.0), 1.0)
+	for i in 600:
+		if smith._engaged:
+			break
+		await get_tree().physics_frame
+	check(smith._engaged, "Кузнец встал")
+	smith.chase_speed = 0.0
+	await sweeps()
+	await ram()
+	check(_drift < 0.35, "клипы идут вместе с ударами (отставание до %.2f с)" % _drift)
+
+
+## Кадр клипа против времени удара; первые мгновения после смены клипа не в счёт.
+func watch() -> void:
+	var at := smith.clip_at()
+	if at >= 0.0 and smith._state_time > 0.1:
+		_drift = maxf(_drift, absf(smith.model.hero.anim.current_animation_position - at))
+
+
+## Начать серию и подождать.
+func strike(blows: Array, wait: float) -> void:
+	for i in 600:
+		if smith.state == Dummy.State.CHASE:
+			break
+		await get_tree().physics_frame
+	# Середина арены: у края герой встал бы за дверью и комната сменилась.
+	smith.global_position.x = 4.0
+	await put(Vector3(0.5, 0.1, 0.0), 1.0)
+	var chain: Array[Blacksmith.Blow] = []
+	chain.assign(blows)
+	smith._begin(chain, -1.0)
+	await seconds(wait)
+
+
+func sweeps() -> void:
+	print("== Два боковых подряд")
+	await strike([Blacksmith.Blow.SWEEP, Blacksmith.Blow.SWEEP], 0.0)
+	var front := 0
+	var ahead := -9.0
+	var highest := 0.0
+	var gap := 0.0
+	var last := smith.state
+	for i in 600:
+		await get_tree().physics_frame
+		player.health.current = player.health.max_health
+		gap = maxf(gap, smith.weapon_gap())
+		watch()
+		if smith.state == Dummy.State.ATTACK:
+			var head := smith.hammer_head.global_position - smith.global_position
+			ahead = maxf(ahead, head.x * smith.facing)
+			highest = maxf(highest, head.y)
+		elif last == Dummy.State.ATTACK:
+			front += int(ahead > 1.2)
+			ahead = -9.0
+		if last == Dummy.State.RECOVER and smith.state == Dummy.State.CHASE:
+			break
+		last = smith.state
+	check(front == 2, "оба раза навершие проходит перед ним (%d)" % front)
+	check(highest < 2.6 or not smith.model.own_clips.has(EnemyModel.SMITH_SWEEP), "боковой — не сверху (навершие до %.2f м)" % highest)
+	check(gap < 0.15, "молот в руке (разрыв до %.2f м)" % gap)
+
+
+## Кузнец в at разбегается на героя в hero_x; roll — герой перекатывается навстречу перед ударом.
+func charge(at: float, hero_x: float, roll: bool) -> Dictionary:
+	for i in 900:
+		if smith.state == Dummy.State.CHASE:
+			break
+		await get_tree().physics_frame
+	smith.global_position.x = at
+	player.restore()
+	player.hurtbox.invulnerable = false
+	player._combat_t = 99.0
+	var side := signf(hero_x - at)
+	await put(Vector3(hero_x, 0.1, 0.0), -side)
+	player.health.current = player.health.max_health
+	var full := player.health.current
+	var chain: Array[Blacksmith.Blow] = [Blacksmith.Blow.RAM]
+	smith._begin(chain, side)
+	var seen := {"warned": 0.0, "gap": 0.0, "path": 0.0, "end": -1, "hurt": 0.0}
+	var start := at
+	var rolled := false
+	var trace := ""
+	for i in 600:
+		await get_tree().physics_frame
+		seen.gap = maxf(seen.gap, smith.weapon_gap())
+		watch()
+		if rolled:
+			trace += "%s/%.1f/%s " % [Player.State.keys()[player.state], player.global_position.x - smith.global_position.x, player.hurtbox.invulnerable]
+		if smith.state == Dummy.State.WINDUP:
+			seen.warned = smith._state_time
+			start = smith.global_position.x
+		elif smith.state == Dummy.State.ATTACK:
+			if roll and not rolled and absf(player.global_position.x - smith.global_position.x) < 3.6:
+				rolled = true
+				trace = ""
+				tap("roll")
+		else:
+			seen.end = smith.state
+			break
+	await seconds(0.3)
+	release_all()
+	print("   след: ", trace)
+	seen.path = absf(smith.global_position.x - start)
+	seen.hurt = full - player.health.current
+	player.health.current = player.health.max_health
+	return seen
+
+
+func ram() -> void:
+	print("== Таран")
+	var hit: Dictionary = await charge(-2.0, 4.5, false)
+	check(hit.warned > 1.1, "замах предупреждает (%.2f с)" % hit.warned)
+	check(hit.hurt > 0.0, "стоящего на месте сбивает (урон %.0f)" % hit.hurt)
+	check(hit.end == Dummy.State.RECOVER, "после попадания тормозит")
+	check(hit.gap < 0.15, "молот в руке (разрыв до %.2f м)" % hit.gap)
+	var dodged: Dictionary = await charge(-2.0, 4.5, true)
+	check(dodged.hurt == 0.0, "перекат сквозь него спасает (урон %.0f)" % dodged.hurt)
+	check(dodged.path > 6.5, "пробегает мимо (%.1f м)" % dodged.path)
+	var wall: Dictionary = await charge(9.0, 16.5, true)
+	check(wall.end == Dummy.State.STAGGER, "у края арены влетает в туманную стену — оглушён")
+	check(smith.stagger_time >= 1.5, "окно для удара %.1f с" % smith.stagger_time)
+	player.hurtbox.invulnerable = true
+	for i in int(smith.stagger_time * 60.0):
+		await get_tree().physics_frame
+		watch()
+	check(smith.state != Dummy.State.STAGGER, "приходит в себя")

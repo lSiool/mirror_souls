@@ -4350,16 +4350,16 @@ func suite() -> void:
 	await seconds(0.25)
 	check(hammer_head.global_position.y - smith.global_position.y < 1.0, "молот упал до земли (%.1f м)" % (hammer_head.global_position.y - smith.global_position.y))
 	check(smith.recover_time >= smith.slam_stuck * 0.7, "после удара сверху молот застревает в камне (%.1f с)" % smith.recover_time)
-	var saw_drag := false
+	var saw_ram := false
 	for i in 600:
 		await frames(1)
 		player.health.current = maxf(player.health.current, 50.0)
 		if smith.state == Dummy.State.CHASE:
 			player.global_position.x = smith.global_position.x + (6.0 if smith.global_position.x < 4.0 else -6.0)
-		if smith.state == Dummy.State.ATTACK and smith._blow == Blacksmith.Blow.DRAG:
-			saw_drag = true
+		if smith.state == Dummy.State.ATTACK and smith._blow == Blacksmith.Blow.RAM:
+			saw_ram = true
 			break
-	check(saw_drag, "волок: тащит молот и бьёт")
+	check(saw_ram, "таран: разбегается на героя")
 	check(smith.hurt_voice == &"" and smith.death_voice == &"", "Кузнец безмолвен")
 	check(not smith.backstab_allowed, "у Кузнеца нет добивания в спину: перекат за спину его не даёт")
 	await seconds(1.5)
