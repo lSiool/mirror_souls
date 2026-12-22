@@ -143,37 +143,8 @@ Foot — плюсна вниз-вперёд до подушечек, ToeBase —
   (`hock_joint.py`, 0.15 → 0.20), добавили пальцы по сетке (`add_fingers.py`: большой + 3 пальца, Mixamo их не нашёл)
   и челюсть (`add_jaw.py` + `actors/enemies/jaw.gd`). Своих звериных ног из 4 звеньев не делаем — с ними не лягут клипы.
 
-## 5. Анимации (дальше)
-Где брать для гуманоидных чудовищ (на наш скелет лягут через гуманоидный профиль):
-- **Mixamo** (mixamo.com, бесплатно с аккаунтом Adobe): серии «Mutant …» (Mutant Idle, Walking, Run, Jumping, Swiping, Roaring, Dying), «Zombie …», «Creature …».
-  Скачивание: FBX Binary, 30 fps, Without Skin, Keyframe Reduction — none, для ходьбы и бега — In Place. Файлы — в `$MS_DOWNLOADS\mixamo`,
-  в проект — `assets/characters/anims/mixamo/` (не в git: исходники Mixamo нельзя выкладывать), затем `python tools/characters/setup_mixamo.py` и импорт.
-- **Quaternius** (quaternius.com, CC0) — Universal Animation Library, уже в проекте (`assets/characters/mannequin/ual1.glb`, `ual2.glb`).
-- Просмотр клипов на манекене — `tools/characters/clip_viewer.gd`, листы кадров — `tools/characters/anim_sheet.gd`.
-
-**Клипы оружия героя (2026-11-30).** Таблица `WeaponClips.CLIPS` (`actors/player/weapon_clips.gd`); папки (все не в git):
-- `anims/mixamo/` — Mixamo на Y Bot: паки с приставкой (`gs ` — Great Sword, `ax ` — Pro Melee Axe), отдельные клипы — как названы;
-- `anims/ork/` — орк-берсерк (CGTrader): риг Maya HumanIK, кости `ork_*` → карта `ork_bone_map.tres` (копия Mixamo-карты), fix_silhouette (поза покоя — не T-поза); в FBX лишние дорожки контроллеров `Character1_Ctrl_*` — `WeaponClips` их снимает;
-- `anims/idle_pack/` — «Free Animation Pack» (скелет UE5): карта `ue_bone_map.tres` + fix_silhouette (A-поза).
-Новая папка с клипами: импорт → в `.import` у узла скелета `retarget/bone_map` (+ fix_silhouette, если поза покоя не T) → импорт; в витрине — приставка (`Mx_`, `Ork_`, `Idl_`). Имя клипа без `@` (Godot не принимает его в имени анимации).
-**Замер:** `"/c/Program Files/Godot/Godot.exe" --headless --path . -s res://tools/characters/clip_hits.gd -- [hand=Left] [mirror] "res://…fbx" …` — длина клипа, на каждый удар: замах → быстрее всего → дальше всего вперёд. Удар не той рукой (у Mixamo факел и «lead hand» — левой) — обработка `mirror`. Отрезок [a, b] клипа растягивается на `duration` d; удар в клипе t → во времени шага τ = (t − a)·d/(b − a); окно попадания ≈ τ − 0.03 … τ + 0.10 (тяжёлый + 0.13); растяжение (b − a)/d — 0.75…1.35 (у кинжала до 1.5). Генератор данных оружия по таким числам — простой скрипт, `.tres` правятся и руками.
-
-## 5а. Мокап с видео — RGB MoCap + NVIDIA GEM-X (2026-11-21)
-**Нарезка зацикленной записи (кинжал, 2026-11-30):** `tools/characters/mocap_split.gd -- <библиотека.res> <выход.res> <анимация>@<период>@<начало>` — каждый повтор как есть, отдельным клипом; автор смотрит их в витрине (`Mc_<файл>_<клип>`) и выбирает. Выбранные — `assets/characters/anims/mocap/dagger_picked.res` (не в git), каждый клип только опущен целиком на пол. В оружие — через `WeaponClips` («mc:библиотека#клип»). Сглаживание и усреднение повторов автор забраковал — движение не трогать.
-
-Своя съёмка движения → клип. Только GEM-X: из моделей RGB MoCap лишь у него лицензия для платной игры (docs/LICENSES.md).
-- Установлено в `$MS_AI_ROOT\RGBMocap` (не в git): основа `install.cmd`, затем `tools/setup_gemx.py`, модели — 9 файлов (~7 ГБ).
-  PyPI у автора медленный (45–180 КБ/с) — установщик падает по лимиту времени; пакеты из `installer/gemx-runtime-lock.json`
-  докачать параллельно curl'ом в `.setup/gemx-downloads/` (имена без `
-`), потом снова `setup_gemx.py`.
-- Без окна программы: файл-задание `{"version":1,"root":<папка проекта>,"video":...,"start":0,"end":<с>}` →
-  `mocap.gemx_runtime.command('gemx_reconstruct', ['--request', <файл>])` (15,5 с видео — 7,5 мин, пик 3,7 ГБ видеопамяти) →
-  выгрузка `mocap.gemx_skeleton_export.write(out, {'project':<results/...>, 'kind':'initial'}, selected_export(...), {out}, 'fbx', progress)`.
-- В проект: `assets/characters/anims/mocap/` (не в git) → импорт → `python tools/characters/setup_soma.py "SourceAnimation/Skeleton3D"`
-  (карта костей SOMA → профиль, fix_silhouette) → импорт. В витрине — клипы `Mc_<файл>`.
-- Видео для мокапа: неподвижная камера, человек целиком в кадре, без плаща и предметов, закрывающих руки и ноги, хороший свет.
-  Пробный ролик из Dark Souls 3 (движущаяся камера, плащ, 640×360) дал узнаваемые, но грубые позы, манекен «парит» над полом;
-  чужие ролики — только для проверки, не в игру.
+## 5. Анимации
+Откуда берётся движение, съёмка себя, ролики ИИ, готовые наборы и постановка в игру — [ANIMATION_PIPELINE.md](ANIMATION_PIPELINE.md).
 
 ## 6. В игру (так подключён оборотень)
 - Экспорт из Blender: `Файл → Экспорт → glTF 2.0 (.glb)`, только сетка и скелет, без анимаций → `assets/characters/<id>/<id>.glb`.

@@ -9,7 +9,7 @@ extends RefCounted
 ## героя с этим профилем.
 ##
 ## Замер ударов (длина, момент удара, замах) — tools/characters/clip_hits.gd; как перевести в тайминги шага —
-## docs/CHARACTER_PIPELINE.md §5.
+## docs/ANIMATION_PIPELINE.md.
 
 const FOLDERS := {
 	"mx": "res://assets/characters/anims/mixamo/%s.fbx",

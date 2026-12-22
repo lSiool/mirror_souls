@@ -4,7 +4,7 @@ SOMA называет кости по-своему: бедро — Leg, голе
 При импорте Godot переименовывает их в гуманоидный профиль — клип ложится на манекен и своих персонажей.
 Поза покоя SOMA — не T-поза, поэтому fix_silhouette.
 
-Клипы — в assets/characters/anims/mocap/ (не в git). Выгрузка из RGB MoCap — FBX (см. docs/CHARACTER_PIPELINE.md).
+Клипы — в assets/characters/anims/mocap/ (не в git). Выгрузка из RGB MoCap — FBX (tools/characters/mocap_video.py, см. docs/ANIMATION_PIPELINE.md).
 Запуск из корня проекта: импорт → python tools/characters/setup_soma.py → импорт ещё раз.
 """
 from pathlib import Path
