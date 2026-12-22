@@ -4,7 +4,7 @@ extends Node
 ##
 ##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/smith_slam_video.tscn -- moves=sweep,ram,knee
 
-## Приём → серии ударов; ram, ram_low (молот поперёк груди), leap и knee — свои постановки (_ram, _leap, _knee).
+## Приём → серии ударов; ram, ram_low (молот поперёк груди), leap, knee и walk — свои постановки (_ram, _leap, _knee, _walk).
 const MOVES := {
 	"slam": [[Blacksmith.Blow.SLAM, Blacksmith.Blow.SLAM], [Blacksmith.Blow.SLAM_HELD]],
 	"sweep": [[Blacksmith.Blow.SWEEP], [Blacksmith.Blow.SWEEP, Blacksmith.Blow.SWEEP, Blacksmith.Blow.SLAM_HELD]],
@@ -12,6 +12,7 @@ const MOVES := {
 	"ram_low": [],
 	"leap": [],
 	"knee": [],
+	"walk": [],
 }
 
 var _smith: Blacksmith
@@ -54,6 +55,8 @@ func _ready() -> void:
 			await _leap()
 		elif name == "knee":
 			await _knee()
+		elif name == "walk":
+			await _walk()
 		for move: Array in MOVES[name]:
 			var chain: Array[Blacksmith.Blow] = []
 			chain.assign(move)
@@ -174,3 +177,23 @@ func _process(_delta: float) -> void:
 		Dummy.State.keys()[_smith.state], _smith.global_position.x, _smith.global_position.y, _smith.hammer_head.global_position.x, _smith._state_time, "%.2f" % model.hero.anim.current_animation_position if model.clip_leads else "-", model.hero.anim.is_playing(), model.hero.anim.speed_scale,
 		_smith.hammer.rotation.z, _smith.hammer.rotation.y, _smith.hammer_head.global_position.y - _smith.global_position.y,
 		_smith.weapon_gap(), model.grip_at.y, model._clip_gap])
+
+
+## Стоит, идёт на героя и сам бьёт; потом герой отошёл — снова идёт.
+func _walk() -> void:
+	_follow = true
+	for blow: Blacksmith.Blow in _smith._cooldowns:
+		_smith._cooldowns[blow] = 99.0
+	_smith.global_position.x = 8.0
+	_player.teleport(Vector3(-2.0, _smith.global_position.y + 0.1, 0.0))
+	await _wait(2.0)
+	_smith.chase_speed = 2.2
+	while _smith.state == Dummy.State.CHASE:
+		await get_tree().physics_frame
+	while _smith.state != Dummy.State.CHASE:
+		await get_tree().physics_frame
+	_player.teleport(Vector3(_smith.global_position.x - 7.0, _smith.global_position.y + 0.1, 0.0))
+	await _wait(2.2)
+	_smith.chase_speed = 0.0
+	await _wait(1.2)
+	_follow = false

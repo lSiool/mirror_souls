@@ -23,6 +23,7 @@ func body() -> void:
 			break
 		await get_tree().physics_frame
 	check(smith._engaged, "Кузнец встал")
+	await between()
 	smith.chase_speed = 0.0
 	await sweeps()
 	picks()
@@ -36,7 +37,64 @@ func body() -> void:
 func watch() -> void:
 	var at := smith.clip_at()
 	if at >= 0.0 and smith._state_time > 0.1:
-		_drift = maxf(_drift, absf(smith.model.hero.anim.current_animation_position - at))
+		_drift = maxf(_drift, absf(smith.model._clip_gone(at)))
+
+
+## Между ударами: стоит и идёт с молотом перед собой, а не волочит его за спиной; опорная стопа не скользит.
+func between() -> void:
+	print("== Стойка и шаг")
+	if not smith.model.own_clips.has(EnemyModel.SMITH_WALK):
+		print("   клипов нет — прежняя поза")
+		return
+	for blow: Blacksmith.Blow in smith._cooldowns:
+		smith._cooldowns[blow] = 99.0
+	for i in 300:
+		if smith.state == Dummy.State.CHASE:
+			break
+		await get_tree().physics_frame
+	smith.chase_speed = 0.0
+	smith.global_position.x = 9.0
+	await put(Vector3(-4.0, 0.1, 0.0), 1.0)
+	await seconds(1.0)
+	check(smith.clip_name() == EnemyModel.SMITH_GUARD, "стоит — стойка с молотом (%s)" % smith.clip_name())
+	smith.chase_speed = 2.2
+	await seconds(0.8)
+	check(smith.clip_name() == EnemyModel.SMITH_WALK, "идёт — шаг с молотом (%s)" % smith.clip_name())
+	var skeleton := smith.model.hero.skeleton
+	var toes: Array[int] = [skeleton.find_bone("LeftToes"), skeleton.find_bone("RightToes")]
+	var stand := -1
+	var from := 0.0
+	var frames_down := 0
+	var slides: Array[float] = []
+	var behind := 9.0
+	var low := 9.0
+	var gap := 0.0
+	var start := smith.global_position.x
+	for i in 130:
+		await get_tree().physics_frame
+		watch()
+		gap = maxf(gap, smith.weapon_gap())
+		var head := smith.hammer_head.global_position - smith.global_position
+		behind = minf(behind, head.x * smith.facing)
+		low = minf(low, head.y)
+		var feet: Array[Vector3] = []
+		for bone in toes:
+			feet.append(skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin)
+		# Опорная — та, что ниже. Сколько уехала, пока стояла, кроме кадров смены ног.
+		var down := 0 if feet[0].y < feet[1].y else 1
+		frames_down = frames_down + 1 if down == stand else 0
+		stand = down
+		if frames_down == 4:
+			from = feet[down].x
+		elif frames_down == 24:
+			slides.append(absf(feet[down].x - from))
+	var walked := absf(smith.global_position.x - start)
+	check(walked > 3.0, "прошёл %.1f м" % walked)
+	check(behind > 0.0 and low > 1.0, "молот впереди и поднят (вперёд от %.2f м, над полом от %.2f м)" % [behind, low])
+	check(slides.size() >= 2 and slides.max() < 0.15, "опорная стопа стоит (за треть секунды тело прошло 0.73 м, стопы: %s)" % [slides.map(func(x: float) -> String: return "%.2f" % x)])
+	check(gap < 0.15, "молот в руках (разрыв до %.2f м)" % gap)
+	for blow: Blacksmith.Blow in smith._cooldowns:
+		smith._cooldowns[blow] = 2.0
 
 
 ## Начать серию и подождать.

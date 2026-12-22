@@ -68,6 +68,9 @@ const SMITH_BRAKE_LOW := &"Smith_Brake_Low"
 ## Прыжок второй фазы: замах от земли, полёт, удар в выпаде.
 const SMITH_LEAP := &"Smith_Leap"
 const SMITH_STAGGER := &"Smith_Stagger"
+## Между ударами (2026-12-22): стоит и идёт с молотом перед собой — по кругу (prop_loop), вместо волока за спиной.
+const SMITH_GUARD := &"Smith_Guard"
+const SMITH_WALK := &"Smith_Walk"
 const OWN_CLIPS := {
 BLACKSMITH: {
 	SMITH_SLAM: ["res://assets/characters/silent_smith/clips/smith_overhead.glb", "prop"],
@@ -78,6 +81,8 @@ BLACKSMITH: {
 	SMITH_BRAKE_LOW: ["res://assets/characters/silent_smith/clips/smith_ram_low.glb", "prop"],
 	SMITH_LEAP: ["res://assets/characters/silent_smith/clips/smith_leap.glb", "prop"],
 	SMITH_STAGGER: ["res://assets/characters/silent_smith/clips/smith_stagger.glb", "prop"],
+	SMITH_GUARD: ["res://assets/characters/silent_smith/clips/smith_guard.glb", "prop_loop"],
+	SMITH_WALK: ["res://assets/characters/silent_smith/clips/smith_walk.glb", "prop_loop"],
 },
 CREEP: {
 	&"Idle": ["@Idle1", "loop"],
@@ -191,6 +196,9 @@ const SMITH_BLEND := 5.0
 ## Вход в клип удара и выход из него (с), руки на выходе — быстрее (доля); начало узла HammerGrip (конец рукояти) — на столько ниже начала молота (м).
 const CLIP_BLEND := 0.25
 const CLIP_OUT := 0.45
+## Из удара в стойку молот возвращается не быстрее стольких радиан в секунду, но не дольше предела (с).
+const SETTLE_TURN := 2.4
+const SETTLE_MAX := 0.7
 ## Отстал от удара больше чем на столько (с клипа) — ставится на место сразу.
 const CLIP_DRIFT := 0.3
 const CLIP_OUT_ARMS := 3.0
@@ -237,6 +245,8 @@ var clip_leads := false
 var _prop_clip := &""
 var _clip_turn := 0.0
 var _clip_share := 0.0
+## За сколько входит этот клип (с).
+var _clip_blend := CLIP_BLEND
 var _clip_grip: Node3D
 var _clip_from := Basis.IDENTITY
 var _clip_flip := Basis.IDENTITY
@@ -360,8 +370,10 @@ func _library(own_lib: AnimationLibrary = null) -> AnimationLibrary:
 			var source: String = entry[0]
 			if source.begins_with("@"):
 				clip = _model_clip(own_lib, source.substr(1), entry[1], entry[2] if entry.size() > 3 else 0.0, entry[3] if entry.size() > 3 else 0.0)
-			elif entry[1] == "prop":
+			elif String(entry[1]).begins_with("prop"):
 				clip = prop_clip(source)
+				if clip and entry[1] == "prop_loop":
+					clip.loop_mode = Animation.LOOP_LINEAR
 			else:
 				clip = _own_clip(MIXAMO % source, entry[1])
 			if clip:
@@ -856,6 +868,9 @@ func _update_blacksmith(state: Dummy.State, delta: float) -> void:
 ## не сбивают. Клип отпустил — молот дальше ведёт Blacksmith с того места, где он есть.
 func _update_prop_clip(delta: float) -> void:
 	if _clip_grip == null:
+		# Клипов нет — ведёт поза под молотом.
+		clip_leads = false
+		_clip_share = 0.0
 		return
 	var smith := _enemy as Blacksmith
 	var at := smith.clip_at()
@@ -868,24 +883,34 @@ func _update_prop_clip(delta: float) -> void:
 			_clip_from = _weapon.basis.orthonormalized()
 			hero._clip = clip
 			hero._clip_end = 0.0
-			hero.anim.play(clip, CLIP_BLEND)
-			hero.anim.seek(at, true)
 			_clip_flip = Basis.IDENTITY
 			if _clip_basis(at).x.dot(_clip_from.x) < 0.0:
 				_clip_flip = Basis(Vector3.UP, PI)
-		elif not hero.anim.is_playing() or absf(hero.anim.current_animation_position - at) > CLIP_DRIFT:
+			_clip_blend = CLIP_BLEND
+			if clip in [SMITH_GUARD, SMITH_WALK]:
+				_clip_blend = clampf(_clip_from.y.angle_to(_clip_basis(at).y) / SETTLE_TURN, CLIP_BLEND, SETTLE_MAX)
+			hero.anim.play(clip, _clip_blend)
+			hero.anim.seek(at, true)
+		elif not hero.anim.is_playing() or absf(_clip_gone(at)) > CLIP_DRIFT:
 			# Смена клипа попала на остановку времени (HitStop) — плеер встаёт и дальше сам не идёт.
 			hero.anim.play(clip)
 			hero.anim.seek(at, true)
 		# Назад — подъём молота от пола.
-		hero.anim.speed_scale = clampf((smith.clip_at(delta) - hero.anim.current_animation_position) / maxf(delta, 0.001), -6.0, 6.0)
+		hero.anim.speed_scale = clampf(_clip_gone(smith.clip_at(delta)) / maxf(delta, 0.001), -6.0, 6.0)
 	elif clip_leads:
 		clip_leads = false
 		# Из двух одинаковых сторон навершия — та, что без разворота вокруг рукояти.
 		if absf(_weapon.rotation.y) > PI * 0.5:
 			_weapon.basis = _weapon.basis * Basis(Vector3.UP, PI)
-	_clip_turn = minf(_clip_turn + delta / CLIP_BLEND, 1.0)
-	_clip_share = move_toward(_clip_share, 1.0 if clip_leads else 0.0, delta / (CLIP_BLEND if clip_leads else CLIP_OUT))
+	_clip_turn = minf(_clip_turn + delta / _clip_blend, 1.0)
+	_clip_share = move_toward(_clip_share, 1.0 if clip_leads else 0.0, delta / (_clip_blend if clip_leads else CLIP_OUT))
+
+
+## Сколько плееру до кадра at (с клипа); по кругу — ближним путём, через стык.
+func _clip_gone(at: float) -> float:
+	var clip := hero.anim.get_animation(_prop_clip)
+	var gone := at - hero.anim.current_animation_position
+	return wrapf(gone, -clip.length * 0.5, clip.length * 0.5) if clip.loop_mode == Animation.LOOP_LINEAR else gone
 
 
 ## Молот в клипе на времени at, в мире: прямо из дорожек — на узле он в начале удара смешан с прошлым.

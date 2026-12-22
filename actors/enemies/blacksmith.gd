@@ -2,7 +2,7 @@ class_name Blacksmith
 extends Dummy
 ## Босс: Безмолвный Кузнец (§6.3). Проклятый старый знакомый кузнеца из часовни: в полтора раза выше
 ## человека, изуродован, не издаёт ни звука. Медленный и неумолимый: долго разворачивается, идёт
-## тяжело, волочит молот. Вес молота — в ритме: долгий замах, пауза наверху, резкое падение,
+## тяжело, молот перед собой. Вес молота — в ритме: долгий замах, пауза наверху, резкое падение,
 ## и молот застревает в камне (окно для ответа). Сбитая стойкость ставит его на колено — добивание.
 ##
 ## Вступление (seated): сидит на камне среди черепов; герой подходит — из воздуха закручивается
@@ -86,13 +86,21 @@ const POSE_SHOULDER := 1.0
 ## ноги; следующий удар серии — с другого плеча. Доля замаха, пока молот лежит на плече.
 const SLAM_TILT := 0.55
 const SHOULDER_SHARE := 0.5
-## Удар сверху своим клипом (EnemyModel.SMITH_SLAM, 2026-12-22), отметки в секундах клипа: молот из-за спины пошёл
-## вверх, верх замаха, навершие в полу, последний кадр «лежит». Из пола молот поднимается тем же путём, каким упал, —
-## клип назад: и следующий удар серии, и отход (наверху молот отдаёт клип и опускается за спину).
-const CLIP_FROM := 0.85
+## Между ударами — своими клипами (EnemyModel.SMITH_GUARD, SMITH_WALK): молот перед собой. Шаг клипа — 0,9 м/с при росте 1,
+## здесь идёт в темп настоящей скорости, чтобы стопы не скользили; начинается с кадра, где стопы рядом. Пошёл и встал — м/с.
+const GUARD_CYCLE := 2.0
+const WALK_CYCLE := 1.75
+const WALK_STRIDE := 1.44
+const WALK_START := 0.42
+const WALK_FROM := 0.3
+const WALK_UNTIL := 0.15
+## Удар сверху своим клипом (EnemyModel.SMITH_SLAM, 2026-12-22), отметки в секундах клипа: из стойки, верх замаха,
+## навершие в полу, последний кадр «лежит», снова в стойке. В серии молот поднимается от пола тем же путём, каким упал.
+const CLIP_FROM := 0.4
 const CLIP_TOP := 1.38
 const CLIP_HIT := 1.97
-const CLIP_LIES := 2.8
+const CLIP_LIES := 3.4
+const CLIP_UP := 4.25
 ## Падение молота — почти в темпе клипа (с), но не дольше половины замаха; остальное время — подъём.
 const CLIP_FALL := 0.6
 ## Насколько задержан удар «с паузой наверху»; наверху молот не замирает, а доходит ещё чуть-чуть (с клипа).
@@ -183,6 +191,10 @@ var _step_t := 0.0
 var _hammer_box := Vector3.ZERO
 var _hammer_box_x := 0.0
 var _trail_t := 0.0
+## Между ударами: идёт ли, где он в шаге и в дыхании стойки (с клипа).
+var _walking := false
+var _walk_t := WALK_START
+var _guard_t := 0.0
 var _pattern := 0
 ## Наклон плоскости удара сверху (крест): плюс — с правого плеча, минус — с левого, 0 — прямо.
 var _tilt := 0.0
@@ -1123,6 +1135,12 @@ func clip_name() -> StringName:
 					clip = EnemyModel.SMITH_BRAKE if state == State.RECOVER else EnemyModel.SMITH_RAM
 			elif _blow == Blow.LEAP:
 				clip = EnemyModel.SMITH_LEAP
+			elif state == State.RECOVER:
+				# Руки из земли: клипа нет, но молот — обратно в стойку.
+				clip = EnemyModel.SMITH_GUARD
+		State.CHASE, State.PATROL, State.INVESTIGATE:
+			if not seated or _engaged:
+				clip = EnemyModel.SMITH_WALK if _walking else EnemyModel.SMITH_GUARD
 		State.STAGGER:
 			clip = EnemyModel.SMITH_STAGGER
 		State.OFF_BALANCE:
@@ -1146,11 +1164,29 @@ func clip_at(after := 0.0) -> float:
 			return _ram_low_at(t)
 		EnemyModel.SMITH_LEAP:
 			return _leap_at(t)
+		EnemyModel.SMITH_WALK:
+			return fposmod(_walk_t + after * _walk_pace(), WALK_CYCLE)
+		EnemyModel.SMITH_GUARD:
+			return fposmod(_guard_t + after, GUARD_CYCLE)
 		EnemyModel.SMITH_STAGGER:
 			if state == State.OFF_BALANCE:
 				return lerpf(REEL_FROM, REEL_LOW, clampf(t / STUMBLE_TIME, 0.0, 1.0))
 			return lerpf(REEL_FROM, REEL_UP, clampf(t / stagger_time, 0.0, 1.0))
 	return -1.0
+
+
+## Темп шага: сколько секунд клипа проходит за секунду. Пятится — клип назад.
+func _walk_pace() -> float:
+	return velocity.x * facing * statuses.speed_mult() / WALK_STRIDE
+
+
+func _update_steps(delta: float) -> void:
+	var was := _walking
+	_walking = absf(velocity.x) > (WALK_UNTIL if was else WALK_FROM)
+	if _walking and not was:
+		_walk_t = WALK_START
+	_walk_t = fposmod(_walk_t + _walk_pace() * delta, WALK_CYCLE)
+	_guard_t = fposmod(_guard_t + delta, GUARD_CYCLE)
 
 
 ## Кадр клипа по доле состояния x: table — строки [доля, секунда клипа] по порядку, между ними ровно.
@@ -1226,9 +1262,9 @@ func _slam_at(t: float) -> float:
 			var lies := recover_time * LIES_SHARE
 			var lying := CLIP_HIT + attack_time
 			if t < lies:
-				return minf(lying + t, CLIP_LIES)
-			# В «лежит» он почти не движется — подъём начинается с того же кадра.
-			return lerpf(minf(lying + lies, CLIP_LIES), CLIP_TOP, smoothstep(0.0, 1.0, minf((t - lies) / (recover_time - lies), 1.0)))
+				# В «лежит» он почти не движется.
+				return lerpf(lying, CLIP_LIES, t / lies)
+			return lerpf(CLIP_LIES, CLIP_UP, minf((t - lies) / (recover_time - lies), 1.0))
 	return -1.0
 
 
@@ -1250,6 +1286,7 @@ func _update_extra(delta: float) -> void:
 			_afterimage()
 	elif state == State.WINDUP and _blow == Blow.RAM:
 		_ram_windup(delta)
+	_update_steps(delta)
 	# Модель стоит глубже героя (Visual в сцене), молот — между ними, куда бы босс ни смотрел.
 	hammer.position.z = 0.75 * facing
 	if _scene_running or state == State.DORMANT or state == State.DEAD:
@@ -1258,7 +1295,9 @@ func _update_extra(delta: float) -> void:
 		# Молот ведёт клип.
 		return
 	var down := POSE_FLOOR if _blow in [Blow.SLAM, Blow.SLAM_HELD, Blow.SLAM_BIG, Blow.LEAP] else POSE_SWEPT
-	var pose := POSE_DRAG
+	# Есть клип стойки — и без него (вздрогнул, добивание) молот не за спиной.
+	var rest := POSE_SHOULDER if model and model.own_clips.has(EnemyModel.SMITH_GUARD) else POSE_DRAG
+	var pose := rest
 	var speed := 5.0
 	match state:
 		State.WINDUP:
@@ -1277,7 +1316,7 @@ func _update_extra(delta: float) -> void:
 			speed = 40.0
 		State.RECOVER:
 			# Молот лежит, где упал, потом его с трудом вытаскивают.
-			pose = down if _blow != Blow.RAM and _state_time < recover_time * LIES_SHARE else POSE_DRAG
+			pose = down if _blow != Blow.RAM and _state_time < recover_time * LIES_SHARE else rest
 			speed = 3.0
 		State.OFF_BALANCE:
 			pose = POSE_KNEEL
