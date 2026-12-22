@@ -3787,7 +3787,7 @@ func suite() -> void:
 	check(room_node("Burning") != null and room_node("AfterFire") == null, "деревня горит, осколка на площади пока нет")
 	check((room_node("Objects/DoorToChapel") as RoomDoor).is_locked(), "дальше не пройти, пока горит")
 	var wolf := room_node("Objects/Werewolf") as Werewolf
-	check(wolf != null and wolf.state == Dummy.State.DORMANT and wolf.non_lethal, "зверь склонился над жертвой, удары не смертельны")
+	check(wolf != null and wolf.state == Dummy.State.DORMANT and wolf.non_lethal, "зверь ждёт на площади, удары не смертельны")
 	player.restore()
 	await put(Vector3(wolf.global_position.x - 7.0, 0.1, 0), 1.0)
 	# Рёв при встрече: у модели со своими клипами — весь Zombie Scream (Werewolf._roar_time).

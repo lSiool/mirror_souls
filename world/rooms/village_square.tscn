@@ -1126,20 +1126,10 @@ script = ExtResource("bgscene")
 kind = 0
 trigger_range = 15.0
 
-[node name="Victim" type="CSGBox3D" parent="Burning"]
-position = Vector3(6.3, 0.2, -0.7)
-size = Vector3(1.6, 0.34, 0.5)
-material = SubResource("Mat_char")
-
 [node name="Ambience" type="Node" parent="Burning"]
 script = ExtResource("ambience")
 calls = PackedStringArray()
 every = 12.0
-
-[node name="VictimAsh" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(6.3, 0.05, -0.7)
-size = Vector3(1.6, 0.08, 0.5)
-material = SubResource("Mat_char")
 
 [node name="AshA" type="CSGBox3D" parent="AfterFire"]
 position = Vector3(-3.5, 0.1, -2.8)

@@ -43,7 +43,7 @@ enum Move { CLAW, RUSH, LEAP, FEINT, HOWL }
 @export var boss_name := "Оборотень"
 ## Поставлен — зверь уже ушёл из этой комнаты навсегда.
 @export var gone_flag: StringName = &"fire_out"
-## Склонился над жертвой, пока герой не подойдёт на это расстояние.
+## Стоит ссутулившись, пока герой не подойдёт на это расстояние.
 @export var wake_range := 9.0
 
 var move := Move.CLAW
@@ -368,7 +368,7 @@ func _model_attack() -> Array:
 	return []
 
 
-## Клип сцены своей модели: до боя рвёт жертву, рык при встрече, прыжок и терзание в катсцене и после
+## Клип сцены своей модели: рык при встрече, прыжок и терзание в катсцене и после
 ## прыжка, бег в лес.
 func _model_pose() -> StringName:
 	if model == null or model.own_clips.is_empty():
@@ -378,9 +378,6 @@ func _model_pose() -> StringName:
 	if _scene_clip != &"" and model.own_clips.has(_scene_clip):
 		return _scene_clip
 	if state == State.DORMANT and not _called and not in_scene:
-		if not engaged and model.own_clips.has(&"Beast_Maul"):
-			# До боя склонился над жертвой и рвёт её.
-			return &"Beast_Maul"
 		if engaged and _roar > 0.0 and _roar < _roar_time and model.own_clips.has(&"Beast_Scream"):
 			return &"Beast_Scream"
 	return &""
@@ -395,7 +392,7 @@ func _land() -> void:
 		_set_state(State.RECOVER)
 
 
-## До боя склонился над жертвой; услышал героя — рычит и бросается. После зова уходит.
+## До боя стоит ссутулившись, один (§9.2); услышал героя — рычит и бросается. После зова уходит.
 func _wake_check(delta: float) -> void:
 	if _called:
 		_after_call(delta)
@@ -419,7 +416,7 @@ func _wake_check(delta: float) -> void:
 		Events.boss_engaged.emit(self)
 		Events.camera_shake_requested.emit(0.3, 0.5)
 		Sfx.play_ui(&"heartbeat")
-		# Заметил героя: рык поднял морду от жертвы, следом — рёв на героя (в разгар Zombie Scream).
+		# Заметил героя: рык поднял морду, следом — рёв на героя (в разгар Zombie Scream).
 		Sfx.play(&"beast_notice", global_position, 2.0)
 		get_tree().create_timer(ROAR_AFTER_NOTICE).timeout.connect(func() -> void:
 			if is_instance_valid(self) and not _called and not in_scene:
