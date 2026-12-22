@@ -1,7 +1,11 @@
-"""Движение video2rig -> клип .glb на скелете игры (без сетки): кости и, если есть, предмет в руках.
+r"""Движение video2rig -> клип .glb на скелете игры (без сетки): кости и, если есть, предмет в руках.
 
-  "$MS_BLENDER" -b <персонаж>.blend --python <video2rig>/blender/import_motion.py -- --motion <клип>.npz --save tmp.blend
-  "$MS_BLENDER" -b tmp.blend --python tools/characters/video2rig/export_clip.py -- <out.glb> <ИмяКлипа> [Hammer x,y,z dx,dy,dz]
+  "$MS_BLENDER" -b <персонаж>.blend --python-expr "import bpy; bpy.context.scene.render.fps = 72" \
+      --python <video2rig>/blender/import_motion.py -- --motion <клип>.npz --save tmp.blend
+  "$MS_BLENDER" -b tmp.blend --python tools/characters/video2rig/export_clip.py -- <out.glb> <ИмяКлипа> [Hammer x,y,z dx,dy,dz [стойка.blend]]
+
+Стойка.blend — исходный файл персонажа (build_stance.py): по ней руки доводятся до хвата в каждом кадре. Ладонь ложится
+на рукоять (вдоль неё может скользить), кисть встаёт к рукояти, как в стойке, локоть остаётся в своей плоскости.
 
 Предмет: имя объекта, точка конца рукояти и направление вдоль неё в стартовой позе (build_stance.py). В .glb он — узел
 <Имя>Grip: начало — на конце рукояти, +Y в Godot — вдоль неё к навершию, как у узла молота Кузнеца.
@@ -18,11 +22,67 @@ act = arm.animation_data.action
 act.name = name
 f0, f1 = (int(round(x)) for x in act.frame_range)
 sc.frame_start, sc.frame_end = f0, f1
+
+
+def between(p, q):
+    return p.rotation_difference(q).to_matrix()
+
+
+def spun(pb, rot, head):
+    """Кость с поворотом rot и началом head (пространство скелета)."""
+    pb.matrix = Matrix.Translation(head) @ rot.to_4x4()
+    bpy.context.view_layer.update()
+
+
+def hold(stance, at, way, ob):
+    """Руки — на рукоять: место ладони и наклон рукояти в кисти берутся со стойки. Скелет — в начале координат."""
+    with bpy.data.libraries.load(stance) as (src, dst):
+        dst.objects = [arm.name]
+    ref = dst.objects[0]
+    sc.collection.objects.link(ref)
+    bpy.context.view_layer.update()
+    way = way.normalized()
+    grips = {}
+    for side in ('Right', 'Left'):
+        m = ref.pose.bones[f'mixamorig_{side}Hand'].matrix.copy()
+        near = at + way * (m.translation - at).dot(way)
+        grips[side] = (m.inverted() @ near, m.to_3x3().inverted() @ way)
+    bpy.data.objects.remove(ref)
+    worst = {}
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        base, axis = ob.matrix_world @ at, (ob.matrix_world.to_3x3() @ way).normalized()
+        for side, (palm, lean) in grips.items():
+            up, low, hand = (arm.pose.bones[f'mixamorig_{side}{n}'] for n in ('Arm', 'ForeArm', 'Hand'))
+            m = hand.matrix.copy()
+            rot = between(m.to_3x3() @ lean, axis) @ m.to_3x3()
+            spot = m @ palm
+            wrist = base + axis * (spot - base).dot(axis) - rot @ palm
+            s, e, w = up.matrix.translation.copy(), low.matrix.translation.copy(), m.translation.copy()
+            a, b = (e - s).length, (w - e).length
+            d = min(max((wrist - s).length, abs(a - b) + 1e-3), a + b - 1e-3)
+            to = (wrist - s).normalized()
+            side_way = (e - s) - to * (e - s).dot(to)
+            along = (a * a - b * b + d * d) / (2 * d)
+            elbow = s + to * along + side_way.normalized() * max(a * a - along * along, 0) ** .5
+            r_up = between((e - s).normalized(), (elbow - s).normalized()) @ up.matrix.to_3x3()
+            r_low = between((w - e).normalized(), (s + to * d - elbow).normalized()) @ low.matrix.to_3x3()
+            worst[side] = max(worst.get(side, (0, 0)), ((wrist - w).length, f))
+            spun(up, r_up, s)
+            spun(low, r_low, low.matrix.translation)
+            spun(hand, rot, hand.matrix.translation)
+            for pb in (up, low, hand):
+                pb.keyframe_insert('rotation_quaternion', frame=f)
+    print('HOLD наибольший сдвиг кисти, м (кадр):', {k: (round(v[0], 3), v[1]) for k, v in worst.items()})
+
+
 keep = {arm}
 if prop:
     ob = bpy.data.objects[prop[0]]
     at, way = (Vector(float(x) for x in s.split(',')) for s in prop[1:3])
     mount = Matrix.Translation(at) @ Vector((0, 0, 1)).rotation_difference(way.normalized()).to_matrix().to_4x4()
+    if len(prop) > 3:
+        hold(prop[3], at, way, ob)
     grip = bpy.data.objects.new(prop[0] + 'Grip', None)
     sc.collection.objects.link(grip)
     grip.rotation_mode = 'QUATERNION'

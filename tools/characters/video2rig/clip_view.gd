@@ -24,6 +24,8 @@ func _ready() -> void:
 	add_child(model)
 	var grip := Node3D.new()
 	grip.name = &"HammerGrip"
+	# Сглаживание физики держит предметы на кадр позади, а кости — нет: на ударе молот отходил от рук.
+	grip.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	model.add_child(grip)
 	var hammer := (load(HAMMER) as PackedScene).instantiate() as Node3D
 	hammer.scale = Vector3.ONE * HAMMER_SCALE
