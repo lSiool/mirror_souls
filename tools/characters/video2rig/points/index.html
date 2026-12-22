@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Точки ролика</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --bg:#17181b; --panel:#202226; --line:#33363d; --text:#e8e6e1; --dim:#9b9ea6; --accent:#e0a24a; --left:#4aa8ff; --right:#ff6158; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; height:100vh; display:grid; grid-template-rows:auto minmax(0,1fr) auto; background:var(--bg); color:var(--text); font:14px/1.4 "Segoe UI",system-ui,sans-serif; }
+header, footer { background:var(--panel); padding:8px 12px; }
+header { display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+footer { border-top:1px solid var(--line); }
+label { color:var(--dim); }
+select, button, input { font:inherit; color:var(--text); background:#2b2e34; border:1px solid #41454e; border-radius:6px; padding:5px 10px; }
+button { cursor:pointer; } button:hover:not(:disabled) { background:#383c44; } button:disabled { opacity:.4; cursor:default; }
+button.main { background:var(--accent); border-color:var(--accent); color:#1d1508; font-weight:600; } button.main:hover:not(:disabled) { background:#f0b45d; }
+button.on { border-color:var(--accent); color:var(--accent); }
+:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+#work { display:grid; grid-template-columns:minmax(0,1fr) 310px; min-height:0; }
+#views { display:flex; gap:1px; background:var(--line); min-width:0; min-height:0; position:relative; }
+.view { flex:1; position:relative; min-width:0; background:#101113; }
+.view canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+.view.model canvas { cursor:grab; }
+.view b { position:absolute; left:10px; top:8px; font-weight:600; background:#000a; border-radius:4px; padding:1px 7px; pointer-events:none; z-index:1; }
+#cover { position:absolute; inset:0; background:#17181bee; display:grid; place-content:center; justify-items:center; gap:12px; text-align:center; padding:24px; z-index:2; }
+[hidden] { display:none !important; }
+aside { background:var(--panel); border-left:1px solid var(--line); overflow:auto; padding:10px 12px; }
+aside button { padding:4px 8px; font-size:13px; }
+aside h2 { font-size:14px; margin:14px 0 6px; } aside h2:first-child { margin-top:0; }
+aside p { margin:4px 0; color:var(--dim); }
+.row { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; align-items:center; }
+.list button { display:block; width:100%; text-align:left; background:none; border:0; border-left:3px solid var(--c,var(--line)); border-radius:0; padding:4px 8px; }
+.list button:hover { background:#2b2e34; } .list small { color:var(--dim); }
+.edit { display:flex; justify-content:space-between; align-items:center; gap:6px; margin:4px 0; } .edit button { padding:1px 8px; }
+#time { width:100%; height:86px; display:block; touch-action:none; cursor:pointer; }
+#play { width:86px; } #frame { min-width:92px; font-variant-numeric:tabular-nums; }
+#say { margin-left:auto; color:var(--dim); } #say.bad { color:#ff8f86; } #say.go { color:var(--accent); }
+details { margin-top:14px; color:var(--dim); } summary { cursor:pointer; color:var(--text); } details li { margin:3px 0; } ul { padding-left:18px; margin:6px 0; }
+kbd { background:#2b2e34; border:1px solid #41454e; border-radius:4px; padding:0 5px; font:12px "Segoe UI",sans-serif; color:var(--text); }
+@media (max-width:1050px) { #work { grid-template-columns:minmax(0,1fr) 250px; } }
+</style>
+<header>
+  <label>Персонаж <select id="project"></select></label>
+  <label>Ролик <select id="clip"></select></label>
+  <label>Модель <select id="fit"></select></label>
+  <button id="undo" title="Ctrl+Z">Отменить</button><button id="redo" title="Ctrl+Y">Вернуть</button>
+  <button id="run" class="main">Пересчитать модель</button>
+  <button id="export" title="Движение, которое сейчас показано, — на модель, в файл .glb">Сохранить анимацию</button>
+  <span id="say" role="status"></span>
+</header>
+<div id="work">
+  <div id="views"><div id="cover"><span id="covertext">Загружаю…</span><button id="read" class="main" hidden>Прочитать ролик</button></div></div>
+  <aside>
+    <h2 id="ptitle">Точка не выбрана</h2>
+    <div id="pnone"><p>Нажми на точку или линию в ролике и тащи её на место.</p></div>
+    <div id="pbox" hidden>
+      <p id="pinfo"></p>
+      <div id="modes" class="row" role="group" aria-label="До следующей правки">
+        <span>До следующей правки:</span>
+        <button data-mode="shift" title="Движение из ролика остаётся, сдвигается на поправку">сдвинуть движение</button>
+        <button data-mode="line" title="Точка идёт ровно от правки к правке">ровно</button>
+        <button data-mode="free" title="Между правками всё как прочитано">не трогать</button>
+      </div>
+      <div class="row"><button id="delkey" title="Delete">Убрать правку здесь</button><button id="delall">Убрать все у точки</button></div>
+    </div>
+    <h2>Отрезок <span id="range"></span></h2>
+    <div class="row"><button id="in" title="I">Начало здесь</button><button id="out" title="O">Конец здесь</button><button id="norange">Сбросить</button></div>
+    <div class="row"><button id="hold" title="Выбранная точка стоит там, где она сейчас, в обоих видах">Точка стоит на месте</button><button id="off" title="Место найдёт сама программа по соседним точкам">Не верить точке</button></div>
+    <div class="row"><span id="swapname">Поменять левую и правую:</span><button data-swap="legs">ноги</button><button data-swap="arms">руки</button></div>
+    <div id="spans"></div>
+    <h2>Сомнительные места <span id="count"></span></h2>
+    <div id="issues" class="list"></div>
+    <details><summary>Как пользоваться</summary><ul>
+      <li>Синее — левая сторона персонажа, красное — правая, жёлтое — корпус, зелёное — предмет. Пустой кружок — программа не уверена. Квадрат — твоя правка.</li>
+      <li>Тащи линию — сдвинутся оба её конца. С <kbd>Shift</kbd> точка тащит за собой всё, что дальше по телу.</li>
+      <li>Пунктир — та же высота в другом виде: точка должна лежать на нём.</li>
+      <li>Колесо — ближе и дальше, тащи пустое место — сдвинуть кадр, двойной щелчок — вернуть.</li>
+      <li><kbd>←</kbd> <kbd>→</kbd> кадр, <kbd>Пробел</kbd> проиграть, <kbd>Ctrl</kbd>+<kbd>Z</kbd> отменить.</li>
+      <li>Новый персонаж появится в списке сам, как только его папка с роликами окажется в video2rig/work.</li>
+      <li>Правки сохраняются сами. Принятые раньше анимации пересчёт не меняет.</li></ul></details>
+  </aside>
+</div>
+<footer>
+  <div class="row" style="margin-top:0">
+    <button id="prev" aria-label="Кадр назад">◀</button><button id="play">Играть</button><button id="next" aria-label="Кадр вперёд">▶</button>
+    <span id="frame"></span>
+    <label>Скорость <select id="speed"><option value="1">1</option><option value=".5">1/2</option><option value=".25" selected>1/4</option></select></label>
+    <button data-show="points" class="on">Точки</button><button data-show="small">Мелкие точки</button><button data-show="bones" class="on">Кости модели</button><button data-show="mesh">Модель поверх ролика</button><button data-show="light">Светлее</button>
+  </div>
+  <canvas id="time"></canvas>
+</footer>
+<script type="module" src="/app.js"></script>
+</html>
