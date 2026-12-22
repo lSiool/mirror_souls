@@ -120,6 +120,10 @@ for k in (0, 1):
     bad = (d < SHORT * shin0) & (r['conf'][:, side, foot] > .3)
     r['conf'][bad, side, knee] = 0
     short += int(bad.sum())
+# Стопы ни разу не перепутаны (шаг, стойка) — читатель справился сам, а правка коленей только портила бы их.
+if not path[:, 1].any():
+    (work / 'reader-legs.npz').unlink(missing_ok=True)
+    sys.exit(print(f'LEGS {sys.argv[2]}: левая и правая не перепутаны, остаётся reader.npz'))
 np.savez(work / 'reader-legs.npz', **r)
 print(f'LEGS {sys.argv[2]}: колено переподписано в {path[:, 0].sum()} кадрах, стопа в {path[:, 1].sum()} из {T}; '
       f'двойных меток выброшено {dropped}; колен у стопы {short}; голень {shin0:.0f} px')
