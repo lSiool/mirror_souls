@@ -5,7 +5,7 @@
     python -X utf8 tools/sound/music_pack.py _выбор_8 "оборотень-Д" boss_x/organ_01=орган boss_x/doom_03=погребальный
         [--part 6-32] [--under wolf --fight 20]
 
-Дубли — <папка>/<вариант>=<подпись>, в $MS_AI_ROOT/music; первый аргумент — папка для результата там же.
+Дубли — <папка>/<вариант>=<подпись>, в $MS_AI_ROOT/music (фон — ../sound/<папка>/…); первый аргумент — папка для результата там же.
 --part — какой отрезок каждого дубля берёт обзор. --under — ещё и обзор под бой: 22 с с секунды --fight, музыка тише,
 как в игре (RoomMusic.VOLUME_DB), поверх рык и удары из audio/sfx — слышно, что мешает драться.
 """
@@ -71,6 +71,7 @@ def main():
     ap.add_argument("--part", default="0-28")
     ap.add_argument("--under", choices=FIGHTS, default="")
     ap.add_argument("--fight", type=float, default=20.0)
+    ap.add_argument("--lufs", type=float, default=LUFS, help="громкость mp3; фону — тише, -20")
     a = ap.parse_args()
     out = MUSIC / a.folder
     out.mkdir(exist_ok=True)
@@ -82,7 +83,7 @@ def main():
     with ThreadPoolExecutor(6) as pool, tempfile.TemporaryDirectory() as tmp:
         lufs = list(pool.map(loudness, files))
         limit = "alimiter=limit=0.9:level=false"
-        list(pool.map(lambda f, n, v: ffmpeg("-i", f, "-af", f"volume={LUFS - v}dB,{limit}", "-b:a", "160k", n), files, names, lufs))
+        list(pool.map(lambda f, n, v: ffmpeg("-i", f, "-af", f"volume={a.lufs - v}dB,{limit}", "-b:a", "160k", n), files, names, lufs))
         first, last = map(float, a.part.split("-"))
         join(names, out / f"0_обзор_{a.title}.mp3",
              f"atrim={first}:{last},asetpts=PTS-STARTPTS,afade=t=in:d=0.3,afade=t=out:st={last - first - 1}:d=1")

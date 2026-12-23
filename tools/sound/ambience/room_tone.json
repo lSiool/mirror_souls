@@ -1,0 +1,11 @@
+{
+ "name": "room_tone",
+ "duration": 60,
+ "want": "Low wind blows through an old wooden village at night.",
+ "captions": {
+  "wind": "Field recording of a deserted medieval village at night. Low hollow wind moves slowly between wooden houses, faint and distant, with a soft deep rumble underneath and an occasional quiet creak of old timber far away. Dark, empty, cold, steady background ambience, wide stereo, high fidelity.",
+  "hut": "Quiet room tone inside an old wooden hut at night. Soft wind presses on the walls, a gentle draft hums low in the chimney, dry timber settles very quietly. Dark, still, intimate, steady background ambience, wide stereo, high fidelity.",
+  "ashes": "Quiet ambience of a burned village after the fire has died. Slow cold wind carries ash over the ground, very faint embers tick, loose boards creak softly in the distance, low mournful air. Desolate, steady background ambience, wide stereo, high fidelity.",
+  "hum": "Dark ambient room tone. A very low soft hum of the earth and distant hollow wind, almost silent, slowly breathing, ominous and empty. Steady background texture, wide stereo, high fidelity."
+ }
+}
