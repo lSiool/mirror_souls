@@ -7,7 +7,8 @@
 
 make_loop.py режет по часам — для гула этого хватает, а мелодию стык рвёт посреди такта. Здесь начало и конец
 петли выбираются так, чтобы 6 с вокруг них звучали одинаково (ноты и громкость), а сдвиг уточняется по самой волне.
-Петля — не короче --min секунд. --demo — 10 с до стыка и 10 с после, чтобы послушать только его.
+Петля — не короче --min секунд; несколько чисел через запятую (--min=60,75,90,105) — пробует все, печатает и берёт
+лучший стык (сходство мест плюс половина сходства волн); не нравится на слух — назвать другое число одно. --demo — 10 с до стыка и 10 с после, чтобы послушать только его.
 --from — оставить вступление с этой секунды: файл играет от него до конца петли и дальше возвращается не в начало,
 а к месту loop_offset (печатается; для темы босса — в таблицу RoomMusic.BOSSES).
 --intro — поставить перед этим кусок другого трека (появление босса): --intro-cut — с какой по какую секунду,
@@ -46,9 +47,7 @@ def features(mono):
     return out / (np.linalg.norm(out, axis=1, keepdims=True) + 1e-9), level
 
 
-def find(x, shortest):
-    mono = x.mean(1)
-    f, level = features(mono)
+def find(mono, f, level, shortest):
     fps = RATE / HOP
     b, a = int(BEFORE * fps), int(AFTER * fps)
     # Затухание в конце не берём: последний кадр не тише медианы больше чем на 12 дБ.
@@ -62,6 +61,8 @@ def find(x, shortest):
             k = int(run.argmax())
             scores.append(run[k])
             best = max(best, (float(run[k]), k + b, k + b + lag))
+    if not scores:
+        return -9.0, 0.0, 0, 0, 0.0
     score, s, e = best
     s, e = s * HOP, e * HOP
     size, reach = RATE, int(0.06 * RATE)
@@ -98,7 +99,16 @@ def main():
     src, out = sys.argv[1], sys.argv[2]
     opts = dict(a[2:].split("=", 1) for a in sys.argv[3:] if a.startswith("--"))
     x = load(src)
-    score, usual, s, e, corr = find(x, float(opts.get("min", 100)))
+    mono = x.mean(1)
+    f, level = features(mono)
+    found = []
+    for shortest in map(float, opts.get("min", "100").split(",")):
+        if (best := find(mono, f, level, shortest))[0] > 0:
+            found.append(best)
+            print(f"--min={shortest:g}: петля {found[-1][2] / RATE:.1f}–{found[-1][3] / RATE:.1f} с, сходство мест {found[-1][0]:.3f}, волны {found[-1][4]:.2f}")
+    if not found:
+        sys.exit("трек короче петли")
+    score, usual, s, e, corr = max(found, key=lambda v: v[0] + v[4] / 2)
     c = min(int(float(opts.get("xfade", 1.5)) * RATE), len(x) - e)
     loop = x[s:e].copy()
     # Похожие волны складываются громче, разные — тише: доля равной мощности — по измеренному сходству.
