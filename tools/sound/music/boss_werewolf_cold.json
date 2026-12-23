@@ -1,0 +1,41 @@
+{
+  "name": "boss_werewolf_cold",
+  "duration": 144,
+  "captions": {
+    "organ": {
+      "bpm": 140,
+      "key": "E minor",
+      "time": 4,
+      "text": "Mostly instrumental gothic horror boss fight music led by a dark pipe organ. Low organ pedals and slow minor organ chords hang like ice over a quiet, driving low piano and cello ostinato; soft deep timpani beat like a tired heart, double basses growl far below. Mood: bleak, freezing, merciless, defeat is certain and only a matter of time. Opening: only for the first fourteen seconds, violins cut a jagged two-note figure like claws, deep drums strike, a huge pipe organ opens below them and a male choir utters a few short Latin calls, ancient and cold, as the beast appears. Then, without any pause or break, the same pulse sinks into the fight and the choir is gone. Role: background music under a fight, it never pulls attention to itself: no lead solo, no showy melody, no sudden accents, no stabs, even loudness from start to end, the middle register stays open and empty so that blows and roars can be heard. Form: one continuous performance, steady unhurried menace over a fast pulse, the short obsessive motif repeats without mercy while the organ slowly sinks lower, no calm break, no build-up to a climax, no scream, no riser, no sound effects, no heroic major key, no triumph, no final ending. Production: dark, cold and wide, a frozen stone cathedral with a long low tail, no folk instruments, no electric guitar, no synthesizer, no trap drums.",
+      "lyrics": "[Intro]\n\n[Choir]\nLupus venit, lupus venit\nHomo cadit, bestia surgit\n\n[Instrumental]\n\n[Outro]"
+    },
+    "frost": {
+      "bpm": 140,
+      "key": "E minor",
+      "time": 4,
+      "text": "Mostly instrumental bleak winter horror music for a boss fight. A distant pipe organ holds long hollow fifths and slowly descending minor chords, icy violin harmonics shimmer without vibrato, muted low strings and prepared piano tick a quiet restless ostinato, a deep bass drum falls like slow footsteps in the snow. Mood: cold night forest, loneliness, no hope, death walks slowly and always catches up. Opening: only for the first fourteen seconds, violins cut a jagged two-note figure like claws, deep drums strike, a huge pipe organ opens below them and a male choir utters a few short Latin calls, ancient and cold, as the beast appears. Then, without any pause or break, the same pulse sinks into the fight and the choir is gone. Role: background music under a fight, it never pulls attention to itself: no lead solo, no showy melody, no sudden accents, no stabs, even loudness from start to end, the middle register stays open and empty so that blows and roars can be heard. Form: one continuous performance, the same quiet pulse all the way, cold air between the notes, the harmony keeps sinking and never resolves, no calm break, no build-up to a climax, no scream, no riser, no sound effects, no heroic major key, no triumph, no final ending. Production: dark, cold and wide, a frozen stone cathedral with a long low tail, no folk instruments, no electric guitar, no synthesizer, no trap drums.",
+      "lyrics": "[Intro]\n\n[Choir]\nLupus venit, lupus venit\nHomo cadit, bestia surgit\n\n[Instrumental]\n\n[Outro]"
+    },
+    "doom": {
+      "bpm": 140,
+      "key": "E minor",
+      "time": 4,
+      "text": "Mostly instrumental gothic funeral march turned into a boss fight. A heavy church pipe organ walks down a chromatic lament bass again and again, each step inevitable; low cellos and contrabassoon follow it in unison, a quiet nervous ostinato of muted strings runs underneath, deep timpani and a far low bell mark the steps. Mood: inevitable defeat, a sentence already passed, cold stone, darkness closing in. Opening: only for the first fourteen seconds, violins cut a jagged two-note figure like claws, deep drums strike, a huge pipe organ opens below them and a male choir utters a few short Latin calls, ancient and cold, as the beast appears. Then, without any pause or break, the same pulse sinks into the fight and the choir is gone. Role: background music under a fight, it never pulls attention to itself: no lead solo, no showy melody, no sudden accents, no stabs, even loudness from start to end, the middle register stays open and empty so that blows and roars can be heard. Form: one continuous performance, the descending bass line returns unchanged like fate, slow harmony over a restless pulse, no calm break, no build-up to a climax, no scream, no riser, no sound effects, no heroic major key, no triumph, no final ending. Production: dark, cold and wide, a frozen stone cathedral with a long low tail, no folk instruments, no electric guitar, no synthesizer, no trap drums.",
+      "lyrics": "[Intro]\n\n[Choir]\nLupus venit, lupus venit\nHomo cadit, bestia surgit\n\n[Instrumental]\n\n[Outro]"
+    }
+  },
+  "want": [
+    "A dark pipe organ plays slow minor chords.",
+    "Cold bleak gothic horror music without voices.",
+    "Quiet menacing background music with a steady low pulse."
+  ],
+  "avoid": [
+    "A choir sings.",
+    "People chant in Latin.",
+    "An epic heroic movie trailer.",
+    "A calm relaxing piece.",
+    "Loud aggressive screeching strings.",
+    "A cheerful circus organ.",
+    "A modern pop song with electronic beats."
+  ]
+}

@@ -23,7 +23,7 @@ const ROOMS := {
 ## loop — куда трек возвращается с конца (печатает tools/sound/music_loop.py); без появления fight — 0.
 ## Тем несколько — на каждой новой попытке следующая по кругу.
 const BOSSES := {
-	&"werewolf": [{"track": &"boss_werewolf", "fight": 11.865, "loop": 25.8179}],
+	&"werewolf": [{"track": &"boss_werewolf", "fight": 15.68, "loop": 63.8549}],
 	&"blacksmith": [
 		{"track": &"boss_blacksmith_1", "fight": 0.0, "loop": 15.5617},
 		{"track": &"boss_blacksmith_2", "fight": 0.0, "loop": 29.383},
