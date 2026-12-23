@@ -20,6 +20,8 @@ func body() -> void:
 			break
 		await get_tree().physics_frame
 	check(smith._engaged, "Кузнец встал")
+	var music: RoomMusic = (get_tree().get_first_node_in_group(&"room_manager") as RoomManager).music
+	check(music.track == &"boss_blacksmith_1" and music.playing, "встал — вступила его тема")
 	smith.chase_speed = 0.0
 	print("== Вторая фаза прямо из удара")
 	await strike([Blacksmith.Blow.SLAM], 1.5)

@@ -1,0 +1,33 @@
+{
+  "name": "boss_werewolf_whole",
+  "duration": 144,
+  "captions": {
+    "howl": {
+      "bpm": 140,
+      "key": "E minor",
+      "time": 4,
+      "text": "Almost entirely instrumental boss battle music, gothic horror, soulslike. Hammered low piano ostinato, racing low strings, violent timpani, dissonant brass swells; French horns rise in long upward glissandi like a wolf howling. Mood: a cursed man lost inside the beast, dread, drive and rage. Opening: only for the first fourteen seconds, violins slash a jagged two-note figure like claws, huge drums strike, and a male choir barks a few short Latin shouts, epic and ancient, as the beast appears. Then, without any pause or break, the same pulse drops straight into the fight, and the choir is gone. Form: one continuous performance, the opening flows into the fight on the same beat, relentless pulse, the short obsessive motif keeps returning louder and more twisted, tension rises in waves, no calm section, no scream, no riser, no sound effects, no heroic major key, no final ending. Production: close, raw, black and withered, dry room with a dark tail, savage dynamics, a real horror score rather than an epic trailer, no folk instruments, no electric guitar, no synthesizer, no trap drums.",
+      "lyrics": "[Intro]\n\n[Choir]\nLupus venit, lupus venit\nHomo cadit, bestia surgit\n\n[Instrumental]\n\n[Outro]"
+    },
+    "claw": {
+      "bpm": 140,
+      "key": "E minor",
+      "time": 4,
+      "text": "Mostly instrumental frantic horror boss fight music, Victorian gothic. Pounding prepared piano, a solo violin slashing in wild downward glissandi like claws, snapping Bartok pizzicato, col legno strings rattling like bones, growling contrabassoon and cimbasso, brutal timpani accents that fall in unexpected places. Mood: hunted at night, teeth and claws, breathless speed, no hope of winning. Opening: only for the first fourteen seconds, violins slash a jagged two-note figure like claws, huge drums strike, and a male choir barks a few short Latin shouts, epic and ancient, as the beast appears. Then, without any pause or break, the same pulse drops straight into the fight, and the choir is gone. Form: one continuous performance, the opening flows into the fight on the same beat, relentless pulse, the short obsessive motif keeps returning louder and more twisted, tension rises in waves, no calm section, no scream, no riser, no sound effects, no heroic major key, no final ending. Production: close, raw, black and withered, dry room with a dark tail, savage dynamics, a real horror score rather than an epic trailer, no folk instruments, no electric guitar, no synthesizer, no trap drums.",
+      "lyrics": "[Intro]\n\n[Choir]\nLupus venit, lupus venit\nHomo cadit, bestia surgit\n\n[Instrumental]\n\n[Outro]"
+    }
+  },
+  "want": [
+    "Fast terrifying instrumental horror music with pounding low piano and screeching strings.",
+    "Aggressive orchestral action music without voices.",
+    "Nightmarish chase music with violent timpani."
+  ],
+  "avoid": [
+    "A choir sings.",
+    "People chant in Latin.",
+    "An epic heroic movie trailer.",
+    "A calm relaxing piece.",
+    "Medieval folk music with hurdy-gurdy and fiddle.",
+    "A modern pop song with electronic beats."
+  ]
+}

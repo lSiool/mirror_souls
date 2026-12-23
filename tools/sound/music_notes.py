@@ -5,10 +5,13 @@
     python -X utf8 tools/sound/music_notes.py boss_blacksmith/forge_03 boss_blacksmith/iron_a
     python -X utf8 tools/sound/music_notes.py boss_blacksmith/forge_03 boss_blacksmith/iron_b
         --phrase boss_blacksmith/forge_04:62-65 --at 57
+    python -X utf8 tools/sound/music_notes.py boss_werewolf/piano_01 wolf_notes/six --opening tools/sound/music/boss_werewolf_opening.abc
 
 Первый — чьи ноты берём, второй — куда записать (json рядом с вариантами, для music_gen.py --notes).
 Партия голоса становится паузами; где играл только голос, его мелодию берут инструменты. --phrase — такты
 (с 1) чужого варианта, оба голоса целиком; --at — с какого такта поставить. Размер и тональность должны совпадать.
+--opening — такты вступления из файла (строки V: и такты, L:1/16) перед нотами: появление босса и бой играются
+одним куском, без склейки звука; длина трека растёт на них сама.
 """
 
 import argparse
@@ -59,12 +62,26 @@ def write(head, bars, marks):
     return "\n".join(out) + "\n"
 
 
+def opening(path, unit):
+    """Такты вступления; длины нот — под шаг L:1/unit основных нот."""
+    bars, voice = {"Vocal": [], "Ins": []}, None
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if m := re.match(r"V: (Vocal|Ins)\s*$", line):
+            voice = m[1]
+        elif voice and not line.startswith("%"):
+            bars[voice] += filter(str.strip, line.split("|"))
+    k = unit // 16
+    longer = lambda m: m[0] if m[1] else m[2] + str(int(m[3] or 1) * k).removesuffix("1" if int(m[3] or 1) * k == 1 else "?")
+    return {v: [re.sub(r"(\"[^\"]*\")|([_^=]*[A-Ga-gz][,']*)(\d*)", longer, b) for b in bs] for v, bs in bars.items()}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("source")
     ap.add_argument("target")
     ap.add_argument("--phrase", default="")
     ap.add_argument("--at", type=int, default=0)
+    ap.add_argument("--opening", default="")
     a = ap.parse_args()
     info, head, bars, marks = read(a.source)
     size = int(re.search(r"(?m)^M:(\d+)/(\d+)", info["abc"])[1]) * int(re.search(r"(?m)^L:1/(\d+)", info["abc"])[1]) \
@@ -84,6 +101,19 @@ def main():
             sys.exit(f"размер, шаг или тональность разные: {same}")
         for voice in bars:
             bars[voice][a.at - 1:a.at - 1 + last - first + 1] = theirs[voice][first - 1:last]
+    if a.opening:
+        first = opening(a.opening, int(re.search(r"(?m)^L:1/(\d+)", info["abc"])[1]))
+        n = len(first["Ins"])
+        if len(first["Vocal"]) != n:
+            sys.exit(f"вступление: у голоса {len(first['Vocal'])} тактов, у инструментов {n}")
+        while not any(notes_in(bars[v][0]) for v in bars):  # пустые такты в начале боя стали бы дырой после вступления
+            bars = {v: b[1:] for v, b in bars.items()}
+            marks = {max(0, i - 1): m for i, m in marks.items()}
+        marks = {0: "% intro"} | {i + n: "% verse" if i == 0 else m for i, m in marks.items()}
+        bars = {v: first[v] + bars[v] for v in bars}
+        beats, tempo = int(re.search(r"(?m)^M:(\d+)/4", info["abc"])[1]), float(re.search(r"(?m)^Q:1/4=(\d+)", info["abc"])[1])
+        info["duration"] = round(info["duration"] + n * beats * 60 / tempo)
+        print(f"вступление {n * beats * 60 / tempo:.1f} с, трек {info['duration']} с")
     info["abc"] = write(head, bars, marks)
     info["edited_from"] = " ".join(sys.argv[1:])
     (MUSIC / f"{a.target}.json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")

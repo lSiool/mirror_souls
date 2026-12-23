@@ -52,9 +52,11 @@ func body() -> void:
 
 	print("== Тема босса")
 	for id: StringName in RoomMusic.BOSSES:
-		var theme: Dictionary = RoomMusic.BOSSES[id]
-		var stream := load(RoomMusic.PATH % theme.track) as AudioStreamOggVorbis
-		check(stream != null and theme.fight < theme.loop and theme.loop < stream.get_length(), "%s: появление, бой, петля по порядку" % id)
+		for theme: Dictionary in RoomMusic.BOSSES[id]:
+			var stream := load(RoomMusic.PATH % theme.track) as AudioStreamOggVorbis
+			check(stream != null and theme.fight < theme.loop and theme.loop + 30.0 < stream.get_length(), "%s: появление, бой, петля по порядку" % theme.track)
+	var smith: Array = range(1, 5).map(func(n: int) -> StringName: return RoomMusic.boss_theme(&"blacksmith", n).track)
+	check(smith == [&"boss_blacksmith_1", &"boss_blacksmith_2", &"boss_blacksmith_1", &"boss_blacksmith_2"], "Кузнец: темы по очереди на разных попытках")
 	var heard: Array = range(1, 8).map(RoomMusic.has_opening)
 	check(heard == [true, true, false, true, false, true, false], "появление: первые две попытки, дальше через раз: %s" % [heard])
 
@@ -69,6 +71,22 @@ func body() -> void:
 	await seconds(RoomMusic.AFTER_FIRE_PAUSE)
 	check(manager().music.playing, "потом тема деревни")
 
+	print("== Кузнец: гибель героя и новая попытка")
+	await fresh(&"cursed_village")
+	for attempt in [1, 2, 3]:
+		var place := manager().music.track
+		Events.boss_engaged.emit(room_node("Objects/Blacksmith") as Dummy)
+		await seconds(0.3)
+		check(manager().music.track == RoomMusic.boss_theme(&"blacksmith", attempt).track and manager().music.playing, "попытка %d: %s" % [attempt, manager().music.track])
+		# Так же комнату собирает заново гибель героя.
+		manager()._load_room(&"normal")
+		await seconds(0.3)
+		check(manager().music.track == place, "комната заново — музыка места")
+	Events.boss_engaged.emit(room_node("Objects/Blacksmith") as Dummy)
+	await seconds(0.2)
+	Events.enemy_killed.emit(room_node("Objects/Blacksmith") as Dummy)
+	check(manager().music.track == &"" and not manager().music.playing, "Кузнец побеждён — тишина")
+
 
 ## Бой с оборотнем на площади: сигналы те же, что шлёт он сам.
 func boss_fight(attempt: int, opening: bool) -> void:
@@ -78,7 +96,7 @@ func boss_fight(attempt: int, opening: bool) -> void:
 	var wolf := room_node("Objects/Werewolf") as Werewolf
 	Events.boss_engaged.emit(wolf)
 	await seconds(0.4)
-	var theme: Dictionary = RoomMusic.BOSSES[&"werewolf"]
+	var theme := RoomMusic.boss_theme(&"werewolf", attempt)
 	var at := music._player.get_playback_position()
 	check(music.track == theme.track and music.playing, "попытка %d: звучит тема зверя" % attempt)
 	check(game_state.boss_tries.get(&"werewolf") == attempt, "попытка %d сосчитана" % attempt)

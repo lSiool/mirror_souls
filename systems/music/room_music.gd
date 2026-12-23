@@ -20,9 +20,14 @@ const ROOMS := {
 	&"run_village": &"village_run",
 }
 ## Темы боссов по EnemyData.id. В одном файле — появление, потом бой: fight — где начинается бой,
-## loop — куда трек возвращается с конца (оба числа печатает tools/sound/music_loop.py --intro).
+## loop — куда трек возвращается с конца (печатает tools/sound/music_loop.py); без появления fight — 0.
+## Тем несколько — на каждой новой попытке следующая по кругу.
 const BOSSES := {
-	&"werewolf": {"track": &"boss_werewolf", "fight": 11.865, "loop": 25.8179},
+	&"werewolf": [{"track": &"boss_werewolf", "fight": 11.865, "loop": 25.8179}],
+	&"blacksmith": [
+		{"track": &"boss_blacksmith_1", "fight": 0.0, "loop": 15.5617},
+		{"track": &"boss_blacksmith_2", "fight": 0.0, "loop": 29.383},
+	],
 }
 ## Появление звучит на первых попытках, а с этой — через раз: иначе надоедает (автор, 2026-12-23).
 const SKIP_OPENING_FROM := 3
@@ -44,6 +49,8 @@ var _player: AudioStreamPlayer
 var _tween: Tween
 ## Тема места, где герой (у босса звучит своя).
 var _place: StringName
+## Чья тема звучит сейчас (EnemyData.id); пусто — тема места или тишина.
+var _boss: StringName
 
 
 func _ready() -> void:
@@ -61,6 +68,11 @@ static func track_for(room: Room) -> StringName:
 ## Звучит ли появление босса на этой попытке: 1, 2 — да, 3 — нет, дальше через раз.
 static func has_opening(attempt: int) -> bool:
 	return attempt < SKIP_OPENING_FROM or (attempt - SKIP_OPENING_FROM) % 2 == 1
+
+
+static func boss_theme(id: StringName, attempt: int) -> Dictionary:
+	var themes: Array = BOSSES[id]
+	return themes[(attempt - 1) % themes.size()]
 
 
 func play_for(room: Room) -> void:
@@ -84,14 +96,13 @@ func play(id: StringName, pause := 0.0) -> void:
 
 func _on_boss_engaged(boss: Dummy) -> void:
 	var id: StringName = boss.data.id if boss.data else &""
-	if not BOSSES.has(id):
-		return
-	var theme: Dictionary = BOSSES[id]
-	if theme.track == track:
+	if not BOSSES.has(id) or _boss == id:
 		return
 	var attempt: int = GameState.boss_tries.get(id, 0) + 1
 	GameState.boss_tries[id] = attempt
+	var theme := boss_theme(id, attempt)
 	_start(theme.track, theme.loop)
+	_boss = id
 	_player.volume_db = VOLUME_DB
 	_player.play(0.0 if has_opening(attempt) else theme.fight)
 
@@ -99,9 +110,10 @@ func _on_boss_engaged(boss: Dummy) -> void:
 ## Дальше тишина: тема места вернётся со следующей комнатой.
 func _on_boss_over(boss: Dummy) -> void:
 	var id: StringName = boss.data.id if boss.data else &""
-	if not BOSSES.has(id) or BOSSES[id].track != track:
+	if id == &"" or id != _boss:
 		return
 	track = &""
+	_boss = &""
 	_fade_away(_player, BOSS_CUT)
 	_player = null
 
@@ -109,6 +121,7 @@ func _on_boss_over(boss: Dummy) -> void:
 ## Прежний трек затихает, у нового — свой плеер (ещё не играет).
 func _start(id: StringName, loop_from: float) -> void:
 	track = id
+	_boss = &""
 	if _tween:
 		_tween.kill()
 	_fade_away(_player)
