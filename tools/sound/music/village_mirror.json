@@ -1,0 +1,26 @@
+{
+  "name": "village_mirror",
+  "duration": 165,
+  "captions": {
+    "glass": {
+      "bpm": 66,
+      "key": "D minor",
+      "time": 3,
+      "text": "Cold eerie instrumental for a mirror world in a gothic game. No vocals, no drums.\nLead: a glass harmonica plays the slow melody, pure and slightly detuned.\nInstrumentation: glass harmonica, bowed crystal glasses, a few high celesta notes, a deep sub-bass drone.\nMood: the same village seen through dark glass, frozen, hollow, beautiful and wrong.\nForm: even quiet level, no climax, no big ending.\nProduction: very long icy reverb, wide empty space, shimmering high tones over a dark low drone."
+    },
+    "box": {
+      "bpm": 66,
+      "key": "D minor",
+      "time": 3,
+      "text": "Haunting fairy-tale instrumental for a mirror world in a dark game. No vocals, no drums.\nLead: an old music box with slightly detuned tines plays the slow melody.\nInstrumentation: detuned music box, thin bowed vibraphone, airy glass pads, faint reversed bell tails, a low cold drone.\nMood: a childhood memory gone cold, lonely, uncanny, fragile.\nForm: even quiet level, no climax, no big ending.\nProduction: distant sound, long cold reverb, soft wow and flutter, dark empty background."
+    },
+    "choir": {
+      "bpm": 66,
+      "key": "D minor",
+      "time": 3,
+      "text": "Cold ambient instrumental for a frozen reflection of a medieval village. No lyrics, no drums.\nLead: a bowed psaltery with an icy tone plays the slow melody.\nInstrumentation: bowed psaltery, a distant wordless airy choir pad, glass bells, a deep sub drone.\nMood: sacred and empty, winter air, something watches from the other side.\nForm: even quiet level, no climax, no big ending.\nProduction: huge cathedral reverb, blurred edges, dark low end, glassy highs."
+    }
+  },
+  "want": ["A cold eerie ambient instrumental with glass harmonica and long reverb.", "A detuned music box plays a slow haunting melody.", "Ethereal icy music for a frozen dream world."],
+  "avoid": ["A person is singing words.", "Loud drums and percussion.", "Epic orchestral battle music.", "A modern pop song with electronic beats.", "Warm cheerful folk music."]
+}

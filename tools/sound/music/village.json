@@ -1,0 +1,43 @@
+{
+  "name": "village",
+  "duration": 165,
+  "captions": {
+    "cello": {
+      "bpm": 66,
+      "key": "D minor",
+      "time": 3,
+      "text": "Slow dark-folk instrumental for a medieval fantasy game, 66 BPM, 3/4, D minor. No vocals, no drums.\nLead: a solo cello plays a simple, memorable, melancholic melody in its low and middle register.\nInstrumentation: soft hurdy-gurdy drone on the root and fifth, sparse plucked lute, a low wooden flute that answers the cello, a distant church bell every few bars.\nMood: evening in a poor village, warm hearth light, quiet unease underneath.\nForm: no big intro, the melody returns with small variations, the level stays even from start to end, no climax, no final cadence.\nProduction: intimate close recording, small wooden room, natural dynamics, dark warm tone."
+    },
+    "lute": {
+      "bpm": 72,
+      "key": "A minor",
+      "time": 3,
+      "text": "Sparse medieval chamber instrumental for a dark fantasy game, 72 BPM, 3/4, A minor. No vocals, no drums.\nLead: a fingerpicked lute plays a short repeating melodic figure, simple as a lullaby.\nInstrumentation: a viola da gamba holds long low notes, a soft recorder doubles the melody now and then, faint church bell far away, a quiet low drone.\nMood: a boy's home village at dusk, tender and homely, but something is wrong.\nForm: starts at once with the melody, calm repeating sections, even level, no climax, no big ending.\nProduction: close dry recording, soft room, warm, plenty of silence between the phrases."
+    },
+    "gurdy": {
+      "bpm": 60,
+      "key": "D minor",
+      "time": 4,
+      "text": "Dark folk drone instrumental for a gothic game, 60 BPM, 4/4, D minor. No vocals, no drums.\nLead: a nyckelharpa plays a slow mournful folk tune over a hurdy-gurdy drone.\nInstrumentation: hurdy-gurdy drone, nyckelharpa, low bowed double bass, occasional hammered dulcimer notes, a distant tolling bell.\nMood: foggy autumn evening in a superstitious village, tired, humble, uneasy.\nForm: the tune enters early and returns several times, steady quiet level, no climax, no big ending.\nProduction: rough gut strings, wooden and earthy, natural reverb of a small chapel, dark tone."
+    },
+    "music": {
+      "bpm": 63,
+      "key": "E minor",
+      "time": 3,
+      "text": "Melancholic piano and strings instrumental for a dark fairy-tale game, 63 BPM, 3/4, E minor. No vocals, no drums.\nLead: a soft felt piano plays a delicate melody of a few notes, easy to remember.\nInstrumentation: felt piano, solo cello countermelody, a thin string quartet pad, a few glass bell notes, a distant church bell.\nMood: a quiet village before the disaster, fragile, nostalgic, with a shadow underneath.\nForm: the melody starts within the first seconds and returns with small changes, even quiet level, no climax, no big ending.\nProduction: intimate, soft hammers and bow noise audible, dark warm tone, moderate reverb."
+    }
+  },
+  "want": [
+    "A slow melancholic medieval folk instrumental with cello and drone.",
+    "Quiet dark fantasy background music for a village at dusk.",
+    "A calm, uneasy acoustic instrumental with a simple sad melody."
+  ],
+  "avoid": [
+    "A person is singing.",
+    "A choir sings loudly.",
+    "Loud drums and percussion.",
+    "Epic orchestral battle music.",
+    "A modern pop song with electronic beats.",
+    "A cheerful upbeat dance tune."
+  ]
+}
