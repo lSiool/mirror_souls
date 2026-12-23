@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Правка нот (ABC) готового варианта музыки: убрать голос и, если нужно, вставить одну фразу из другого варианта.
+
+Запуск:
+    python -X utf8 tools/sound/music_notes.py boss_blacksmith/forge_03 boss_blacksmith/iron_a
+    python -X utf8 tools/sound/music_notes.py boss_blacksmith/forge_03 boss_blacksmith/iron_b
+        --phrase boss_blacksmith/forge_04:62-65 --at 57
+
+Первый — чьи ноты берём, второй — куда записать (json рядом с вариантами, для music_gen.py --notes).
+Партия голоса становится паузами; где играл только голос, его мелодию берут инструменты. --phrase — такты
+(с 1) чужого варианта, оба голоса целиком; --at — с какого такта поставить. Размер и тональность должны совпадать.
+"""
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import paths  # noqa: E402
+
+MUSIC = paths.AI / "music"
+
+
+def notes_in(bar):
+    return re.search(r"[A-Ga-g]", re.sub(r'"[^"]*"', "", bar)) is not None
+
+
+def read(name):
+    info = json.loads((MUSIC / f"{name}.json").read_text(encoding="utf-8"))
+    head, bars, marks, voice = [], {"Vocal": [], "Ins": []}, {}, None
+    for line in info["abc"].splitlines():
+        if line.startswith("%"):
+            marks[len(bars["Vocal"])] = line
+        elif m := re.match(r"V: (Vocal|Ins)\s*$", line):
+            voice = m[1]
+        elif voice is None:
+            head.append(line)
+        else:
+            for bar in filter(str.strip, line.split("|")):
+                rest = re.fullmatch(r"\s*Z(\d*)\s*", bar)
+                bars[voice] += ["Z"] * int(rest[1] or 1) if rest else [bar]
+    if len(bars["Vocal"]) != len(bars["Ins"]):
+        sys.exit(f"{name}: у голоса {len(bars['Vocal'])} тактов, у инструментов {len(bars['Ins'])}")
+    return info, head, bars, marks
+
+
+def write(head, bars, marks):
+    out, total = list(head), len(bars["Vocal"])
+    cuts = sorted(set(marks) | {0, total})
+    for a, b in zip(cuts, cuts[1:]):
+        if a in marks:
+            out.append(marks[a])
+        for i in range(a, b, 4):
+            for voice in ("Vocal", "Ins"):
+                out += [f"V: {voice}", "|".join(bars[voice][i:min(i + 4, b)]) + "|"]
+    return "\n".join(out) + "\n"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("source")
+    ap.add_argument("target")
+    ap.add_argument("--phrase", default="")
+    ap.add_argument("--at", type=int, default=0)
+    a = ap.parse_args()
+    info, head, bars, marks = read(a.source)
+    size = int(re.search(r"(?m)^M:(\d+)/(\d+)", info["abc"])[1]) * int(re.search(r"(?m)^L:1/(\d+)", info["abc"])[1]) \
+        // int(re.search(r"(?m)^M:(\d+)/(\d+)", info["abc"])[2])
+    for i, bar in enumerate(bars["Vocal"]):
+        if notes_in(bar):
+            if not notes_in(bars["Ins"][i]):
+                bars["Ins"][i] = re.sub(r'"[^"]*"', "", bar)
+            chord = re.match(r'\s*("[^"]*")', bar)
+            bars["Vocal"][i] = (chord[1] if chord else "") + f"z{size}"
+    if a.phrase:
+        name, span = a.phrase.split(":")
+        first, last = map(int, span.split("-"))
+        other, other_head, theirs, _ = read(name)
+        same = [[x for x in h if x[:2] in ("M:", "L:", "K:")] for h in (head, other_head)]
+        if same[0] != same[1]:
+            sys.exit(f"размер, шаг или тональность разные: {same}")
+        for voice in bars:
+            bars[voice][a.at - 1:a.at - 1 + last - first + 1] = theirs[voice][first - 1:last]
+    info["abc"] = write(head, bars, marks)
+    info["edited_from"] = " ".join(sys.argv[1:])
+    (MUSIC / f"{a.target}.json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{a.target}: {len(bars['Vocal'])} тактов, голос в тактах {[i + 1 for i, b in enumerate(bars['Vocal']) if notes_in(b)]}")
+
+
+if __name__ == "__main__":
+    main()

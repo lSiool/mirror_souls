@@ -2,11 +2,16 @@
 """Петля из трека по музыке: ищет два похожих места (гармония и тембр), сводит их и ставит громкость.
 
 Запуск:
-    "$MS_AI_ROOT/ComfyUI_windows_portable/python_embeded/python.exe" -I -X utf8 tools/sound/music_loop.py <трек.flac> <выход.ogg> [--lufs=-17.5] [--min=100] [--xfade=1.5] [--demo=стык.mp3]
+    "$MS_AI_ROOT/ComfyUI_windows_portable/python_embeded/python.exe" -I -X utf8 tools/sound/music_loop.py <трек.flac> <выход.ogg> [--lufs=-17.5] [--min=100] [--xfade=1.5] [--demo=стык.mp3] [--from=0.8]
+        [--intro=<трек.flac> --intro-cut=2.185,14.045 --intro-pitch=2]
 
 make_loop.py режет по часам — для гула этого хватает, а мелодию стык рвёт посреди такта. Здесь начало и конец
 петли выбираются так, чтобы 6 с вокруг них звучали одинаково (ноты и громкость), а сдвиг уточняется по самой волне.
 Петля — не короче --min секунд. --demo — 10 с до стыка и 10 с после, чтобы послушать только его.
+--from — оставить вступление с этой секунды: файл играет от него до конца петли и дальше возвращается не в начало,
+а к месту loop_offset (печатается; для темы босса — в таблицу RoomMusic.BOSSES).
+--intro — поставить перед этим кусок другого трека (появление босса): --intro-cut — с какой по какую секунду,
+--intro-pitch — сдвиг в полутонах под тональность боя. Печатается, где в файле начинается бой.
 Громкость — как у прежней музыки комнат (-17.5 LUFS). Нужны ffmpeg в PATH и numpy (есть в Python из ComfyUI).
 """
 
@@ -20,8 +25,8 @@ RATE, HOP, SIZE = 44100, 2048, 8192
 BEFORE, AFTER = 2.0, 4.0
 
 
-def load(path):
-    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-ac", "2", "-ar", str(RATE), "-f", "f32le", "-"],
+def load(path, effect="anull"):
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-ac", "2", "-ar", str(RATE), "-af", effect, "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.float32).astype(np.float64).reshape(-1, 2)
 
@@ -78,6 +83,17 @@ def save(x, path, *codec):
                    input=x.astype(np.float32).tobytes(), check=True)
 
 
+def opening(opts, lufs):
+    """Появление босса: кусок другого трека той же громкости, края сглажены (начало 5 мс, конец 50 мс)."""
+    first, last = (int(float(v) * RATE) for v in opts["intro-cut"].split(","))
+    pitch = 2 ** (float(opts.get("intro-pitch", 0)) / 12)
+    x = load(opts["intro"], f"rubberband=pitch={pitch:.6f}")[first:last].copy()
+    x *= 10 ** ((lufs - loudness(x)) / 20)
+    x[:RATE // 200] *= np.linspace(0, 1, RATE // 200)[:, None]
+    x[-RATE // 20:] *= np.linspace(1, 0, RATE // 20)[:, None]
+    return x
+
+
 def main():
     src, out = sys.argv[1], sys.argv[2]
     opts = dict(a[2:].split("=", 1) for a in sys.argv[3:] if a.startswith("--"))
@@ -90,15 +106,32 @@ def main():
     up, down = t, 1 - t
     norm = np.sqrt(up ** 2 + down ** 2 + 2 * max(corr, 0) * up * down)
     loop[:c] = (loop[:c] * up + x[e:e + c] * down) / norm
+    offset = 0.0
+    if "from" in opts:
+        # Стык сводится в конце файла: к концу звучит уже то, что перед началом петли.
+        first = int(float(opts["from"]) * RATE)
+        c = min(c, s - first)
+        t = np.linspace(0, 1, c)[:, None]
+        norm = np.sqrt(t ** 2 + (1 - t) ** 2 + 2 * max(corr, 0) * t * (1 - t))
+        loop = x[first:e].copy()
+        loop[-c:] = (loop[-c:] * (1 - t) + x[s - c:s] * t) / norm
+        loop[:240] *= np.linspace(0, 1, 240)[:, None]
+        offset = (s - first) / RATE
     loop *= 10 ** ((float(opts.get("lufs", -17.5)) - loudness(loop)) / 20)
     peak = np.abs(loop).max()
     if peak > 0.95:
         loop *= 0.95 / peak
+    if "intro" in opts:
+        start = opening(opts, float(opts.get("lufs", -17.5)))
+        start *= min(1.0, 0.95 / np.abs(start).max())
+        loop = np.concatenate([start, loop])
+        offset += len(start) / RATE
+        print(f"бой начинается с {len(start) / RATE:.4f} с")
     save(loop, out, "-c:a", "libvorbis", "-q:a", "5")
     if "demo" in opts:
-        save(np.concatenate([loop[-10 * RATE:], loop[:10 * RATE]]), opts["demo"], "-b:a", "160k")
+        save(np.concatenate([loop[-10 * RATE:], loop[(k := int(offset * RATE)):k + 10 * RATE]]), opts["demo"], "-b:a", "160k")
     print(f"{out}: {len(loop) / RATE:.1f} с, от {s / RATE:.1f} до {e / RATE:.1f} с; сходство мест {score:.3f} "
-          f"(обычно лучшее на сдвиг {usual:.3f}), волны {corr:.2f}, пик {np.abs(loop).max():.2f}")
+          f"(loop_offset={offset:.4f}; обычно лучшее на сдвиг {usual:.3f}), волны {corr:.2f}, пик {np.abs(loop).max():.2f}")
 
 
 if __name__ == "__main__":

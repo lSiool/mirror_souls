@@ -3,7 +3,7 @@
 ## Звук
 
 - **WEAPSwrd-Samsung Galaxy Smartphone_Sword, Hits, Scrapes, Shings_Nicholas Judy_TDC** by designerschoice — https://freesound.org/s/811456/ — License: Attribution 4.0 (CC-BY 4.0). Нарезано и обработано (ниже по высоте, приглушён верх): удары меча `audio/sfx/combat/sword_hit_*`, `sword_hit_finisher_*`.
-- **Музыка деревни, пожара и забега** (`audio/music/village*.ogg`) — сгенерирована для проекта локальной моделью ACE Music V1 Flash (acemusic.ai) по своим описаниям.
+- **Музыка деревни, пожара, забега и боя с оборотнем** (`audio/music/village*.ogg`, `boss_werewolf.ogg`) — сгенерирована для проекта локальной моделью ACE Music V1 Flash (acemusic.ai) по своим описаниям.
 - **Kenney** (kenney.nl) — Impact Sounds, RPG Audio, CC0. Указание автора не обязательно, но благодарим.
 - **VOC_Male_Jump_01.wav** by pekena_larva — https://freesound.org/s/667293/ — License: Attribution 4.0 (CC-BY 4.0). `audio/sfx/player/player_jump_voice_*`.
 - **VOC_Male_Jump_02.wav** by pekena_larva — https://freesound.org/s/667292/ — License: Attribution 4.0 (CC-BY 4.0). `audio/sfx/player/player_jump_voice_*`.

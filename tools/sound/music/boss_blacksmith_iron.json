@@ -1,0 +1,45 @@
+{
+  "name": "boss_blacksmith_iron",
+  "duration": 130,
+  "captions": {
+    "iron": {
+      "bpm": 160,
+      "key": "Eb minor",
+      "time": 4,
+      "text": "Industrial metal boss battle music for a dark fantasy soulslike, a giant cursed blacksmith with a war hammer. Downtuned distorted electric guitars play a heavy, stomping, palm-muted riff, pounding live drums with double kick, a real anvil struck on the accents, grinding bass. Mood: terror and adrenaline, an unstoppable iron machine, every hit shakes the ground. Purely instrumental, no voices, no choir. Form: hits at full force within the first two seconds, relentless drive, heavy accents like gigantic hammer blows, tension keeps rising, no calm section, no guitar solo, no happy chords, no final ending. Production: massive, dark, crushing low end, tight, raw and clear mix."
+    },
+    "ironchoir": {
+      "bpm": 160,
+      "key": "Eb minor",
+      "time": 4,
+      "text": "Industrial metal boss battle music for a dark fantasy soulslike, a giant cursed blacksmith with a war hammer. Downtuned distorted electric guitars play a heavy, stomping, palm-muted riff, pounding live drums with double kick, a real anvil struck on the accents, grinding bass. Mood: terror and adrenaline, an unstoppable iron machine, every hit shakes the ground. Instrumental almost all the way through. Only once, past the middle, a deep male choir sings one long, slow, rising Latin phrase with a held last note, soaring above the band and lifting the melody, and then the riff crashes back in, instrumental again. Form: hits at full force within the first two seconds, relentless drive, heavy accents like gigantic hammer blows, tension keeps rising, no calm section, no guitar solo, no happy chords, no final ending. Production: massive, dark, crushing low end, tight, raw and clear mix.",
+      "lyrics": "[Intro]\n\n[Instrumental]\n\n[Choir]\nMalleus loquitur\n\n[Instrumental]\n\n[Outro]"
+    },
+    "hybrid": {
+      "bpm": 160,
+      "key": "Eb minor",
+      "time": 4,
+      "text": "Hybrid symphonic metal boss battle music, gothic dark fantasy soulslike, a silent possessed blacksmith. Aggressive low string ostinato locked with chugging distorted guitars, furious live rock drums, trombones and horns blasting short stabs, anvil strikes ringing over the band. Mood: horror, driving energy, molten iron and fury. Purely instrumental, no voices, no choir. Form: hits at full force within the first two seconds, relentless drive, heavy accents like gigantic hammer blows, tension keeps rising, no calm section, no guitar solo, no happy chords, no final ending. Production: massive, dark, crushing low end, tight, raw and clear mix."
+    },
+    "hybridchoir": {
+      "bpm": 160,
+      "key": "Eb minor",
+      "time": 4,
+      "text": "Hybrid symphonic metal boss battle music, gothic dark fantasy soulslike, a silent possessed blacksmith. Aggressive low string ostinato locked with chugging distorted guitars, furious live rock drums, trombones and horns blasting short stabs, anvil strikes ringing over the band. Mood: horror, driving energy, molten iron and fury. Instrumental almost all the way through. Only once, past the middle, a deep male choir sings one long, slow, rising Latin phrase with a held last note, soaring above the band and lifting the melody, and then the riff crashes back in, instrumental again. Form: hits at full force within the first two seconds, relentless drive, heavy accents like gigantic hammer blows, tension keeps rising, no calm section, no guitar solo, no happy chords, no final ending. Production: massive, dark, crushing low end, tight, raw and clear mix.",
+      "lyrics": "[Intro]\n\n[Instrumental]\n\n[Choir]\nMalleus loquitur\n\n[Instrumental]\n\n[Outro]"
+    }
+  },
+  "want": [
+    "Industrial metal with a heavy guitar riff and pounding drums.",
+    "Dark instrumental metal boss battle music.",
+    "Aggressive hard rock riff with metallic anvil hits."
+  ],
+  "avoid": [
+    "People shout hey hey hey.",
+    "A calm relaxing piece.",
+    "Medieval folk music with hurdy-gurdy and fiddle.",
+    "A cheerful pop rock song with a singer.",
+    "Electronic dance music.",
+    "A long melodic guitar solo."
+  ]
+}

@@ -3,6 +3,7 @@ extends Node
 ## Музыка комнат: у сцены своя тема (docs/SOUND_PLAN.md «Музыка комнат»). RoomManager после загрузки комнаты
 ## зовёт play_for(); тема та же — трек не прерывается, другая — старый затихает, новый вступает.
 ## Что где звучит — только в таблицах ниже. Новая тема — файл audio/music/<имя>.ogg и строка в таблице.
+## Тема босса (GAME_DESIGN §6.6) вступает с Events.boss_engaged и обрывается, когда босс убит или ушёл.
 
 const PATH := "res://audio/music/%s.ogg"
 ## Пока у области нет своей темы.
@@ -18,12 +19,21 @@ const ROOMS := {
 	&"chapel": &"village",
 	&"run_village": &"village_run",
 }
+## Темы боссов по EnemyData.id. В одном файле — появление, потом бой: fight — где начинается бой,
+## loop — куда трек возвращается с конца (оба числа печатает tools/sound/music_loop.py --intro).
+const BOSSES := {
+	&"werewolf": {"track": &"boss_werewolf", "fight": 11.865, "loop": 25.8179},
+}
+## Появление звучит на первых попытках, а с этой — через раз: иначе надоедает (автор, 2026-12-23).
+const SKIP_OPENING_FROM := 3
 const VOLUME_DB := -14.0
 const SILENT_DB := -60.0
 const FADE_OUT := 1.5
 const FADE_IN := 2.0
 ## Огонь стих (§9.2): сначала тишина, потом впервые звучит тема деревни.
 const AFTER_FIRE_PAUSE := 4.0
+## Конец боя с боссом: музыка обрывается, слышна тишина.
+const BOSS_CUT := 0.25
 
 var track: StringName
 var playing: bool:
@@ -32,6 +42,14 @@ var playing: bool:
 
 var _player: AudioStreamPlayer
 var _tween: Tween
+## Тема места, где герой (у босса звучит своя).
+var _place: StringName
+
+
+func _ready() -> void:
+	Events.boss_engaged.connect(_on_boss_engaged)
+	Events.boss_left.connect(_on_boss_over)
+	Events.enemy_killed.connect(_on_boss_over)
 
 
 static func track_for(room: Room) -> StringName:
@@ -40,24 +58,23 @@ static func track_for(room: Room) -> StringName:
 	return ROOMS.get(room.room_id, COMMON)
 
 
+## Звучит ли появление босса на этой попытке: 1, 2 — да, 3 — нет, дальше через раз.
+static func has_opening(attempt: int) -> bool:
+	return attempt < SKIP_OPENING_FROM or (attempt - SKIP_OPENING_FROM) % 2 == 1
+
+
 func play_for(room: Room) -> void:
-	play(track_for(room))
+	var id := track_for(room)
+	var pause := AFTER_FIRE_PAUSE if _place == BURNING and id == ROOMS[&"village_square"] else 0.0
+	_place = id
+	play(id, pause)
 
 
-func play(id: StringName) -> void:
+func play(id: StringName, pause := 0.0) -> void:
 	if id == track or not ResourceLoader.exists(PATH % id):
 		return
-	var pause := AFTER_FIRE_PAUSE if track == BURNING and id == ROOMS[&"village_square"] else 0.0
-	track = id
-	if _tween:
-		_tween.kill()
-	_fade_away(_player)
-	var stream := load(PATH % id) as AudioStreamOggVorbis
-	stream.loop = true
-	_player = AudioStreamPlayer.new()
-	_player.stream = stream
+	_start(id, 0.0)
 	_player.volume_db = SILENT_DB
-	add_child(_player)
 	_tween = create_tween()
 	if pause > 0.0:
 		_tween.tween_interval(pause)
@@ -65,9 +82,47 @@ func play(id: StringName) -> void:
 	_tween.tween_property(_player, ^"volume_db", VOLUME_DB, FADE_IN).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
 
 
-func _fade_away(old: AudioStreamPlayer) -> void:
+func _on_boss_engaged(boss: Dummy) -> void:
+	var id: StringName = boss.data.id if boss.data else &""
+	if not BOSSES.has(id):
+		return
+	var theme: Dictionary = BOSSES[id]
+	if theme.track == track:
+		return
+	var attempt: int = GameState.boss_tries.get(id, 0) + 1
+	GameState.boss_tries[id] = attempt
+	_start(theme.track, theme.loop)
+	_player.volume_db = VOLUME_DB
+	_player.play(0.0 if has_opening(attempt) else theme.fight)
+
+
+## Дальше тишина: тема места вернётся со следующей комнатой.
+func _on_boss_over(boss: Dummy) -> void:
+	var id: StringName = boss.data.id if boss.data else &""
+	if not BOSSES.has(id) or BOSSES[id].track != track:
+		return
+	track = &""
+	_fade_away(_player, BOSS_CUT)
+	_player = null
+
+
+## Прежний трек затихает, у нового — свой плеер (ещё не играет).
+func _start(id: StringName, loop_from: float) -> void:
+	track = id
+	if _tween:
+		_tween.kill()
+	_fade_away(_player)
+	var stream := load(PATH % id) as AudioStreamOggVorbis
+	stream.loop = true
+	stream.loop_offset = loop_from
+	_player = AudioStreamPlayer.new()
+	_player.stream = stream
+	add_child(_player)
+
+
+func _fade_away(old: AudioStreamPlayer, time := FADE_OUT) -> void:
 	if old == null:
 		return
 	var fade := create_tween()
-	fade.tween_property(old, ^"volume_db", SILENT_DB, FADE_OUT).set_ease(Tween.EASE_IN)
+	fade.tween_property(old, ^"volume_db", SILENT_DB, time).set_ease(Tween.EASE_IN)
 	fade.tween_callback(old.queue_free)

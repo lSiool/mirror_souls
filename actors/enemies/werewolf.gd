@@ -186,6 +186,7 @@ func maul(hero: Player) -> void:
 ## Услышал зов: бой окончен, зверь замирает и поднимает морду.
 func heed_call() -> void:
 	_called = true
+	Events.boss_left.emit(self)
 	_scene_clip = &""
 	hurtbox.set_deferred("monitorable", false)
 	collision_layer = 0

@@ -22,3 +22,10 @@ func body() -> void:
 	await put(Vector3(wolf.global_position.x - 7.0, 0.1, 0.0), 1.0)
 	await seconds(1.2 + maxf(wolf._roar_time - Werewolf.ROAR_TIME, 0.0))
 	check(wolf.engaged and wolf.state != Dummy.State.DORMANT, "зверь услышал героя и бросается")
+	var music: RoomMusic = (get_tree().get_first_node_in_group(&"room_manager") as RoomManager).music
+	check(music.track == &"boss_werewolf" and music.playing, "бой начался — тема оборотня")
+
+	print("== Зов")
+	wolf.heed_call()
+	await seconds(RoomMusic.BOSS_CUT + 0.2)
+	check(music.track == &"" and not music.playing, "зов из леса — музыка оборвалась")

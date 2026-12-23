@@ -11,7 +11,7 @@ const GLASS_ITEM: StringName = &"tempered_glass"
 const GLASS_MATERIAL: Array[int] = [1, 1, 2, 2, 3]
 const GLASS_ECHOES: Array[int] = [100, 250, 500, 900, 1500]
 const GLASS_DAMAGE_STEP := 0.12
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 ## Луки — два простых, разного происхождения: [название, натяжение ×, урон ×]. Подобранный — в руке.
 const BOWS := {
 	&"bow_hunter": ["охотничий лук", 0.8, 0.85],
@@ -26,7 +26,7 @@ const VILLAGE_STAGES: Array[int] = [300, 800, 2000, 5000]
 
 const SAVED_FIELDS: Array[String] = ["echoes", "flags", "weapon_id", "checkpoint_room", "checkpoint_reality",
 	"checkpoint_path", "killed", "broken_glass", "broken_forever", "hero_echo", "mastery", "weapon_glass", "items", "bow_id",
-	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots", "ring_slots", "hero_origin", "village_fund"]
+	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots", "ring_slots", "hero_origin", "village_fund", "boss_tries"]
 
 ## Отзвуки прошлого (рабочее название; в интерфейсе — «Отзвуки») — валюта и опыт:
 ## выпадают из врагов, лежат в сундуках; тратятся у зеркала на «прожитые годы».
@@ -101,6 +101,9 @@ var run_leftovers := {}
 var village_fund := 0
 ## Комнаты, где герой уже был: карта мира открывается по ним (§8.13). id → true.
 var visited_rooms := {}
+## Сколько раз герой вступал в бой с боссом: id (EnemyData.id) → число. По нему музыка решает,
+## играть ли появление босса (§6.6).
+var boss_tries := {}
 ## Опыт мастерства по типам оружия и шаги закалки по предметам.
 var mastery := {}
 var weapon_glass := {}
@@ -231,6 +234,9 @@ func _migrate(data: Dictionary, from: int) -> Dictionary:
 			# Версия 3: две ячейки колец (§8.12). В сейвах dev до слияния с форком поле уже бывает.
 			if not data.has("ring_slots"):
 				data["ring_slots"] = [&"", &""]
+		3:
+			# Версия 4: счёт попыток у боссов (§6.6).
+			data["boss_tries"] = {}
 	data["version"] = from + 1
 	return data
 

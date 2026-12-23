@@ -49,3 +49,46 @@ func body() -> void:
 	music.play(&"room_music")
 	await seconds(RoomMusic.FADE_OUT + RoomMusic.FADE_IN)
 	check(music.track == &"room_music" and music.playing and music_players() == 1, "две смены подряд — играет только последний")
+
+	print("== Тема босса")
+	for id: StringName in RoomMusic.BOSSES:
+		var theme: Dictionary = RoomMusic.BOSSES[id]
+		var stream := load(RoomMusic.PATH % theme.track) as AudioStreamOggVorbis
+		check(stream != null and theme.fight < theme.loop and theme.loop < stream.get_length(), "%s: появление, бой, петля по порядку" % id)
+	var heard: Array = range(1, 8).map(RoomMusic.has_opening)
+	check(heard == [true, true, false, true, false, true, false], "появление: первые две попытки, дальше через раз: %s" % [heard])
+
+	await boss_fight(1, true)
+	await boss_fight(2, true)
+	await boss_fight(3, false)
+	check(manager().music.track == &"" and music_players() == 0, "бой кончился — тишина")
+	game_state.set_flag(&"fire_out")
+	manager().refresh_room()
+	await seconds(1.0)
+	check(manager().music.track == &"village" and not manager().music.playing, "после зверя и пожара — сначала тишина")
+	await seconds(RoomMusic.AFTER_FIRE_PAUSE)
+	check(manager().music.playing, "потом тема деревни")
+
+
+## Бой с оборотнем на площади: сигналы те же, что шлёт он сам.
+func boss_fight(attempt: int, opening: bool) -> void:
+	if attempt == 1:
+		await fresh(&"village_square")
+	var music: RoomMusic = manager().music
+	var wolf := room_node("Objects/Werewolf") as Werewolf
+	Events.boss_engaged.emit(wolf)
+	await seconds(0.4)
+	var theme: Dictionary = RoomMusic.BOSSES[&"werewolf"]
+	var at := music._player.get_playback_position()
+	check(music.track == theme.track and music.playing, "попытка %d: звучит тема зверя" % attempt)
+	check(game_state.boss_tries.get(&"werewolf") == attempt, "попытка %d сосчитана" % attempt)
+	check((at < 3.0) if opening else (at >= theme.fight and at < theme.fight + 3.0), "попытка %d: начало с %.1f с" % [attempt, at])
+	Events.boss_engaged.emit(wolf)
+	check(game_state.boss_tries.get(&"werewolf") == attempt, "повторный сигнал того же боя не считается")
+	if attempt == 3:
+		music._player.seek(music._player.stream.get_length() - 0.3)
+		await seconds(1.0)
+		at = music._player.get_playback_position()
+		check(music.playing and at >= theme.loop and at < theme.loop + 3.0, "с конца — в середину боя, не в появление: %.1f с" % at)
+	Events.boss_left.emit(wolf)
+	await seconds(RoomMusic.BOSS_CUT + 0.2)
