@@ -1,0 +1,37 @@
+{
+  "name": "boss_werewolf_nightmare",
+  "duration": 130,
+  "captions": {
+    "beast": {
+      "bpm": 140,
+      "key": "E minor",
+      "time": 4,
+      "text": "Purely instrumental nightmarish boss battle music, no voices and no choir at all, gothic horror, soulslike. Hammered low piano octaves drive an obsessive four-note motif, violins screech in chromatic tremolo, cellos and double basses scrape and growl like an animal, trombones and horns snarl in short stabs, timpani and bass drum pound like a racing heart. Mood: a rabid beast circles and lunges, panic, fury, madness. Form: explodes within the first three seconds, relentless pulse, the short obsessive motif keeps returning louder and more twisted, tension rises in waves, no calm section, no heroic major key, no final ending. Production: close, raw, black and withered, dry room with a dark tail, savage dynamics, a real horror score rather than an epic trailer, no folk instruments, no electric guitar, no synthesizer, no trap drums."
+    },
+    "claw": {
+      "bpm": 140,
+      "key": "E minor",
+      "time": 4,
+      "text": "Purely instrumental frantic horror boss fight music, no voices and no choir at all, Victorian gothic. Pounding prepared piano, a solo violin slashing in wild downward glissandi like claws, snapping Bartok pizzicato, col legno strings rattling like bones, growling contrabassoon and cimbasso, brutal timpani accents that fall in unexpected places. Mood: hunted at night, teeth and claws, breathless speed, no hope of winning. Form: explodes within the first three seconds, relentless pulse, the short obsessive motif keeps returning louder and more twisted, tension rises in waves, no calm section, no heroic major key, no final ending. Production: close, raw, black and withered, dry room with a dark tail, savage dynamics, a real horror score rather than an epic trailer, no folk instruments, no electric guitar, no synthesizer, no trap drums."
+    },
+    "howl": {
+      "bpm": 140,
+      "key": "E minor",
+      "time": 4,
+      "text": "Almost entirely instrumental boss battle music, gothic horror, soulslike. Hammered low piano ostinato, racing low strings, violent timpani, dissonant brass swells; French horns rise in long upward glissandi like a wolf howling. Only two or three times a distant wordless male choir swells for a moment behind the orchestra and vanishes. Mood: a cursed man lost inside the beast, dread, drive and rage. Form: explodes within the first three seconds, relentless pulse, the short obsessive motif keeps returning louder and more twisted, tension rises in waves, no calm section, no heroic major key, no final ending. Production: close, raw, black and withered, dry room with a dark tail, savage dynamics, a real horror score rather than an epic trailer, no folk instruments, no electric guitar, no synthesizer, no trap drums."
+    }
+  },
+  "want": [
+    "Fast terrifying instrumental horror music with pounding low piano and screeching strings.",
+    "Aggressive orchestral action music without voices.",
+    "Nightmarish chase music with violent timpani."
+  ],
+  "avoid": [
+    "A choir sings.",
+    "People chant in Latin.",
+    "An epic heroic movie trailer.",
+    "A calm relaxing piece.",
+    "Medieval folk music with hurdy-gurdy and fiddle.",
+    "A modern pop song with electronic beats."
+  ]
+}
