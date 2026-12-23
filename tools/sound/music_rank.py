@@ -3,7 +3,7 @@
 
 Запуск (Python из ComfyUI — в нём torch):
     "$MS_AI_ROOT/ComfyUI_windows_portable/python_embeded/python.exe" -I -X utf8 tools/sound/music_rank.py
-        tools/sound/music/village.json [--top 8] [--per 2]
+        tools/sound/music/village.json [--top 8] [--per 2] [--folder папка]
 
 Смотрит $MS_AI_ROOT/music/<name>/*.flac окнами по 20 с. Балл — сумма трёх z-оценок: want минус avoid из рецепта,
 качество записи (PQ) и удовольствие (CE). Отсев: короче 90 с, провал тишины длиннее 3 с, размах громкости
@@ -66,9 +66,10 @@ def main():
     ap.add_argument("recipe", type=Path)
     ap.add_argument("--top", type=int, default=8)
     ap.add_argument("--per", type=int, default=2)
+    ap.add_argument("--folder", default="", help="папка вариантов, если не <name> (отражения: village_mirror_cello_10)")
     a = ap.parse_args()
     r = json.loads(a.recipe.read_text(encoding="utf-8"))
-    folder = MUSIC / r["name"]
+    folder = MUSIC / (a.folder or r["name"])
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     name = f"local-dir:{CLAP}"
     model, prep = open_clip.create_model_from_pretrained(name)

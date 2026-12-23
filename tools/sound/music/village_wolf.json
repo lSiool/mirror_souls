@@ -1,0 +1,31 @@
+{
+  "name": "village_wolf",
+  "duration": 150,
+  "captions": {
+    "beast": {
+      "bpm": 116,
+      "key": "D minor",
+      "time": 4,
+      "text": "Savage dark horror battle instrumental for a fight with a werewolf. No vocals.\nLead: a brutal low string riff, growling like an animal.\nInstrumentation: aggressive cellos and double basses, huge skin drums, growling low brass, screeching violin glissandi, chains and scraped metal, hurdy-gurdy distortion.\nMood: terror, a small boy against a monstrous beast he cannot defeat, wild and merciless.\nForm: violent from the first second, sudden accents, relentless, constant high level, no heroic victory theme, no big ending.\nProduction: dark, raw, wooden and earthy, medieval instruments only, no electric guitars, no synthesizer lead, no modern drum kit."
+    },
+    "hunt": {
+      "bpm": 96,
+      "key": "C minor",
+      "time": 3,
+      "text": "Menacing gothic beast fight instrumental in a lurching 3/4. No vocals.\nLead: a snarling bass clarinet and low cello motif of four notes, circling like a predator.\nInstrumentation: low cello and bass clarinet, heavy irregular tribal drums, stabbing dissonant strings, bone rattles, deep horn blasts, a cracked church bell.\nMood: being hunted on a burning square, primal fear, claws in the dark.\nForm: heavy pulse from the start, menace never relaxes, constant high level, no victory theme, no big ending.\nProduction: dark, raw, wooden and earthy, medieval instruments only, no electric guitars, no synthesizer lead, no modern drum kit."
+    }
+  },
+  "want": [
+    "Terrifying boss battle music with heavy drums and aggressive low strings.",
+    "Dark orchestral horror action with brutal percussion.",
+    "A monstrous beast attacks, savage and violent instrumental music."
+  ],
+  "avoid": [
+    "A person is singing.",
+    "A choir sings a hymn.",
+    "A cheerful upbeat dance tune.",
+    "A modern pop song with electronic beats.",
+    "Heavy metal guitars.",
+    "A calm relaxing piano piece."
+  ]
+}

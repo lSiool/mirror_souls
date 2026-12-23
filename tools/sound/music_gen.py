@@ -8,7 +8,7 @@
 Рецепт — JSON: name, duration (с), captions (имя → text — описание
 звука по-английски, bpm, key, time — доли в такте), want/avoid — для music_rank.py.
 Модель сначала пишет ноты (ABC) и план, потом звук. --notes — взять ноты готового варианта и сыграть их
-описаниями этого рецепта: так делается отражённая версия темы (§7), мелодия остаётся той же.
+описаниями этого рецепта: так делается отражённая версия темы (§7), мелодия остаётся той же; папка — <name>_<вариант>.
 Результат — $MS_AI_ROOT/music/<name>/<описание>_<NN>.flac и рядом .json (сид, описание, ноты, темп, время).
 Готовые варианты пропускаются: сид — номер варианта, повтор даёт то же самое. Модели — comfy_tools/get_music_models.py.
 """
@@ -74,7 +74,8 @@ def main():
     names = [c for c in r["captions"] if not a.only or c in a.only.split(",")]
     notes = json.loads((MUSIC / f"{a.notes}.json").read_text(encoding="utf-8")) if a.notes else None
     seconds = notes["duration"] if notes else r["duration"]
-    out = MUSIC / r["name"]
+    theme = r["name"] + ("_" + a.notes.split("/")[-1] if notes else "")
+    out = MUSIC / theme
     out.mkdir(parents=True, exist_ok=True)
     ensure_server()
     jobs = []
@@ -86,7 +87,7 @@ def main():
         caption, score = r["captions"][cap]["text"], notes["abc"] if notes else None
         head, plan = make_plan(r["captions"][cap], seconds, notes)
         info = {"seed": seed, "caption": caption, "duration": seconds, "plan_head": head, "notes_from": a.notes, "abc": score}
-        jobs.append((name, info, queue(graph(caption, seed, seconds, f"music/{r['name']}/{name}", plan, score))))
+        jobs.append((name, info, queue(graph(caption, seed, seconds, f"music/{theme}/{name}", plan, score))))
     print(f"в очереди {len(jobs)}", flush=True)
     failed = 0
     for name, info, pid in jobs:

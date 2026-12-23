@@ -1,0 +1,31 @@
+{
+  "name": "village_run",
+  "duration": 150,
+  "captions": {
+    "chase": {
+      "bpm": 150,
+      "key": "D minor",
+      "time": 4,
+      "text": "Frantic dark medieval chase instrumental. No vocals.\nLead: a fast repeating low string ostinato that never stops, with a wild fiddle riff on top.\nInstrumentation: cellos and double bass spiccato, frantic folk fiddle, pounding frame drums and big taiko-like skin drums, hurdy-gurdy rhythm buzzing, alarm bell hits.\nMood: a boy runs for his life while the burning street collapses behind him, breathless, desperate, forward.\nForm: full energy from the first second, relentless pulse, constant high level, no slow part, no big ending.\nProduction: dark, raw, wooden and earthy, medieval instruments only, no electric guitars, no synthesizer lead, no modern drum kit."
+    },
+    "gallop": {
+      "bpm": 132,
+      "key": "D minor",
+      "time": 6,
+      "text": "Driving dark folk escape instrumental in a galloping 6/8. No vocals.\nLead: a hurdy-gurdy plays an urgent, twisting minor melody.\nInstrumentation: rhythmic hurdy-gurdy, bouzouki strumming, low strings, deep frame drums and stomping percussion, shrill wooden flute cries.\nMood: panic and speed, fire at the heels, a chase through a collapsing village.\nForm: starts at full speed, never rests, level constant, no slow part, no big ending.\nProduction: dark, raw, wooden and earthy, medieval instruments only, no electric guitars, no synthesizer lead, no modern drum kit."
+    }
+  },
+  "want": [
+    "Fast frantic chase music with pounding drums and strings.",
+    "Urgent dark folk action music with driving percussion.",
+    "A breathless escape scene, tense fast instrumental."
+  ],
+  "avoid": [
+    "A person is singing.",
+    "A choir sings a hymn.",
+    "A cheerful upbeat dance tune.",
+    "A modern pop song with electronic beats.",
+    "Heavy metal guitars.",
+    "A calm relaxing piano piece."
+  ]
+}

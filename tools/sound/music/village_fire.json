@@ -1,0 +1,31 @@
+{
+  "name": "village_fire",
+  "duration": 150,
+  "captions": {
+    "dread": {
+      "bpm": 70,
+      "key": "D minor",
+      "time": 4,
+      "text": "Tense dark medieval instrumental for a burning village at night. No vocals.\nLead: a low cello plays short broken phrases over a trembling string tremolo.\nInstrumentation: low string tremolo, dissonant hurdy-gurdy drone, a deep frame drum like a slow heartbeat, a church bell ringing the alarm far away, scraping bowed metal.\nMood: a frightened boy walks between burning houses, danger on every side, breath held.\nForm: tension from the first second, steady simmering level, no heroic theme, no big ending.\nProduction: dark, raw, wooden and earthy, medieval instruments only, no electric guitars, no synthesizer lead, no modern drum kit."
+    },
+    "ash": {
+      "bpm": 60,
+      "key": "D minor",
+      "time": 4,
+      "text": "Oppressive dark ambient folk instrumental for a village under attack. No vocals.\nLead: a hoarse nyckelharpa slides through a mournful, dissonant line.\nInstrumentation: nyckelharpa, groaning double bass clusters, a slow deep drum pulse, an irregular distant alarm bell, low rumbling drone.\nMood: horror and grief, smoke, shadows fighting behind the fire, helplessness.\nForm: slow, heavy and constant, level even from start to end, no climax, no big ending.\nProduction: dark, raw, wooden and earthy, medieval instruments only, no electric guitars, no synthesizer lead, no modern drum kit."
+    }
+  },
+  "want": [
+    "A tense dark cinematic instrumental with low strings and fear.",
+    "Ominous medieval horror music with a low drone and dissonant strings.",
+    "Slow threatening background music for a burning village at night."
+  ],
+  "avoid": [
+    "A person is singing.",
+    "A choir sings a hymn.",
+    "A cheerful upbeat dance tune.",
+    "A modern pop song with electronic beats.",
+    "Heavy metal guitars.",
+    "A calm relaxing piano piece."
+  ]
+}
