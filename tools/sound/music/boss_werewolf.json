@@ -1,0 +1,47 @@
+{
+  "name": "boss_werewolf",
+  "duration": 130,
+  "captions": {
+    "legion": {
+      "bpm": 148,
+      "key": "C minor",
+      "time": 4,
+      "text": "Ferocious gothic horror boss battle music for full orchestra and choir, soulslike dark fantasy. A massive mixed choir chants short, violent Latin phrases in unison, tenors and basses hammering, sopranos shrieking above. Driving sixteenth-note ostinato in cellos and double basses, stabbing horns and trombones, thundering timpani, tremolo violins climbing in semitones. Mood: adrenaline and doom at once, a cursed man turned into a werewolf tears across a burning square. Form: explodes within the first three seconds, energy never drops, tension keeps rising wave after wave, new layer every eight bars, no calm section, no heroic major key, no final ending. Production: huge gothic concert hall, live 65-piece orchestra and 32-voice choir, black, withered and savage, wide dynamic punch, no folk instruments, no hurdy-gurdy, no fiddle tune, no flute, no electric guitar, no synthesizer, no trap drums.",
+      "lyrics": "[Choir]\nLupus venit, lupus venit\nSanguis, ignis, tenebrae\nHomo cadit, bestia surgit\nLuna rubra, miserere\n\n[Choir]\nCurre, curre, puer, curre\nDentes ferri, oculi flammae\nNemo salvus, nemo salvus\nLupus venit, lupus venit\n\n[Choir]\nCarnem scindit, ossa frangit\nNomen suum non meminit\nHomo fui, homo fui\nBestia sum"
+    },
+    "claws": {
+      "bpm": 168,
+      "key": "D minor",
+      "time": 6,
+      "text": "Breathless gothic boss fight music in a violent, limping 6/8 with displaced accents, orchestra and choir, soulslike. Virtuoso violins slash in fast downward runs like claws, cellos and basses gallop on a rough three-note motif, horns howl in upward glissandi, a male choir barks Latin words on the accents, women's voices answer with dissonant cries, timpani and bass drum pound. Mood: panic, speed, a beast that lunges and never stops. Form: explodes within the first three seconds, energy never drops, tension keeps rising wave after wave, new layer every eight bars, no calm section, no heroic major key, no final ending. Production: huge gothic concert hall, live 65-piece orchestra and 32-voice choir, black, withered and savage, wide dynamic punch, no folk instruments, no hurdy-gurdy, no fiddle tune, no flute, no electric guitar, no synthesizer, no trap drums.",
+      "lyrics": "[Choir]\nLupus venit, lupus venit\nSanguis, ignis, tenebrae\nHomo cadit, bestia surgit\nLuna rubra, miserere\n\n[Choir]\nCurre, curre, puer, curre\nDentes ferri, oculi flammae\nNemo salvus, nemo salvus\nLupus venit, lupus venit\n\n[Choir]\nCarnem scindit, ossa frangit\nNomen suum non meminit\nHomo fui, homo fui\nBestia sum"
+    },
+    "cello": {
+      "bpm": 132,
+      "key": "F minor",
+      "time": 4,
+      "text": "Tragic and savage boss battle music for solo cello, low strings, male choir and orchestra, soulslike gothic horror. A raw solo cello plays a desperate, wide-leaping theme, the last human voice inside the beast, while a deep male choir chants Latin beneath it and the full string section saws a relentless syncopated ostinato. Low brass clusters, cimbasso growls, huge timpani, sudden choir hits. Mood: furious, sorrowful, unstoppable, dread with a driving pulse. Form: explodes within the first three seconds, energy never drops, tension keeps rising wave after wave, new layer every eight bars, no calm section, no heroic major key, no final ending. Production: huge gothic concert hall, live 65-piece orchestra and 32-voice choir, black, withered and savage, wide dynamic punch, no folk instruments, no hurdy-gurdy, no fiddle tune, no flute, no electric guitar, no synthesizer, no trap drums.",
+      "lyrics": "[Choir]\nLupus venit, lupus venit\nSanguis, ignis, tenebrae\nHomo cadit, bestia surgit\nLuna rubra, miserere\n\n[Choir]\nCurre, curre, puer, curre\nDentes ferri, oculi flammae\nNemo salvus, nemo salvus\nLupus venit, lupus venit\n\n[Choir]\nCarnem scindit, ossa frangit\nNomen suum non meminit\nHomo fui, homo fui\nBestia sum"
+    },
+    "piano": {
+      "bpm": 140,
+      "key": "E minor",
+      "time": 4,
+      "text": "Nightmarish Victorian gothic boss battle music with pounding low piano, string orchestra and huge choir, soulslike. Hammered low piano octaves drive an obsessive ostinato, violins screech in chromatic tremolo, a mixed choir swells in dissonant chords and then chants Latin in sharp rhythm, trombones and horns blare, timpani roll like thunder. Mood: madness and energy, the hunt under a red moon, the prey fights back. Form: explodes within the first three seconds, energy never drops, tension keeps rising wave after wave, new layer every eight bars, no calm section, no heroic major key, no final ending. Production: huge gothic concert hall, live 65-piece orchestra and 32-voice choir, black, withered and savage, wide dynamic punch, no folk instruments, no hurdy-gurdy, no fiddle tune, no flute, no electric guitar, no synthesizer, no trap drums.",
+      "lyrics": "[Choir]\nLupus venit, lupus venit\nSanguis, ignis, tenebrae\nHomo cadit, bestia surgit\nLuna rubra, miserere\n\n[Choir]\nCurre, curre, puer, curre\nDentes ferri, oculi flammae\nNemo salvus, nemo salvus\nLupus venit, lupus venit\n\n[Choir]\nCarnem scindit, ossa frangit\nNomen suum non meminit\nHomo fui, homo fui\nBestia sum"
+    }
+  },
+  "want": [
+    "Epic dark orchestral boss battle music with a powerful Latin choir.",
+    "Fast aggressive gothic horror orchestra with pounding timpani and stabbing brass.",
+    "Intense and terrifying symphonic action music with choir chanting."
+  ],
+  "avoid": [
+    "A calm relaxing piece.",
+    "Medieval folk music with hurdy-gurdy and fiddle.",
+    "A solo pop singer.",
+    "A modern pop song with electronic beats.",
+    "Heavy metal with electric guitars.",
+    "A cheerful heroic adventure theme."
+  ]
+}

@@ -6,7 +6,8 @@
     python -X utf8 tools/sound/music_gen.py <рецепт> --notes village/cello_03 --count 8
 
 Рецепт — JSON: name, duration (с), captions (имя → text — описание
-звука по-английски, bpm, key, time — доли в такте), want/avoid — для music_rank.py.
+звука по-английски, bpm, key, time — доли в такте,
+lyrics — слова хора, свои; без них — инструментал), want/avoid — для music_rank.py.
 Модель сначала пишет ноты (ABC) и план, потом звук. --notes — взять ноты готового варианта и сыграть их
 описаниями этого рецепта: так делается отражённая версия темы (§7), мелодия остаётся той же; папка — <name>_<вариант>.
 Результат — $MS_AI_ROOT/music/<name>/<описание>_<NN>.flac и рядом .json (сид, описание, ноты, темп, время).
@@ -35,15 +36,15 @@ def node(cls, **inputs):
     return {"class_type": cls, "inputs": inputs}
 
 
-def graph(caption, seed, seconds, prefix, plan, score=None):
+def graph(caption, seed, seconds, prefix, plan, score=None, lyrics=""):
     """Официальная схема: ноты и план → звуковые токены → KSampler (ab3, 15 шагов) → декодер."""
     g = {"ckpt": node("CheckpointLoaderSimple", ckpt_name=MODEL)}
     abc = score or ["abc", 0]
     if not score:
-        g["abc"] = node("AceMusicFlashGenerateABC", clip=["ckpt", 1], caption=caption, lyrics="", duration=seconds,
+        g["abc"] = node("AceMusicFlashGenerateABC", clip=["ckpt", 1], caption=caption, lyrics=lyrics, duration=seconds,
                         seed=seed, max_abc_tokens=8192, plan_mode="use supplied plan", **{"plan_mode.plan": plan})
         g["abc_text"] = node("PreviewAny", source=["abc", 0])
-    g["music"] = node("TextEncodeAceMusicFlash", clip=["ckpt", 1], caption=caption, lyrics="", duration=seconds, seed=seed,
+    g["music"] = node("TextEncodeAceMusicFlash", clip=["ckpt", 1], caption=caption, lyrics=lyrics, duration=seconds, seed=seed,
                       use_abc=False, plan_mode="use supplied plan", abc=abc, **{"plan_mode.plan": plan})
     g["latent"] = node("EmptyAceMusicFlashLatentAudio", seconds=["music", 1], batch_size=1)
     g["ks"] = node("KSampler", model=["ckpt", 0], positive=["music", 0], negative=["music", 0], latent_image=["latent", 0],
@@ -58,7 +59,7 @@ def make_plan(c, seconds, notes):
     У чужих нот темп, размер и тональность остаются их."""
     head = notes["plan_head"] if notes else {"bpm": c["bpm"], "keyscale": c["key"], "timesignature": c["time"]}
     lines = [f"bpm: {head['bpm']}", "caption: " + json.dumps(" ".join(c["text"].split()), ensure_ascii=False),
-             f"duration: {seconds:g}", f"keyscale: {head['keyscale']}", "language: zxx", f"timesignature: {head['timesignature']}"]
+             f"duration: {seconds:g}", f"keyscale: {head['keyscale']}", f"language: {c.get('language', 'la') if c.get('lyrics') else 'zxx'}", f"timesignature: {head['timesignature']}"]
     return head, "\n".join(lines)
 
 
@@ -85,9 +86,10 @@ def main():
         if (out / f"{name}.json").exists():
             continue
         caption, score = r["captions"][cap]["text"], notes["abc"] if notes else None
+        lyrics = r["captions"][cap].get("lyrics", "")
         head, plan = make_plan(r["captions"][cap], seconds, notes)
-        info = {"seed": seed, "caption": caption, "duration": seconds, "plan_head": head, "notes_from": a.notes, "abc": score}
-        jobs.append((name, info, queue(graph(caption, seed, seconds, f"music/{theme}/{name}", plan, score))))
+        info = {"seed": seed, "caption": caption, "lyrics": lyrics, "duration": seconds, "plan_head": head, "notes_from": a.notes, "abc": score}
+        jobs.append((name, info, queue(graph(caption, seed, seconds, f"music/{theme}/{name}", plan, score, lyrics))))
     print(f"в очереди {len(jobs)}", flush=True)
     failed = 0
     for name, info, pid in jobs:

@@ -27,8 +27,6 @@ const RUN_WAKE_SIT := 0.8
 const WAKE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"jump", &"roll", &"attack", &"interact"]
 ## Музыка комнаты — пока вместо тона комнаты (тихий фон зала ещё не выбран). Играет без перерыва:
 ## смерть и переход через зеркало пересоздают комнату, а не менеджер.
-const MUSIC_PATH := "res://audio/music/room_music.ogg"
-const MUSIC_VOLUME_DB := -14.0
 const VIGNETTE := """
 shader_type canvas_item;
 void fragment() {
@@ -63,7 +61,8 @@ var reality: StringName = NORMAL
 
 var _busy := false
 var _sun_energy := 1.1
-var music: AudioStreamPlayer
+## Музыка: у каждой сцены своя тема.
+var music: RoomMusic
 var level_menu: LevelMenu
 ## Очередь врагов на удар (§6): ёмкость — у комнаты (Room.attack_tokens).
 var attack_tokens: AttackTokens
@@ -99,7 +98,8 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	_sun_energy = sun.light_energy
 	_setup_picture()
-	_start_music()
+	music = RoomMusic.new()
+	add_child(music)
 	# Пока комнаты нет, герой висит на месте: иначе, пока открыто меню, он падает в пустоту и гибнет.
 	player.frozen = true
 	# Тесты (сохранение выключено) начинают сразу, с тем, что им выставили.
@@ -219,18 +219,6 @@ func _notification(what: int) -> void:
 		save_now()
 
 
-func _start_music() -> void:
-	if not ResourceLoader.exists(MUSIC_PATH):
-		return
-	var stream := load(MUSIC_PATH) as AudioStreamOggVorbis
-	stream.loop = true
-	music = AudioStreamPlayer.new()
-	music.stream = stream
-	music.volume_db = MUSIC_VOLUME_DB
-	add_child(music)
-	music.play()
-
-
 ## Память мира: у каждой комнаты в каждой реальности своя.
 func _world_key(room_id: StringName, in_reality: StringName) -> StringName:
 	return StringName("%s/%s" % [room_id, in_reality])
@@ -264,6 +252,7 @@ func _load_room(target_reality: StringName, room_id: StringName = current_room_i
 	reality = target_reality
 	player.set_climate(room.climate)
 	_apply_mood()
+	music.play_for(room)
 	var shard := current_room.get_node_or_null(GameState.checkpoint_path) as MirrorShard
 	if shard and GameState.checkpoint_reality == reality and GameState.checkpoint_room == room_id:
 		shard.set_lit(true)

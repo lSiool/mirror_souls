@@ -1,0 +1,40 @@
+{
+  "name": "boss_blacksmith",
+  "duration": 130,
+  "captions": {
+    "forge": {
+      "bpm": 160,
+      "key": "Eb minor",
+      "time": 4,
+      "text": "Industrial metal boss battle music for a dark fantasy soulslike, a giant cursed blacksmith with a war hammer. Downtuned distorted electric guitars play a heavy, stomping, palm-muted riff, pounding live drums with double kick, a real anvil struck on the accents, a deep male bass choir chants short Latin words. Mood: terror and adrenaline, unstoppable iron machine, every hit shakes the ground. Form: hits at full force within the first two seconds, relentless drive, every fourth bar ends with one gigantic hammer blow and a split second of silence, tension keeps rising, no calm section, no guitar solo, no happy chords, no final ending. Production: massive, dark, crushing low end, tight and modern but raw, cathedral-sized reverb on the choir and the anvil, no synth-pop, no clean singing, no screaming vocals.",
+      "lyrics": "[Choir]\nFerrum, ignis, malleus\nFerrum, ignis, malleus\nTace, faber, tace\nCor in igne ardet\n\n[Choir]\nUnus ictus, terra tremit\nAlter ictus, ossa cadunt\nManus ferri, manus mortis\nFerrum, ignis, malleus\n\n[Choir]\nNomen perdidit in cineres\nVocem dedit in fornace\nTace, faber, tace\nMalleus loquitur"
+    },
+    "hammer": {
+      "bpm": 104,
+      "key": "Eb minor",
+      "time": 4,
+      "text": "Crushing slow-tempo hard rock and doom metal boss battle music with orchestra, dark fantasy soulslike, an undead smith swings a huge war hammer. A monstrous downtuned guitar and bass riff, colossal drums, anvil and chain hits on the backbeat, low brass stabs and timpani doubling the riff, grim male choir in Latin. Mood: dread, weight and drive at once, each blow falls like a verdict. Form: hits at full force within the first two seconds, relentless drive, every fourth bar ends with one gigantic hammer blow and a split second of silence, tension keeps rising, no calm section, no guitar solo, no happy chords, no final ending. Production: massive, dark, crushing low end, tight and modern but raw, cathedral-sized reverb on the choir and the anvil, no synth-pop, no clean singing, no screaming vocals.",
+      "lyrics": "[Choir]\nFerrum, ignis, malleus\nFerrum, ignis, malleus\nTace, faber, tace\nCor in igne ardet\n\n[Choir]\nUnus ictus, terra tremit\nAlter ictus, ossa cadunt\nManus ferri, manus mortis\nFerrum, ignis, malleus\n\n[Choir]\nNomen perdidit in cineres\nVocem dedit in fornace\nTace, faber, tace\nMalleus loquitur"
+    },
+    "orch": {
+      "bpm": 150,
+      "key": "Eb minor",
+      "time": 4,
+      "text": "Hybrid symphonic metal boss battle music, gothic dark fantasy soulslike, a silent possessed blacksmith. Aggressive low string ostinato locked with chugging distorted guitars, furious live rock drums, trombones and horns blasting, anvil strikes ringing over the band, a full Latin choir surging in dissonant chords. Mood: horror, driving energy, molten iron and fury. Form: hits at full force within the first two seconds, relentless drive, every fourth bar ends with one gigantic hammer blow and a split second of silence, tension keeps rising, no calm section, no guitar solo, no happy chords, no final ending. Production: massive, dark, crushing low end, tight and modern but raw, cathedral-sized reverb on the choir and the anvil, no synth-pop, no clean singing, no screaming vocals.",
+      "lyrics": "[Choir]\nFerrum, ignis, malleus\nFerrum, ignis, malleus\nTace, faber, tace\nCor in igne ardet\n\n[Choir]\nUnus ictus, terra tremit\nAlter ictus, ossa cadunt\nManus ferri, manus mortis\nFerrum, ignis, malleus\n\n[Choir]\nNomen perdidit in cineres\nVocem dedit in fornace\nTace, faber, tace\nMalleus loquitur"
+    }
+  },
+  "want": [
+    "Industrial metal with a heavy guitar riff and pounding drums.",
+    "Dark symphonic metal boss battle music with a male choir.",
+    "Aggressive hard rock riff with metallic anvil hits."
+  ],
+  "avoid": [
+    "A calm relaxing piece.",
+    "Medieval folk music with hurdy-gurdy and fiddle.",
+    "A cheerful pop rock song with a singer.",
+    "Electronic dance music.",
+    "A long melodic guitar solo.",
+    "Quiet ambient music."
+  ]
+}
