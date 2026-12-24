@@ -11,9 +11,8 @@ signal boss_engaged(boss: Dummy)
 signal boss_left(boss: Dummy)
 ## Босс начал вступление (катсцену): арена закрывается, сцена берёт героя до boss_engaged.
 signal boss_intro(boss: Dummy)
-## Босс меняет фазу (§6.3): началась сцена перехода; boss_phase_begun — она кончилась ударом, бой пошёл дальше.
+## Босс меняет фазу (§6.3): у Кузнеца — дух вылетел из тела. Вступает музыка второй фазы.
 signal boss_phase_changing(boss: Dummy)
-signal boss_phase_begun(boss: Dummy)
 ## Кинополосы сверху и снизу экрана: идёт катсцена (рисует Hud).
 signal cinematic_bars(on: bool)
 ## Короткая надпись игроку над подсказкой.

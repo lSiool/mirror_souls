@@ -21,6 +21,9 @@ const WAVE_TIME := 0.8
 const WAVE_DAMAGE := 14.0
 const PHASE_AT := 0.55
 const PHASE_SPEEDUP := 0.8
+## Переход: сколько дух летит прочь и обратно. Вместе — вступление песни второй фазы до риффа (RoomMusic.SECOND_PHASE).
+const SPIRIT_OUT := 2.6
+const SPIRIT_IN := 3.0
 const INTRO_RANGE := 7.0
 const SPIRIT_COLOR := Color(0.55, 0.3, 0.95)
 const SMOKE_SHADER := preload("res://effects/spirit/spirit_smoke.gdshader")
@@ -188,6 +191,8 @@ const COOLDOWNS := {Blow.RAM: 7.0, Blow.LEAP: 7.0, Blow.HANDS: 9.0}
 ## Сидит на камне, пока герой не подойдёт (кадр 6).
 @export var seated := false
 
+## Дух, пока он вне тела.
+var _ghost: SmithSpirit
 var phase := 1
 var _blow := Blow.SWEEP
 var _chain: Array[Blow] = []
@@ -435,7 +440,6 @@ func _play_intro() -> void:
 func _transition() -> void:
 	phase = 2
 	_scene_running = true
-	Events.boss_phase_changing.emit(self)
 	_chain.clear()
 	attack_hitbox.active = false
 	hurtbox.invulnerable = true
@@ -446,12 +450,15 @@ func _transition() -> void:
 	kneel.tween_property(body_mesh, "rotation:z", -0.4, 0.35)
 	kneel.tween_property(hammer, "rotation:z", POSE_KNEEL, 0.35)
 	await kneel.finished
-	await _spirit(false)
-	await _spirit(true)
+	Events.boss_phase_changing.emit(self)
+	# Без духа тело пустое: глаза гаснут, дым не идёт.
+	_spirit_glow(false)
+	await _spirit(false, SPIRIT_OUT, true)
+	await _spirit(true, SPIRIT_IN)
+	_spirit_glow(true)
 	for arena in get_tree().get_nodes_in_group("boss_arena"):
 		arena.flare()
 	_ignite()
-	Events.boss_phase_begun.emit(self)
 	_ring(global_position + Vector3(0.0, 0.2, -0.3), SPIRIT_COLOR, 7.0)
 	_burst_hitbox(Vector3(14.0, 3.0, 4.0), RING_DAMAGE, 13.0)
 	Events.camera_shake_requested.emit(0.9, 0.6)
@@ -466,64 +473,41 @@ func _transition() -> void:
 	_set_state(State.CHASE)
 
 
-## Дух: в тело (into) — спираль из воздуха в грудь; из тела — вверх и в сторону.
-func _spirit(into: bool) -> void:
-	var spirit := Node3D.new()
-	get_parent().add_child(spirit)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(SPIRIT_COLOR, 0.55)
-	var ghost := MeshInstance3D.new()
-	var shape := CapsuleMesh.new()
-	shape.radius = 0.45
-	shape.height = 2.4
-	shape.material = material
-	ghost.mesh = shape
-	ghost.rotation.z = PI * 0.5
-	spirit.add_child(ghost)
-	var eye_material := StandardMaterial3D.new()
-	eye_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	eye_material.albedo_color = Color(0.85, 0.75, 1.0)
-	for side in [-0.14, 0.14]:
-		var eye := MeshInstance3D.new()
-		var dot := BoxMesh.new()
-		dot.size = Vector3(0.1, 0.08, 0.1)
-		dot.material = eye_material
-		eye.mesh = dot
-		eye.position = Vector3(1.0, side, 0.3)
-		spirit.add_child(eye)
-	var trail := CPUParticles3D.new()
-	var speck := BoxMesh.new()
-	speck.size = Vector3(0.14, 0.14, 0.14)
-	speck.material = material
-	trail.mesh = speck
-	trail.amount = 60
-	trail.lifetime = 0.9
-	trail.local_coords = false
-	trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	trail.emission_sphere_radius = 0.5
-	trail.gravity = Vector3(0.0, 0.4, 0.0)
-	trail.scale_amount_min = 0.6
-	trail.scale_amount_max = 1.6
-	spirit.add_child(trail)
+## Дух (SmithSpirit): в тело (into) — кругами сверху и с разгона в грудь; из тела — вытягивается из груди, кричит и
+## уносится над ареной. stay — остаётся лететь: сейчас вернётся.
+func _spirit(into: bool, time := 2.0, stay := false) -> void:
 	var chest := global_position + Vector3(0.0, 1.6, -0.6)
-	var swirl := func(t: float) -> void:
-		var s := t if into else 1.0 - t
-		var radius := lerpf(4.5, 0.0, s)
-		var angle := s * TAU * 2.2
-		spirit.global_position = chest + Vector3(cos(angle) * radius, lerpf(5.5, 0.0, s), sin(angle) * radius * 0.6)
-		spirit.rotation.y = -angle
-	var tween := create_tween()
-	tween.tween_method(swirl, 0.0, 1.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN if into else Tween.EASE_OUT)
-	await tween.finished
 	if into:
+		if not is_instance_valid(_ghost):
+			_ghost = SmithSpirit.spawn(get_parent(), chest + Vector3(-4.5, 6.5, -1.0))
+		_ghost.cry(0.0, 0.4)
+		await _ghost.fly(_path(chest, [Vector3(3.6, 2.6, 1.0), Vector3(1.2, 1.2, 1.8), Vector3(-2.6, 1.6, 0.8), Vector3(-1.6, 3.6, -0.4)]), time * 0.8, Tween.EASE_IN_OUT)
+		_ghost.cry(1.0, 0.2)
+		await _ghost.fly(_path(chest, [Vector3(-0.3, 3.0, 0.0), Vector3.ZERO]), time * 0.2, Tween.EASE_IN, Tween.TRANS_QUAD)
 		HitSpark.spawn(get_parent(), chest, SPIRIT_COLOR, 30)
 		Events.camera_shake_requested.emit(0.35, 0.3)
-	trail.emitting = false
-	var fade := spirit.create_tween()
-	fade.tween_property(material, "albedo_color:a", 0.0, 0.4)
-	fade.tween_callback(spirit.queue_free)
+		_ghost.dissolve(0.15)
+		_ghost = null
+		return
+	_ghost = SmithSpirit.spawn(get_parent(), chest)
+	var ghost := _ghost
+	# Упирается: медленно вытягивается из груди, потом срывается.
+	await ghost.fly(_path(chest, [Vector3(0.1, 0.5, 0.3), Vector3(-0.1, 1.3, 0.4)]), time * 0.3, Tween.EASE_IN)
+	HitSpark.spawn(get_parent(), chest, SPIRIT_COLOR, 40)
+	Events.camera_shake_requested.emit(0.3, 0.25)
+	ghost.cry(1.0, 0.25)
+	await ghost.fly(_path(chest, [Vector3(0.3, 3.0, 0.5), Vector3(0.0, 3.3, 0.6)]), time * 0.3, Tween.EASE_OUT, Tween.TRANS_CUBIC)
+	ghost.cry(0.25, 0.5)
+	await ghost.fly(_path(chest, [Vector3(-1.8, 2.4, 1.2), Vector3(-3.4, 0.9, 1.4), Vector3(-4.6, 2.2, 0.4), Vector3(-3.0, 3.5, -0.8)]), time * 0.4, Tween.EASE_IN_OUT)
+	if not stay:
+		_ghost = null
+		ghost.dissolve(0.6)
+
+
+func _path(from: Vector3, steps: Array[Vector3]) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	points.assign(steps.map(func(step: Vector3) -> Vector3: return from + step))
+	return points
 
 
 ## Молот загорается фиолетовым огнём духа.

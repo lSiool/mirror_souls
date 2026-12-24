@@ -29,24 +29,20 @@ const BOSSES := {
 		{"track": &"boss_blacksmith_2", "fight": 0.0, "loop": 29.383},
 	],
 }
-## Вторая фаза (§6.6) — свой трек: пока идёт сцена перехода, прежняя тема глохнет и уходит в тишину, новый вступает
-## вместе с ударом, который сцену кончает. Нет строки — тема не меняется. Первый трек — с фразой хора — звучит, только
-## когда игрок впервые дошёл до второй фазы, дальше остальные по очереди, начиная со случайного (автор, 2026-12-24).
+## Вторая фаза (§6.6) — свой трек: вступает, когда босс начал меняться (дух вылетел), вступление звучит всю сцену, а рифф
+## бьёт вместе с её последним ударом — from сдвинут под это (сцена — Blacksmith.SPIRIT_OUT + SPIRIT_IN). Нет строки — тема
+## не меняется. Первый трек — с фразой хора — звучит, только когда игрок впервые дошёл до второй фазы, дальше остальные
+## по очереди, начиная со случайного (автор, 2026-12-24).
 const SECOND_PHASE := {
 	&"blacksmith": [
-		{"track": &"boss_blacksmith_phase2_1", "loop": 11.4242},
-		{"track": &"boss_blacksmith_phase2_2", "loop": 22.384},
-		{"track": &"boss_blacksmith_phase2_3", "loop": 16.0218},
+		{"track": &"boss_blacksmith_phase2_1", "from": 0.0, "loop": 11.4242},
+		{"track": &"boss_blacksmith_phase2_2", "from": 1.4, "loop": 22.384},
+		{"track": &"boss_blacksmith_phase2_3", "from": 1.6, "loop": 16.0218},
 	],
 }
 ## Сколько раз доходили до второй фазы — в том же счётчике попыток, под своим ключом.
 const SECOND_KEY := "%s_2"
-## Глохнет: шина с фильтром, за сколько секунд и до скольких герц.
-const VEIL: StringName = &"MusicVeil"
-const VEIL_OPEN := 20000.0
-const VEIL_HZ := 260.0
-const VEIL_TIME := 1.2
-const VEIL_FADE := 3.6
+const SECOND_CUT := 0.4
 ## Появление звучит на первых попытках, а с этой — через раз: иначе надоедает (автор, 2026-12-23).
 const SKIP_OPENING_FROM := 3
 const VOLUME_DB := -14.0
@@ -77,7 +73,6 @@ func _ready() -> void:
 	Events.boss_engaged.connect(_on_boss_engaged)
 	Events.boss_left.connect(_on_boss_over)
 	Events.boss_phase_changing.connect(_on_phase_changing)
-	Events.boss_phase_begun.connect(_on_phase_begun)
 	Events.enemy_killed.connect(_on_boss_over)
 
 
@@ -136,22 +131,8 @@ func _on_boss_engaged(boss: Dummy) -> void:
 	_player.play(0.0 if has_opening(attempt) else theme.fight)
 
 
-## Музыку будто накрыло: сперва уходит верх, потом громкость.
+## Прежняя тема уступает сразу: пустоты между ними быть не должно (автор, 2026-12-24).
 func _on_phase_changing(boss: Dummy) -> void:
-	var id: StringName = boss.data.id if boss.data else &""
-	if id == &"" or id != _boss or not SECOND_PHASE.has(id):
-		return
-	var veil := _veil()
-	veil.cutoff_hz = VEIL_OPEN
-	_player.bus = VEIL
-	if _tween:
-		_tween.kill()
-	_tween = create_tween().set_parallel()
-	_tween.tween_property(veil, ^"cutoff_hz", VEIL_HZ, VEIL_TIME).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
-	_tween.tween_property(_player, ^"volume_db", SILENT_DB, VEIL_FADE).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-
-
-func _on_phase_begun(boss: Dummy) -> void:
 	var id: StringName = boss.data.id if boss.data else &""
 	if id == &"" or id != _boss or not SECOND_PHASE.has(id):
 		return
@@ -161,19 +142,10 @@ func _on_phase_begun(boss: Dummy) -> void:
 	var themes: Array = SECOND_PHASE[id]
 	_second = next_second(themes.size(), times, _second)
 	var theme: Dictionary = themes[_second]
-	_start(theme.track, theme.loop)
+	_start(theme.track, theme.loop, SECOND_CUT)
 	_boss = id
 	_player.volume_db = VOLUME_DB
-	_player.play()
-
-
-## Шина с фильтром для музыки, которая глохнет.
-static func _veil() -> AudioEffectLowPassFilter:
-	if AudioServer.get_bus_index(VEIL) < 0:
-		AudioServer.add_bus()
-		AudioServer.set_bus_name(AudioServer.bus_count - 1, VEIL)
-		AudioServer.add_bus_effect(AudioServer.bus_count - 1, AudioEffectLowPassFilter.new())
-	return AudioServer.get_bus_effect(AudioServer.get_bus_index(VEIL), 0) as AudioEffectLowPassFilter
+	_player.play(theme.from)
 
 
 ## Дальше тишина: тема места вернётся со следующей комнатой.
@@ -188,12 +160,12 @@ func _on_boss_over(boss: Dummy) -> void:
 
 
 ## Прежний трек затихает, у нового — свой плеер (ещё не играет).
-func _start(id: StringName, loop_from: float) -> void:
+func _start(id: StringName, loop_from: float, fade := FADE_OUT) -> void:
 	track = id
 	_boss = &""
 	if _tween:
 		_tween.kill()
-	_fade_away(_player)
+	_fade_away(_player, fade)
 	var stream := load(PATH % id) as AudioStreamOggVorbis
 	stream.loop = true
 	stream.loop_offset = loop_from
