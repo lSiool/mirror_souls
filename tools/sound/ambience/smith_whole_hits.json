@@ -1,0 +1,14 @@
+{
+ "folder": "",
+ "hits": {
+  "Толчок_1_сапог-в-землю": [{"file": "smith_push/medium_stomp_02", "db": 0, "tune": 0.85, "length": 0.7, "fade": 0.4}],
+  "Толчок_2_сапог-глуше": [{"file": "smith_push/medium_stomp_14", "db": 0, "tune": 0.8, "length": 0.55, "fade": 0.35}],
+  "Толчок_3_тяжёлый-в-доспехе": [{"file": "smith_push/sfx_armor_14", "db": 0, "tune": 0.9, "length": 0.9, "fade": 0.6}],
+  "Толчок_4_упор-и-отрыв": [{"file": "smith_push/sfx_jump_14", "db": 0, "tune": 0.8, "length": 0.8, "fade": 0.4}],
+  "Толчок_5_как-конь": [{"file": "smith_push/medium_horse_11", "db": 0, "tune": 0.9, "length": 0.7, "fade": 0.4}],
+  "Дух_1_хрип-и-вой": [{"file": "smith_whole/sfx_possess_03", "db": 0, "tune": 0.75, "length": 5.6, "fade": 1.2, "soft": 60}],
+  "Дух_2_пустой-вой": [{"file": "smith_whole/medium_banshee_11", "db": 0, "tune": 0.85, "length": 5.6, "fade": 1.5, "soft": 60}],
+  "Дух_3_низкий-рык": [{"file": "smith_whole/sfx_beast_02", "db": 0, "tune": 0.85, "length": 5.6, "fade": 1.5, "soft": 60}],
+  "Дух_4_вырвался-и-улетел": [{"file": "smith_whole/medium_possess_01", "db": 0, "tune": 0.9, "length": 5.6, "fade": 1.2, "soft": 60}]
+ }
+}
