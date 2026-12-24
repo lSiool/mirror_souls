@@ -1,0 +1,10 @@
+{
+ "name": "smith_steps",
+ "duration": 2,
+ "captions": {
+  "burst": {"text": "A giant slams his foot deep into soft soil, the ground bursts open and clods of earth fly up. One single heavy footstep, muffled and earthy. Close recording, sound effect, high fidelity.", "want": "A heavy footstep sinks into soft soil."},
+  "dig": {"text": "A heavy boot digs hard into loose earth and gravel, crunching and tearing the soil. One single step. Close recording, sound effect, high fidelity.", "want": "A boot crunches into loose dirt."},
+  "clods": {"text": "Clods of dirt, soil and small stones fall and scatter on soft ground after an explosion of earth. Close recording, sound effect, high fidelity.", "want": "Dirt and small stones fall on the ground."},
+  "quake": {"text": "The ground trembles with a short deep earthy rumble, soil shakes and settles. Sound effect, high fidelity.", "want": "The ground rumbles and shakes."}
+ }
+}

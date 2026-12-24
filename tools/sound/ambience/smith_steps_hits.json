@@ -1,0 +1,21 @@
+{
+ "folder": "smith_steps",
+ "hits": {
+  "Топот_1_врезается-в-землю": {"at": [0, 0.55, 1.03, 1.45], "db": [-4, -3, -1, 0], "layers": [
+    {"files": ["sfx_dig_03", "sfx_dig_01", "sfx_dig_06", "sfx_dig_05"], "db": 0, "highpass": 110, "soft": 14, "length": 0.5},
+    {"files": ["medium_burst_03", "medium_burst_05", "medium_burst_02", "medium_burst_04"], "db": -1, "tune": 1.0, "lowpass": 420, "soft": 18, "length": 0.4},
+    {"files": ["sfx_clods_03", "sfx_clods_06", "sfx_clods_01", "sfx_clods_04"], "at": 0.08, "db": -9, "highpass": 220, "soft": 30, "length": 0.7},
+    {"files": ["medium_quake_03", "medium_quake_02"], "at": 0.03, "db": -8, "lowpass": 200, "soft": 40, "length": 0.9}]},
+  "Топот_2_земля-вздыбилась": {"at": [0, 0.62, 1.18, 1.68], "db": [-3, -2, -1, 0], "layers": [
+    {"files": ["sfx_dig_03", "sfx_dig_01", "sfx_dig_06", "sfx_dig_05"], "db": 0, "highpass": 110, "soft": 14, "length": 0.5},
+    {"files": ["medium_burst_03", "medium_burst_05", "medium_burst_02", "medium_burst_04"], "db": -1, "tune": 0.8, "lowpass": 420, "soft": 18, "length": 0.4},
+    {"files": ["sfx_clods_03", "sfx_clods_06", "sfx_clods_01", "sfx_clods_04"], "at": 0.08, "db": -2, "highpass": 220, "soft": 30, "length": 1.1},
+    {"files": ["medium_quake_03", "medium_quake_02"], "at": 0.03, "db": -3, "lowpass": 200, "soft": 40, "length": 0.9}]},
+  "Топот_3_ярость": {"at": [0, 0.44, 0.8, 1.09], "db": [-8, -5, -2, 0], "layers": [
+    {"files": ["sfx_dig_03", "sfx_dig_01", "sfx_dig_06", "sfx_dig_05"], "db": 0, "highpass": 110, "soft": 14, "length": 0.5},
+    {"files": ["medium_burst_03", "medium_burst_05", "medium_burst_02", "medium_burst_04"], "db": -1, "tune": 0.85, "lowpass": 420, "soft": 18, "length": 0.4},
+    {"files": ["sfx_clods_03", "sfx_clods_06", "sfx_clods_01", "sfx_clods_04"], "at": 0.08, "db": -5, "highpass": 220, "soft": 30, "length": 0.9},
+    {"files": ["medium_quake_03", "medium_quake_02"], "at": 0.03, "db": -4, "lowpass": 200, "soft": 40, "length": 0.9},
+    {"files": ["smith_ram/medium_rattle_04", "smith_ram/medium_rattle_05"], "at": 0.05, "db": -15, "soft": 20, "length": 0.4}]}
+ }
+}

@@ -4,8 +4,10 @@
 Запуск:
     <python из ComfyUI: в нём numpy> -I -X utf8 tools/sound/hit_mix.py tools/sound/ambience/smith_ram_hits.json _таран_1 [стена] [--fight]
 
-Рецепт: folder — папка дублей в $MS_AI_ROOT/sound; hits — имя → layers: file (дубль без .flac), at — секунда, db — громкость
-пика, tune — высота (0.8 — ниже), lowpass/highpass — Гц, length — сколько взять, с. Начало каждого слоя ставится точно на at:
+Рецепт: folder — папка дублей в $MS_AI_ROOT/sound; hits — имя → layers: file (дубль без .flac; с папкой — от $MS_AI_ROOT/sound), at — секунда, db — громкость
+пика, tune — высота (0.8 — ниже), lowpass/highpass — Гц, length — сколько взять, с;
+soft — вступает за столько мс: без жёсткого щелчка. Серия шагов — не список слоёв, а at и db шагов и layers, где у слоя files —
+дубли по шагам. Начало каждого слоя ставится точно на at:
 тишина перед ударом срезается. context — отрезок боя: music (дорожка и секунда), events — звуки игры [событие, секунда, дБ],
 hits — [вид, секунда, дБ]: вместо вида подставляется каждый вариант, имя которого с него начинается.
 Сначала автор выбирает удар сам по себе, без музыки: каждый вариант — дважды подряд, и общий обзор 0_обзор.mp3. Пробы боя —
@@ -41,8 +43,10 @@ def hit(folder, layers):
     for v in layers:
         f = [f"asetrate={int(44100 * v['tune'])},aresample={RATE}"] if "tune" in v else []
         f += [f"{k}=f={v[k]}:p=2" for k in ("lowpass", "highpass") if k in v]
-        x = load(f"{folder}/{v['file']}.flac", ",".join(f)).mean(1, keepdims=True)
+        x = load(v["file"] + ".flac" if "/" in v["file"] else f"{folder}/{v['file']}.flac", ",".join(f)).mean(1, keepdims=True)
         x = x[start(x):][:int(v.get("length", 5) * RATE)]
+        soft = int(v.get("soft", 0) / 1000 * RATE)
+        x[:soft] *= np.linspace(0, 1, soft)[:, None] ** 2 if soft else 1
         n = min(len(x), int(0.25 * RATE))
         x[-n:] *= np.linspace(1, 0, n)[:, None] ** 2
         x *= 10 ** (v["db"] / 20) / np.abs(x).max()
@@ -58,6 +62,12 @@ def hit(folder, layers):
     return total
 
 
+def walk(v):
+    """Несколько шагов подряд: у каждого слоя свой дубль на каждый шаг, громкость шага — db."""
+    return [{**{k: w for k, w in one.items() if k != "files"}, "file": one["files"][i % len(one["files"])],
+             "at": at + one.get("at", 0), "db": v["db"][i] + one["db"]} for i, at in enumerate(v["at"]) for one in v["layers"]]
+
+
 def write(x, out, *args):
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", str(x.shape[1]), "-i", "-", *args, str(out)],
                    input=np.clip(x, -1, 1).astype(np.float32).tobytes(), check=True)
@@ -68,7 +78,7 @@ def main():
     out = SOUND / sys.argv[2]
     out.mkdir(parents=True, exist_ok=True)
     names = [a for a in sys.argv[3:] if not a.startswith("--")]
-    hits = {k: hit(r["folder"], v) for k, v in r["hits"].items()}
+    hits = {k: hit(r["folder"], walk(v) if isinstance(v, dict) else v) for k, v in r["hits"].items()}
     chosen = [k for k in hits if not names or k.startswith(names[0])]
     review = []
     for k in chosen:
