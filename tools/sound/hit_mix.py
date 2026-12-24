@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Тяжёлый удар из слоёв (docs/SOUND_PLAN.md «Принципы слоёв»): удар, тело, послезвучие — в один звук, и проба «как в бою».
+
+Запуск:
+    <python из ComfyUI: в нём numpy> -I -X utf8 tools/sound/hit_mix.py tools/sound/ambience/smith_ram_hits.json _таран_1
+
+Рецепт: folder — папка дублей в $MS_AI_ROOT/sound; hits — имя → layers: file (дубль без .flac), at — секунда, db — громкость
+пика, tune — высота (0.8 — ниже), lowpass/highpass — Гц, length — сколько взять, с. Начало каждого слоя ставится точно на at:
+тишина перед ударом срезается. context — отрезок боя: music (дорожка и секунда), events — звуки игры [событие, секунда, дБ],
+hits — [вид, секунда, дБ]: вместо вида подставляется каждый вариант, имя которого с него начинается.
+Результат — $MS_AI_ROOT/sound/<папка>/<вариант>.wav (моно, 44.1 кГц — готов для Sfx), .mp3 и «…_в-бою.mp3».
+"""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numpy as np  # noqa: E402
+from scene_mix import RATE, ROOT, SOUND, load  # noqa: E402
+
+PEAK = 0.7
+# Проба «как в бою» громче игры на столько: больше нельзя, пик удара хрипит.
+LOUDER = 4.0
+# Герой и враг в 15 м от камеры, у Sfx unit_size 8 — в игре звук тише файла на столько.
+CAMERA_DB = 20 * np.log10(8 / 15)
+
+
+def start(x):
+    """Первый миг удара: громче пика минус 26 дБ, с запасом 4 мс."""
+    e = np.abs(x).max(1)
+    return max(0, int(np.argmax(e > e.max() * 0.05)) - int(0.004 * RATE))
+
+
+def hit(folder, layers):
+    total = np.zeros((6 * RATE, 1))
+    for v in layers:
+        f = [f"asetrate={int(44100 * v['tune'])},aresample={RATE}"] if "tune" in v else []
+        f += [f"{k}=f={v[k]}:p=2" for k in ("lowpass", "highpass") if k in v]
+        x = load(f"{folder}/{v['file']}.flac", ",".join(f)).mean(1, keepdims=True)
+        x = x[start(x):][:int(v.get("length", 5) * RATE)]
+        n = min(len(x), int(0.25 * RATE))
+        x[-n:] *= np.linspace(1, 0, n)[:, None] ** 2
+        x *= 10 ** (v["db"] / 20) / np.abs(x).max()
+        a = int(v.get("at", 0) * RATE)
+        part = x[:len(total) - a]
+        total[a:a + len(part)] += part
+    # Пик чуть прижат: удар плотнее, а не просто громче.
+    total = np.tanh(total * 1.3)
+    end = np.flatnonzero(np.abs(total).max(1) > 0.002)[-1]
+    total = total[:end + 1] * PEAK / np.abs(total).max()
+    n = min(len(total), int(0.2 * RATE))
+    total[-n:] *= np.linspace(1, 0, n)[:, None]
+    return total
+
+
+def write(x, out, *args):
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", str(x.shape[1]), "-i", "-", *args, str(out)],
+                   input=np.clip(x, -1, 1).astype(np.float32).tobytes(), check=True)
+
+
+def main():
+    r = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    out = SOUND / sys.argv[2]
+    out.mkdir(parents=True, exist_ok=True)
+    hits = {k: hit(r["folder"], v) for k, v in r["hits"].items()}
+    for k, x in hits.items():
+        write(x, out / f"{k}.wav", "-ar", "44100", "-c:a", "pcm_s16le")
+        write(x, out / f"{k}.mp3", "-b:a", "192k")
+        q = int(0.05 * RATE)
+        e = 20 * np.log10(np.sqrt((x[:len(x) // q * q].reshape(-1, q) ** 2).mean(1)) + 1e-5)
+        print(f"{k}: {len(x) / RATE:.1f} с, по 0,2 с: " + " ".join(f"{v:.0f}" for v in e[::4]), flush=True)
+    c = r.get("context")
+    if not c:
+        return
+    n = int(c["seconds"] * RATE)
+    game = float(re.search(r"const VOLUME_DB := (-?[\d.]+)", (ROOT / "systems/music/room_music.gd").read_text(encoding="utf-8"))[1])
+    ground = load(f"music/{c['music'][0]}.ogg")[int(c["music"][1] * RATE):][:n] * 10 ** (game / 20)
+    for event, at, db in c["events"]:
+        f = sorted((ROOT / "audio/sfx").rglob(f"{event}_[0-9]*.wav"))[0]
+        add(ground, load(f.relative_to(ROOT / "audio").as_posix()), at, db)
+    kind, at, db = c["hits"][0]
+    for k in hits:
+        if k.startswith(kind):
+            x = ground.copy()
+            add(x, hits[k], at, db)
+            for other, t, d in c["hits"][1:]:
+                add(x, hits[other], t, d)
+            write(x * 10 ** (LOUDER / 20), out / f"{k}_в-бою.mp3", "-b:a", "192k")
+
+
+def add(ground, x, at, db):
+    a = int(at * RATE)
+    part = x[:len(ground) - a]
+    ground[a:a + len(part)] += part * 10 ** ((db + CAMERA_DB) / 20)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,14 @@
+{
+ "folder": "smith_ram",
+ "hits": {
+  "стена_1_железо": [{"file": "medium_armor_04", "db": 0}, {"file": "medium_thud_02", "db": -3, "tune": 0.85}, {"file": "medium_rattle_04", "at": 0.4, "db": -15}],
+  "стена_2_железо-и-туман": [{"file": "medium_armor_01", "db": 0}, {"file": "medium_thud_01", "db": -3, "tune": 0.8}, {"file": "medium_thrum_06", "at": 0.05, "db": -7, "tune": 0.8}, {"file": "medium_rattle_05", "at": 0.5, "db": -19}],
+  "стена_3_глубокий": [{"file": "medium_thud_02", "db": 0, "tune": 0.7}, {"file": "sfx_armor_04", "db": -5, "tune": 0.85}, {"file": "medium_thrum_02", "at": 0.03, "db": -5, "tune": 0.65}],
+  "стена_4_туман-звенит": [{"file": "medium_armor_04", "db": -1}, {"file": "medium_thud_03", "db": -4, "tune": 0.85}, {"file": "sfx_thrum_02", "at": 0.08, "db": -8, "tune": 0.9}],
+  "нога_1_короткий": [{"file": "medium_stamp_04", "db": 0, "tune": 0.85}],
+  "нога_2_тяжёлый": [{"file": "medium_stamp_02", "db": 0, "tune": 0.75}, {"file": "medium_thud_06", "db": -5, "tune": 0.8, "length": 0.6}]
+ },
+ "context": {"seconds": 8, "music": ["boss_blacksmith_1", 40],
+  "events": [["boulder_rumble", 2.25, -4]],
+  "hits": [["стена", 3.2, 3], ["нога_1_короткий", 1.75, -8]]}
+}
