@@ -115,6 +115,7 @@ func strike(blows: Array, wait: float) -> void:
 
 func sweeps() -> void:
 	print("== Два боковых подряд")
+	Sfx.history.clear()
 	await strike([Blacksmith.Blow.SWEEP, Blacksmith.Blow.SWEEP], 0.0)
 	var front := 0
 	var ahead := -9.0
@@ -147,6 +148,7 @@ func sweeps() -> void:
 		if last == Dummy.State.RECOVER and smith.state == Dummy.State.CHASE:
 			break
 		last = smith.state
+	check(Sfx.history.count(&"smith_sweep") == 2 and not Sfx.history.has(&"sword_swing") and Sfx.variants(&"smith_sweep") >= 2, "оба раза слышен воздух от молота, а не взмах меча")
 	check(front == 2, "оба раза навершие проходит перед ним (%d)" % front)
 	check((highest < 3.2 and lowest < 2.0) or not smith.model.own_clips.has(EnemyModel.SMITH_SWEEP), "боковой — от плеча, не сверху, впереди — на высоте героя (навершие от %.2f до %.2f м)" % [highest, lowest])
 	check(gap < 0.15, "молот в руке (разрыв до %.2f м)" % gap)

@@ -1,0 +1,138 @@
+{
+ "folder": "",
+ "hits": {
+  "Руки_1_появление-1-удар-3": [
+   {
+    "file": "smith_moves/medium_whisper_03",
+    "tune": 0.937,
+    "db": -15.987,
+    "at": 0.007,
+    "highpass": 120,
+    "length": 0.98,
+    "fade": 0.08,
+    "soft": 850
+   },
+   {
+    "file": "smith_moves/sfx_under_05",
+    "tune": 0.74,
+    "db": -16.453,
+    "at": 0.007,
+    "highpass": 35,
+    "lowpass": 500,
+    "length": 1.0,
+    "fade": 0.1,
+    "soft": 850
+   },
+   {
+    "file": "smith_moves/sfx_burst_08",
+    "tune": 0.936,
+    "db": -0.618,
+    "at": 0.905,
+    "highpass": 50,
+    "length": 0.55,
+    "fade": 0.35,
+    "soft": 2
+   },
+   {
+    "file": "smith_moves/sfx_chill_03",
+    "tune": 0.687,
+    "db": -8.959,
+    "at": 0.952,
+    "highpass": 150,
+    "length": 1.0,
+    "fade": 0.7,
+    "soft": 40
+   }
+  ],
+  "Руки_2_без-шва": [
+   {
+    "file": "smith_moves/medium_whisper_03",
+    "tune": 0.937,
+    "db": -15.987,
+    "at": 0.007,
+    "highpass": 120,
+    "length": 1.25,
+    "fade": 0.4,
+    "soft": 850
+   },
+   {
+    "file": "smith_moves/sfx_under_05",
+    "tune": 0.74,
+    "db": -16.453,
+    "at": 0.007,
+    "highpass": 35,
+    "lowpass": 500,
+    "length": 1.25,
+    "fade": 0.4,
+    "soft": 850
+   },
+   {
+    "file": "smith_moves/sfx_burst_08",
+    "tune": 0.936,
+    "db": -0.618,
+    "at": 0.905,
+    "highpass": 50,
+    "length": 0.55,
+    "fade": 0.35,
+    "soft": 2
+   },
+   {
+    "file": "smith_moves/sfx_chill_03",
+    "tune": 0.687,
+    "db": -8.959,
+    "at": 0.952,
+    "highpass": 150,
+    "length": 1.0,
+    "fade": 0.7,
+    "soft": 40
+   }
+  ],
+  "Руки_3_без-шва-и-общее-эхо": [
+   {
+    "file": "smith_moves/medium_whisper_03",
+    "tune": 0.937,
+    "db": -15.987,
+    "at": 0.007,
+    "highpass": 120,
+    "length": 1.25,
+    "fade": 0.4,
+    "soft": 850
+   },
+   {
+    "file": "smith_moves/sfx_under_05",
+    "tune": 0.74,
+    "db": -16.453,
+    "at": 0.007,
+    "highpass": 35,
+    "lowpass": 500,
+    "length": 1.25,
+    "fade": 0.4,
+    "soft": 850
+   },
+   {
+    "file": "smith_moves/sfx_burst_08",
+    "tune": 0.936,
+    "db": -0.618,
+    "at": 0.905,
+    "highpass": 50,
+    "length": 0.55,
+    "fade": 0.35,
+    "soft": 2
+   },
+   {
+    "file": "smith_moves/sfx_chill_03",
+    "tune": 0.687,
+    "db": -8.959,
+    "at": 0.952,
+    "highpass": 150,
+    "length": 1.0,
+    "fade": 0.7,
+    "soft": 40
+   },
+   {
+    "room": 0.9,
+    "db": -13
+   }
+  ]
+ }
+}

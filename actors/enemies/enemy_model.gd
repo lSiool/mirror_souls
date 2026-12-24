@@ -896,7 +896,10 @@ func _update_prop_clip(delta: float) -> void:
 			hero.anim.play(clip)
 			hero.anim.seek(at, true)
 		# Назад — подъём молота от пола.
-		hero.anim.speed_scale = clampf(_clip_gone(smith.clip_at(delta)) / maxf(delta, 0.001), -6.0, 6.0)
+		# Плеер идёт кадрами, а удар считается тактами: кадр длиннее такта (30 к/с) — целиться на кадр вперёд, иначе
+		# клип проскакивает и дёргается назад.
+		var ahead := maxf(maxf(delta, get_process_delta_time()), 0.001)
+		hero.anim.speed_scale = clampf(_clip_gone(smith.clip_at(ahead)) / ahead, -6.0, 6.0)
 	elif clip_leads:
 		clip_leads = false
 		# Из двух одинаковых сторон навершия — та, что без разворота вокруг рукояти.

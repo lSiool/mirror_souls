@@ -1,0 +1,36 @@
+{
+ "name": "smith_push",
+ "duration": 2,
+ "captions": {
+  "jump": {
+   "text": "Foley recording, a heavy man in boots crouches and jumps up from bare soil, one solid push off with both feet, soil crunches a little, natural, dry, close microphone. High fidelity.",
+   "want": "A person jumps from the ground."
+  },
+  "stomp": {
+   "text": "Foley recording, one hard stomp of a heavy boot on dry packed soil, full natural low thump with a grainy crunch of dirt, close microphone. High fidelity.",
+   "want": "A boot stomps on dirt."
+  },
+  "armor": {
+   "text": "Foley recording, a big man in heavy armor pushes off the ground with force, one deep dull thud of both feet on soil and a very short dull rattle of plates, dry. High fidelity.",
+   "want": "A heavy thud on the ground."
+  },
+  "horse": {
+   "text": "Field recording, a heavy horse kicks off soft ground once at the start of a leap, one deep thud of hooves in soil, clods of earth, natural. High fidelity.",
+   "want": "A heavy thud on the ground."
+  }
+ },
+ "odd": {
+  "дерево": [
+   "Wood is struck."
+  ],
+  "барабан": [
+   "A drum is hit."
+  ],
+  "взрыв": [
+   "An explosion."
+  ],
+  "шаги": [
+   "Several footsteps."
+  ]
+ }
+}

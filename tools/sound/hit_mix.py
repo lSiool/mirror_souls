@@ -7,7 +7,7 @@
 Рецепт: folder — папка дублей в $MS_AI_ROOT/sound; hits — имя → layers: file (дубль без .flac; с папкой — от $MS_AI_ROOT/sound), at — секунда, db — громкость
 пика, tune — высота (0.8 — ниже), lowpass/highpass — Гц, length — сколько взять, с;
 from — с какой секунды дубля (уже с высотой tune), если нужен не его начальный удар;
-soft — вступает за столько мс: без жёсткого щелчка; fade — за сколько секунд затихает (0.25). peak — на at ставится не начало, а самый громкий миг слоя (взмах). Серия шагов — не список слоёв, а at и db шагов и layers, где у слоя files —
+soft — вступает за столько мс: без жёсткого щелчка; fade — за сколько секунд затихает (0.25). peak — на at ставится не начало, а самый громкий миг слоя (взмах). Слой {room, db} — общее место: эхо этой длины (с) и громкости на весь звук. Серия шагов — не список слоёв, а at и db шагов и layers, где у слоя files —
 дубли по шагам. Начало каждого слоя ставится точно на at:
 тишина перед ударом срезается. context — отрезок боя: music (дорожка и секунда), events — звуки игры [событие, секунда, дБ],
 hits — [вид, секунда, дБ]: вместо вида подставляется каждый вариант, имя которого с него начинается.
@@ -47,7 +47,8 @@ def loudest(x):
 
 def hit(folder, layers):
     total = np.zeros((9 * RATE, 1))
-    for v in layers:
+    room = next((v for v in layers if "room" in v), None)
+    for v in [w for w in layers if "room" not in w]:
         f = [f"asetrate={int(44100 * v['tune'])},aresample={RATE}"] if "tune" in v else []
         f += [f"{k}=f={v[k]}:p=2" for k in ("lowpass", "highpass") if k in v]
         x = load(v["file"] + ".flac" if "/" in v["file"] else f"{folder}/{v['file']}.flac", ",".join(f)).mean(1, keepdims=True)
@@ -65,6 +66,13 @@ def hit(folder, layers):
             x[:soft] *= np.linspace(0, 1, len(x[:soft]))[:, None] ** 2 if soft else 1
         part = x[:len(total) - a]
         total[a:a + len(part)] += part
+    if room:
+        # Одно место на все слои: иначе слышно, что звук составной.
+        tail = np.random.default_rng(7).standard_normal(int(room["room"] * RATE)) * np.exp(-np.linspace(0, 6.9, int(room["room"] * RATE)))
+        tail = np.convolve(tail, np.ones(12) / 12, "same")
+        n = len(total) + len(tail)
+        wet = np.fft.irfft(np.fft.rfft(total[:, 0], n) * np.fft.rfft(tail, n), n)[:len(total)]
+        total[:, 0] += wet * 10 ** (room["db"] / 20) * np.abs(total).max() / np.abs(wet).max()
     # Пик чуть прижат: удар плотнее, а не просто громче.
     total = np.tanh(total * 1.3)
     end = np.flatnonzero(np.abs(total).max(1) > 0.002)[-1]

@@ -1,0 +1,41 @@
+{
+ "name": "smith_whole",
+ "duration": 6,
+ "captions": {
+  "possess": {
+   "text": "Sound effect, a tormented spirit is torn out of a dead man's body: a long hoarse rasping breath rises into a low hollow howl, then it flies away as rushing cold air and fades. One continuous performance, natural, dark, no music, no words. High fidelity.",
+   "want": "A ghost howls."
+  },
+  "banshee": {
+   "text": "Field recording in an abandoned stone crypt at night, one long low hollow ghostly howl like wind through a broken pipe, it rises, trembles and slowly dies away with natural reverb. No music, no words. High fidelity.",
+   "want": "A ghost howls."
+  },
+  "beast": {
+   "text": "Sound effect, a huge unseen beast exhales and gives one long deep guttural breathy growl that swells and slowly fades in a cold empty valley. Natural, frightening, no music, no words. High fidelity.",
+   "want": "A monster growls."
+  },
+  "shade": {
+   "text": "Sound effect, a dark shadow creature whispers and hisses as it rushes around the listener, breathy, dry, many quiet voices without words, moving air. No music. High fidelity.",
+   "want": "A ghost whispers."
+  }
+ },
+ "odd": {
+  "визг": [
+   "A woman screams."
+  ],
+  "слова": [
+   "A person speaks."
+  ],
+  "музыка": [
+   "Music plays.",
+   "A synthesizer plays."
+  ],
+  "ветер": [
+   "Wind blows."
+  ],
+  "животное": [
+   "A dog growls.",
+   "A lion roars."
+  ]
+ }
+}

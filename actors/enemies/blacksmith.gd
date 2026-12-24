@@ -54,6 +54,13 @@ const LEAP_AFTER := [[0.0, 2.94], [0.4, 3.85], [1.0, 4.7]]
 const RAM_WINDUP := 1.25
 ## Удар молотом о землю: звук низкий, под музыкой его надо поднять.
 const SLAM_DB := 6.0
+## Боковой: секунда файла smith_sweep, на которой воздух громче всего, — навершие в этот миг проходит перед ним (через
+## SWEEP_PASS после начала удара); нога в шаге встаёт за SWEEP_FOOT до удара.
+const SWEEP_LOUD := 0.35
+const SWEEP_PASS := 0.07
+const SWEEP_FOOT := 0.17
+const SWEEP_DB := 4.0
+const SWEEP_STEP_DB := -4.0
 const RAM_STAMP := 0.6
 ## Доля замаха, когда отставленная нога встала в упор, и секунда этого удара в файле smith_stamp.
 const RAM_PLANT := 0.368
@@ -209,6 +216,9 @@ var _ram_stamped := false
 var _ram_planted := false
 var _ram_warned := false
 var _ram_voice: AudioStreamPlayer3D
+## Воздух бокового: сбили в замахе — обрывается. И встала ли уже нога.
+var _sweep_voice: AudioStreamPlayer3D
+var _sweep_stepped := false
 var _ram_steps := 0
 var _ram_hit := false
 ## Каким клипом этот таран (true — молот поперёк груди) и сколько раз подряд уже был такой.
@@ -592,6 +602,8 @@ func _set_state(new_state: State) -> void:
 	if state == State.WINDUP and _blow == Blow.RAM and not _ram_planted:
 		# Сбили до упора — нога не встала, и звука удара нет.
 		Sfx.stop(_ram_voice)
+	if state == State.WINDUP and _blow == Blow.SWEEP and new_state != State.ATTACK:
+		Sfx.stop(_sweep_voice)
 	var next := new_state
 	var quick := false
 	if next == State.RECOVER and _chain.size() > 1:
@@ -626,6 +638,8 @@ func _configure(blow: Blow, quick: bool) -> void:
 	_attack_shape.position.x = RAM_BOX_X if blow == Blow.RAM else _hammer_box_x
 	match blow:
 		Blow.SWEEP:
+			_sweep_voice = null
+			_sweep_stepped = false
 			windup_time = (0.6 if quick else sweep_windup) * k
 			attack_lunge = SWEEP_LUNGE if _sweep_clip() else 7.5
 			recover_time = (0.3 if more else sweep_recover) * k
@@ -684,8 +698,9 @@ func _on_attack_started() -> void:
 			_cast_hands()
 		Blow.RAM:
 			pass
-		_:
-			Sfx.play(&"sword_swing", global_position, 4.0)
+		Blow.SWEEP, Blow.SLAM, Blow.SLAM_HELD, Blow.SLAM_BIG:
+			# Боковой звучит ещё с замаха (_sweep_sound), а удар сверху в этот миг уже бьёт в землю (_impact).
+			pass
 
 
 func _leap_clip() -> bool:
@@ -881,6 +896,16 @@ func _on_hurt(hitbox: Hitbox) -> void:
 		_set_state(State.OFF_BALANCE)
 	if phase == 1 and health.current <= health.max_health * PHASE_AT:
 		_transition()
+
+
+## Боковой в замахе: нога встаёт, потом нарастает воздух — громче всего, когда навершие проходит перед ним.
+func _sweep_sound() -> void:
+	var left := windup_time - _state_time
+	if not _sweep_stepped and left <= SWEEP_FOOT:
+		_sweep_stepped = true
+		Sfx.play(&"smith_step", _sole(true), SWEEP_STEP_DB)
+	if _sweep_voice == null and left <= SWEEP_LOUD - SWEEP_PASS:
+		_sweep_voice = Sfx.play(&"smith_sweep", global_position, SWEEP_DB)
 
 
 # --- Таран -----------------------------------------------------------------------
@@ -1335,6 +1360,8 @@ func _update_extra(delta: float) -> void:
 			_afterimage()
 	elif state == State.WINDUP and _blow == Blow.RAM:
 		_ram_windup(delta)
+	elif state == State.WINDUP and _blow == Blow.SWEEP:
+		_sweep_sound()
 	if _blow == Blow.SWEEP and _sweep_clip() and state in [State.WINDUP, State.ATTACK, State.RECOVER]:
 		_sweep_step(delta)
 	_update_steps(delta)

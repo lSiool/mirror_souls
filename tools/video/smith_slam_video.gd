@@ -42,6 +42,9 @@ func _ready() -> void:
 	while not smith._engaged:
 		await get_tree().physics_frame
 	smith.chase_speed = 0.0
+	# Сам не прыгает, не таранит и рук не зовёт — только то, что просит съёмка.
+	for blow: Blacksmith.Blow in smith._cooldowns:
+		smith._cooldowns[blow] = 999.0
 	# В сторону от камня, на котором сидел: ноги видны.
 	smith.global_position.x = 0.0
 	player.teleport(Vector3(smith.global_position.x - 3.6, smith.global_position.y + 0.1, 0.0))
@@ -91,6 +94,9 @@ func _places() -> void:
 
 
 func _do(chain: Array[Blacksmith.Blow], side: float) -> void:
+	# Кузнец мог уже начать приём сам: второй раз поверх него — анимация обрывается и идёт заново.
+	while _smith.state != Dummy.State.CHASE:
+		await get_tree().physics_frame
 	_smith._begin(chain, side)
 	while _smith.state != Dummy.State.CHASE:
 		await get_tree().physics_frame
