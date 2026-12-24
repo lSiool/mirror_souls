@@ -10,6 +10,7 @@ extends Node
 const MOVES := {
 	"slam": [[Blacksmith.Blow.SLAM, Blacksmith.Blow.SLAM], [Blacksmith.Blow.SLAM_HELD]],
 	"sweep": [[Blacksmith.Blow.SWEEP], [Blacksmith.Blow.SWEEP, Blacksmith.Blow.SWEEP, Blacksmith.Blow.SLAM_HELD]],
+	"hands": [[Blacksmith.Blow.HANDS]],
 	"ram": [],
 	"ram_low": [],
 	"leap": [],
