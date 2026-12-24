@@ -45,11 +45,14 @@ const LEAP_FLIGHT := [[0.0, 2.1], [0.2, 2.25], [0.7, 2.6], [0.87, 2.75]]
 const LEAP_LANDED := 2.75
 const LEAP_HIT := 2.94
 const LEAP_AFTER := [[0.0, 2.94], [0.4, 3.85], [1.0, 4.7]]
-## Таран (§6.3, 2026-12-22). Замах читается по шагам: пятится и опускает шлем, на доле RAM_STAMP бьёт ногой в землю —
-## до удара ногой ещё доворачивается за героем, после направление и длина разбега решены. Бежит чуть дальше того места,
+## Таран (§6.3, 2026-12-22). Замах читается по шагам: отставил ногу назад и врезал её в землю (RAM_PLANT, звук-предупреждение),
+## осел; до RAM_STAMP ещё доворачивается за героем, после направление и длина разбега решены. Бежит чуть дальше того места,
 ## где герой стоял; быстрее бега героя, поэтому уходить — перекатом сквозь него. Пробежал мимо и упёрся в стену — оглушён.
 const RAM_WINDUP := 1.25
 const RAM_STAMP := 0.6
+## Доля замаха, когда отставленная нога встала в упор, и секунда этого удара в файле smith_stamp.
+const RAM_PLANT := 0.368
+const RAM_PLANT_HEARD := 0.46
 const RAM_BACK := 0.9
 const RAM_FROM := 4.0
 const RAM_SPEED := 11.0
@@ -64,10 +67,16 @@ const RAM_AFTER_HIT := 0.8
 const RAM_STUN := 2.0
 ## Отскок от стены (м/с): из тумана его должно быть видно.
 const RAM_REBOUND := 7.5
-const RAM_STEP := 0.27
+## Шаги бега — секунды клипа, когда стопа встаёт (замер): [молот на плече, поперёк груди]; дальше — через RAM_TREAD.
+## Первой встаёт правая. Каждый шаг громче прежнего.
+const RAM_FALLS := [[2.43, 2.83, 3.2, 3.6, 3.97], [0.9, 1.3, 1.7, 2.07, 2.42]]
+const RAM_TREAD := 0.385
+const RAM_STEP_DB := [-6.0, -4.0, -2.5, -1.0, 0.0]
 ## Бьёт плечом, а не молотом: область удара узкая и вплотную к телу.
 const RAM_BOX := Vector3(1.4, 2.6, 4.0)
 const RAM_BOX_X := 0.75
+## Его рост к росту модели: размер вздыбленной земли.
+const RAM_SIZE := 1.6
 const HAND_WARN := 0.9
 const HAND_DAMAGE := 18.0
 const RING_DAMAGE := 8.0
@@ -190,11 +199,14 @@ var _leap_x := 0.0
 var _leap_down := -1.0
 var _ram_left := 0.0
 var _ram_stamped := false
+var _ram_planted := false
+var _ram_warned := false
+var _ram_voice: AudioStreamPlayer3D
+var _ram_steps := 0
 var _ram_hit := false
 ## Каким клипом этот таран (true — молот поперёк груди) и сколько раз подряд уже был такой.
 var _ram_low := false
 var _ram_same := 0
-var _step_t := 0.0
 ## Область удара молота из сцены — таран её сужает.
 var _hammer_box := Vector3.ZERO
 var _hammer_box_x := 0.0
@@ -589,6 +601,9 @@ func _close_pattern() -> Array[Blow]:
 
 
 func _set_state(new_state: State) -> void:
+	if state == State.WINDUP and _blow == Blow.RAM and not _ram_planted:
+		# Сбили до упора — нога не встала, и звука удара нет.
+		Sfx.stop(_ram_voice)
 	var next := new_state
 	var quick := false
 	if next == State.RECOVER and _chain.size() > 1:
@@ -644,6 +659,10 @@ func _configure(blow: Blow, quick: bool) -> void:
 			attack_hitbox.damage = 26.0
 			attack_hitbox.knockback = 12.0
 			_ram_stamped = false
+			_ram_planted = false
+			_ram_warned = false
+			_ram_voice = null
+			_ram_steps = 0
 			_ram_hit = false
 			_pick_ram()
 		Blow.LEAP:
@@ -676,8 +695,7 @@ func _on_attack_started() -> void:
 			attack_hitbox.active = false
 			_cast_hands()
 		Blow.RAM:
-			_step_t = 0.0
-			Sfx.play(&"boulder_rumble", global_position, -4.0)
+			pass
 		_:
 			Sfx.play(&"sword_swing", global_position, 4.0)
 
@@ -888,8 +906,17 @@ func _pick_ram() -> void:
 	_ram_low = low
 
 
-## Замах: пятится, на ударе ногой решает, куда и сколько бежать.
+## Замах: пятится и упирается ногой, осев, решает, куда и сколько бежать.
 func _ram_windup(delta: float) -> void:
+	var plant := windup_time * RAM_PLANT
+	if not _ram_warned:
+		_ram_warned = true
+		# Во второй фазе замах короче: звук начинается позже, чтобы удар ноги в нём совпал с ногой.
+		_ram_voice = Sfx.play(&"smith_stamp", global_position, 0.0, maxf(RAM_PLANT_HEARD - plant + _state_time, 0.0))
+	if not _ram_planted and _state_time >= plant:
+		_ram_planted = true
+		Events.camera_shake_requested.emit(0.35, 0.25)
+		EarthBurst.spawn(get_parent(), _sole(true), 0.8 * RAM_SIZE)
 	if _ram_stamped:
 		return
 	if _player and absf(_player.global_position.x - global_position.x) > 0.1:
@@ -902,20 +929,36 @@ func _ram_windup(delta: float) -> void:
 	_ram_stamped = true
 	var ahead := absf(_player.global_position.x - global_position.x) if _player else RAM_MIN
 	_ram_left = clampf(ahead + RAM_PAST, RAM_MIN, RAM_MAX)
-	Sfx.play(&"smith_stamp", global_position)
-	Events.camera_shake_requested.emit(0.35, 0.25)
-	_dust(18)
+
+
+## Точка на полу под стопой (правая или левая); без модели — под ним самим.
+func _sole(right: bool) -> Vector3:
+	var at := global_position
+	if model and model.hero and model.hero.skeleton:
+		var bones: Skeleton3D = model.hero.skeleton
+		var bone := bones.find_bone("RightFoot" if right else "LeftFoot")
+		if bone >= 0:
+			at = bones.global_transform * bones.get_bone_global_pose(bone).origin
+	return Vector3(at.x, global_position.y, at.z)
+
+
+## Секунда клипа, когда в беге встаёт шаг номер n.
+func _ram_fall(n: int) -> float:
+	var falls: Array = RAM_FALLS[1 if _ram_low else 0]
+	return falls[n] if n < falls.size() else falls[-1] + RAM_TREAD * (n - falls.size() + 1)
 
 
 func _ram_run(delta: float) -> void:
 	var speed := lerpf(RAM_FROM, RAM_SPEED, minf(_state_time / RAM_ACCEL, 1.0)) * statuses.time_mult()
 	velocity.x = facing * speed
 	_ram_left -= speed * delta
-	_step_t -= delta
-	if _step_t <= 0.0:
-		_step_t = RAM_STEP
-		Events.camera_shake_requested.emit(0.14, 0.12)
-		_dust(8)
+	if (LOW_RUN if _ram_low else RAM_RUN) + _state_time * RAM_PACE >= _ram_fall(_ram_steps):
+		var foot := _sole(_ram_steps % 2 == 0)
+		var heavy := mini(_ram_steps, RAM_STEP_DB.size() - 1)
+		Sfx.play(&"smith_step", foot, RAM_STEP_DB[heavy])
+		Events.camera_shake_requested.emit(0.14 + 0.03 * heavy, 0.12)
+		EarthBurst.spawn(get_parent(), foot, (0.8 + 0.12 * heavy) * RAM_SIZE)
+		_ram_steps += 1
 	var wall := _state_time > 0.1 and _blocked_by_world()
 	if wall and not _ram_hit:
 		_ram_crash()
@@ -941,10 +984,6 @@ func _on_ram_landed(_hurtbox: Hurtbox) -> void:
 		_ram_hit = true
 		_ram_left = minf(_ram_left, RAM_AFTER_HIT)
 		Events.camera_shake_requested.emit(0.5, 0.25)
-
-
-func _dust(amount: int) -> void:
-	HitSpark.spawn(get_parent(), global_position + Vector3(0.0, 0.1, -0.3), Color(0.5, 0.46, 0.4), amount)
 
 
 # --- Приёмы ----------------------------------------------------------------------

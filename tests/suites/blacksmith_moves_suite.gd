@@ -295,7 +295,9 @@ func next_ram(low: bool) -> void:
 func ram(low: bool) -> void:
 	print("== Таран, молот ", "поперёк груди" if low else "на плече")
 	_low = low
+	Sfx.history.clear()
 	var hit: Dictionary = await charge(-2.0, 4.5, false)
+	check(Sfx.history.count(&"smith_stamp") == 1 and Sfx.variants(&"smith_stamp") >= 2, "упор в замахе слышен один раз")
 	check(hit.warned > 1.1, "замах предупреждает (%.2f с)" % hit.warned)
 	check(hit.hurt > 0.0, "стоящего на месте сбивает (урон %.0f)" % hit.hurt)
 	check(hit.end == Dummy.State.RECOVER, "после попадания тормозит")
@@ -303,9 +305,13 @@ func ram(low: bool) -> void:
 	var dodged: Dictionary = await charge(-2.0, 4.5, true)
 	check(dodged.hurt == 0.0, "перекат сквозь него спасает (урон %.0f)" % dodged.hurt)
 	check(dodged.path > 6.5, "пробегает мимо (%.1f м)" % dodged.path)
+	Sfx.history.clear()
 	var wall: Dictionary = await charge(9.0, 16.5, true)
+	var steps := Sfx.history.count(&"smith_step")
+	check(steps >= 3 and steps <= 6 and Sfx.variants(&"smith_step") == 4, "шаги бега слышны (%d)" % steps)
+	check(not Sfx.history.has(&"boulder_rumble"), "гула валуна в таране нет")
 	check(wall.end == Dummy.State.STAGGER, "у края арены влетает в туманную стену — оглушён")
-	check(Sfx.history.has(&"smith_ram_wall") and Sfx.variants(&"smith_ram_wall") > 0, "удар о стену слышен")
+	check(Sfx.history.has(&"smith_ram_wall") and Sfx.variants(&"smith_ram_wall") >= 2, "удар о стену слышен")
 	check(smith.stagger_time >= 1.5, "окно для удара %.1f с" % smith.stagger_time)
 	player.hurtbox.invulnerable = true
 	for i in int(smith.stagger_time * 60.0):

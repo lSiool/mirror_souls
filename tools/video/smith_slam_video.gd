@@ -1,6 +1,7 @@
 extends Node
 ## Видео приёмов Кузнеца в его комнате (§6.3), герой неуязвимый. Печатает замеры по кадрам: угол молота, высота навершия,
-## разрыв хвата. moves — какие приёмы (MOVES), по умолчанию удары сверху; таран: первый — в героя, второй — мимо, в стену.
+## разрыв хвата. moves — какие приёмы (MOVES), по умолчанию удары сверху; таран: первый — в героя, второй — мимо, в стену;
+## phase2 — в темпе второй фазы.
 ##
 ##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/smith_slam_video.tscn -- moves=sweep,ram,knee
 
@@ -47,6 +48,8 @@ func _ready() -> void:
 	print("SLAM START frame ", Engine.get_frames_drawn())
 	_player = player
 	_smith = smith
+	if "phase2" in OS.get_cmdline_user_args():
+		smith.phase = 2
 	for name: String in _wanted():
 		print("SLAM MOVE ", name)
 		if name.begins_with("ram"):

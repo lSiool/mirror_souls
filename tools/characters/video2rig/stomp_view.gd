@@ -12,15 +12,10 @@ const CLIPS := "res://assets/characters/silent_smith/clips/"
 const HAMMER_SCALE := 2.674 / 1.6
 ## Рост в бою: скорости и пути игры делятся на него, модель здесь в росте 1.
 const SIZE := 1.6
-## Секунда клипа, где в беге встаёт нога: правая, левая и дальше по очереди (замер высоты стоп).
-const FALLS := {
-	false: [2.43, 2.83, 3.2, 3.6, 3.97],
-	true: [0.9, 1.3, 1.7, 2.07, 2.42],
-}
 const BEFORE := 0.6
 const RUN := 1.3
 ## Секунда замаха, когда отставленная нога встала в упор (замер стопы), только у молота на плече.
-const PLANT := 0.46
+const PLANT := Blacksmith.RAM_WINDUP * Blacksmith.RAM_PLANT
 ## Удар о стену — сразу за последним шагом; до стены от таза; сколько показывать после удара.
 const CRASH := 1.27
 const WALL_AHEAD := 0.95
@@ -86,7 +81,7 @@ func _process(delta: float) -> void:
 	_mark("RUN", was, windup, delta)
 	if not _low and was < PLANT and _t >= PLANT:
 		_mark("PLANT", was, PLANT, delta)
-		_burst(_foot("RightFoot"), 0.8)
+		EarthBurst.spawn(self, _foot("RightFoot"), 0.8)
 		_shake = 0.35
 	var run := _t - windup
 	if run < 0.0:
@@ -99,12 +94,12 @@ func _process(delta: float) -> void:
 	_model.position.z = _way
 	for cam in _cams:
 		cam.position.z = cam.get_meta(&"home") + _way
-	var falls: Array = FALLS[_low]
+	var falls: Array = Blacksmith.RAM_FALLS[1 if _low else 0]
 	if _step < falls.size():
 		var at: float = windup + (falls[_step] - _run_from()) / Blacksmith.RAM_PACE
 		_mark("STEP", was, at, delta)
 		if _t >= at:
-			_burst(_foot("RightFoot" if _step % 2 == 0 else "LeftFoot"), 0.8 + 0.12 * _step)
+			EarthBurst.spawn(self, _foot("RightFoot" if _step % 2 == 0 else "LeftFoot"), 0.8 + 0.12 * _step)
 			_shake = 0.2
 			_step += 1
 	if _crash and run >= CRASH:
@@ -186,46 +181,6 @@ func _run_from() -> float:
 func _mark(what: String, was: float, at: float, delta: float) -> void:
 	if was < at and _t >= at:
 		print("STOMP %s %.3f" % [what, Engine.get_frames_drawn() * delta - (_t - at)])
-
-
-# --- Земля -------------------------------------------------------------------------
-
-## Шаг врезался: пласты вокруг ступни встают дыбом и оседают, комья летят.
-func _burst(at: Vector3, power: float) -> void:
-	var earth := StandardMaterial3D.new()
-	earth.albedo_color = Color(0.13, 0.09, 0.06)
-	earth.roughness = 1.0
-	for i in 9:
-		var ang := TAU * i / 9.0 + randf() * 0.4
-		var slab := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(randf_range(0.1, 0.2), 0.05, randf_range(0.12, 0.2)) * power
-		slab.mesh = box
-		slab.material_override = earth
-		add_child(slab)
-		var out := Vector3(sin(ang), 0.0, cos(ang))
-		slab.position = at + out * 0.2 * power + Vector3(0.0, -0.08, 0.0)
-		slab.rotation.y = ang
-		var tween := slab.create_tween()
-		tween.set_parallel()
-		tween.tween_property(slab, "position", at + out * 0.27 * power + Vector3(0.0, 0.05 * power, 0.0), 0.06)
-		tween.tween_property(slab, "rotation:x", -randf_range(0.6, 1.1), 0.06)
-		tween.chain().tween_interval(0.25)
-		tween.chain().tween_property(slab, "position:y", -0.1, 0.7)
-		tween.chain().tween_callback(slab.queue_free)
-	var clods := HitSpark.new()
-	clods.amount = int(26 * power)
-	clods.lifetime = 0.75
-	clods.spread = 42.0
-	clods.gravity = Vector3(0, -11, 0)
-	clods.initial_velocity_min = 1.6 * power
-	clods.initial_velocity_max = 4.2 * power
-	clods.scale_amount_min = 0.3
-	clods.scale_amount_max = 1.2
-	clods.color = Color(0.13, 0.09, 0.06)
-	add_child(clods)
-	clods.global_position = at + Vector3(0.0, 0.05, 0.0)
-	clods.emitting = true
 
 
 func _stage() -> void:

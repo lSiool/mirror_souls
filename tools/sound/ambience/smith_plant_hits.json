@@ -17,6 +17,13 @@
     {"file": "smith_steps_foley/medium_foley_05", "at": 0.46, "db": -1, "tune": 0.8, "highpass": 180, "soft": 4, "length": 0.5},
     {"file": "smith_steps_foley/medium_drop_04", "at": 0.74, "db": -3, "tune": 0.75, "highpass": 70, "soft": 15, "length": 0.7},
     {"file": "smith_steps_foley/medium_foley_02", "at": 0.74, "db": -4, "tune": 0.65, "highpass": 180, "soft": 15, "length": 0.8}],
+  "Упор_4б_ниже": [{"file": "sfx_swing_07", "at": 0.05, "db": -14, "tune": 0.712, "length": 0.6, "soft": 120},
+    {"file": "medium_plant_05", "at": 0.46, "db": -2, "tune": 1.52, "highpass": 60, "length": 0.6, "soft": 4},
+    {"file": "smith_steps_foley/medium_drop_06", "at": 0.46, "db": 0, "tune": 0.807, "highpass": 70, "soft": 4, "length": 0.7},
+    {"file": "smith_steps_foley/medium_foley_05", "at": 0.46, "db": 0, "tune": 0.665, "highpass": 180, "soft": 4, "length": 0.8},
+    {"file": "medium_giant_05", "at": 0.56, "db": -7, "tune": 1.9, "highpass": 70, "length": 0.75, "soft": 60},
+    {"file": "sfx_tremor_02", "at": 0.62, "db": -13, "tune": 0.76, "highpass": 150, "lowpass": 3500, "length": 0.7, "soft": 50},
+    {"file": "medium_shoulder_06", "at": 0.68, "db": -11, "tune": 0.807, "length": 0.4}],
   "Упор_4_шаг-дрожь-и-молот": [
     {"file": "sfx_swing_07", "at": 0.05, "db": -14, "tune": 0.75, "length": 0.6, "soft": 120},
     {"file": "medium_plant_05", "at": 0.46, "db": -2, "tune": 1.6, "highpass": 60, "length": 0.6, "soft": 4},
@@ -24,6 +31,18 @@
     {"file": "smith_steps_foley/medium_foley_05", "at": 0.46, "db": 0, "tune": 0.7, "highpass": 180, "soft": 4, "length": 0.8},
     {"file": "medium_giant_05", "at": 0.56, "db": -7, "tune": 2.0, "highpass": 70, "length": 0.75, "soft": 60},
     {"file": "sfx_tremor_02", "at": 0.62, "db": -13, "tune": 0.8, "highpass": 150, "lowpass": 3500, "length": 0.7, "soft": 50},
-    {"file": "medium_shoulder_06", "at": 0.68, "db": -11, "tune": 0.85, "length": 0.4}]
+    {"file": "medium_shoulder_06", "at": 0.68, "db": -11, "tune": 0.85, "length": 0.4}],
+  "шаг_1": [{"file": "smith_steps_foley/medium_drop_03", "db": 0, "tune": 0.9, "soft": 6, "length": 0.5},
+    {"file": "smith_steps_foley/medium_foley_03", "db": -3, "tune": 0.7, "soft": 6, "length": 0.7},
+    {"file": "smith_ram/medium_rattle_04", "at": 0.05, "db": -17, "soft": 20, "length": 0.3}],
+  "шаг_2": [{"file": "smith_steps_foley/medium_drop_06", "db": 0, "tune": 0.9, "soft": 6, "length": 0.5},
+    {"file": "smith_steps_foley/medium_foley_05", "db": -3, "tune": 0.7, "soft": 6, "length": 0.7},
+    {"file": "smith_ram/medium_rattle_05", "at": 0.05, "db": -17, "soft": 20, "length": 0.3}],
+  "шаг_3": [{"file": "smith_steps_foley/medium_drop_05", "db": 0, "tune": 0.9, "soft": 6, "length": 0.5},
+    {"file": "smith_steps_foley/medium_foley_02", "db": -3, "tune": 0.7, "soft": 6, "length": 0.7},
+    {"file": "smith_ram/medium_rattle_04", "at": 0.05, "db": -17, "soft": 20, "length": 0.3}],
+  "шаг_4": [{"file": "smith_steps_foley/medium_drop_04", "db": 0, "tune": 0.9, "soft": 6, "length": 0.5},
+    {"file": "smith_steps_foley/medium_foley_04", "db": -3, "tune": 0.7, "soft": 6, "length": 0.7},
+    {"file": "smith_ram/medium_rattle_05", "at": 0.05, "db": -17, "soft": 20, "length": 0.3}]
  }
 }

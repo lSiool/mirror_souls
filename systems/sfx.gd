@@ -68,6 +68,7 @@ const EVENTS := {
 	&"poludnitsa_rise": "enemy",
 	&"smith_ram_wall": "enemy",
 	&"smith_stamp": "enemy",
+	&"smith_step": "enemy",
 }
 
 ## Слои, которые звучат не каждый раз: [вероятность, пауза после звучания (с), сколько раз подряд
@@ -114,7 +115,8 @@ func _ready() -> void:
 
 ## Проиграть событие в точке мира. Неизвестное событие, пустой банк или пропущенный слой
 ## SOMETIMES — тишина и null. Возвращает плеер, чтобы звук можно было оборвать (Sfx.stop).
-func play(event: StringName, at: Vector3, volume_db := 0.0) -> AudioStreamPlayer3D:
+## from — с какой секунды файла: удар внутри звука приходится на движение, которое стало короче.
+func play(event: StringName, at: Vector3, volume_db := 0.0, from := 0.0) -> AudioStreamPlayer3D:
 	if event == &"" or (event in SOMETIMES and not _sometimes(event)):
 		return null
 	var stream := _take(event)
@@ -125,7 +127,7 @@ func play(event: StringName, at: Vector3, volume_db := 0.0) -> AudioStreamPlayer
 	player.global_position = at
 	player.volume_db = volume_db
 	player.pitch_scale = randf_range(1.0 - PITCH_JITTER, 1.0 + PITCH_JITTER)
-	player.play()
+	player.play(from)
 	return player
 
 
