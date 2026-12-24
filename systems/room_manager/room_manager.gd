@@ -63,6 +63,7 @@ var _busy := false
 var _sun_energy := 1.1
 ## Музыка: у каждой сцены своя тема.
 var music: RoomMusic
+var ambience: RoomAmbience
 var level_menu: LevelMenu
 ## Очередь врагов на удар (§6): ёмкость — у комнаты (Room.attack_tokens).
 var attack_tokens: AttackTokens
@@ -100,6 +101,8 @@ func _ready() -> void:
 	_setup_picture()
 	music = RoomMusic.new()
 	add_child(music)
+	ambience = RoomAmbience.new()
+	add_child(ambience)
 	# Пока комнаты нет, герой висит на месте: иначе, пока открыто меню, он падает в пустоту и гибнет.
 	player.frozen = true
 	# Тесты (сохранение выключено) начинают сразу, с тем, что им выставили.
@@ -253,6 +256,7 @@ func _load_room(target_reality: StringName, room_id: StringName = current_room_i
 	player.set_climate(room.climate)
 	_apply_mood()
 	music.play_for(room)
+	ambience.play_for(room, reality)
 	var shard := current_room.get_node_or_null(GameState.checkpoint_path) as MirrorShard
 	if shard and GameState.checkpoint_reality == reality and GameState.checkpoint_room == room_id:
 		shard.set_lit(true)

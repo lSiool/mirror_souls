@@ -1,4 +1,4 @@
-[gd_scene load_steps=80 format=3]
+[gd_scene load_steps=81 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -43,6 +43,8 @@
 [ext_resource type="PackedScene" path="res://assets/props/lanternpost/prop_lanternpost.glb" id="lantern"]
 
 [ext_resource type="PackedScene" path="res://assets/props/alembic/prop_alembic.glb" id="alembic"]
+
+[ext_resource type="Script" path="res://world/common/room_sound.gd" id="room_sound"]
 
 [ext_resource type="PackedScene" path="res://assets/props/fence/prop_fence.glb" id="fence"]
 
@@ -1129,6 +1131,12 @@ light_color = Color(1.0, 0.55, 0.25, 1)
 light_energy = 1.6
 omni_range = 6.0
 
+[node name="CampSound" type="Node3D" parent="Decor"]
+position = Vector3(18.5, 0.6, 0)
+script = ExtResource("room_sound")
+sound = &"campfire"
+volume_db = -9.0
+
 [node name="Survivor0" type="CSGBox3D" parent="Decor"]
 position = Vector3(17.4, 0.5, -2.0)
 size = Vector3(0.5, 1.0, 0.45)
@@ -1414,6 +1422,15 @@ material = SubResource("Mat_wood")
 position = Vector3(2.4, 5.9, -1.9)
 size = Vector3(2.4, 0.1, 0.8)
 material = SubResource("Mat_wood")
+
+[node name="HammerSound" type="Node3D" parent="Decor/Scaffold"]
+position = Vector3(-20, 1, 0)
+script = ExtResource("room_sound")
+sound = &"hammer"
+volume_db = -4.0
+reach = 45.0
+every = Vector2(25, 50)
+silent_within = 9.0
 
 [node name="NewRoof" type="Node3D" parent="Decor"]
 script = ExtResource("flagshown")

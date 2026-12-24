@@ -1,0 +1,12 @@
+{
+ "common": {"seconds": 60, "wind": "village_layers/medium_wind_04.flac", "slow": 1.6, "gusts": [5, 14, 27, 36, 51], "sizes": [1.0, 0.55, 0.9, 0.5, 1.0], "rise": 3.5, "fall": 5.5, "calm": 0.12,
+  "chords": [["D3", "A4", "D5", "F5"], ["A3", "E5", "A5"], ["D3", "F4", "A4", "E5"]], "width": 0.7, "high": -9, "dark": 1600, "echo": 5.0, "wet": 0.6,
+  "wind_db": -19, "notes_db": -21},
+ "variants": {
+  "1_wind_notes": {},
+  "2_deep": {"slow": 2.4, "chords": [["D2", "D3", "A3", "F4"], ["A2", "E3", "C4"], ["D2", "A2", "F3", "D4"]], "high": -13, "dark": 700, "echo": 8.0, "wet": 0.75, "rise": 4.5, "fall": 7.0,
+   "gusts": [6, 19, 35, 48], "sizes": [1.0, 0.6, 1.0, 0.7]},
+  "3_reversed": {"reverse": [0, 2, 4], "echo": 6.5, "wet": 0.6, "slow": 1.9, "fall": 6.5, "dark": 1300, "chords": [["D3", "F4", "A4", "E5"], ["A3", "C5", "E5"], ["D3", "A4", "D5"]]},
+  "4_under": {"bed": "reflection/medium_under_05.flac", "bed_slow": 1.35, "bed_db": -27, "slow": 2.0, "chords": [["D3", "A3", "F4", "D5"], ["A2", "E4", "A4"], ["D3", "F4", "C5"]], "echo": 6.5, "wet": 0.7, "dark": 1000, "high": -11}
+ }
+}

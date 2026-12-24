@@ -654,6 +654,10 @@ ch.nodes.append(f'[node name="Alembic" parent="{d}" instance=ExtResource("alembi
 ch.box(d, "CampWood", (18.5, 0.15, -1.7), (1.4, 0.3, 0.9), "wood_dark")
 ch.box(d, "CampFlame", (18.5, 0.6, -1.7), (0.6, 0.7, 0.3), "fire")
 ch.light(d, "CampLight", (18.5, 1.2, -0.7), (1.0, 0.55, 0.25), 1.6, 6.0)
+# Звук двора (docs/SOUND_PLAN.md «Звуковые сцены»): костёр слышен вблизи, молот — издалека и не при герое у прилавка.
+ch.ext["room_sound"] = ("Script", "res://world/common/room_sound.gd")
+ch.node("CampSound", 'type="Node3D"', d, ["position = Vector3(18.5, 0.6, 0)", 'script = ExtResource("room_sound")', 'sound = &"campfire"',
+        "volume_db = -9.0"])
 for i, (x, z) in enumerate(((17.4, -2.0), (19.6, -2.1))):
     ch.box(d, f"Survivor{i}", (x, 0.5, z), (0.5, 1.0, 0.45), "cloth")
 ch.fence(d, "FenceFront", -24, -15, 2.4, 0.0, 1.0)
@@ -729,6 +733,9 @@ for i, x in enumerate((1.4, 3.4)):
     ch.box(p, f"ScaffoldPost{i}", (x, 3.0, -1.9), (0.16, 6.0, 0.16), "wood")
 for i, y in enumerate((2.0, 4.0, 5.9)):
     ch.box(p, f"ScaffoldDeck{i}", (2.4, y, -1.9), (2.4, 0.1, 0.8), "wood")
+# Кузнец куёт по рецептам с первой стадии.
+ch.node("HammerSound", 'type="Node3D"', p, ["position = Vector3(-20, 1, 0)", 'script = ExtResource("room_sound")', 'sound = &"hammer"',
+        "volume_db = -4.0", "reach = 45.0", "every = Vector2(25, 50)", "silent_within = 9.0"])
 # 2: новая кровля над прилавком травницы и навес у нефа.
 p = staged(ch, "NewRoof", d, 2)
 ch.roof(p, "HerbRoof", (-13.0, 3.4, -1.8), (4.4, 1.2, 2.6), "wood")

@@ -7,7 +7,8 @@
 Сцены — tools/sound/ambience/scenes.json. У сцены: title, seconds, music (дорожка audio/music, громкость RoomMusic.VOLUME_DB),
 base — петли (file, lufs; highpass/lowpass — Гц), rare — редкие звуки (files по кругу, at — секунды, db — самое громкое
 место, дБ; pan −1…1; far — издалека: глухо и с эхом;
-soft — вступает и уходит за 0,6 с, если в записи есть свой шум). Файл — из audio/ проекта или из $MS_AI_ROOT/sound.
+soft — вступает и уходит за 0,6 с, если в записи есть свой шум). filter — ещё фильтры ffmpeg (areverse — задом наперёд),
+music_filter — то же для музыки. Файл — из audio/ проекта или из $MS_AI_ROOT/sound.
 Результат — $MS_AI_ROOT/sound/<папка>/<title>.mp3 и «…_без-музыки.mp3»; обе громче игры на одно и то же число дБ.
 Нужны numpy и ffmpeg.
 """
@@ -69,15 +70,26 @@ def loop(x, n):
     return out[:n]
 
 
-def base(b, n):
+def seamless(x):
+    """Кусок для петли в игре: хвост сведён в начало."""
+    c = int(SEAM * RATE)
+    t = np.linspace(0, np.pi / 2, c)[:, None]
+    out = x[:-c].copy()
+    out[:c] = out[:c] * np.sin(t) + x[-c:] * np.cos(t)
+    return out
+
+
+def layer(b):
     f = [f"highpass=f={b['highpass']}:p=2"] if "highpass" in b else []
     f += [f"lowpass=f={b['lowpass']}:p=2"] if "lowpass" in b else []
-    x = load(b["file"], ",".join(f))
+    x = load(b["file"], ",".join(f + ([b["filter"]] if "filter" in b else [])))
+    if b.get("far"):
+        x = echo(x, np.random.default_rng(1))[:len(x)]
     # У маленькой модели края дубля затихают.
     x = x[int(1.5 * RATE):-int(1.5 * RATE)] if len(x) > 20 * RATE else x
     for _ in range(2):
         x = soften(x * 10 ** ((b["lufs"] - lufs(x)) / 20), b["lufs"] + BASE_PEAK)
-    return loop(x, n)
+    return x
 
 
 def echo(x, rng):
@@ -91,25 +103,31 @@ def echo(x, rng):
     return wet
 
 
+def one(r, i, rng):
+    """Редкий звук номер i: обработан, громкость самого громкого места — r["db"]."""
+    name = r["files"][i % len(r["files"])]
+    x = load(name, f"highpass=f={r.get('highpass', 90)}:p=2" + (",lowpass=f=2600:p=2" if r.get("far") else "")
+             + (f",{r['filter']}" if "filter" in r else ""))
+    # У дальних записей свой тихий шум: без вступления слышно, как он включился.
+    a = int((0.6 if r.get("soft") else 0.01) * RATE)
+    x[:a] *= np.linspace(0, 1, a)[:, None]
+    if r.get("soft"):
+        end = int(np.flatnonzero(np.abs(x).max(1) > np.abs(x).max() * 0.003)[-1])
+        x = x[:end]
+        x[-a:] *= np.linspace(1, 0, a)[:, None]
+    x = echo(x, rng) if r.get("far") else x
+    x[-int(0.3 * RATE):] *= np.linspace(1, 0, int(0.3 * RATE))[:, None]
+    q = int(0.4 * RATE)
+    top = max(np.sqrt((x[s:s + q] ** 2).mean()) for s in range(0, len(x), q // 2))
+    x = soften(x * 10 ** (r["db"] / 20) / top, r["db"] + RARE_PEAK)
+    pan = (r.get("pan", 0) if i % 2 == 0 else -r.get("pan", 0)) * np.pi / 4
+    return x * np.array([np.cos(np.pi / 4 + pan), np.sin(np.pi / 4 + pan)]) * np.sqrt(2)
+
+
 def rare(r, n, rng):
     out = np.zeros((n, 2))
     for i, at in enumerate(r["at"]):
-        name = r["files"][i % len(r["files"])]
-        x = load(name, f"highpass=f={r.get('highpass', 90)}:p=2" + (",lowpass=f=2600:p=2" if r.get("far") else ""))
-        # У дальних записей свой тихий шум: без вступления слышно, как он включился.
-        a = int((0.6 if r.get("soft") else 0.01) * RATE)
-        x[:a] *= np.linspace(0, 1, a)[:, None]
-        if r.get("soft"):
-            end = int(np.flatnonzero(np.abs(x).max(1) > np.abs(x).max() * 0.003)[-1])
-            x = x[:end]
-            x[-a:] *= np.linspace(1, 0, a)[:, None]
-        x = echo(x, rng) if r.get("far") else x
-        x[-int(0.3 * RATE):] *= np.linspace(1, 0, int(0.3 * RATE))[:, None]
-        q = int(0.4 * RATE)
-        top = max(np.sqrt((x[s:s + q] ** 2).mean()) for s in range(0, len(x), q // 2))
-        x = soften(x * 10 ** (r["db"] / 20) / top, r["db"] + RARE_PEAK)
-        pan = (r.get("pan", 0) if i % 2 == 0 else -r.get("pan", 0)) * np.pi / 4
-        x = x * np.array([np.cos(np.pi / 4 + pan), np.sin(np.pi / 4 + pan)]) * np.sqrt(2)
+        x = one(r, i, rng)
         first = int(at * RATE)
         part = x[:max(0, n - first)]
         out[first:first + len(part)] += part
@@ -139,9 +157,9 @@ def heard(r, x, rest):
 def mix(scene, out):
     n = int(scene["seconds"] * RATE)
     rng = np.random.default_rng(1)
-    layers = [(b["file"], base(b, n)) for b in scene["base"]] + [(r["files"][0], rare(r, n, rng)) for r in scene["rare"]]
+    layers = [(b["file"], loop(layer(b), n)) for b in scene["base"]] + [(r["files"][0], rare(r, n, rng)) for r in scene["rare"]]
     game = float(re.search(r"const VOLUME_DB := (-?[\d.]+)", (ROOT / "systems/music/room_music.gd").read_text(encoding="utf-8"))[1])
-    music = load(f"music/{scene['music']}.ogg")[int(scene.get("music_from", 0) * RATE):][:n] * 10 ** (game / 20)
+    music = load(f"music/{scene['music']}.ogg", scene.get("music_filter", ""))[int(scene.get("music_from", 0) * RATE):][:n] * 10 ** (game / 20)
     music = np.pad(music, ((n - len(music), 0), (0, 0)))
     total = sum(x for _, x in layers)
     save(total + music, out / f"{scene['title']}.mp3")

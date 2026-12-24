@@ -1,0 +1,11 @@
+{
+ "name": "reflection_ideas",
+ "duration": 40,
+ "captions": {
+  "ice": {"text": "Thick lake ice under tension at night. Long cracks run through the ice with strange pinging and zapping echoes, long quiet pauses between them. Close field recording, wide stereo, high fidelity.", "want": "Ice cracks on a frozen lake."},
+  "strain": {"text": "A huge sheet of thick glass under heavy pressure slowly creaks and groans, small cracks spread through it. Close recording, wide stereo, high fidelity.", "duration": 20, "want": "Glass creaks and cracks."},
+  "breath": {"text": "Slow deep breathing in freezing air, a long inhale and a long hollow exhale, calm and close, repeated steadily. Close recording, high fidelity.", "want": "A person breathes slowly."},
+  "exhale": {"text": "One long cold breath of icy air passes through a narrow crack in glass, rises and fades away. Sound effect, high fidelity.", "duration": 8, "want": "A breath of air."},
+  "shards": {"text": "Small glass shards slowly slide and turn over on a stone floor, a few delicate clinks. Close recording, high fidelity, sound effect.", "duration": 7, "want": "Glass shards clink on the floor."}
+ }
+}
