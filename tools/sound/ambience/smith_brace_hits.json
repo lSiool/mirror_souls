@@ -1,0 +1,28 @@
+{
+ "folder": "smith_brace",
+ "hits": {
+  "Замах_1_земля": [
+    {"file": "medium_drag_02", "from": 0.72, "length": 0.62, "at": 0.03, "db": -5, "soft": 120},
+    {"file": "smith_steps_foley/medium_drop_04", "at": 0.46, "db": 0, "tune": 0.9, "soft": 6, "length": 0.6},
+    {"file": "smith_steps_foley/medium_foley_04", "at": 0.46, "db": -3, "tune": 0.7, "soft": 6, "length": 0.8},
+    {"file": "medium_dig_05", "from": 0.2, "length": 0.55, "at": 0.55, "db": -10, "soft": 60},
+    {"file": "medium_push_05", "from": 0.97, "length": 0.6, "at": 1.08, "db": -4, "soft": 6}],
+  "Замах_2_земля-и-доспех": [
+    {"file": "medium_drag_02", "from": 0.72, "length": 0.62, "at": 0.03, "db": -7, "soft": 120},
+    {"file": "smith_steps_foley/medium_drop_04", "at": 0.46, "db": 0, "tune": 0.9, "soft": 6, "length": 0.6},
+    {"file": "smith_steps_foley/medium_foley_04", "at": 0.46, "db": -4, "tune": 0.7, "soft": 6, "length": 0.8},
+    {"file": "medium_plates_05", "from": 0.02, "length": 0.4, "at": 0.08, "db": -14, "tune": 0.85, "soft": 20},
+    {"file": "medium_plates_02", "from": 0.72, "length": 0.7, "at": 0.5, "db": -6, "tune": 0.8, "soft": 20, "lowpass": 5000},
+    {"file": "medium_push_05", "from": 0.97, "length": 0.6, "at": 1.08, "db": -5, "soft": 6}],
+  "Замах_3_земля-и-кожа": [
+    {"file": "medium_drag_05", "from": 0.95, "length": 0.62, "at": 0.03, "db": -7, "tune": 0.85, "soft": 120},
+    {"file": "smith_steps_foley/medium_drop_04", "at": 0.46, "db": 0, "tune": 0.8, "soft": 6, "length": 0.7},
+    {"file": "smith_steps_foley/medium_foley_04", "at": 0.46, "db": -4, "tune": 0.65, "soft": 6, "length": 0.9},
+    {"file": "medium_leather_06", "from": 0.55, "length": 0.85, "at": 0.45, "db": -5, "tune": 0.85, "soft": 80},
+    {"file": "medium_push_05", "from": 1.08, "length": 0.6, "at": 1.08, "db": -4, "tune": 0.9, "soft": 6}],
+  "Бег_топот-8": {"at": [0, 0.267, 0.514, 0.78, 1.027], "db": [-6, -4, -2.5, -1, 0], "layers": [
+    {"files": ["smith_steps_foley/medium_drop_03", "smith_steps_foley/medium_drop_06", "smith_steps_foley/medium_drop_05", "smith_steps_foley/medium_drop_04", "smith_steps_foley/medium_drop_03"], "db": 0, "tune": 0.9, "soft": 6, "length": 0.5},
+    {"files": ["smith_steps_foley/medium_foley_03", "smith_steps_foley/medium_foley_05", "smith_steps_foley/medium_foley_02", "smith_steps_foley/medium_foley_04", "smith_steps_foley/medium_foley_03"], "db": -3, "tune": 0.7, "soft": 6, "length": 0.7},
+    {"files": ["smith_ram/medium_rattle_04", "smith_ram/medium_rattle_05"], "at": 0.05, "db": -17, "soft": 20, "length": 0.3}]}
+ }
+}

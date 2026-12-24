@@ -6,6 +6,7 @@
 
 Рецепт: folder — папка дублей в $MS_AI_ROOT/sound; hits — имя → layers: file (дубль без .flac; с папкой — от $MS_AI_ROOT/sound), at — секунда, db — громкость
 пика, tune — высота (0.8 — ниже), lowpass/highpass — Гц, length — сколько взять, с;
+from — с какой секунды дубля (уже с высотой tune), если нужен не его начальный удар;
 soft — вступает за столько мс: без жёсткого щелчка. Серия шагов — не список слоёв, а at и db шагов и layers, где у слоя files —
 дубли по шагам. Начало каждого слоя ставится точно на at:
 тишина перед ударом срезается. context — отрезок боя: music (дорожка и секунда), events — звуки игры [событие, секунда, дБ],
@@ -44,7 +45,7 @@ def hit(folder, layers):
         f = [f"asetrate={int(44100 * v['tune'])},aresample={RATE}"] if "tune" in v else []
         f += [f"{k}=f={v[k]}:p=2" for k in ("lowpass", "highpass") if k in v]
         x = load(v["file"] + ".flac" if "/" in v["file"] else f"{folder}/{v['file']}.flac", ",".join(f)).mean(1, keepdims=True)
-        x = x[start(x):][:int(v.get("length", 5) * RATE)]
+        x = x[int(v["from"] * RATE) if "from" in v else start(x):][:int(v.get("length", 5) * RATE)]
         soft = int(v.get("soft", 0) / 1000 * RATE)
         x[:soft] *= np.linspace(0, 1, soft)[:, None] ** 2 if soft else 1
         n = min(len(x), int(0.25 * RATE))

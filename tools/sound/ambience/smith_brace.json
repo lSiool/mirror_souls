@@ -1,0 +1,11 @@
+{
+ "name": "smith_brace",
+ "duration": 2,
+ "captions": {
+  "drag": {"text": "Foley recording of one heavy boot dragged slowly backwards across dry dirt, a single long scrape of soil and small stones, close microphone, natural and dry. High fidelity.", "want": "A boot scrapes across dirt."},
+  "dig": {"text": "Foley recording of a heavy boot digging into the ground and twisting, soil crunches and packs under the weight, close microphone, natural and dry. High fidelity.", "want": "A boot crunches into soil."},
+  "leather": {"text": "Foley recording of thick leather armor and straps creaking as a heavy man crouches down, slow and tense, close microphone, natural and dry. High fidelity.", "want": "Leather creaks."},
+  "plates": {"text": "Foley recording of a knight in old iron plate armor bending his knees, heavy plates shift and settle with a low dull clank, close microphone, natural and dry. High fidelity.", "want": "Metal armor plates clank."},
+  "push": {"text": "Foley recording of a heavy boot pushing off hard from the ground, dirt kicked backwards and scattering, close microphone, natural and dry. High fidelity.", "want": "Dirt is kicked and scatters."}
+ }
+}
