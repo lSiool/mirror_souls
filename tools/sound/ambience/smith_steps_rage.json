@@ -24,5 +24,8 @@
     {"files": ["smith_steps_foley/medium_drop_03", "smith_steps_foley/medium_drop_06", "smith_steps_foley/medium_drop_05", "smith_steps_foley/medium_drop_04"], "db": 0, "tune": 0.9, "soft": 6, "length": 0.6},
     {"files": ["smith_steps_foley/medium_foley_03", "smith_steps_foley/medium_foley_05", "smith_steps_foley/medium_foley_02", "smith_steps_foley/medium_foley_04"], "db": -3, "tune": 0.7, "soft": 6, "length": 1.0},
     {"files": ["smith_ram/medium_rattle_04", "smith_ram/medium_rattle_05"], "at": 0.05, "db": -17, "soft": 20, "length": 0.4}]}
- }
+ },
+ "context": {"seconds": 8, "music": ["boss_blacksmith_1", 40],
+  "events": [["boulder_rumble", 3.25, -4], ["smith_ram_wall", 4.2, 3]],
+  "hits": [["Топот", 2.0, 0]]}
 }
