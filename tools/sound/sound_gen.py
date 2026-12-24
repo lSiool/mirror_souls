@@ -5,7 +5,8 @@
     python -X utf8 tools/sound/sound_gen.py tools/sound/ambience/room_tone.json [--seeds 3] [--first 1]
         [--only wind,hut] [--models medium,sfx]
 
-Рецепт — JSON: name, duration (с), captions (имя → описание по-английски), want — для ambience_check.py.
+Рецепт — JSON: name, duration (с), captions (имя → описание по-английски или
+{text, duration, want}), want — что должно быть слышно, для ambience_check.py и sound_rank.py.
 Модели: medium — большая, до 380 с; sfx — маленькая, только звуковые эффекты, до 120 с. Отрицаний («без музыки»)
 в описании не писать: модель работает без отрицательной подсказки и слышит само слово.
 Результат — $MS_AI_ROOT/sound/<name>/<модель>_<описание>_<NN>.flac и рядом .json. Готовые дубли пропускаются.
@@ -63,15 +64,16 @@ def main():
     ensure_server()
     jobs = []
     for model in a.models.split(","):
-        for cap, text in r["captions"].items():
+        for cap, c in r["captions"].items():
             if a.only and cap not in a.only.split(","):
                 continue
+            text, seconds = (c["text"], c.get("duration", r["duration"])) if isinstance(c, dict) else (c, r["duration"])
             for seed in range(a.first, a.first + a.seeds):
                 name = f"{model}_{cap}_{seed:02d}"
                 if (out / f"{name}.json").exists():
                     continue
-                info = {"model": MODELS[model], "seed": seed, "caption": text, "duration": r["duration"]}
-                jobs.append((name, info, queue(graph(model, text, seed, r["duration"], f"sound/{r['name']}/{name}"))))
+                info = {"model": MODELS[model], "seed": seed, "caption": text, "duration": seconds}
+                jobs.append((name, info, queue(graph(model, text, seed, seconds, f"sound/{r['name']}/{name}"))))
     print(f"в очереди {len(jobs)}", flush=True)
     failed = 0
     for name, info, pid in jobs:

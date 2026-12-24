@@ -1,0 +1,20 @@
+{
+ "name": "village_layers",
+ "duration": 60,
+ "captions": {
+  "wind": {"text": "Night wind blows in slow waves across an open field, rising and falling, airy and clean. Natural outdoor field recording, wide stereo, high fidelity.", "want": "Wind blows outdoors."},
+  "breeze": {"text": "A light gentle breeze moves softly through dry grass and leaves at night. Natural outdoor field recording, wide stereo, high fidelity.", "want": "A gentle breeze rustles grass and leaves."},
+  "crickets": {"text": "A few crickets chirp calmly in the grass on a quiet warm night in the countryside. Natural outdoor field recording, wide stereo, high fidelity.", "want": "Crickets chirp at night."},
+  "timber": {"text": "A wooden house burns. Big timber beams crackle, snap and pop loudly in the flames. Close field recording, wide stereo, high fidelity.", "duration": 40, "want": "Burning wood crackles and pops."},
+  "blaze": {"text": "A big house fire roars in the night, strong rushing flames and thick crackling timber. Close field recording, wide stereo, high fidelity.", "duration": 40, "want": "A big fire roars and crackles."},
+  "embers": {"text": "Remains of a wooden house smoulder after a fire. Charred timber ticks and pops softly now and then, sparse and dry. Close field recording, wide stereo, high fidelity.", "duration": 40, "want": "Burning wood crackles and pops."},
+  "campfire": {"text": "A small campfire burns calmly at night, dry firewood crackles gently, close and warm. Field recording, wide stereo, high fidelity.", "duration": 40, "want": "A small campfire crackles."},
+  "gust": {"text": "A single strong gust of night wind rises, sweeps past an old wooden house and fades away. Field recording, high fidelity.", "duration": 10, "want": "A gust of wind."},
+  "creak": {"text": "One slow creak of an old loose wooden board moving in the wind. Close recording, high fidelity, sound effect.", "duration": 5, "want": "A wooden board creaks."},
+  "collapse": {"text": "A heavy burning wooden roof beam cracks, breaks and crashes to the ground, debris falls after it. Sound effect, high fidelity.", "duration": 7, "want": "A wooden structure cracks and collapses."},
+  "owl": {"text": "A tawny owl hoots in the distance at night in a quiet forest. Field recording, high fidelity.", "duration": 7, "want": "An owl hoots."},
+  "dog": {"text": "A dog barks a few times far away in a village at night, distant, with natural echo. Field recording, high fidelity.", "duration": 7, "want": "A dog barks."},
+  "hammer": {"text": "A blacksmith strikes hot iron on an anvil with a hammer, several slow steady blows, heard from across the yard. Sound effect, high fidelity.", "duration": 8, "want": "A hammer strikes an anvil."},
+  "glass": {"text": "A thin pane of glass slowly cracks, with delicate faint tinkling and a long cold reverberation in a vast empty hall. Sound effect, high fidelity.", "duration": 7, "want": "Glass cracks and tinkles."}
+ }
+}
