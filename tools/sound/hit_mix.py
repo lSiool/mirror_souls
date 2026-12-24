@@ -7,7 +7,7 @@
 Рецепт: folder — папка дублей в $MS_AI_ROOT/sound; hits — имя → layers: file (дубль без .flac; с папкой — от $MS_AI_ROOT/sound), at — секунда, db — громкость
 пика, tune — высота (0.8 — ниже), lowpass/highpass — Гц, length — сколько взять, с;
 from — с какой секунды дубля (уже с высотой tune), если нужен не его начальный удар;
-soft — вступает за столько мс: без жёсткого щелчка. Серия шагов — не список слоёв, а at и db шагов и layers, где у слоя files —
+soft — вступает за столько мс: без жёсткого щелчка; fade — за сколько секунд затихает (0.25). Серия шагов — не список слоёв, а at и db шагов и layers, где у слоя files —
 дубли по шагам. Начало каждого слоя ставится точно на at:
 тишина перед ударом срезается. context — отрезок боя: music (дорожка и секунда), events — звуки игры [событие, секунда, дБ],
 hits — [вид, секунда, дБ]: вместо вида подставляется каждый вариант, имя которого с него начинается.
@@ -48,7 +48,7 @@ def hit(folder, layers):
         x = x[int(v["from"] * RATE) if "from" in v else start(x):][:int(v.get("length", 5) * RATE)]
         soft = int(v.get("soft", 0) / 1000 * RATE)
         x[:soft] *= np.linspace(0, 1, soft)[:, None] ** 2 if soft else 1
-        n = min(len(x), int(0.25 * RATE))
+        n = min(len(x), int(v.get("fade", 0.25) * RATE))
         x[-n:] *= np.linspace(1, 0, n)[:, None] ** 2
         x *= 10 ** (v["db"] / 20) / np.abs(x).max()
         a = int(v.get("at", 0) * RATE)

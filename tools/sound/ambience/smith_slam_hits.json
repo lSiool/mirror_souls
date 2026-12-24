@@ -1,0 +1,42 @@
+{
+ "folder": "smith_slam",
+ "hits": {
+  "Удар_1_глухой": [
+    {"file": "smith_plant/sfx_swing_07", "at": 0.0, "db": -13, "tune": 0.8, "length": 0.42, "soft": 150},
+    {"file": "medium_maul_03", "at": 0.35, "db": 0, "tune": 0.85, "highpass": 45, "soft": 3},
+    {"file": "sfx_maul_01", "at": 0.35, "db": -3, "tune": 0.75, "highpass": 60, "soft": 3},
+    {"file": "smith_plant/medium_giant_05", "at": 0.43, "db": -7, "tune": 1.8, "highpass": 65, "length": 0.75, "soft": 50},
+    {"file": "sfx_clods_04", "at": 0.38, "db": -7, "tune": 0.8, "highpass": 180, "length": 1.7, "soft": 30}],
+  "Удар_2_с-железом": [
+    {"file": "smith_plant/sfx_swing_07", "at": 0.0, "db": -13, "tune": 0.8, "length": 0.42, "soft": 150},
+    {"file": "medium_maul_01", "at": 0.35, "db": 0, "tune": 0.85, "highpass": 45, "soft": 3},
+    {"file": "sfx_maul_03", "at": 0.35, "db": -3, "tune": 0.8, "highpass": 60, "soft": 3},
+    {"file": "sfx_iron_04", "at": 0.355, "db": -4, "tune": 0.7, "highpass": 160, "length": 0.8, "soft": 2},
+    {"file": "sfx_iron_06", "at": 0.355, "db": -9, "tune": 0.55, "highpass": 160, "length": 0.8, "soft": 2},
+    {"file": "smith_plant/medium_giant_05", "at": 0.43, "db": -9, "tune": 1.8, "highpass": 65, "length": 0.75, "soft": 50},
+    {"file": "sfx_clods_04", "at": 0.38, "db": -9, "tune": 0.8, "highpass": 180, "length": 1.7, "soft": 30}],
+  "Удар_3_земля-проломилась": [
+    {"file": "smith_plant/sfx_swing_07", "at": 0.0, "db": -13, "tune": 0.8, "length": 0.42, "soft": 150},
+    {"file": "medium_maul_05", "at": 0.35, "db": 0, "tune": 0.8, "highpass": 45, "soft": 3},
+    {"file": "sfx_maul_05", "at": 0.35, "db": -3, "tune": 0.72, "highpass": 60, "soft": 3},
+    {"file": "medium_iron_02", "at": 0.355, "db": -9, "tune": 0.7, "highpass": 160, "length": 0.4, "soft": 2},
+    {"file": "sfx_breaks_01", "at": 0.36, "db": -5, "tune": 0.6, "highpass": 150, "lowpass": 5000, "length": 0.9, "soft": 8},
+    {"file": "medium_breaks_06", "at": 0.38, "db": -13, "tune": 0.55, "highpass": 150, "lowpass": 4000, "length": 0.8, "soft": 20},
+    {"file": "smith_plant/medium_giant_05", "at": 0.43, "db": -7, "tune": 1.8, "highpass": 65, "length": 0.75, "soft": 50},
+    {"file": "medium_clods_06", "at": 0.44999999999999996, "db": -9, "tune": 0.8, "highpass": 150, "lowpass": 6000, "length": 1.6, "soft": 40}],
+  "Удар_4_волна-по-земле": [
+    {"file": "smith_plant/sfx_swing_07", "at": 0.0, "db": -13, "tune": 0.8, "length": 0.42, "soft": 150},
+    {"file": "medium_maul_07", "at": 0.35, "db": 0, "tune": 0.85, "highpass": 45, "soft": 3, "length": 0.65},
+    {"file": "sfx_maul_03", "at": 0.35, "db": -3, "tune": 0.75, "highpass": 60, "soft": 3},
+    {"file": "sfx_iron_04", "at": 0.355, "db": -7, "tune": 0.7, "highpass": 160, "length": 0.8, "soft": 2},
+    {"file": "medium_rolls_05", "at": 0.44999999999999996, "db": -5, "tune": 1.7, "highpass": 70, "length": 1.4, "soft": 90},
+    {"file": "sfx_rolls_03", "at": 0.44999999999999996, "db": -12, "highpass": 150, "length": 1.5, "soft": 120},
+    {"file": "sfx_clods_04", "at": 0.38, "db": -11, "tune": 0.8, "highpass": 180, "length": 1.7, "soft": 30}],
+  "Удар_5_LTX-короткий": [
+    {"file": "smith_slam_ltx/ltx_overhead_s1", "from": 1.995, "at": 0, "db": 0, "highpass": 40, "length": 2.6, "fade": 1.6, "soft": 60}],
+  "Удар_6_LTX-долгий-А": [
+    {"file": "smith_slam_ltx/ltx_slam_s1", "from": 1.995, "at": 0, "db": 0, "highpass": 40, "length": 2.6, "fade": 1.6, "soft": 60}],
+  "Удар_7_LTX-долгий-Б": [
+    {"file": "smith_slam_ltx/ltx_slamroll_s1", "from": 1.925, "at": 0, "db": 0, "highpass": 40, "length": 2.6, "fade": 1.6, "soft": 60}]
+ }
+}

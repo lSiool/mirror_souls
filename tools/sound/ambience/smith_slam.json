@@ -1,0 +1,11 @@
+{
+ "name": "smith_slam",
+ "duration": 3,
+ "captions": {
+  "maul": {"text": "Foley recording, a heavy iron sledgehammer slams down into packed earth, one deep dull thud with a hard attack, close microphone, natural. High fidelity.", "want": "A heavy hammer slams into the ground."},
+  "iron": {"text": "Foley recording, a thick solid block of iron lands on hard soil, one short dull metal clunk with a heavy low body, natural. High fidelity.", "want": "A heavy iron block lands with a dull clunk."},
+  "breaks": {"text": "Foley recording, hard dry ground cracks and breaks open under one heavy blow, deep crunch of packed soil and small stones. High fidelity.", "want": "The ground cracks and crunches under a heavy blow."},
+  "clods": {"text": "Foley recording, clods of dirt and gravel thrown into the air fall back onto the ground, scattered soft patter for one second. High fidelity.", "want": "Clods of dirt fall and patter on the ground."},
+  "rolls": {"text": "Sound effect, a low rumble rolls along the ground and moves away into the distance, the earth trembles and settles. High fidelity.", "want": "A low rumble rolls away along the ground."}
+ }
+}

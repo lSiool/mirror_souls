@@ -12,6 +12,7 @@
 (с 1) чужого варианта, оба голоса целиком; --at — с какого такта поставить. Размер и тональность должны совпадать.
 --opening — такты вступления из файла (строки V: и такты, L:1/16) перед нотами: появление босса и бой играются
 одним куском, без склейки звука; длина трека растёт на них сама.
+--skip — сколько тактов отбросить с начала (вторая фаза вступает сразу риффом); --bpm — другой темп: длина трека меняется с ним.
 """
 
 import argparse
@@ -82,6 +83,8 @@ def main():
     ap.add_argument("--phrase", default="")
     ap.add_argument("--at", type=int, default=0)
     ap.add_argument("--opening", default="")
+    ap.add_argument("--skip", type=int, default=0)
+    ap.add_argument("--bpm", type=int, default=0)
     a = ap.parse_args()
     info, head, bars, marks = read(a.source)
     size = int(re.search(r"(?m)^M:(\d+)/(\d+)", info["abc"])[1]) * int(re.search(r"(?m)^L:1/(\d+)", info["abc"])[1]) \
@@ -101,6 +104,16 @@ def main():
             sys.exit(f"размер, шаг или тональность разные: {same}")
         for voice in bars:
             bars[voice][a.at - 1:a.at - 1 + last - first + 1] = theirs[voice][first - 1:last]
+    if a.skip:
+        bars = {v: b[a.skip:] for v, b in bars.items()}
+        marks = {0: "% verse"} | {i - a.skip: m for i, m in marks.items() if i > a.skip}
+    if a.bpm:
+        head = [re.sub(r"^Q:1/4=\d+", f"Q:1/4={a.bpm}", x) for x in head]
+        info["abc"] = re.sub(r"(?m)^Q:1/4=\d+", f"Q:1/4={a.bpm}", info["abc"])
+        info["plan_head"] = {**info["plan_head"], "bpm": a.bpm}
+    if a.skip or a.bpm:
+        meter = int(re.search(r"(?m)^M:(\d+)/4", info["abc"])[1])
+        info["duration"] = round(len(bars["Ins"]) * meter * 60 / info["plan_head"]["bpm"])
     if a.opening:
         first = opening(a.opening, int(re.search(r"(?m)^L:1/(\d+)", info["abc"])[1]))
         n = len(first["Ins"])

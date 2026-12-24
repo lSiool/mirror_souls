@@ -1,0 +1,32 @@
+{
+ "name": "boss_blacksmith_phase2",
+ "duration": 120,
+ "captions": {
+  "fury": {
+   "bpm": 172,
+   "key": "Eb minor",
+   "time": 4,
+   "text": "Hybrid symphonic metal boss battle music, second phase of the fight, gothic dark fantasy soulslike, a giant blacksmith whose war hammer has caught ghostly fire. Downtuned distorted guitars and aggressive low strings race through the same riff in tight sixteenth notes, furious double kick drums, a real anvil struck on every accent, trombones and horns blasting short low stabs. Mood: rage, molten iron, the machine has gone mad and will not stop. Purely instrumental, no voices, no choir. Form: slams in at full force on the very first beat, faster and denser than before, relentless drive, even loudness from start to end, one continuous performance, no calm break, no build-up, no riser, no guitar solo, no lead solo, no happy chords, no final ending. Production: massive, dark, crushing low end, tight, raw and clear mix, the middle register stays open so that blows can be heard."
+  },
+  "furychoir": {
+   "bpm": 172,
+   "key": "Eb minor",
+   "time": 4,
+   "text": "Hybrid symphonic metal boss battle music, second phase of the fight, gothic dark fantasy soulslike, a giant blacksmith whose war hammer has caught ghostly fire. Downtuned distorted guitars and aggressive low strings race through the same riff in tight sixteenth notes, furious double kick drums, a real anvil struck on every accent, trombones and horns blasting short low stabs. Mood: rage, molten iron, the machine has gone mad and will not stop. Only at the very beginning a deep male choir sings one long, slow, rising Latin phrase with a held last note over the riff, and then everything is instrumental. Form: slams in at full force on the very first beat, faster and denser than before, relentless drive, even loudness from start to end, one continuous performance, no calm break, no build-up, no riser, no guitar solo, no lead solo, no happy chords, no final ending. Production: massive, dark, crushing low end, tight, raw and clear mix, the middle register stays open so that blows can be heard.",
+   "lyrics": "[Choir]\nMalleus loquitur\n\n[Instrumental]\n\n[Outro]"
+  },
+  "ghost": {
+   "bpm": 172,
+   "key": "Eb minor",
+   "time": 4,
+   "text": "Hybrid symphonic metal boss battle music, second phase of the fight, gothic dark fantasy soulslike, a giant blacksmith whose war hammer has caught ghostly fire. Downtuned distorted guitars chug a fast relentless riff with double kick drums and anvil strikes, while behind the band a cold ghostly layer moves: low tremolo strings sliding down in dissonance and a distant hollow bowed-metal drone, as if a spirit is steering the iron body. Mood: possessed, cold fury, inevitable doom. Purely instrumental, no voices, no choir. Form: slams in at full force on the very first beat, faster and denser than before, relentless drive, even loudness from start to end, one continuous performance, no calm break, no build-up, no riser, no guitar solo, no lead solo, no happy chords, no final ending. Production: massive, dark, crushing low end, tight, raw and clear mix, the middle register stays open so that blows can be heard."
+  },
+  "ghostchoir": {
+   "bpm": 172,
+   "key": "Eb minor",
+   "time": 4,
+   "text": "Hybrid symphonic metal boss battle music, second phase of the fight, gothic dark fantasy soulslike, a giant blacksmith whose war hammer has caught ghostly fire. Downtuned distorted guitars chug a fast relentless riff with double kick drums and anvil strikes, while behind the band a cold ghostly layer moves: low tremolo strings sliding down in dissonance and a distant hollow bowed-metal drone, as if a spirit is steering the iron body. Mood: possessed, cold fury, inevitable doom. Only at the very beginning a deep male choir sings one long, slow, rising Latin phrase with a held last note over the riff, and then everything is instrumental. Form: slams in at full force on the very first beat, faster and denser than before, relentless drive, even loudness from start to end, one continuous performance, no calm break, no build-up, no riser, no guitar solo, no lead solo, no happy chords, no final ending. Production: massive, dark, crushing low end, tight, raw and clear mix, the middle register stays open so that blows can be heard.",
+   "lyrics": "[Choir]\nMalleus loquitur\n\n[Instrumental]\n\n[Outro]"
+  }
+ }
+}
