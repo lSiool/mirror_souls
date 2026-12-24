@@ -1,0 +1,28 @@
+{
+ "folder": "smith_steps",
+ "hits": {
+  "Топот_4_запись_сухая-земля": {"at": [0, 0.44, 0.8, 1.09], "db": [-8, -5, -2, 0], "layers": [
+    {"files": ["ground_real/shovel_05", "ground_real/shovel_07", "ground_real/shovel_03", "ground_real/shovel_04"], "db": 0, "tune": 0.5, "soft": 5, "lowpass": 5000},
+    {"files": ["ground_real/kdd_wood03", "ground_real/kdd_wood01", "ground_real/kdd_wood03", "ground_real/kdd_wood02"], "db": -1, "tune": 0.75, "lowpass": 500, "soft": 6},
+    {"files": ["ground_real/kdd_gravel"], "at": 0.04, "db": -7, "tune": 0.6, "soft": 10},
+    {"files": ["smith_ram/medium_rattle_04", "smith_ram/medium_rattle_05"], "at": 0.05, "db": -17, "soft": 20, "length": 0.4}]},
+  "Топот_5_запись_сырая-земля": {"at": [0, 0.44, 0.8, 1.09], "db": [-8, -5, -2, 0], "layers": [
+    {"files": ["ground_real/mud_18", "ground_real/mud_05", "ground_real/mud_03", "ground_real/mud_17"], "db": -2, "tune": 0.55, "soft": 8, "lowpass": 2500, "length": 0.4},
+    {"files": ["ground_real/kdd_wood03", "ground_real/kdd_wood01", "ground_real/kdd_wood03", "ground_real/kdd_wood02"], "db": 0, "tune": 0.7, "lowpass": 500, "soft": 6},
+    {"files": ["ground_real/shovel_01", "ground_real/shovel_06", "ground_real/shovel_08", "ground_real/shovel_09"], "at": 0.03, "db": -6, "tune": 0.55, "soft": 10, "lowpass": 4500},
+    {"files": ["smith_ram/medium_rattle_04", "smith_ram/medium_rattle_05"], "at": 0.05, "db": -17, "soft": 20, "length": 0.4}]},
+  "Топот_6_запись_комья-летят": {"at": [0, 0.44, 0.8, 1.09], "db": [-8, -5, -2, 0], "layers": [
+    {"files": ["ground_real/shovel_05", "ground_real/shovel_07", "ground_real/shovel_03", "ground_real/shovel_04"], "db": 0, "tune": 0.42, "soft": 5, "lowpass": 4500},
+    {"files": ["ground_real/kdd_wood03", "ground_real/kdd_wood01", "ground_real/kdd_wood03", "ground_real/kdd_wood02"], "db": 0, "tune": 0.62, "lowpass": 500, "soft": 6},
+    {"files": ["ground_real/shovel_01", "ground_real/shovel_06", "ground_real/shovel_08", "ground_real/shovel_09"], "at": 0.1, "db": -6, "tune": 0.6, "soft": 30},
+    {"files": ["ground_real/kdd_gravel"], "at": 0.17, "db": -9, "tune": 0.75, "soft": 40},
+    {"files": ["smith_ram/medium_rattle_04", "smith_ram/medium_rattle_05"], "at": 0.05, "db": -17, "soft": 20, "length": 0.4}]},
+  "Топот_7_генератор_тяжёлый-шаг": {"at": [0, 0.44, 0.8, 1.09], "db": [-8, -5, -2, 0], "layers": [
+    {"files": ["smith_steps_foley/sfx_foley_04", "smith_steps_foley/sfx_foley_01", "smith_steps_foley/sfx_foley_05", "smith_steps_foley/sfx_foley_03"], "db": 0, "tune": 0.75, "soft": 5, "length": 0.8},
+    {"files": ["smith_ram/medium_rattle_04", "smith_ram/medium_rattle_05"], "at": 0.05, "db": -17, "soft": 20, "length": 0.4}]},
+  "Топот_8_генератор_шаг-и-комья": {"at": [0, 0.44, 0.8, 1.09], "db": [-8, -5, -2, 0], "layers": [
+    {"files": ["smith_steps_foley/medium_drop_03", "smith_steps_foley/medium_drop_06", "smith_steps_foley/medium_drop_05", "smith_steps_foley/medium_drop_04"], "db": 0, "tune": 0.9, "soft": 6, "length": 0.6},
+    {"files": ["smith_steps_foley/medium_foley_03", "smith_steps_foley/medium_foley_05", "smith_steps_foley/medium_foley_02", "smith_steps_foley/medium_foley_04"], "db": -3, "tune": 0.7, "soft": 6, "length": 1.0},
+    {"files": ["smith_ram/medium_rattle_04", "smith_ram/medium_rattle_05"], "at": 0.05, "db": -17, "soft": 20, "length": 0.4}]}
+ }
+}

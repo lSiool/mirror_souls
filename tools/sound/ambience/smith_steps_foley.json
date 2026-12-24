@@ -1,0 +1,9 @@
+{
+ "name": "smith_steps_foley",
+ "duration": 2,
+ "captions": {
+  "foley": {"text": "Foley recording of a single heavy boot step on dry dirt, close microphone, natural and dry, low thump and a short crunch of soil. High fidelity.", "want": "A single heavy footstep on dirt."},
+  "field": {"text": "Field recording, a horse hoof hits soft earth at a gallop, one deep natural thump with soil kicked up. High fidelity.", "want": "A horse hoof thumps on soft earth."},
+  "drop": {"text": "Foley recording, a heavy sack of soil dropped on the ground, deep soft thump, natural. High fidelity.", "want": "A heavy sack drops on the ground."}
+ }
+}
