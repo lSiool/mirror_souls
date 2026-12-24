@@ -1,0 +1,22 @@
+{
+ "name": "smith_moves",
+ "duration": 3,
+ "captions": {
+  "whoosh": {"text": "Foley recording, a huge heavy iron beam swings once through the air close to the microphone, one deep low wide whoosh of air, slow and heavy, natural, dry. High fidelity.", "want": "A deep heavy whoosh of air."},
+  "swing": {"text": "Foley recording, a very large and heavy wooden log on a rope swings past the microphone once, low rushing air, broad and dull, no impact. High fidelity.", "want": "A deep heavy whoosh of air."},
+  "grip": {"text": "Foley recording, a thick leather wrapped handle creaks once under heavy strain as a big weight is stopped, short, dry, close. High fidelity.", "want": "Leather creaks."},
+  "straps": {"text": "Foley recording, a heavy man in thick cloth and leather crouches slowly, very soft quiet rustle of cloth, subtle, calm. High fidelity.", "want": "Cloth rustles softly."},
+  "push": {"text": "Foley recording, two heavy boots push off hard packed earth at the same moment, one dull low thump, a little dirt, natural, dry. High fidelity.", "want": "Heavy feet thump on the ground."},
+  "gust": {"text": "Foley recording, a heavy body in a long coat rushes upward past the microphone, one short low gust of air and cloth. High fidelity.", "want": "A short gust of wind."},
+  "whisper": {"text": "Dark ambience recording, a low ghostly breath slowly swells out of the ground, airy, hollow, hushed, rising tension, no words, no melody. High fidelity.", "want": "A ghostly breath grows louder."},
+  "under": {"text": "Field recording, a deep rumble under the soil slowly grows louder and closer, earth trembles, natural. High fidelity.", "want": "The ground rumbles."},
+  "burst": {"text": "Foley recording, dry packed earth cracks open and something tears out of it, one sharp ragged rip of soil and roots, short, close, dry. High fidelity.", "want": "Earth cracks and tears open."},
+  "roots": {"text": "Foley recording, a thick root is torn out of hard ground in one violent pull, soil rips and breaks, short. High fidelity.", "want": "Earth cracks and tears open."},
+  "chill": {"text": "Sound effect, one cold ghostly exhale in a large empty stone hall, airy, hollow, fading, no voice, no words. High fidelity.", "want": "A ghostly breath."},
+  "gasp": {"text": "Sound effect, a long ragged rasping breath of a dead creature being pulled out of a body, airy, torn, hoarse, no words. High fidelity.", "want": "A creature takes a rasping breath."},
+  "wail": {"text": "Sound effect, a distant low hoarse wail of an inhuman spirit, airy and hollow like wind in a chimney, slowly fading, not human, no words, no music. High fidelity.", "want": "A ghost wails."},
+  "moan": {"text": "Sound effect, a huge tormented beast ghost roars far away, low, breathy, hollow, long decay, no words. High fidelity.", "want": "A monster roars far away."},
+  "pass": {"text": "Sound effect, a ghost flies past the microphone, one airy hollow whoosh with a faint low moan, wind rush, passing by. High fidelity.", "want": "Wind rushes past."},
+  "inside": {"text": "Foley recording, one dull blow from inside a big hollow iron suit of armor, deep muffled metal body, short, damped. High fidelity.", "want": "A dull metal thump."}
+ }
+}

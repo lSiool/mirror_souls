@@ -1,0 +1,84 @@
+{
+ "folder": "smith_moves",
+ "hits": {
+  "Боковой_1_широкий": [
+    {"file": "smith_moves/sfx_whoosh_08", "tune": 0.81, "db": -0.47, "at": 0.349, "highpass": 45, "lowpass": 5000, "length": 1.4, "fade": 0.4, "soft": 180, "peak": true},
+    {"file": "smith_moves/sfx_whoosh_04", "tune": 0.487, "db": -2.744, "at": 0.339, "highpass": 35, "lowpass": 900, "length": 1.6, "fade": 0.5, "soft": 200, "peak": true},
+    {"file": "smith_moves/medium_grip_04", "tune": 0.724, "db": -16.921, "at": 0.583, "highpass": 150, "length": 0.4, "fade": 0.25, "soft": 15}],
+  "Боковой_2_тяжелее": [
+    {"file": "smith_moves/sfx_whoosh_03", "tune": 0.903, "db": -3.113, "at": 0.351, "highpass": 45, "lowpass": 5000, "length": 1.4, "fade": 0.4, "soft": 180, "peak": true},
+    {"file": "smith_moves/sfx_whoosh_07", "tune": 0.465, "db": -0.91, "at": 0.349, "highpass": 35, "lowpass": 900, "length": 1.6, "fade": 0.5, "soft": 200, "peak": true},
+    {"file": "smith_moves/sfx_grip_08", "tune": 0.817, "db": -15.908, "at": 0.539, "highpass": 150, "length": 0.4, "fade": 0.25, "soft": 15}],
+  "Боковой_3_короткий-рывок": [
+    {"file": "smith_moves/sfx_whoosh_01", "tune": 0.992, "db": -0.045, "at": 0.345, "highpass": 45, "lowpass": 5000, "length": 0.7, "fade": 0.4, "soft": 180, "peak": true},
+    {"file": "smith_moves/sfx_whoosh_08", "tune": 0.504, "db": -3.589, "at": 0.363, "highpass": 35, "lowpass": 900, "length": 0.9, "fade": 0.5, "soft": 200, "peak": true},
+    {"file": "smith_moves/sfx_grip_06", "tune": 0.749, "db": -19.19, "at": 0.547, "highpass": 150, "length": 0.4, "fade": 0.25, "soft": 15}],
+  "Боковой_4_без-скрипа": [
+    {"file": "smith_moves/sfx_whoosh_01", "tune": 0.672, "db": -0.632, "at": 0.356, "highpass": 45, "lowpass": 5000, "length": 1.4, "fade": 0.4, "soft": 180, "peak": true},
+    {"file": "smith_moves/sfx_whoosh_01", "tune": 0.53, "db": -4.947, "at": 0.338, "highpass": 35, "lowpass": 900, "length": 1.6, "fade": 0.5, "soft": 200, "peak": true}],
+  "Боковой_5_слышнее-воздух": [
+    {"file": "smith_moves/sfx_whoosh_08", "tune": 1.238, "db": -0.828, "at": 0.355, "highpass": 250, "lowpass": 9000, "length": 1.4, "fade": 0.4, "soft": 180, "peak": true},
+    {"file": "smith_moves/sfx_whoosh_01", "tune": 0.536, "db": -3.663, "at": 0.356, "highpass": 35, "lowpass": 900, "length": 1.6, "fade": 0.5, "soft": 200, "peak": true},
+    {"file": "smith_moves/sfx_grip_06", "tune": 0.75, "db": -15.534, "at": 0.521, "highpass": 150, "length": 0.4, "fade": 0.25, "soft": 15}],
+  "Руки_1_шёпот-и-земля": [
+    {"file": "smith_moves/medium_whisper_03", "tune": 0.937, "db": -15.987, "at": 0.007, "highpass": 120, "length": 0.98, "fade": 0.08, "soft": 850},
+    {"file": "smith_moves/sfx_under_05", "tune": 0.74, "db": -16.453, "at": 0.007, "highpass": 35, "lowpass": 500, "length": 1.0, "fade": 0.1, "soft": 850},
+    {"file": "smith_moves/sfx_burst_01", "tune": 0.776, "db": -0.918, "at": 0.909, "highpass": 50, "length": 0.55, "fade": 0.35, "soft": 2},
+    {"file": "smith_moves/sfx_chill_04", "tune": 0.787, "db": -14.416, "at": 0.936, "highpass": 150, "length": 1.0, "fade": 0.7, "soft": 40}],
+  "Руки_2_гул-и-земля": [
+    {"file": "smith_moves/sfx_under_08", "tune": 0.868, "db": -12.587, "at": 0.013, "highpass": 35, "lowpass": 500, "length": 1.0, "fade": 0.1, "soft": 850},
+    {"file": "smith_moves/medium_roots_03", "tune": 0.727, "db": -0.88, "at": 0.9, "highpass": 50, "length": 0.55, "fade": 0.35, "soft": 2},
+    {"file": "smith_moves/sfx_chill_03", "tune": 0.614, "db": -13.841, "at": 0.958, "highpass": 150, "length": 1.0, "fade": 0.7, "soft": 40}],
+  "Руки_3_больше-холода": [
+    {"file": "smith_moves/medium_whisper_03", "tune": 0.633, "db": -13.902, "at": 0.0, "highpass": 120, "length": 0.98, "fade": 0.08, "soft": 850},
+    {"file": "smith_moves/sfx_under_08", "tune": 0.92, "db": -14.984, "at": 0.016, "highpass": 35, "lowpass": 500, "length": 1.0, "fade": 0.1, "soft": 850},
+    {"file": "smith_moves/sfx_burst_08", "tune": 0.936, "db": -0.618, "at": 0.905, "highpass": 50, "length": 0.55, "fade": 0.35, "soft": 2},
+    {"file": "smith_moves/sfx_chill_03", "tune": 0.687, "db": -8.959, "at": 0.952, "highpass": 150, "length": 1.0, "fade": 0.7, "soft": 40}],
+  "Руки_4_корни": [
+    {"file": "smith_moves/medium_whisper_03", "tune": 0.891, "db": -15.525, "at": 0.007, "highpass": 120, "length": 0.98, "fade": 0.08, "soft": 850},
+    {"file": "smith_moves/medium_under_05", "tune": 0.902, "db": -17.473, "at": 0.001, "highpass": 35, "lowpass": 500, "length": 1.0, "fade": 0.1, "soft": 850},
+    {"file": "smith_moves/medium_roots_03", "tune": 0.715, "db": -0.595, "at": 0.905, "highpass": 50, "length": 0.55, "fade": 0.35, "soft": 2},
+    {"file": "smith_moves/sfx_chill_06", "tune": 0.883, "db": -14.888, "at": 0.957, "highpass": 150, "length": 1.0, "fade": 0.7, "soft": 40}],
+  "Дух_1_вой": [
+    {"file": "smith_moves/medium_gasp_08", "tune": 0.668, "db": -6.053, "at": 0.02, "highpass": 120, "length": 0.9, "fade": 0.15, "soft": 500},
+    {"file": "smith_moves/medium_wail_01", "tune": 0.749, "db": -2.639, "at": 0.796, "highpass": 90, "lowpass": 5000, "length": 1.7, "fade": 1.0, "soft": 60},
+    {"file": "smith_moves/sfx_pass_09", "tune": 0.857, "db": -11.127, "at": 2.085, "highpass": 100, "length": 1.8, "fade": 0.6, "soft": 200, "peak": true},
+    {"file": "smith_moves/sfx_pass_07", "tune": 0.558, "db": -15.054, "at": 2.907, "highpass": 100, "length": 2.6, "fade": 1.0, "soft": 400, "peak": true},
+    {"file": "smith_moves/sfx_pass_09", "tune": 0.69, "db": -13.095, "at": 3.833, "highpass": 100, "length": 2.6, "fade": 1.0, "soft": 400, "peak": true},
+    {"file": "smith_moves/sfx_pass_09", "tune": 0.552, "db": -14.669, "at": 4.88, "highpass": 100, "length": 2.4, "fade": 0.9, "soft": 400, "peak": true},
+    {"file": "smith_moves/medium_wail_01", "tune": 0.941, "db": -6.282, "at": 5.536, "highpass": 120, "length": 1.4, "fade": 0.1, "soft": 300, "peak": true},
+    {"file": "smith_moves/sfx_inside_06", "tune": 0.73, "db": -0.195, "at": 5.606, "highpass": 40, "length": 0.8, "fade": 0.5, "soft": 3}],
+  "Дух_2_зверь": [
+    {"file": "smith_moves/medium_gasp_08", "tune": 0.622, "db": -7.772, "at": 0.016, "highpass": 120, "length": 0.9, "fade": 0.15, "soft": 500},
+    {"file": "smith_moves/medium_moan_09", "tune": 0.86, "db": -2.063, "at": 0.783, "highpass": 90, "lowpass": 5000, "length": 1.7, "fade": 1.0, "soft": 60},
+    {"file": "smith_moves/sfx_pass_07", "tune": 0.778, "db": -11.921, "at": 2.077, "highpass": 100, "length": 1.8, "fade": 0.6, "soft": 200, "peak": true},
+    {"file": "smith_moves/sfx_pass_03", "tune": 0.557, "db": -15.895, "at": 2.928, "highpass": 100, "length": 2.6, "fade": 1.0, "soft": 400, "peak": true},
+    {"file": "smith_moves/sfx_pass_07", "tune": 0.568, "db": -12.25, "at": 3.86, "highpass": 100, "length": 2.6, "fade": 1.0, "soft": 400, "peak": true},
+    {"file": "smith_moves/sfx_pass_02", "tune": 0.548, "db": -13.152, "at": 4.82, "highpass": 100, "length": 2.4, "fade": 0.9, "soft": 400, "peak": true},
+    {"file": "smith_moves/medium_wail_09", "tune": 0.995, "db": -8.947, "at": 5.466, "highpass": 120, "length": 1.4, "fade": 0.1, "soft": 300, "peak": true},
+    {"file": "smith_moves/sfx_inside_10", "tune": 0.525, "db": -1.941, "at": 5.604, "highpass": 40, "length": 0.8, "fade": 0.5, "soft": 3}],
+  "Дух_3_шёпотом": [
+    {"file": "smith_moves/medium_gasp_08", "tune": 0.72, "db": -3.888, "at": 0.015, "highpass": 120, "length": 0.9, "fade": 0.15, "soft": 500},
+    {"file": "smith_moves/medium_moan_10", "tune": 0.86, "db": -7.636, "at": 0.799, "highpass": 90, "lowpass": 5000, "length": 1.7, "fade": 1.0, "soft": 60},
+    {"file": "smith_moves/sfx_pass_09", "tune": 0.869, "db": -11.242, "at": 2.107, "highpass": 100, "length": 1.8, "fade": 0.6, "soft": 200, "peak": true},
+    {"file": "smith_moves/sfx_pass_09", "tune": 0.511, "db": -12.332, "at": 3.06, "highpass": 100, "length": 2.6, "fade": 1.0, "soft": 400, "peak": true},
+    {"file": "smith_moves/sfx_pass_02", "tune": 0.667, "db": -10.525, "at": 3.872, "highpass": 100, "length": 2.6, "fade": 1.0, "soft": 400, "peak": true},
+    {"file": "smith_moves/sfx_pass_01", "tune": 0.601, "db": -14.473, "at": 4.76, "highpass": 100, "length": 2.4, "fade": 0.9, "soft": 400, "peak": true},
+    {"file": "smith_moves/medium_wail_01", "tune": 0.854, "db": -7.784, "at": 5.499, "highpass": 120, "length": 1.4, "fade": 0.1, "soft": 300, "peak": true},
+    {"file": "smith_moves/sfx_inside_10", "tune": 0.736, "db": -0.666, "at": 5.605, "highpass": 40, "length": 0.8, "fade": 0.5, "soft": 3}],
+  "Толчок_1_глухой": [
+    {"file": "smith_moves/sfx_push_09", "tune": 0.833, "db": -0.07, "at": 0.059, "highpass": 40, "length": 0.5, "fade": 0.3, "soft": 3},
+    {"file": "smith_plant/medium_plant_05", "tune": 1.017, "db": -3.299, "at": 0.056, "highpass": 50, "length": 0.5, "fade": 0.3, "soft": 3},
+    {"file": "smith_moves/medium_whoosh_02", "tune": 0.708, "db": -14.992, "at": 0.295, "highpass": 80, "lowpass": 4000, "length": 0.8, "fade": 0.4, "soft": 40, "peak": true}],
+  "Толчок_2_больше-земли": [
+    {"file": "smith_moves/sfx_push_02", "tune": 0.886, "db": -3.686, "at": 0.054, "highpass": 40, "length": 0.5, "fade": 0.3, "soft": 3},
+    {"file": "smith_steps_foley/medium_drop_06", "tune": 0.907, "db": 0.55, "at": 0.062, "highpass": 50, "length": 0.5, "fade": 0.3, "soft": 3},
+    {"file": "smith_moves/medium_whoosh_06", "tune": 0.787, "db": -14.57, "at": 0.284, "highpass": 80, "lowpass": 4000, "length": 0.8, "fade": 0.4, "soft": 40, "peak": true}],
+  "Толчок_3_с-рывком": [
+    {"file": "smith_moves/sfx_push_06", "tune": 0.663, "db": -0.346, "at": 0.056, "highpass": 40, "length": 0.5, "fade": 0.3, "soft": 3},
+    {"file": "smith_steps_foley/medium_drop_06", "tune": 0.941, "db": -2.231, "at": 0.054, "highpass": 50, "length": 0.5, "fade": 0.3, "soft": 3},
+    {"file": "smith_moves/medium_whoosh_06", "tune": 0.888, "db": -5.333, "at": 0.259, "highpass": 80, "lowpass": 4000, "length": 0.8, "fade": 0.4, "soft": 40, "peak": true}],
+  "Присед_1_ткань": [
+    {"file": "smith_moves/medium_straps_05", "tune": 0.76, "db": 0.0, "at": 0.038, "highpass": 120, "lowpass": 2500, "length": 0.95, "fade": 0.5, "soft": 120}]
+ }
+}

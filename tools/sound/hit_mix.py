@@ -7,7 +7,7 @@
 Рецепт: folder — папка дублей в $MS_AI_ROOT/sound; hits — имя → layers: file (дубль без .flac; с папкой — от $MS_AI_ROOT/sound), at — секунда, db — громкость
 пика, tune — высота (0.8 — ниже), lowpass/highpass — Гц, length — сколько взять, с;
 from — с какой секунды дубля (уже с высотой tune), если нужен не его начальный удар;
-soft — вступает за столько мс: без жёсткого щелчка; fade — за сколько секунд затихает (0.25). Серия шагов — не список слоёв, а at и db шагов и layers, где у слоя files —
+soft — вступает за столько мс: без жёсткого щелчка; fade — за сколько секунд затихает (0.25). peak — на at ставится не начало, а самый громкий миг слоя (взмах). Серия шагов — не список слоёв, а at и db шагов и layers, где у слоя files —
 дубли по шагам. Начало каждого слоя ставится точно на at:
 тишина перед ударом срезается. context — отрезок боя: music (дорожка и секунда), events — звуки игры [событие, секунда, дБ],
 hits — [вид, секунда, дБ]: вместо вида подставляется каждый вариант, имя которого с него начинается.
@@ -39,8 +39,14 @@ def start(x):
     return max(0, int(np.argmax(e > e.max() * 0.05)) - int(0.004 * RATE))
 
 
+def loudest(x):
+    """Самый громкий миг по кускам в 20 мс, в отсчётах."""
+    n = int(0.02 * RATE)
+    return int((x[:len(x) // n * n, 0].reshape(-1, n) ** 2).mean(1).argmax()) * n + n // 2
+
+
 def hit(folder, layers):
-    total = np.zeros((6 * RATE, 1))
+    total = np.zeros((9 * RATE, 1))
     for v in layers:
         f = [f"asetrate={int(44100 * v['tune'])},aresample={RATE}"] if "tune" in v else []
         f += [f"{k}=f={v[k]}:p=2" for k in ("lowpass", "highpass") if k in v]
@@ -52,6 +58,11 @@ def hit(folder, layers):
         x[-n:] *= np.linspace(1, 0, n)[:, None] ** 2
         x *= 10 ** (v["db"] / 20) / np.abs(x).max()
         a = int(v.get("at", 0) * RATE)
+        if v.get("peak"):
+            a -= loudest(x)
+            # Начало не влезло — обрезано, и вступает снова плавно.
+            x, a = x[max(-a, 0):], max(a, 0)
+            x[:soft] *= np.linspace(0, 1, len(x[:soft]))[:, None] ** 2 if soft else 1
         part = x[:len(total) - a]
         total[a:a + len(part)] += part
     # Пик чуть прижат: удар плотнее, а не просто громче.

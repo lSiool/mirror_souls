@@ -1,0 +1,76 @@
+{
+ "folder": "smith_moves",
+ "sounds": {
+  "Боковой": {
+   "want": ["A deep heavy whoosh of air.", "A huge heavy object swings through the air."],
+   "avoid": {"свист меча": ["A sword swishes.", "A whip cracks."], "удар": ["Something hits the ground.", "A thump."], "звон": ["Metal rings."], "ветер": ["Wind blows."]},
+   "length": 1.1, "peak": [0.28, 0.42], "rise": 0.08, "high": 0.12,
+   "layers": {
+    "воздух": {"takes": ["whoosh", "swing"], "want": "A deep heavy whoosh of air.", "tune": [0.6, 0.95], "db": [-1, 0], "at": [0.34, 0.36], "peak": true, "highpass": 45, "lowpass": 5000, "length": 1.4, "soft": 180, "fade": 0.4},
+    "низ": {"takes": ["whoosh", "swing"], "want": "A deep heavy whoosh of air.", "tune": [0.4, 0.55], "db": [-6, -2], "at": [0.33, 0.37], "peak": true, "highpass": 35, "lowpass": 900, "length": 1.6, "soft": 200, "fade": 0.5},
+    "рукоять": {"takes": ["grip"], "want": "Leather creaks.", "tune": [0.7, 0.95], "db": [-20, -14], "at": [0.52, 0.6], "highpass": 150, "length": 0.4, "soft": 15, "fade": 0.25}
+   },
+   "kinds": {
+    "широкий": {},
+    "тяжелее": {"низ": {"db": [-2, 0], "tune": [0.38, 0.5]}, "воздух": {"db": [-6, -3]}},
+    "короткий-рывок": {"воздух": {"length": 0.7, "tune": [0.8, 1.05]}, "низ": {"length": 0.9}},
+    "без-скрипа": {"no": ["рукоять"]},
+    "слышнее-воздух": {"воздух": {"tune": [0.95, 1.3], "highpass": 250, "lowpass": 9000}, "низ": {"db": [-5, -2]}}
+   }
+  },
+  "Толчок": {
+   "want": ["Heavy feet thump on the ground.", "A heavy person jumps."],
+   "avoid": {"взрыв": ["An explosion."], "барабан": ["A drum is hit."], "дерево": ["Wood is struck."], "одежда": ["Cloth rustles loudly."]},
+   "length": 1.0, "peak": [0.03, 0.2], "high": 0.15,
+   "layers": {
+    "ноги": {"takes": ["push"], "want": "Heavy feet thump on the ground.", "tune": [0.6, 0.9], "db": [-1, 0], "at": [0.05, 0.06], "highpass": 40, "length": 0.5, "soft": 3, "fade": 0.3},
+    "земля": {"takes": ["smith_steps_foley/medium_drop_06", "smith_steps_foley/medium_foley_05", "smith_plant/medium_plant_05"], "tune": [0.7, 1.1], "db": [-6, -2], "at": [0.05, 0.065], "highpass": 50, "length": 0.5, "soft": 3, "fade": 0.3},
+    "рывок": {"takes": ["gust", "whoosh"], "want": "A short gust of wind.", "tune": [0.7, 1.0], "db": [-16, -10], "at": [0.22, 0.32], "peak": true, "highpass": 80, "lowpass": 4000, "length": 0.8, "soft": 40, "fade": 0.4}
+   },
+   "kinds": {"глухой": {}, "больше-земли": {"земля": {"db": [-1, 1]}, "ноги": {"db": [-5, -3]}}, "с-рывком": {"рывок": {"db": [-9, -5]}}}
+  },
+  "Присед": {
+   "want": ["Cloth rustles softly."], "avoid": {"молния": ["A zipper is pulled."], "шаги": ["Footsteps."], "голос": ["A person breathes."]},
+   "length": 1.0, "peak": [0.05, 0.9], "high": 0.6,
+   "layers": {"ткань": {"takes": ["straps"], "want": "Cloth rustles softly.", "tune": [0.65, 0.85], "db": [0, 0], "at": [0.0, 0.05], "highpass": 120, "lowpass": 2500, "length": 0.95, "soft": 120, "fade": 0.5}},
+   "kinds": {"ткань": {}}
+  },
+  "Руки": {
+   "want": ["Earth cracks and tears open.", "A ghostly breath."],
+   "avoid": {"взрыв": ["An explosion."], "ток": ["Electricity buzzes.", "A laser fires."], "стекло": ["Glass breaks."], "голос": ["A person speaks."], "музыка": ["A synthesizer plays."]},
+   "length": 2.0, "peak": [0.88, 1.12],
+   "layers": {
+    "шёпот": {"takes": ["whisper"], "want": "A ghostly breath grows louder.", "tune": [0.6, 0.95], "db": [-19, -15], "at": [0.0, 0.02], "highpass": 120, "length": 0.98, "soft": 850, "fade": 0.08},
+    "гул": {"takes": ["under"], "want": "The ground rumbles.", "tune": [0.7, 1.0], "db": [-18, -14], "at": [0.0, 0.02], "highpass": 35, "lowpass": 500, "length": 1.0, "soft": 850, "fade": 0.1},
+    "земля": {"takes": ["burst", "roots"], "want": "Earth cracks and tears open.", "tune": [0.65, 0.95], "db": [-1, 0], "at": [0.9, 0.91], "highpass": 50, "length": 0.55, "soft": 2, "fade": 0.35},
+    "холод": {"takes": ["chill"], "want": "A ghostly breath.", "tune": [0.6, 0.9], "db": [-15, -10], "at": [0.93, 0.98], "highpass": 150, "length": 1.0, "soft": 40, "fade": 0.7}
+   },
+   "kinds": {
+    "шёпот-и-земля": {"земля": {"only": ["burst"]}},
+    "гул-и-земля": {"no": ["шёпот"], "гул": {"db": [-15, -12]}},
+    "больше-холода": {"холод": {"db": [-9, -5]}, "шёпот": {"db": [-16, -13]}},
+    "корни": {"земля": {"only": ["roots"]}, "холод": {"db": [-18, -14]}}
+   }
+  },
+  "Дух": {
+   "want": ["A ghost wails.", "A ghostly breath."],
+   "avoid": {"женский визг": ["A woman screams."], "слова": ["A person speaks."], "музыка": ["Music plays.", "A choir sings."], "ветер": ["A strong storm wind blows."]},
+   "length": 6.6, "peak": [0.7, 6.2],
+   "layers": {
+    "вдох": {"takes": ["gasp"], "want": "A creature takes a rasping breath.", "tune": [0.6, 0.85], "db": [-10, -6], "at": [0.0, 0.05], "highpass": 120, "length": 0.9, "soft": 500, "fade": 0.15},
+    "крик": {"takes": ["wail", "moan"], "want": "A ghost wails.", "tune": [0.6, 0.9], "db": [-3, -1], "at": [0.78, 0.8], "highpass": 90, "lowpass": 5000, "length": 1.7, "soft": 60, "fade": 1.0},
+    "пролёт": {"takes": ["pass"], "want": "Wind rushes past.", "tune": [0.65, 0.95], "db": [-12, -8], "at": [2.05, 2.15], "peak": true, "highpass": 100, "length": 1.8, "soft": 200, "fade": 0.6},
+    "разворот": {"takes": ["pass"], "want": "Wind rushes past.", "tune": [0.5, 0.65], "db": [-16, -12], "at": [2.9, 3.1], "peak": true, "highpass": 100, "length": 2.6, "soft": 400, "fade": 1.0},
+    "круг": {"takes": ["pass"], "want": "Wind rushes past.", "tune": [0.5, 0.7], "db": [-14, -10], "at": [3.8, 4.0], "peak": true, "highpass": 100, "length": 2.6, "soft": 400, "fade": 1.0},
+    "набор": {"takes": ["pass"], "want": "Wind rushes past.", "tune": [0.5, 0.65], "db": [-15, -11], "at": [4.75, 4.95], "peak": true, "highpass": 100, "length": 2.4, "soft": 400, "fade": 0.9},
+    "пике": {"takes": ["pass", "wail"], "want": "Wind rushes past.", "tune": [0.8, 1.05], "db": [-9, -6], "at": [5.45, 5.55], "peak": true, "highpass": 120, "length": 1.4, "soft": 300, "fade": 0.1},
+    "в-железо": {"takes": ["inside"], "want": "A dull metal thump.", "tune": [0.5, 0.75], "db": [-3, 0], "at": [5.6, 5.61], "highpass": 40, "length": 0.8, "soft": 3, "fade": 0.5}
+   },
+   "kinds": {
+    "вой": {"крик": {"only": ["wail"]}},
+    "зверь": {"крик": {"only": ["moan"], "tune": [0.65, 0.9]}},
+    "шёпотом": {"крик": {"db": [-10, -7]}, "вдох": {"db": [-6, -3]}}
+   }
+  }
+ }
+}
