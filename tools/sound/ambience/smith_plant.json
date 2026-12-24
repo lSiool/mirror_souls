@@ -1,0 +1,11 @@
+{
+ "name": "smith_plant",
+ "duration": 2.5,
+ "captions": {
+  "giant": {"text": "Foley recording of one single heavy footstep of a huge armored giant on packed earth, deep weighty thud, the ground trembles for a moment. High fidelity.", "want": "One deep heavy footstep."},
+  "plant": {"text": "Sound effect for a film, a massive warrior plants his foot into the ground with all his weight, one powerful deep thump with body, short earthy tail. High fidelity.", "want": "A powerful deep thump on the ground."},
+  "tremor": {"text": "Sound effect, one heavy impact on the ground, then the earth shakes and small stones and clods rattle down for a second. High fidelity.", "want": "The ground shakes after a heavy impact."},
+  "swing": {"text": "Foley recording, a very heavy two-handed iron war hammer swung slowly through the air, one deep low whoosh. High fidelity.", "want": "A deep whoosh of a heavy swing."},
+  "shoulder": {"text": "Foley recording, a heavy iron hammer with a wooden handle laid on a leather padded shoulder, one soft dull knock and a short creak of leather. High fidelity.", "want": "A soft dull knock on leather."}
+ }
+}

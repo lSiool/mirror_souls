@@ -1,0 +1,29 @@
+{
+ "folder": "smith_plant",
+ "hits": {
+  "Упор_1_тяжёлый-шаг": [
+    {"file": "medium_plant_05", "at": 0.46, "db": -3, "tune": 1.7, "highpass": 60, "length": 0.6, "soft": 4},
+    {"file": "smith_steps_foley/medium_drop_06", "at": 0.46, "db": 0, "tune": 0.95, "highpass": 70, "soft": 4, "length": 0.6},
+    {"file": "smith_steps_foley/medium_foley_05", "at": 0.46, "db": 0, "tune": 0.8, "highpass": 180, "soft": 4, "length": 0.7}],
+  "Упор_2_шаг-и-дрожь-земли": [
+    {"file": "medium_plant_05", "at": 0.46, "db": -2, "tune": 1.6, "highpass": 60, "length": 0.6, "soft": 4},
+    {"file": "smith_steps_foley/medium_drop_06", "at": 0.46, "db": 0, "tune": 0.85, "highpass": 70, "soft": 4, "length": 0.7},
+    {"file": "smith_steps_foley/medium_foley_05", "at": 0.46, "db": 0, "tune": 0.7, "highpass": 180, "soft": 4, "length": 0.8},
+    {"file": "medium_giant_05", "at": 0.56, "db": -7, "tune": 2.0, "highpass": 70, "length": 0.75, "soft": 60},
+    {"file": "sfx_tremor_02", "at": 0.62, "db": -13, "tune": 0.8, "highpass": 150, "lowpass": 3500, "length": 0.7, "soft": 50}],
+  "Упор_3_шаг-и-вдавил": [
+    {"file": "medium_plant_05", "at": 0.46, "db": -3, "tune": 1.7, "highpass": 60, "length": 0.4, "soft": 4},
+    {"file": "smith_steps_foley/medium_drop_06", "at": 0.46, "db": -1, "tune": 0.95, "highpass": 70, "soft": 4, "length": 0.5},
+    {"file": "smith_steps_foley/medium_foley_05", "at": 0.46, "db": -1, "tune": 0.8, "highpass": 180, "soft": 4, "length": 0.5},
+    {"file": "smith_steps_foley/medium_drop_04", "at": 0.74, "db": -3, "tune": 0.75, "highpass": 70, "soft": 15, "length": 0.7},
+    {"file": "smith_steps_foley/medium_foley_02", "at": 0.74, "db": -4, "tune": 0.65, "highpass": 180, "soft": 15, "length": 0.8}],
+  "Упор_4_шаг-дрожь-и-молот": [
+    {"file": "sfx_swing_07", "at": 0.05, "db": -14, "tune": 0.75, "length": 0.6, "soft": 120},
+    {"file": "medium_plant_05", "at": 0.46, "db": -2, "tune": 1.6, "highpass": 60, "length": 0.6, "soft": 4},
+    {"file": "smith_steps_foley/medium_drop_06", "at": 0.46, "db": 0, "tune": 0.85, "highpass": 70, "soft": 4, "length": 0.7},
+    {"file": "smith_steps_foley/medium_foley_05", "at": 0.46, "db": 0, "tune": 0.7, "highpass": 180, "soft": 4, "length": 0.8},
+    {"file": "medium_giant_05", "at": 0.56, "db": -7, "tune": 2.0, "highpass": 70, "length": 0.75, "soft": 60},
+    {"file": "sfx_tremor_02", "at": 0.62, "db": -13, "tune": 0.8, "highpass": 150, "lowpass": 3500, "length": 0.7, "soft": 50},
+    {"file": "medium_shoulder_06", "at": 0.68, "db": -11, "tune": 0.85, "length": 0.4}]
+ }
+}
