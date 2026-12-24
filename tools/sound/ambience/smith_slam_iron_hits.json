@@ -1,0 +1,35 @@
+{
+ "folder": "smith_slam_iron",
+ "hits": {
+  "Удар_1_земля-и-наковальня": [
+    {"file": "smith_plant/medium_plant_05", "at": 0.35, "db": -6, "tune": 1.45, "highpass": 50, "length": 0.6, "soft": 3},
+    {"file": "smith_steps_foley/medium_drop_06", "at": 0.35, "db": -4, "tune": 0.75, "highpass": 60, "length": 0.7, "soft": 3},
+    {"file": "smith_steps_foley/medium_foley_05", "at": 0.35, "db": -6, "tune": 0.62, "highpass": 150, "length": 0.6, "soft": 3},
+    {"file": "smith_slam_iron/medium_anvil_04", "at": 0.35, "db": 0, "tune": 0.7, "highpass": 220, "length": 0.45, "soft": 3, "fade": 0.3},
+    {"file": "smith_slam_iron/medium_anvil_08", "at": 0.35, "db": -3, "tune": 0.6, "highpass": 200, "length": 0.4, "soft": 3, "fade": 0.3},
+    {"file": "smith_plant/medium_giant_05", "at": 0.42, "db": -10, "tune": 1.9, "highpass": 65, "length": 0.45, "soft": 40, "fade": 0.3}],
+  "Удар_2_земля-и-железо-стены": [
+    {"file": "smith_plant/medium_plant_05", "at": 0.35, "db": -6, "tune": 1.45, "highpass": 50, "length": 0.6, "soft": 3},
+    {"file": "smith_steps_foley/medium_drop_06", "at": 0.35, "db": -4, "tune": 0.75, "highpass": 60, "length": 0.7, "soft": 3},
+    {"file": "smith_steps_foley/medium_foley_05", "at": 0.35, "db": -6, "tune": 0.62, "highpass": 150, "length": 0.6, "soft": 3},
+    {"file": "smith_ram/medium_armor_04", "at": 0.35, "db": 0, "tune": 0.85, "highpass": 180, "length": 0.55, "soft": 3, "fade": 0.4},
+    {"file": "smith_ram/medium_armor_04", "at": 0.35, "db": -2, "tune": 0.8, "highpass": 500, "length": 0.45, "soft": 3, "fade": 0.35},
+    {"file": "smith_ram/medium_thud_02", "at": 0.35, "db": -8, "tune": 0.85, "highpass": 80, "length": 0.6, "soft": 3},
+    {"file": "smith_plant/medium_giant_05", "at": 0.42, "db": -10, "tune": 1.9, "highpass": 65, "length": 0.45, "soft": 40, "fade": 0.3}],
+  "Удар_3_железо-и-камень": [
+    {"file": "smith_plant/medium_plant_05", "at": 0.35, "db": -5, "tune": 1.45, "highpass": 50, "length": 0.6, "soft": 3},
+    {"file": "smith_steps_foley/medium_drop_06", "at": 0.35, "db": -3, "tune": 0.75, "highpass": 60, "length": 0.7, "soft": 3},
+    {"file": "smith_steps_foley/medium_foley_05", "at": 0.35, "db": -5, "tune": 0.62, "highpass": 150, "length": 0.6, "soft": 3},
+    {"file": "smith_slam_iron/medium_sledge_04", "at": 0.35, "db": 0, "tune": 0.9, "highpass": 45, "length": 0.7, "soft": 3},
+    {"file": "smith_slam_iron/sfx_stone_08", "at": 0.35, "db": -1, "tune": 0.8, "highpass": 100, "length": 0.5, "soft": 3, "fade": 0.3},
+    {"file": "smith_plant/medium_giant_05", "at": 0.42, "db": -10, "tune": 1.9, "highpass": 65, "length": 0.45, "soft": 40, "fade": 0.3}],
+  "Удар_4_кувалда": [
+    {"file": "smith_slam_iron/medium_sledge_04", "at": 0.35, "db": 0, "tune": 0.85, "highpass": 60, "length": 0.9, "soft": 3},
+    {"file": "smith_slam_iron/medium_boulder_01", "at": 0.35, "db": -4, "tune": 0.95, "highpass": 45, "length": 0.7, "soft": 3},
+    {"file": "smith_slam_iron/medium_clank_08", "at": 0.35, "db": -7, "tune": 0.65, "highpass": 200, "length": 0.35, "soft": 3, "fade": 0.3}],
+  "Удар_5_из-ролика-и-железо": [
+    {"file": "smith_slam_ltx/ltx_overhead_s1", "from": 2.343, "at": 0.35, "db": 0, "highpass": 45, "length": 0.6, "fade": 0.4, "soft": 3},
+    {"file": "medium_anvil_04", "at": 0.35, "db": -4, "tune": 0.7, "highpass": 220, "length": 0.45, "soft": 3, "fade": 0.3},
+    {"file": "sfx_stone_08", "at": 0.355, "db": -9, "tune": 0.8, "highpass": 300, "length": 0.35, "soft": 3, "fade": 0.25}]
+ }
+}

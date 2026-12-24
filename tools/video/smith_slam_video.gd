@@ -5,7 +5,8 @@ extends Node
 ##
 ##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/smith_slam_video.tscn -- moves=sweep,ram,knee
 
-## Приём → серии ударов; ram, ram_low (молот поперёк груди), leap, knee и walk — свои постановки (_ram, _leap, _knee, _walk).
+## Приём → серии ударов; ram, ram_low (молот поперёк груди), leap, knee, walk и phase (переход во вторую
+## фазу с музыкой) — свои постановки (_ram, _leap, _knee, _walk, _phase).
 const MOVES := {
 	"slam": [[Blacksmith.Blow.SLAM, Blacksmith.Blow.SLAM], [Blacksmith.Blow.SLAM_HELD]],
 	"sweep": [[Blacksmith.Blow.SWEEP], [Blacksmith.Blow.SWEEP, Blacksmith.Blow.SWEEP, Blacksmith.Blow.SLAM_HELD]],
@@ -14,6 +15,7 @@ const MOVES := {
 	"leap": [],
 	"knee": [],
 	"walk": [],
+	"phase": [],
 }
 
 var _smith: Blacksmith
@@ -60,6 +62,8 @@ func _ready() -> void:
 			await _knee()
 		elif name == "walk":
 			await _walk()
+		elif name == "phase":
+			await _phase()
 		for move: Array in MOVES[name]:
 			var chain: Array[Blacksmith.Blow] = []
 			chain.assign(move)
@@ -144,6 +148,22 @@ func _knee() -> void:
 	_smith._set_state(Dummy.State.OFF_BALANCE)
 	while _smith.state != Dummy.State.CHASE:
 		await get_tree().physics_frame
+
+
+## Переход: удар, на колено, дух выходит и возвращается, молот горит — и дальше бой второй фазы.
+func _phase() -> void:
+	_places()
+	_cam.fov = 44.0
+	var chain: Array[Blacksmith.Blow] = [Blacksmith.Blow.SLAM]
+	await _do(chain, -1.0)
+	_smith._transition()
+	while _smith._scene_running:
+		await get_tree().physics_frame
+	for i in 3:
+		_smith.global_position.x = 0.0
+		_player.teleport(Vector3(-3.6, _smith.global_position.y + 0.1, 0.0))
+		chain.assign([Blacksmith.Blow.SLAM, Blacksmith.Blow.SWEEP])
+		await _do(chain, -1.0)
 
 
 ## Крупно и светло: комната тёмная, а смотрим на руки и молот.

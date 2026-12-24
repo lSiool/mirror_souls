@@ -8,7 +8,7 @@
 Дубли — $MS_AI_ROOT/sound/<name рецепта>/<модель>_<описание>_<NN>.flac, у описания в рецепте — want.
 «Нужное» и лишнее — сходство CLAP «это минус просто шум», ×100: нужное — среднее, лишнее — самое большее по отрезкам.
 Для коротких звуков важны начало (с) и хвост: громкость последней половины секунды ниже пика, дБ (мало — обрезан).
-Лучшие сверху; слушает и выбирает автор.
+Своё лишнее (у удара — дерево, барабан) — в рецепте: odd, имя → фразы. Лучшие сверху; слушает и выбирает автор.
 """
 
 import json
@@ -43,7 +43,7 @@ def main():
             size = min(len(x), WINDOW * RATE)
             return torch.stack([model.encode_audio({k: v[None].to(dev) for k, v in prep((torch.from_numpy(x[s:s + size]), RATE)).items()},
                                                    normalize=True)[0].float().cpu() for s in range(0, len(x) - size + 1, size)])
-        plain, odd = text(PLAIN), {k: text(v) for k, v in ODD.items()}
+        plain, odd = text(PLAIN), {k: text(v) for k, v in r.get("odd", ODD).items()}
         for cap in only:
             files = sorted((paths.AI / "sound" / r["name"]).glob(f"*_{cap}_[0-9]*.flac"))
             want, rows = text([r["captions"][cap]["want"]]), []
@@ -53,7 +53,7 @@ def main():
                 loud = np.flatnonzero(q > q.max() - 25)
                 rows.append((float(100 * (e @ (want - plain)).mean()), f.stem, bad, np.percentile(q, 95) - np.percentile(q, 5),
                              loud[0] / 4 if len(loud) else 0, q[-2:].mean() - q.max(), q.max()))
-            print(f"\n{cap}: дубль | нужное | {' | '.join(ODD)} | размах дБ | начало с | хвост дБ | пик дБ")
+            print(f"\n{cap}: дубль | нужное | {' | '.join(odd)} | размах дБ | начало с | хвост дБ | пик дБ")
             for s, n, bad, span, at, tail, top in sorted(rows, reverse=True):
                 print(" | ".join([n, f"{s:+.0f}", *(f"{v:+.0f}" for v in bad.values()), f"{span:.0f}", f"{at:.1f}", f"{tail:.0f}", f"{top:.0f}"]))
 

@@ -4,7 +4,7 @@ extends "res://tests/suite_base.gd"
 
 func _init() -> void:
 	start_room = &"village_street"
-	time_limit = 60.0
+	time_limit = 90.0
 	watch_stuck = false
 
 
@@ -82,10 +82,37 @@ func body() -> void:
 		manager()._load_room(&"normal")
 		await seconds(0.3)
 		check(manager().music.track == place, "комната заново — музыка места")
+	await second_phase()
 	Events.boss_engaged.emit(room_node("Objects/Blacksmith") as Dummy)
 	await seconds(0.2)
 	Events.enemy_killed.emit(room_node("Objects/Blacksmith") as Dummy)
 	check(manager().music.track == &"" and not manager().music.playing, "Кузнец побеждён — тишина")
+
+
+## Кузнец меняет фазу: тема глохнет, с ударом вступает другой трек; хор — только в первый раз.
+func second_phase() -> void:
+	print("== Кузнец: вторая фаза")
+	var music: RoomMusic = manager().music
+	for theme: Dictionary in RoomMusic.SECOND_PHASE[&"blacksmith"]:
+		var stream := load(RoomMusic.PATH % theme.track) as AudioStreamOggVorbis
+		check(stream != null and theme.loop > 6.0 and theme.loop + 30.0 < stream.get_length(), "%s: петля обходит фразу хора" % theme.track)
+	var heard: Array[StringName] = []
+	for time in 4:
+		var smith := room_node("Objects/Blacksmith") as Dummy
+		Events.boss_engaged.emit(smith)
+		await seconds(0.2)
+		var before := music.track
+		Events.boss_phase_changing.emit(smith)
+		await seconds(RoomMusic.VEIL_FADE + 0.2)
+		check(music.track == before and music._player.bus == RoomMusic.VEIL and music._player.volume_db < -50.0, "сцена перехода: музыка заглохла (%.0f дБ)" % music._player.volume_db)
+		Events.boss_phase_begun.emit(smith)
+		await seconds(0.3)
+		heard.append(music.track)
+		check(music.playing and music._player.bus == &"Master" and music._player.volume_db == RoomMusic.VOLUME_DB, "удар: сразу в полную силу звучит %s" % music.track)
+		manager()._load_room(&"normal")
+		await seconds(0.3)
+	check(heard[0] == &"boss_blacksmith_phase2_1" and heard.count(heard[0]) == 1, "с хором — только в первый раз: %s" % [heard])
+	check(heard[1] != heard[2] and heard[2] != heard[3], "дальше два других по очереди")
 
 
 ## Бой с оборотнем на площади: сигналы те же, что шлёт он сам.

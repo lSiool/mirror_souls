@@ -435,6 +435,7 @@ func _play_intro() -> void:
 func _transition() -> void:
 	phase = 2
 	_scene_running = true
+	Events.boss_phase_changing.emit(self)
 	_chain.clear()
 	attack_hitbox.active = false
 	hurtbox.invulnerable = true
@@ -450,6 +451,7 @@ func _transition() -> void:
 	for arena in get_tree().get_nodes_in_group("boss_arena"):
 		arena.flare()
 	_ignite()
+	Events.boss_phase_begun.emit(self)
 	_ring(global_position + Vector3(0.0, 0.2, -0.3), SPIRIT_COLOR, 7.0)
 	_burst_hitbox(Vector3(14.0, 3.0, 4.0), RING_DAMAGE, 13.0)
 	Events.camera_shake_requested.emit(0.9, 0.6)
