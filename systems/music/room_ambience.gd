@@ -15,6 +15,8 @@ const SCENES := {
 			"gap": Vector2(14.0, 32.0)},
 	&"yard": {"base": {&"breeze": -20.0, &"crickets": -17.0},
 			"rare": {&"owl": -11.0, &"dog": {"db": -12.0, "flag": &"village_stage_4"}}, "gap": Vector2(18.0, 40.0)},
+	&"mirror": {"base": {&"mirror_wind": -10.0}, "rare": {&"glass": -18.0}, "gap": Vector2(20.0, 45.0)},
+	&"mirror_back": {"base": {&"mirror_wind_back": -10.0}, "rare": {&"glass": -18.0}, "gap": Vector2(20.0, 45.0)},
 }
 const ROOMS := {
 	&"village_hut": &"after",
@@ -26,6 +28,9 @@ const ROOMS := {
 }
 ## Любая комната, пока она горит (Room.is_burning).
 const BURNING: StringName = &"fire"
+## Отражение: живого и обычного ветра там нет, порывы раскачивают стеклянные ноты. Каждый новый переход — следующий
+## вариант по кругу; первый — основной (выбор автора, 2026-12-24).
+const REFLECTIONS: Array[StringName] = [&"mirror", &"mirror_back"]
 const INDOORS: Array[StringName] = [&"village_hut", &"village_house"]
 const WALLS_HZ := 900.0
 const OPEN_HZ := 20000.0
@@ -40,6 +45,7 @@ var layers := {}
 ## Последний редкий звук (для тестов и отладки).
 var last_rare: StringName
 
+var _crossings := 0
 var _rare_player: AudioStreamPlayer
 var _wait := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -64,16 +70,19 @@ static func ensure_bus() -> void:
 	AudioServer.add_bus_effect(index, walls)
 
 
-## Отражение — без жизни и ветра: фона обычного мира там нет (своя сцена ещё не выбрана).
-static func scene_for(room: Room, reality: StringName) -> StringName:
+## Комната пересобралась или сменилась уже за зеркалом — вариант отражения тот же.
+func scene_for(room: Room, reality: StringName) -> StringName:
 	if reality != RoomManager.NORMAL:
-		return &""
+		if scene in REFLECTIONS:
+			return scene
+		_crossings += 1
+		return REFLECTIONS[(_crossings - 1) % REFLECTIONS.size()]
 	return BURNING if room.is_burning() else ROOMS.get(room.room_id, &"")
 
 
 func play_for(room: Room, reality: StringName) -> void:
 	var walls := AudioServer.get_bus_effect(AudioServer.get_bus_index(BUS), 0) as AudioEffectLowPassFilter
-	walls.cutoff_hz = WALLS_HZ if room.room_id in INDOORS else OPEN_HZ
+	walls.cutoff_hz = WALLS_HZ if reality == RoomManager.NORMAL and room.room_id in INDOORS else OPEN_HZ
 	play(scene_for(room, reality))
 
 

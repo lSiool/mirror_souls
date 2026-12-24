@@ -17,16 +17,10 @@
   "rare": [{"as": "owl", "files": ["village_layers/sfx_owl_04.flac"], "at": [7, 48], "db": -35, "pan": 0.6, "far": true, "soft": true, "highpass": 400},
            {"as": "dog", "files": ["village_layers/sfx_dog_04.flac"], "at": [34], "db": -36, "pan": -0.6, "far": true, "soft": true},
            {"as": "hammer", "spot": true, "files": ["village_layers/sfx_hammer_03.flac"], "at": [20], "db": -34, "pan": -0.5, "far": true}]},
- "mirror_1": {"title": "отражение-1_порывы-и-стекло", "seconds": 60, "music": "room_music",
-  "base": [{"file": "mirror_wind/1_wind_notes.flac", "lufs": -34}],
-  "rare": [{"files": ["village_layers/medium_glass_02.flac", "village_layers/sfx_glass_04.flac"], "at": [22, 44], "db": -42, "pan": 0.6, "far": true}]},
- "mirror_2": {"title": "отражение-2_глубина", "seconds": 60, "music": "room_music",
-  "base": [{"file": "mirror_wind/2_deep.flac", "lufs": -34}],
-  "rare": [{"files": ["village_layers/medium_glass_02.flac", "village_layers/sfx_glass_04.flac"], "at": [22, 44], "db": -42, "pan": 0.6, "far": true}]},
- "mirror_3": {"title": "отражение-3_порывы-наоборот", "seconds": 60, "music": "room_music",
-  "base": [{"file": "mirror_wind/3_reversed.flac", "lufs": -34}],
-  "rare": [{"files": ["village_layers/medium_glass_02.flac", "village_layers/sfx_glass_04.flac"], "at": [22, 44], "db": -42, "pan": 0.6, "far": true}]},
- "mirror_4": {"title": "отражение-4_под-зеркалом-с-порывами", "seconds": 60, "music": "room_music",
-  "base": [{"file": "mirror_wind/4_under.flac", "lufs": -34}],
-  "rare": [{"files": ["village_layers/medium_glass_02.flac", "village_layers/sfx_glass_04.flac"], "at": [22, 44], "db": -42, "pan": 0.6, "far": true}]}
+ "mirror": {"title": "отражение-1_порывы-и-стекло", "seconds": 60, "music": "room_music",
+  "base": [{"as": "mirror_wind", "file": "mirror_wind/1_wind_notes.flac", "loop": true, "lufs": -34}],
+  "rare": [{"as": "glass", "files": ["village_layers/medium_glass_02.flac", "village_layers/sfx_glass_04.flac"], "at": [22, 44], "db": -42, "pan": 0.6, "far": true}]},
+ "mirror_back": {"title": "отражение-3_порывы-наоборот", "seconds": 60, "music": "room_music",
+  "base": [{"as": "mirror_wind_back", "file": "mirror_wind/3_reversed.flac", "loop": true, "lufs": -34}],
+  "rare": [{"as": "glass", "files": ["village_layers/medium_glass_02.flac", "village_layers/sfx_glass_04.flac"], "at": [22, 44], "db": -42, "pan": 0.6, "far": true}]}
 }

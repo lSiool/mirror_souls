@@ -7,7 +7,7 @@
 Сцены — tools/sound/ambience/scenes.json. У сцены: title, seconds, music (дорожка audio/music, громкость RoomMusic.VOLUME_DB),
 base — петли (file, lufs; highpass/lowpass — Гц), rare — редкие звуки (files по кругу, at — секунды, db — самое громкое
 место, дБ; pan −1…1; far — издалека: глухо и с эхом;
-soft — вступает и уходит за 0,6 с, если в записи есть свой шум). filter — ещё фильтры ffmpeg (areverse — задом наперёд),
+soft — вступает и уходит за 0,6 с, если в записи есть свой шум). loop — запись уже замкнута в петлю; filter — ещё фильтры ffmpeg (areverse — задом наперёд),
 music_filter — то же для музыки. Файл — из audio/ проекта или из $MS_AI_ROOT/sound.
 Результат — $MS_AI_ROOT/sound/<папка>/<title>.mp3 и «…_без-музыки.mp3»; обе громче игры на одно и то же число дБ.
 Нужны numpy и ffmpeg.
@@ -86,7 +86,7 @@ def layer(b):
     if b.get("far"):
         x = echo(x, np.random.default_rng(1))[:len(x)]
     # У маленькой модели края дубля затихают.
-    x = x[int(1.5 * RATE):-int(1.5 * RATE)] if len(x) > 20 * RATE else x
+    x = x[int(1.5 * RATE):-int(1.5 * RATE)] if len(x) > 20 * RATE and not b.get("loop") else x
     for _ in range(2):
         x = soften(x * 10 ** ((b["lufs"] - lufs(x)) / 20), b["lufs"] + BASE_PEAK)
     return x

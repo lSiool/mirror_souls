@@ -34,7 +34,8 @@ def main():
     for key in sys.argv[1].split(","):
         for b in scenes[key]["base"]:
             if "as" in b:
-                x = seamless(layer({**b, "lufs": FILE_DB}))
+                x = layer({**b, "lufs": FILE_DB})
+                x = x if b.get("loop") else seamless(x)
                 write(x, b["as"], b.get("spot"))
                 print(f"{key}: {b['as']}  петля {len(x) / RATE:.0f} с, db {b['lufs'] - FILE_DB:+.0f}")
         for r in scenes[key]["rare"]:

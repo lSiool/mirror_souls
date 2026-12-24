@@ -9,7 +9,9 @@ enum Kind { REALITY, BIOME_GATE, ANOMALY }
 
 ## Гул зеркала — петля из самого стекла: громче вблизи, издалека не слышно (docs/SOUND_PLAN.md).
 const HUM_PATH := "res://audio/loops/mirror_idle.ogg"
-const HUM_VOLUME_DB := -6.0
+const HUM_VOLUME_DB := -13.0
+## Слышен с этого расстояния до героя, м. До камеры мерить нельзя: она в 15 м, и гул пропадает совсем.
+const HUM_REACH := 14.0
 
 @export var kind := Kind.REALITY
 ## Пусто — та же комната.
@@ -46,9 +48,9 @@ func _start_hum() -> void:
 	stream.loop = true
 	hum = AudioStreamPlayer3D.new()
 	hum.stream = stream
-	hum.volume_db = HUM_VOLUME_DB
-	hum.unit_size = 2.5
-	hum.max_distance = 14.0
+	hum.volume_db = RoomSound.SILENT_DB
+	hum.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	hum.attenuation_filter_cutoff_hz = 20500.0
 	hum.position = Vector3(0.0, glass_height * 0.5, 0.0)
 	add_child(hum)
 	# Разные зеркала гудят не в такт.
@@ -68,6 +70,9 @@ func _physics_process(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Player
 		return
+	if hum:
+		var near := maxf(0.0, 1.0 - _player.global_position.distance_to(global_position) / HUM_REACH)
+		hum.volume_db = maxf(RoomSound.SILENT_DB, HUM_VOLUME_DB + linear_to_db(near * near))
 	_history.append({"t": _time, "pos": _player.global_position, "facing": _player.facing})
 	while _history.size() > 2 and _history[1]["t"] <= _time - reflection_delay:
 		_history.pop_front()

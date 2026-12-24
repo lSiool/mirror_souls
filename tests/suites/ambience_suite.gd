@@ -20,6 +20,11 @@ func wall_hz() -> float:
 	return (AudioServer.get_bus_effect(AudioServer.get_bus_index(RoomAmbience.BUS), 0) as AudioEffectLowPassFilter).cutoff_hz
 
 
+func cross_mirror() -> void:
+	Events.mirror_used.emit(manager().current_room.find_child("MirrorPortal", true, false))
+	await seconds(1.2)
+
+
 func body() -> void:
 	print("== Таблица")
 	for id: StringName in RoomAmbience.SCENES:
@@ -67,7 +72,25 @@ func body() -> void:
 	await manager().travel(&"village_house", ^"Spawns/FromStreet")
 	check(ambience.layers.get(&"wind") == wind and wind.playing, "в доме тот же ветер")
 	check(wall_hz() == RoomAmbience.WALLS_HZ, "в доме фон за стенами")
-	check(RoomAmbience.scene_for(manager().current_room, &"mirror") == &"", "в отражении фона обычного мира нет")
+
+	print("== Зеркало")
+	await manager().travel(&"room_001", ^"Spawns/PlayerStart")
+	check(ambience.scene == &"", "в замке своего фона пока нет")
+	var portal := manager().current_room.find_child("MirrorPortal", true, false) as MirrorPortal
+	player.teleport(portal.get_entry_position())
+	await seconds(0.2)
+	check(portal.hum.volume_db > MirrorPortal.HUM_VOLUME_DB - 6.0, "у зеркала слышен гул: %.0f дБ" % portal.hum.volume_db)
+	for expected: StringName in [&"mirror", &"mirror_back", &"mirror"]:
+		await cross_mirror()
+		check(ambience.scene == expected and manager().reality == &"mirror", "за зеркалом — %s" % expected)
+		manager()._load_room(&"mirror")
+		check(ambience.scene == expected, "комната пересобрана — отражение звучит то же")
+		await cross_mirror()
+		check(ambience.scene == &"" and manager().reality == RoomManager.NORMAL, "вернулся — отражение смолкло")
+	portal = manager().current_room.find_child("MirrorPortal", true, false) as MirrorPortal
+	player.teleport(portal.global_position - Vector3(MirrorPortal.HUM_REACH + 4.0, 0.0, 0.0))
+	await seconds(0.1)
+	check(portal.hum.volume_db <= RoomSound.SILENT_DB, "издалека гула нет")
 
 	print("== Двор часовни")
 	await manager().travel(&"chapel_yard", ^"Spawns/FromChapel")
