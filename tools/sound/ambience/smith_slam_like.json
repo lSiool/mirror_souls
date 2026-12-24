@@ -1,0 +1,15 @@
+{
+ "like": "_удар_сверху_6/Удар_10_проба-H3-только-для-сравнения.wav",
+ "layers": {
+  "толчок": {"takes": ["smith_slam_weight/*quake*", "smith_slam_weight/*colossus*", "smith_slam_weight/*pile*", "smith_slam_iron/medium_boulder*"], "tune": [0.45, 1.0], "db": [-2, 0], "at": [0.34, 0.37], "lowpass": 250, "length": 1.1, "fade": 0.6},
+  "земля": {"takes": ["smith_plant/medium_*", "smith_steps_foley/medium_*", "smith_slam_iron/medium_sledge*"], "tune": [0.6, 1.1], "db": [-14, -3], "at": [0.345, 0.36], "highpass": 50, "length": 0.7, "fade": 0.4},
+  "железо": {"takes": ["smith_slam_iron/*sledge*", "smith_slam_iron/*both*"], "tune": [0.65, 1.0], "db": [-22, -10], "at": [0.348, 0.355], "highpass": 150, "length": 0.5, "fade": 0.35},
+  "комья": {"takes": ["smith_slam_weight/*clods*", "smith_slam_iron/*stone*"], "tune": [0.6, 1.0], "db": [-32, -21], "at": [0.5, 0.95], "highpass": 200, "length": 0.5, "fade": 0.3}
+ },
+ "kinds": {
+  "как-десятый": {},
+  "другой-толчок": {"толчок": {"takes": ["smith_slam_weight/sfx_*"]}},
+  "земля-восьмого": {"земля": {"takes": ["smith_plant/medium_plant_05", "smith_steps_foley/medium_drop_06"], "db": [-5, -1]}},
+  "больше-железа": {"железо": {"db": [-11, -7]}}
+ }
+}

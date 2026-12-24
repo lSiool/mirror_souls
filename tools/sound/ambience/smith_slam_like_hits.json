@@ -1,0 +1,25 @@
+{
+ "folder": "",
+ "hits": {
+  "Удар_11_как-десятый": [
+    {"file": "smith_slam_weight/sfx_quake_11", "tune": 0.662, "db": -1.15, "at": 0.344, "highpass": 20, "lowpass": 250, "length": 1.1, "fade": 0.6, "soft": 3},
+    {"file": "smith_plant/medium_plant_04", "tune": 0.753, "db": -11.214, "at": 0.35, "highpass": 50, "lowpass": 18000, "length": 0.7, "fade": 0.4, "soft": 3},
+    {"file": "smith_slam_iron/sfx_both_25", "tune": 0.834, "db": -10.0, "at": 0.351, "highpass": 150, "lowpass": 18000, "length": 0.5, "fade": 0.35, "soft": 3},
+    {"file": "smith_slam_weight/sfx_clods_07", "tune": 0.922, "db": -21.0, "at": 0.858, "highpass": 200, "lowpass": 18000, "length": 0.5, "fade": 0.3, "soft": 3}],
+  "Удар_12_другой-толчок": [
+    {"file": "smith_slam_weight/sfx_quake_12", "tune": 0.45, "db": 0.0, "at": 0.356, "highpass": 20, "lowpass": 250, "length": 1.1, "fade": 0.6, "soft": 3},
+    {"file": "smith_plant/medium_plant_04", "tune": 0.773, "db": -6.256, "at": 0.352, "highpass": 50, "lowpass": 18000, "length": 0.7, "fade": 0.4, "soft": 3},
+    {"file": "smith_slam_iron/sfx_both_23", "tune": 0.742, "db": -10.0, "at": 0.351, "highpass": 150, "lowpass": 18000, "length": 0.5, "fade": 0.35, "soft": 3},
+    {"file": "smith_slam_weight/sfx_clods_11", "tune": 0.6, "db": -21.0, "at": 0.637, "highpass": 200, "lowpass": 18000, "length": 0.5, "fade": 0.3, "soft": 3}],
+  "Удар_13_земля-восьмого": [
+    {"file": "smith_slam_weight/sfx_quake_02", "tune": 0.45, "db": 0.0, "at": 0.349, "highpass": 20, "lowpass": 250, "length": 1.1, "fade": 0.6, "soft": 3},
+    {"file": "smith_plant/medium_plant_05", "tune": 0.697, "db": -4.995, "at": 0.354, "highpass": 50, "lowpass": 18000, "length": 0.7, "fade": 0.4, "soft": 3},
+    {"file": "smith_slam_iron/sfx_both_25", "tune": 0.694, "db": -10.948, "at": 0.352, "highpass": 150, "lowpass": 18000, "length": 0.5, "fade": 0.35, "soft": 3},
+    {"file": "smith_slam_weight/sfx_clods_04", "tune": 0.906, "db": -21.0, "at": 0.801, "highpass": 200, "lowpass": 18000, "length": 0.5, "fade": 0.3, "soft": 3}],
+  "Удар_14_больше-железа": [
+    {"file": "smith_slam_weight/sfx_quake_11", "tune": 0.45, "db": -1.756, "at": 0.347, "highpass": 20, "lowpass": 250, "length": 1.1, "fade": 0.6, "soft": 3},
+    {"file": "smith_plant/medium_giant_06", "tune": 0.737, "db": -8.756, "at": 0.354, "highpass": 50, "lowpass": 18000, "length": 0.7, "fade": 0.4, "soft": 3},
+    {"file": "smith_slam_iron/sfx_both_25", "tune": 0.65, "db": -8.929, "at": 0.355, "highpass": 150, "lowpass": 18000, "length": 0.5, "fade": 0.35, "soft": 3},
+    {"file": "smith_slam_weight/sfx_clods_04", "tune": 0.891, "db": -21.0, "at": 0.804, "highpass": 200, "lowpass": 18000, "length": 0.5, "fade": 0.3, "soft": 3}]
+ }
+}

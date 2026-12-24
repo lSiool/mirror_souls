@@ -1,0 +1,10 @@
+{
+ "name": "smith_slam_weight",
+ "duration": 3,
+ "captions": {
+  "quake": {"text": "Field recording, an enormous block of iron weighing many tons drops onto the earth, the ground shakes, one very deep low thump that rolls away for a second, a few small clods of soil settle. Natural, distant, heavy. High fidelity.", "want": "A huge heavy object falls and the ground shakes."},
+  "colossus": {"text": "Field recording outdoors, a colossal weight slams into soft ground once, deep sub bass ground impact with a slow natural decay, muffled, no ringing. High fidelity.", "want": "A huge heavy object falls and the ground shakes."},
+  "pile": {"text": "Field recording, a pile driver hammer drops once onto packed soil at a distance, deep heavy boom felt through the ground, short natural decay. High fidelity.", "want": "A very heavy steel weight falls on the ground."},
+  "clods": {"text": "Foley recording, a few small clods of dry soil and two or three pebbles fall and settle on the ground, sparse, quiet, very short. Close microphone, dry. High fidelity.", "want": "A little soil and pebbles fall on the ground."}
+ }
+}
