@@ -1,0 +1,20 @@
+{
+ "hits": "smith_slam_iron_hits.json",
+ "base": "Удар_3_железо-и-камень",
+ "want": ["A heavy iron hammer hits the ground.", "A massive metal weight slams into dirt and rock."],
+ "avoid": {"дерево": ["Wood is struck.", "A wooden stick hits wood."], "барабан": ["A drum is hit."], "взрыв": ["An explosion."],
+  "осыпь": ["Gravel and debris scatter.", "Rocks tumble down."], "звон": ["A bell rings."]},
+ "rejected": ["_удар_сверху_1", "_удар_сверху_2"],
+ "tail": 0.6,
+ "kinds": {
+  "больше-железа": {"add": {"0": -7, "1": -7, "2": -5}, "vary": {"3": {"db": [2, 4]}, "4": {"db": [-8, -4]}}},
+  "больше-камня": {"add": {"0": -4, "1": -5}, "vary": {"4": {"db": [1, 4], "tune": [0.6, 0.85]}}},
+  "тяжелее-земля": {"add": {"0": 3, "1": 3, "5": 3}, "vary": {"3": {"tune": [0.65, 0.85]}}},
+  "короче": {"short": 0.75, "add": {"5": -4}},
+  "железо-в-камень": {"add": {"0": -9, "1": -4, "2": -9}, "vary": {"3": {"db": [1, 3], "tune": [0.7, 0.9]}, "4": {"db": [0, 3]}}}
+ },
+ "vary": {
+  "3": {"takes": ["sledge", "both"], "tune": [0.75, 1.0], "db": [-1, 2], "highpass": [40, 60]},
+  "4": {"takes": ["stone", "rock"], "tune": [0.7, 0.95], "db": [-5, 1], "highpass": [90, 200]}
+ }
+}

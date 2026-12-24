@@ -9,6 +9,8 @@
   "stone": {"text": "Foley recording, a massive iron hammer smashes a stone half buried in the ground, one heavy crushing impact of metal on rock and dirt, short and dry. High fidelity.", "want": "An iron hammer smashes a stone in the ground."},
   "weight": {"text": "Field recording, a one ton steel weight is dropped on the ground at a construction site, one powerful dull impact with metal body, short, dry. High fidelity.", "want": "A very heavy steel weight falls on the ground."},
   "boulder": {"text": "Foley recording, a large boulder falls and lands hard on bare earth, one deep solid thud, a little soil crumbles for a moment. Close, natural, dry. High fidelity.", "want": "A large boulder lands on the earth."},
+  "both": {"text": "Foley recording, a giant iron sledgehammer smashes into hard packed earth with a flat rock under the surface, one huge heavy hit, thick metal and stone crack together, dry and short, close microphone. High fidelity.", "want": "A steel sledgehammer hits dirt."},
+  "rock": {"text": "Foley recording, a heavy steel sledgehammer strikes a big slab of rock lying in soil, one deep solid crack, short, dry, natural. High fidelity.", "want": "An iron hammer smashes a stone in the ground."},
   "clank": {"text": "Foley recording, a thick iron block struck once with a heavy steel hammer, low pitched dark metal hit, damped, short decay. High fidelity.", "want": "A low heavy metal hit."}
  }
 }

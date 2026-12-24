@@ -1,0 +1,237 @@
+{
+ "folder": "smith_slam_iron",
+ "hits": {
+  "Удар_6_больше-железа": [
+   {
+    "file": "smith_plant/medium_plant_05",
+    "at": 0.35,
+    "db": -12,
+    "tune": 1.45,
+    "highpass": 50,
+    "length": 0.6,
+    "soft": 3
+   },
+   {
+    "file": "smith_steps_foley/medium_drop_06",
+    "at": 0.35,
+    "db": -10,
+    "tune": 0.75,
+    "highpass": 60,
+    "length": 0.7,
+    "soft": 3
+   },
+   {
+    "file": "smith_steps_foley/medium_foley_05",
+    "at": 0.35,
+    "db": -10,
+    "tune": 0.62,
+    "highpass": 150,
+    "length": 0.6,
+    "soft": 3
+   },
+   {
+    "file": "smith_slam_iron/sfx_sledge_13",
+    "at": 0.35,
+    "db": 2.24,
+    "tune": 0.76,
+    "highpass": 47.21,
+    "length": 0.7,
+    "soft": 3
+   },
+   {
+    "file": "smith_slam_iron/sfx_rock_15",
+    "at": 0.35,
+    "db": -5.6,
+    "tune": 0.72,
+    "highpass": 118.64,
+    "length": 0.5,
+    "soft": 3,
+    "fade": 0.3
+   },
+   {
+    "file": "smith_plant/medium_giant_05",
+    "at": 0.42,
+    "db": -10,
+    "tune": 1.9,
+    "highpass": 65,
+    "length": 0.45,
+    "soft": 40,
+    "fade": 0.3
+   }
+  ],
+  "Удар_7_больше-камня": [
+   {
+    "file": "smith_plant/medium_plant_05",
+    "at": 0.35,
+    "db": -9,
+    "tune": 1.45,
+    "highpass": 50,
+    "length": 0.6,
+    "soft": 3
+   },
+   {
+    "file": "smith_steps_foley/medium_drop_06",
+    "at": 0.35,
+    "db": -8,
+    "tune": 0.75,
+    "highpass": 60,
+    "length": 0.7,
+    "soft": 3
+   },
+   {
+    "file": "smith_steps_foley/medium_foley_05",
+    "at": 0.35,
+    "db": -5,
+    "tune": 0.62,
+    "highpass": 150,
+    "length": 0.6,
+    "soft": 3
+   },
+   {
+    "file": "smith_slam_iron/sfx_sledge_06",
+    "at": 0.35,
+    "db": 1.42,
+    "tune": 0.78,
+    "highpass": 52.12,
+    "length": 0.7,
+    "soft": 3
+   },
+   {
+    "file": "smith_slam_iron/sfx_stone_10",
+    "at": 0.35,
+    "db": 3.09,
+    "tune": 0.65,
+    "highpass": 104.34,
+    "length": 0.5,
+    "soft": 3,
+    "fade": 0.3
+   },
+   {
+    "file": "smith_plant/medium_giant_05",
+    "at": 0.42,
+    "db": -10,
+    "tune": 1.9,
+    "highpass": 65,
+    "length": 0.45,
+    "soft": 40,
+    "fade": 0.3
+   }
+  ],
+  "Удар_8_тяжелее-земля": [
+   {
+    "file": "smith_plant/medium_plant_05",
+    "at": 0.35,
+    "db": -2,
+    "tune": 1.45,
+    "highpass": 50,
+    "length": 0.6,
+    "soft": 3
+   },
+   {
+    "file": "smith_steps_foley/medium_drop_06",
+    "at": 0.35,
+    "db": 0,
+    "tune": 0.75,
+    "highpass": 60,
+    "length": 0.7,
+    "soft": 3
+   },
+   {
+    "file": "smith_steps_foley/medium_foley_05",
+    "at": 0.35,
+    "db": -5,
+    "tune": 0.62,
+    "highpass": 150,
+    "length": 0.6,
+    "soft": 3
+   },
+   {
+    "file": "smith_slam_iron/sfx_sledge_20",
+    "at": 0.35,
+    "db": 0.55,
+    "tune": 0.78,
+    "highpass": 59.94,
+    "length": 0.7,
+    "soft": 3
+   },
+   {
+    "file": "smith_slam_iron/sfx_stone_33",
+    "at": 0.35,
+    "db": -1.69,
+    "tune": 0.76,
+    "highpass": 176.86,
+    "length": 0.5,
+    "soft": 3,
+    "fade": 0.3
+   },
+   {
+    "file": "smith_plant/medium_giant_05",
+    "at": 0.42,
+    "db": -7,
+    "tune": 1.9,
+    "highpass": 65,
+    "length": 0.45,
+    "soft": 40,
+    "fade": 0.3
+   }
+  ],
+  "Удар_9_железо-в-камень": [
+   {
+    "file": "smith_plant/medium_plant_05",
+    "at": 0.35,
+    "db": -14,
+    "tune": 1.45,
+    "highpass": 50,
+    "length": 0.6,
+    "soft": 3
+   },
+   {
+    "file": "smith_steps_foley/medium_drop_06",
+    "at": 0.35,
+    "db": -7,
+    "tune": 0.75,
+    "highpass": 60,
+    "length": 0.7,
+    "soft": 3
+   },
+   {
+    "file": "smith_steps_foley/medium_foley_05",
+    "at": 0.35,
+    "db": -14,
+    "tune": 0.62,
+    "highpass": 150,
+    "length": 0.6,
+    "soft": 3
+   },
+   {
+    "file": "smith_slam_iron/sfx_sledge_19",
+    "at": 0.35,
+    "db": 1.18,
+    "tune": 0.71,
+    "highpass": 56.28,
+    "length": 0.7,
+    "soft": 3
+   },
+   {
+    "file": "smith_slam_iron/sfx_stone_20",
+    "at": 0.35,
+    "db": 0.47,
+    "tune": 0.88,
+    "highpass": 154.55,
+    "length": 0.5,
+    "soft": 3,
+    "fade": 0.3
+   },
+   {
+    "file": "smith_plant/medium_giant_05",
+    "at": 0.42,
+    "db": -10,
+    "tune": 1.9,
+    "highpass": 65,
+    "length": 0.45,
+    "soft": 40,
+    "fade": 0.3
+   }
+  ]
+ }
+}
