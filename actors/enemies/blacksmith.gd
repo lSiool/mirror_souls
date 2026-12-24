@@ -902,7 +902,7 @@ func _ram_windup(delta: float) -> void:
 	_ram_stamped = true
 	var ahead := absf(_player.global_position.x - global_position.x) if _player else RAM_MIN
 	_ram_left = clampf(ahead + RAM_PAST, RAM_MIN, RAM_MAX)
-	Sfx.play(&"boulder_crash", global_position, -8.0)
+	Sfx.play(&"smith_stamp", global_position)
 	Events.camera_shake_requested.emit(0.35, 0.25)
 	_dust(18)
 
@@ -930,7 +930,7 @@ func _ram_crash() -> void:
 	velocity.x = -facing * RAM_REBOUND
 	Events.camera_shake_requested.emit(0.8, 0.4)
 	HitStop.stop(0.08)
-	Sfx.play(&"boulder_crash", global_position, 3.0)
+	Sfx.play(&"smith_ram_wall", global_position, 3.0)
 	HitSpark.spawn(get_parent(), global_position + Vector3(facing * 0.9, 1.6, 0.0), Color(0.62, 0.56, 0.85), 40)
 	for arena in get_tree().get_nodes_in_group("boss_arena"):
 		arena.flare()

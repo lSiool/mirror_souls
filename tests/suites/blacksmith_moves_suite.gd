@@ -305,6 +305,7 @@ func ram(low: bool) -> void:
 	check(dodged.path > 6.5, "пробегает мимо (%.1f м)" % dodged.path)
 	var wall: Dictionary = await charge(9.0, 16.5, true)
 	check(wall.end == Dummy.State.STAGGER, "у края арены влетает в туманную стену — оглушён")
+	check(Sfx.history.has(&"smith_ram_wall") and Sfx.variants(&"smith_ram_wall") > 0, "удар о стену слышен")
 	check(smith.stagger_time >= 1.5, "окно для удара %.1f с" % smith.stagger_time)
 	player.hurtbox.invulnerable = true
 	for i in int(smith.stagger_time * 60.0):

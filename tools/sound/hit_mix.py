@@ -2,12 +2,14 @@
 """Тяжёлый удар из слоёв (docs/SOUND_PLAN.md «Принципы слоёв»): удар, тело, послезвучие — в один звук, и проба «как в бою».
 
 Запуск:
-    <python из ComfyUI: в нём numpy> -I -X utf8 tools/sound/hit_mix.py tools/sound/ambience/smith_ram_hits.json _таран_1
+    <python из ComfyUI: в нём numpy> -I -X utf8 tools/sound/hit_mix.py tools/sound/ambience/smith_ram_hits.json _таран_1 [стена] [--fight]
 
 Рецепт: folder — папка дублей в $MS_AI_ROOT/sound; hits — имя → layers: file (дубль без .flac), at — секунда, db — громкость
 пика, tune — высота (0.8 — ниже), lowpass/highpass — Гц, length — сколько взять, с. Начало каждого слоя ставится точно на at:
 тишина перед ударом срезается. context — отрезок боя: music (дорожка и секунда), events — звуки игры [событие, секунда, дБ],
 hits — [вид, секунда, дБ]: вместо вида подставляется каждый вариант, имя которого с него начинается.
+Сначала автор выбирает удар сам по себе, без музыки: каждый вариант — дважды подряд, и общий обзор 0_обзор.mp3. Пробы боя —
+только потом, ключом --fight. Второй аргумент — начало имён, какие варианты делать.
 Результат — $MS_AI_ROOT/sound/<папка>/<вариант>.wav (моно, 44.1 кГц — готов для Sfx), .mp3 и «…_в-бою.mp3».
 """
 
@@ -65,15 +67,22 @@ def main():
     r = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     out = SOUND / sys.argv[2]
     out.mkdir(parents=True, exist_ok=True)
+    names = [a for a in sys.argv[3:] if not a.startswith("--")]
     hits = {k: hit(r["folder"], v) for k, v in r["hits"].items()}
-    for k, x in hits.items():
+    chosen = [k for k in hits if not names or k.startswith(names[0])]
+    review = []
+    for k in chosen:
+        x = hits[k]
         write(x, out / f"{k}.wav", "-ar", "44100", "-c:a", "pcm_s16le")
-        write(x, out / f"{k}.mp3", "-b:a", "192k")
+        twice = np.concatenate([np.zeros((RATE // 4, 1)), x, np.zeros((RATE // 2, 1)), x, np.zeros((RATE // 2, 1))])
+        write(twice, out / f"{k}.mp3", "-b:a", "192k")
+        review += [twice, np.zeros((RATE, 1))]
         q = int(0.05 * RATE)
         e = 20 * np.log10(np.sqrt((x[:len(x) // q * q].reshape(-1, q) ** 2).mean(1)) + 1e-5)
         print(f"{k}: {len(x) / RATE:.1f} с, по 0,2 с: " + " ".join(f"{v:.0f}" for v in e[::4]), flush=True)
+    write(np.concatenate(review), out / "0_обзор.mp3", "-b:a", "192k")
     c = r.get("context")
-    if not c:
+    if not c or "--fight" not in sys.argv:
         return
     n = int(c["seconds"] * RATE)
     game = float(re.search(r"const VOLUME_DB := (-?[\d.]+)", (ROOT / "systems/music/room_music.gd").read_text(encoding="utf-8"))[1])
@@ -82,7 +91,7 @@ def main():
         f = sorted((ROOT / "audio/sfx").rglob(f"{event}_[0-9]*.wav"))[0]
         add(ground, load(f.relative_to(ROOT / "audio").as_posix()), at, db)
     kind, at, db = c["hits"][0]
-    for k in hits:
+    for k in chosen:
         if k.startswith(kind):
             x = ground.copy()
             add(x, hits[k], at, db)

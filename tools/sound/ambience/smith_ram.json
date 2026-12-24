@@ -6,6 +6,8 @@
   "thud": {"text": "One massive deep thud, a giant heavy body hits a thick solid barrier. Powerful low impact, sound effect, high fidelity.", "want": "A deep heavy thud."},
   "thrum": {"text": "A dark magical barrier is struck once. A deep resonant boom wobbles, hums and slowly fades away. Sound effect, high fidelity.", "duration": 5, "want": "A deep resonant boom fades away."},
   "rattle": {"text": "Loose heavy armor plates and chains rattle as an armored giant staggers back. Close recording, sound effect, high fidelity.", "want": "Metal armor rattles."},
-  "stamp": {"text": "One heavy iron boot stomps hard on packed earth. A single deep dull thump with dirt and grit. Close recording, sound effect, high fidelity.", "duration": 2, "want": "A heavy foot stomps on the ground."}
+  "stamp": {"text": "One heavy iron boot stomps hard on packed earth. A single deep dull thump with dirt and grit. Close recording, sound effect, high fidelity.", "duration": 2, "want": "A heavy foot stomps on the ground."},
+  "giant": {"text": "An armored giant stamps his foot into the ground once in anger. One huge booming footstep, earth shakes, iron armor clanks. Close recording, sound effect, high fidelity.", "duration": 2, "want": "A giant takes one heavy footstep."},
+  "hoof": {"text": "A massive bull stamps its hoof on hard dry soil once before a charge, a heavy dull knock and a spray of dirt. Close recording, sound effect, high fidelity.", "duration": 2, "want": "A hoof stamps on dirt."}
  }
 }
