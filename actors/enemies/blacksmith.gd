@@ -52,6 +52,8 @@ const LEAP_AFTER := [[0.0, 2.94], [0.4, 3.85], [1.0, 4.7]]
 ## осел; до RAM_STAMP ещё доворачивается за героем, после направление и длина разбега решены. Бежит чуть дальше того места,
 ## где герой стоял; быстрее бега героя, поэтому уходить — перекатом сквозь него. Пробежал мимо и упёрся в стену — оглушён.
 const RAM_WINDUP := 1.25
+## Удар молотом о землю: звук низкий, под музыкой его надо поднять.
+const SLAM_DB := 6.0
 const RAM_STAMP := 0.6
 ## Доля замаха, когда отставленная нога встала в упор, и секунда этого удара в файле smith_stamp.
 const RAM_PLANT := 0.368
@@ -708,7 +710,7 @@ func _leap_run() -> void:
 func _impact(both_ways: bool) -> void:
 	Events.camera_shake_requested.emit(0.75 if not both_ways else 0.95, 0.4)
 	HitStop.stop(0.07)
-	Sfx.play(&"sword_block", global_position, 6.0)
+	Sfx.play(&"smith_slam", global_position, SLAM_DB)
 	var at := global_position + Vector3(facing * 2.0, 0.1, -0.3)
 	HitSpark.spawn(get_parent(), at, Color(0.5, 0.48, 0.45), 40)
 	_ring(at, Color(0.45, 0.4, 0.35) if phase == 1 else SPIRIT_COLOR, 3.5)

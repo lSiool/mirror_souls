@@ -30,6 +30,7 @@ func body() -> void:
 	await ram(false)
 	await ram(true)
 	await leap()
+	await slam_sound()
 	check(_drift < 0.35, "клипы идут вместе с ударами (отставание до %.2f с)" % _drift)
 
 
@@ -226,6 +227,7 @@ func leap() -> void:
 	var stood := player.global_position.x
 	var floor_y := smith.global_position.y
 	var chain: Array[Blacksmith.Blow] = [Blacksmith.Blow.LEAP]
+	Sfx.history.clear()
 	smith._begin(chain, -1.0)
 	var warned := 0.0
 	var top := 0.0
@@ -254,6 +256,7 @@ func leap() -> void:
 	check(warned > (0.85 if own else 0.5), "замах предупреждает (%.2f с)" % warned)
 	check(top > 2.0, "взлетает (%.1f м)" % top)
 	check(landed > 0.0 and struck - landed < 0.3, "удар сразу за стопами (через %.2f с)" % (struck - landed))
+	check(Sfx.history.count(&"smith_slam") == 1, "приземление с молотом слышно один раз")
 	check(head < 0.9 or not own, "в момент удара навершие у пола (%.2f м)" % head)
 	var space := absf(smith.global_position.x - stood)
 	check(space < 3.0, "приземлился рядом с тем местом, где стоял герой (%.1f м)" % space)
@@ -267,6 +270,25 @@ func leap() -> void:
 		gap = maxf(gap, smith.weapon_gap())
 		watch()
 	check(gap < 0.15, "молот в руке (разрыв до %.2f м)" % gap)
+
+
+## Удар сверху слышен в миг удара; запасные звуки есть и там, где нет локальных (Sfx.LOCAL).
+func slam_sound() -> void:
+	print("== Звук удара сверху")
+	check(Sfx._load_bank(Sfx.ROOT, &"smith_slam").size() >= 2 and Sfx.variants(&"smith_slam") >= 2, "звук и запасной на месте")
+	Sfx.history.clear()
+	await strike([Blacksmith.Blow.SLAM], 0.0)
+	var early := false
+	for i in 300:
+		if smith.state != Dummy.State.WINDUP:
+			break
+		early = early or Sfx.history.has(&"smith_slam")
+		await get_tree().physics_frame
+	for i in 60:
+		if Sfx.history.has(&"smith_slam"):
+			break
+		await get_tree().physics_frame
+	check(not early and Sfx.history.count(&"smith_slam") == 1, "удар слышен один раз и не в замахе")
 
 
 ## Вид тарана случаен, но трёх одинаковых подряд не бывает.

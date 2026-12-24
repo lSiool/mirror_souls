@@ -6,6 +6,9 @@ extends Node
 ## блики стекла — модальным синтезом (tools/bake_modal_sounds.gd).
 
 const ROOT := "res://audio/sfx"
+## Звуки только для этого компьютера (в .gitignore): лицензия не даёт выложить их в открытый репозиторий. Есть файлы
+## события здесь — играют они, нет — запасные из ROOT.
+const LOCAL := "res://audio/sfx_local"
 const MAX_VARIANTS := 12
 const POOL_SIZE := 16
 const PITCH_JITTER := 0.03
@@ -69,6 +72,7 @@ const EVENTS := {
 	&"smith_ram_wall": "enemy",
 	&"smith_stamp": "enemy",
 	&"smith_step": "enemy",
+	&"smith_slam": "enemy",
 }
 
 ## Слои, которые звучат не каждый раз: [вероятность, пауза после звучания (с), сколько раз подряд
@@ -95,13 +99,8 @@ var _ui_player: AudioStreamPlayer
 
 func _ready() -> void:
 	for event: StringName in EVENTS:
-		var bank: Array[AudioStream] = []
-		for i in MAX_VARIANTS:
-			var path := "%s/%s/%s_%02d.wav" % [ROOT, EVENTS[event], event, i + 1]
-			if not ResourceLoader.exists(path):
-				break
-			bank.append(load(path))
-		_banks[event] = bank
+		var bank := _load_bank(LOCAL, event)
+		_banks[event] = bank if not bank.is_empty() else _load_bank(ROOT, event)
 		_next[event] = 0
 	_ui_player = AudioStreamPlayer.new()
 	add_child(_ui_player)
@@ -111,6 +110,16 @@ func _ready() -> void:
 		player.max_distance = 60.0
 		add_child(player)
 		_players.append(player)
+
+
+func _load_bank(root: String, event: StringName) -> Array[AudioStream]:
+	var bank: Array[AudioStream] = []
+	for i in MAX_VARIANTS:
+		var path := "%s/%s/%s_%02d.wav" % [root, EVENTS[event], event, i + 1]
+		if not ResourceLoader.exists(path):
+			break
+		bank.append(load(path))
+	return bank
 
 
 ## Проиграть событие в точке мира. Неизвестное событие, пустой банк или пропущенный слой
