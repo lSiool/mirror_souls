@@ -1,0 +1,10 @@
+{
+ "name": "smith_launch",
+ "duration": 4,
+ "captions": {
+  "launch": {"text": "Cinematic game sound effect, a giant armored warrior launches himself high into the air with colossal power: a deep explosive ground push, the earth cracks and heaves up, a huge rush of air rises upward, clods of dirt rain down. Powerful, epic, natural materials, no music, no voice. High fidelity.", "want": "The ground cracks and earth bursts."},
+  "crack": {"text": "Sound effect, the ground suddenly splits open under enormous force: one deep thundering crack of earth and rock, heavy slabs of soil heave up and drop back with a dull thud, low powerful tail. No music. High fidelity.", "want": "The ground cracks and earth bursts."},
+  "titan": {"text": "Epic trailer style impact made only of real sounds, a titan jumps off the ground, one massive low boom with crushed stone and soil, then a wide powerful whoosh of air going up. No music, no voice. High fidelity.", "want": "A massive impact followed by a whoosh."}
+ },
+ "odd": {"гром": ["Thunder."], "выстрел": ["A gunshot."], "барабан": ["A drum is hit."], "музыка": ["Music plays."], "огонь": ["Fire burns."]}
+}

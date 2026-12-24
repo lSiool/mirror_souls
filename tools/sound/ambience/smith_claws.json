@@ -1,0 +1,10 @@
+{
+ "name": "smith_claws",
+ "duration": 4,
+ "captions": {
+  "grave": {"text": "Sound effect, giant undead claws burst out of a wet grave: one violent tear of heavy wet soil and roots, big bones grind, a deep thump under the ground, then a long cold hollow crypt echo. Natural, dark, no music, no voice. High fidelity.", "want": "Earth and roots are torn apart."},
+  "roots": {"text": "Foley recording in a large stone crypt, thick wet tree roots and heavy mud are ripped apart in one powerful burst, juicy, deep and full, with a long natural reverberation. No music. High fidelity.", "want": "Earth and roots are torn apart."},
+  "wraith": {"text": "Dark fantasy game sound effect, a ghostly hand strikes up through the earth: one deep muffled burst of soil and a short hollow spectral moan of cold air that fades into the distance with reverb. No music, no words. High fidelity.", "want": "Earth bursts and a ghost moans."}
+ },
+ "odd": {"стекло": ["Glass breaks."], "электричество": ["Electricity buzzes."], "взрыв": ["An explosion."], "хруст": ["Dry twigs snap."], "музыка": ["Music plays."]}
+}

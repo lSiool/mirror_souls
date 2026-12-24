@@ -237,8 +237,11 @@ func leap() -> void:
 	var struck := -1.0
 	var gap := 0.0
 	var head := 9.0
+	var cracked := false
 	for i in 400:
 		await get_tree().physics_frame
+		if smith.state == Dummy.State.WINDUP and is_instance_valid(smith._heave):
+			cracked = true
 		gap = maxf(gap, smith.weapon_gap())
 		watch()
 		if smith.state == Dummy.State.WINDUP:
@@ -256,6 +259,7 @@ func leap() -> void:
 			break
 	var own := smith.model.own_clips.has(EnemyModel.SMITH_LEAP)
 	check(warned > (0.85 if own else 0.5), "замах предупреждает (%.2f с)" % warned)
+	check(cracked and smith._heave == null, "земля под ним трещит в присесте и вздымается в отрыве")
 	check(top > 2.0, "взлетает (%.1f м)" % top)
 	check(landed > 0.0 and struck - landed < 0.3, "удар сразу за стопами (через %.2f с)" % (struck - landed))
 	check(Sfx.history.count(&"smith_slam") == 1, "приземление с молотом слышно один раз")
