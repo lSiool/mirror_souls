@@ -22,6 +22,11 @@ func interact(_player: Player) -> void:
 	pass
 
 
+## Где сам объект для выбора ближайшего (PlayerReach): у жителя, который ходит, — он сам.
+func reach_point() -> Vector3:
+	return global_position
+
+
 func _on_body_entered(body: Node3D) -> void:
 	if body is Player:
 		body.add_interactable(self)

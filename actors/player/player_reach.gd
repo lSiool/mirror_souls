@@ -28,7 +28,7 @@ func nearest(from: Vector3) -> Interactable:
 	for target in _targets:
 		if not is_instance_valid(target) or not target.enabled or not target.is_inside_tree():
 			continue
-		var d := from.distance_to(target.global_position)
+		var d := from.distance_to(target.reach_point())
 		if d < best_distance:
 			best = target
 			best_distance = d

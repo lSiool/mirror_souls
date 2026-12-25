@@ -1,10 +1,10 @@
 extends "res://tests/suite_base.gd"
-## Живые жители (NpcModel): облик вместо капсулы, разговор лицом к герою, уход домой по игровому времени.
+## Живые жители (NpcModel): облик вместо капсулы, разговор лицом к герою, занятия по местам, уход домой по игровому времени.
 
 
 func _init() -> void:
 	start_room = &"chapel_yard"
-	time_limit = 120.0
+	time_limit = 180.0
 
 
 func manager() -> RoomManager:
@@ -23,6 +23,13 @@ func until(state: NpcModel.State, limit := 15.0) -> bool:
 	return man().model.state == state
 
 
+func until_act(model: NpcModel) -> void:
+	var left := 5.0
+	while model.act == &"" and left > 0.0:
+		await frames(1)
+		left -= 1.0 / 60.0
+
+
 func body() -> void:
 	print("-- Стекольщик во дворе")
 	var data: Dictionary = NpcModel.LOOKS[&"glassblower"]
@@ -33,15 +40,44 @@ func body() -> void:
 	var before := man().model.rotation.y
 	await tap("interact")
 	await seconds(1.0)
-	check(man().model.anim.current_animation == data.talk, "говорит — руки двигаются")
+	check(man().model.anim.current_animation == data.spots[0].talk, "говорит — руки двигаются")
 	check(man().model.rotation.y < before - 0.2, "и поворачивается к герою")
+
+	print("-- Занят делом")
+	var model := man().model
+	check(model._acts.values().all(func(a: Dictionary) -> bool: return not a.is_empty()), "все свои клипы на месте")
+	var flask: Node3D = model._tools[&"Flask"]
+	var on_counter := flask.position
+	model._talk = 0.0
+	model._stay = 0.0
+	model._acts_left = 1
+	model._hold = 0.0
+	model.act = &""
+	await frames(2)
+	check(model.act in data.spots[0].acts, "за столом лепит фигурку")
+	await seconds(1.0)
+	check(model._held[&"Rod"] == 1.0 and flask.position.is_equal_approx(on_counter), "прут с фигуркой в руке, склянка на прилавке")
+	model._acts_left = 0
+	model._hold = 0.0
+	check(await until(NpcModel.State.RETURNING), "доделал — встаёт и идёт на другое место")
+	check(await until(NpcModel.State.HERE, 20.0), "дошёл до прилавка")
+	check(model.position.distance_to(model.place(data.spots[1])) < 0.1, "и стоит за ним")
+	await until_act(model)
+	await seconds(1.0)
+	check(model.act in data.spots[1].acts and model._rag.visible, "протирает склянку тряпкой")
+	check(flask.position.distance_to(on_counter) > 0.1, "склянка у него в руках")
+	await put(Vector3(man().reach_point().x + 0.5, 0.1, 0.0))
+	await frames(3)
+	await tap("interact")
+	await seconds(1.0)
+	check(model.anim.current_animation == data.spots[1].talk, "говорить с ним можно и у прилавка")
+	check(flask.position.is_equal_approx(on_counter) and not model._rag.visible, "на время разговора склянку поставил")
 
 	print("-- Уходит к себе")
 	GameState.play_seconds = data.first
 	await seconds(1.0)
 	check(man().model.is_here(), "посреди разговора не уходит")
-	check(await until(NpcModel.State.RISING), "поговорили — встаёт с табурета")
-	check(await until(NpcModel.State.LEAVING), "и идёт к двери")
+	check(await until(NpcModel.State.LEAVING, 25.0), "поговорили — идёт к двери")
 	check(await until(NpcModel.State.HOME), "дошёл")
 	await frames(2)
 	check(not man().model.visible and not man().enabled, "дома: его не видно, и говорить не с кем")
@@ -56,7 +92,6 @@ func body() -> void:
 	GameState.play_seconds = data.first + data.away
 	check(await until(NpcModel.State.RETURNING), "через 15 минут вышел")
 	check(man().model.visible and not man().model.home_light.visible, "свет в окне погас")
-	check(await until(NpcModel.State.SITTING), "дошёл до табурета")
-	check(await until(NpcModel.State.HERE), "и сел на место")
+	check(await until(NpcModel.State.HERE, 20.0), "дошёл до табурета и сел")
 	await frames(2)
-	check(man().enabled and absf(man().model.position.x) < 0.1, "с ним снова можно говорить")
+	check(man().enabled and man().model.position.distance_to(man().model.place(man().model.spot)) < 0.1, "с ним снова можно говорить")

@@ -51,6 +51,7 @@ var _next := 0
 ## Какие реплики звучали в прошлый раз: сменились (после события) — начинаем их с первой.
 var _after_pool := false
 var _hero: Player
+var _zone: CollisionShape3D
 
 
 func _ready() -> void:
@@ -65,6 +66,7 @@ func _ready() -> void:
 	shape.shape = box
 	shape.position.y = 1.2
 	add_child(shape)
+	_zone = shape
 	var material := StandardMaterial3D.new()
 	material.albedo_color = look_color
 	if look_placed:
@@ -109,6 +111,12 @@ func _process(_delta: float) -> void:
 	# Ушёл к себе — говорить не с кем, подсказка пропадает (Player смотрит на enabled).
 	if model:
 		enabled = model.is_here()
+		# Ходит между своими местами — говорить можно там, где он стоит.
+		_zone.position.x = model.position.x
+
+
+func reach_point() -> Vector3:
+	return global_position + Vector3(model.position.x, 0.0, 0.0) if model else global_position
 
 
 func interact(by: Player) -> void:

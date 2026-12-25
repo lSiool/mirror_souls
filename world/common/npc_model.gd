@@ -1,29 +1,53 @@
 class_name NpcModel
 extends Node3D
-## Живой облик жителя вместо капсулы: модель на скелете гуманоида, клипы — из общей библиотеки (HeroModel.clip_library).
-## Стоит, меняя позы; говорит — поворачивается к герою. Уходит к себе и возвращается по игровому времени (goes_home).
+## Живой облик жителя вместо капсулы: модель на скелете гуманоида, клипы — из общей библиотеки (HeroModel.clip_library)
+## и свои (video2rig, §8.3 «Чем заняты жители»). Ходит между своими местами (SPOTS) и на каждом занят делом; говорит —
+## поворачивается к герою. Уходит к себе и возвращается по игровому времени (goes_home).
 ## Новый житель — строка в LOOKS и Npc.look; без файла модели остаётся капсула.
 
 const LOOKS := {
 	&"glassblower": {
 		scene = "res://assets/characters/glassblower/glassblower.glb",
 		height = 1.75,
-		## Позы покоя: клип и сколько секунд его держать (от, до).
-		idle = [[&"Sitting_Idle", 9.0, 18.0]],
-		talk = &"Sitting_Talking",
-		## Сидит на табурете: клипы «сел» и «встал»; aisle — глубина прохода перед печью, по нему идёт к двери в стене мастерской.
-		sit = &"Sitting_Enter", stand = &"Sitting_Exit",
-		aisle = -2.85,
-		## Лицом к столу, вполоборота к камере; говорит — поворачивается к герою, но не дальше turn: ноги под табуретом.
-		yaw = 0.95, turn = 0.6,
 		walk = &"Walk",
 		pace = 1.1,
+		## Сидит на табурете: клипы «сел» и «встал»; aisle — глубина прохода перед печью, по нему ходит между местами и домой.
+		sit = &"Sitting_Enter", stand = &"Sitting_Exit",
+		aisle = -3.15,
 		## Блик по материалам модели: ткань матовая, кожа чуть лоснится (как у Кузнеца, EnemyModel.SPECULAR).
 		shine = {"cloth": 0.12, "leather": 0.3, "skin": 0.3, "glass": 0.6},
 		## Игровое время, с: первый уход, как часто и на сколько (автор, 2026-12-25: примерно 15 минут).
 		first = 1200.0, every = 3600.0, away = 900.0,
+		## Места по кругу, первое — главное. at — от Npc (x, z); yaw — куда лицом; turn — насколько поворачивается к герою;
+		## acts — свои клипы (CLIPS), times — сколько дел подряд, rest — сколько секунд стоит между ними.
+		spots = [
+			## Сидит у горелки на краю стола и лепит фигурку.
+			{at = Vector2(0.0, -2.5), yaw = 1.2, turn = 0.6, sits = true, idle = &"Sitting_Idle", talk = &"Sitting_Talking",
+				acts = [&"figure_shape", &"figure_frown"], times = [3, 5], rest = [1.5, 5.0]},
+			## Стоит за прилавком и протирает склянку.
+			{at = Vector2(-2.8, -1.98), yaw = 0.25, turn = 1.1, idle = &"Idle", talk = &"Idle_Talking",
+				acts = [&"wipe_light", &"wipe_check"], times = [2, 4], rest = [0.0, 1.5]},
+			## Смотрит в зеркало правды (§8.14).
+			{at = Vector2(-3.27, -3.91), yaw = -2.092, turn = 2.6, idle = &"Idle", talk = &"Idle_Talking",
+				acts = [&"mirror_goggles", &"mirror_touch"], times = [1, 2], rest = [1.0, 2.5]},
+		],
+		clips = "res://assets/characters/glassblower/clips/%s.glb",
+		## Предметы: узел <имя>Grip ведёт клип, вне дела лежат на своём месте (rest — в пространстве Npc).
+		tools = {
+			&"Flask": {scene = "res://assets/props/glass_tools/prop_flask.glb", rest = Transform3D(Basis.IDENTITY, Vector3(-2.72, 1.04, -1.36))},
+			&"Rod": {scene = "res://assets/props/glass_tools/prop_figure_tools.glb", rest = Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.42, 0.925, -2.12))},
+			&"Tweezers": {scene = "res://assets/props/glass_tools/prop_figure_tools.glb", rest = Transform3D(Basis(Vector3.UP, 0.9), Vector3(0.62, 0.915, -2.14))},
+		},
+		## Горелка на краю стола: стоит всегда, там, где её держит клип «фигурка» (от главного места).
+		burner = Vector3(0.0, 0.78, 0.157),
 	},
 }
+## Ключ формы модели: подол лежит на коленях, пока сидит (tools/characters/glassblower/add_seat_shape.py).
+const SEAT_SHAPE := &"seat"
+const RAG_SHADER := preload("res://world/common/rag.gdshader")
+const RAG_SIDE := 15
+## Кадры клипов video2rig.
+const ACT_FPS := 24.0
 const BLEND := 0.45
 ## Шаг, под который снят клип Walk (HeroModel.WALK_SPEED), и рост манекена.
 const WALK_SPEED := 1.6
@@ -41,12 +65,28 @@ var anim: AnimationPlayer
 var door: Node3D
 var home_light: Node3D
 
-var _spot := Vector3.ZERO
+## Место, где он сейчас (или куда идёт): строка SPOTS.
+var spot: Dictionary
+## Занят делом: имя клипа; пусто — отдыхает или говорит.
+var act := &""
+
+var _spot_index := 0
+var _acts_left := 0
+var _next_act := 0
+## Дела: клип → {body — кости, grips — имя предмета → движение, rag — кадры тряпки}.
+var _acts := {}
+## Предметы: имя → узел (у Npc, а не у модели: остаются на столе, когда он ушёл).
+var _tools := {}
+## Насколько предмет в руке: 0 — на столе, 1 — в руке.
+var _held := {}
+var _held_by := &""
+var _rag: MeshInstance3D
+var _shapes: Array[MeshInstance3D] = []
+var _seat := 0.0
 var _path: Array[Vector3] = []
 var _hold := 0.0
 var _talk := 0.0
 var _stay := 0.0
-var _pose := 0
 var _listener: Node3D
 
 
@@ -72,24 +112,38 @@ func _ready() -> void:
 		for i in part.mesh.get_surface_count():
 			var material := part.mesh.surface_get_material(i) as BaseMaterial3D
 			material.metallic_specular = look.shine.get(material.resource_name, 0.3)
+		if part.find_blend_shape_by_name(SEAT_SHAPE) >= 0:
+			_shapes.append(part)
 	anim = AnimationPlayer.new()
 	body.add_child(anim)
 	anim.add_animation_library(&"", _clips())
 	anim.playback_default_blend_time = BLEND
-	_spot = position
-	rotation.y = look.yaw
+	_lay_tools()
+	_take_spot(0)
+	position = place(spot)
+	rotation.y = spot.yaw
+	_seat = 1.0 if spot.get("sits", false) else 0.0
 	_rest()
 	if door and is_away(look, GameState.play_seconds):
 		_set_home(true)
+
+
+## Точка места в пространстве Npc; высота пола — своя.
+func place(where: Dictionary) -> Vector3:
+	return Vector3(where.at.x, position.y, where.at.y)
 
 
 ## Свои копии нужных клипов: по кругу, не трогая общую библиотеку.
 func _clips() -> AnimationLibrary:
 	var all := HeroModel.clip_library()
 	var own := AnimationLibrary.new()
-	var names := [look.talk, look.walk]
-	for pose: Array in look.idle:
-		names.append(pose[0])
+	var names: Array = [look.walk]
+	for where: Dictionary in look.spots:
+		names.append_array([where.idle, where.talk])
+		for clip: StringName in where.acts:
+			_acts[clip] = _load_act(clip)
+			if _acts[clip]:
+				own.add_animation(clip, _acts[clip].body)
 	var once: Array = [look.sit, look.stand] if look.has("sit") else []
 	for clip: StringName in names + once:
 		if own.has_animation(clip):
@@ -100,6 +154,97 @@ func _clips() -> AnimationLibrary:
 	return own
 
 
+## Клип дела: кости — плееру, предметы — отдельно. В файле у каждого узла свой клип, а чужие дорожки — неподвижные.
+func _load_act(clip: StringName) -> Dictionary:
+	var path: String = look.clips % clip
+	if not ResourceLoader.exists(path):
+		return {}
+	var scene := (load(path) as PackedScene).instantiate()
+	var from := scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var data := {body = Animation.new(), grips = {}, rag = null}
+	for part_name in from.get_animation_list():
+		var part := from.get_animation(part_name)
+		var grip := part_name.ends_with("Grip")
+		var into: Animation = Animation.new() if grip else data.body
+		into.length = part.length
+		for t in part.get_track_count():
+			var owner_name := String(part.track_get_path(t))
+			if owner_name == part_name if grip else not owner_name.ends_with("Grip"):
+				part.copy_track(t, into)
+		if grip:
+			data.grips[StringName(part_name.trim_suffix("Grip"))] = into
+	scene.free()
+	var rag := path.replace(".glb", "_rag.res")
+	if ResourceLoader.exists(rag):
+		data.rag = load(rag)
+	return data
+
+
+## Предметы — на свои места; горелка — на стол; тряпка — пока спрятана.
+func _lay_tools() -> void:
+	for id: StringName in look.get("tools", {}):
+		var node := _part(look.tools[id].scene, "%sMesh" % id)
+		if node:
+			node.transform = look.tools[id].rest
+			_tools[id] = node
+			_held[id] = 0.0
+	if look.has("burner"):
+		var main: Dictionary = look.spots[0]
+		var at := Transform3D(Basis(Vector3.UP, main.yaw), place(main)) * (look.burner as Vector3)
+		for part: String in ["BurnerLamp", "BurnerFlame"]:
+			var node := _part("res://assets/props/glass_tools/prop_figure_tools.glb", part)
+			if node:
+				node.position = at
+	var points := PackedVector3Array()
+	var cells := PackedVector2Array()
+	var index := PackedInt32Array()
+	for i in RAG_SIDE:
+		for j in RAG_SIDE:
+			points.append(Vector3.ZERO)
+			cells.append(Vector2(i, j) / (RAG_SIDE - 1.0))
+			if i < RAG_SIDE - 1 and j < RAG_SIDE - 1:
+				var k := i * RAG_SIDE + j
+				index.append_array([k, k + 1, k + RAG_SIDE + 1, k, k + RAG_SIDE + 1, k + RAG_SIDE])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = points
+	arrays[Mesh.ARRAY_TEX_UV2] = cells
+	arrays[Mesh.ARRAY_INDEX] = index
+	var cloth := ArrayMesh.new()
+	cloth.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	cloth.custom_aabb = AABB(Vector3(-1.0, 0.0, -1.0), Vector3(2.0, 2.2, 2.0))
+	_rag = MeshInstance3D.new()
+	_rag.name = &"Rag"
+	_rag.mesh = cloth
+	_rag.visible = false
+	var material := ShaderMaterial.new()
+	material.shader = RAG_SHADER
+	_rag.material_override = material
+	add_child(_rag)
+
+
+## Деталь набора предметов — копия узла из файла, у Npc.
+func _part(path: String, node_name: String) -> Node3D:
+	if not ResourceLoader.exists(path):
+		return null
+	var scene := (load(path) as PackedScene).instantiate()
+	var node := scene.find_child(node_name, true, false) as Node3D
+	if node:
+		node.get_parent().remove_child(node)
+		node.owner = null
+		# Npc ещё собирает детей — предмет встаёт кадром позже.
+		get_parent().add_child.call_deferred(node)
+	scene.free()
+	return node
+
+
+func _exit_tree() -> void:
+	for node: Node3D in _tools.values():
+		if is_instance_valid(node) and node.get_parent() == null:
+			node.free()
+
+
 ## Говорит с героем столько секунд.
 func talk(to: Node3D, seconds: float) -> void:
 	if state != State.HERE:
@@ -107,8 +252,9 @@ func talk(to: Node3D, seconds: float) -> void:
 	_listener = to
 	_talk = seconds
 	_stay = seconds + STAY
+	act = &""
 	anim.speed_scale = 1.0
-	anim.play(look.talk)
+	anim.play(spot.talk)
 
 
 ## Можно ли с ним поговорить: на месте и никуда не идёт.
@@ -125,9 +271,12 @@ func _process(delta: float) -> void:
 		State.RISING:
 			_hold -= delta
 			if _hold <= 0.0:
-				_go(State.LEAVING, _way_home())
+				if door and is_away(look, GameState.play_seconds):
+					_go(State.LEAVING, _way_home())
+				else:
+					_go(State.RETURNING, _way_to_spot())
 		State.SITTING:
-			rotation.y = lerp_angle(rotation.y, look.yaw, 1.0 - exp(-2.0 * TURN * delta))
+			rotation.y = lerp_angle(rotation.y, spot.yaw, 1.0 - exp(-2.0 * TURN * delta))
 			_hold -= delta
 			if _hold <= 0.0:
 				state = State.HERE
@@ -138,47 +287,121 @@ func _process(delta: float) -> void:
 				var way := _way_home()
 				way.reverse()
 				position = way[0]
-				way.append(_spot)
+				way.append(place(spot))
 				_swing_door()
 				_go(State.RETURNING, way)
 		_:
 			_walk(delta)
+	_carry(delta)
 
 
 func _stand(delta: float) -> void:
 	_stay = maxf(_stay - delta, 0.0)
-	var yaw: float = look.yaw
+	var yaw: float = spot.yaw
 	if _talk > 0.0:
 		_talk -= delta
 		if is_instance_valid(_listener):
 			var to := _listener.global_position - global_position
-			yaw += clampf(angle_difference(yaw, atan2(to.x, to.z)), -look.turn, look.turn)
+			yaw += clampf(angle_difference(yaw, atan2(to.x, to.z)), -spot.turn, spot.turn)
 		if _talk <= 0.0:
 			_rest()
 	else:
 		_hold -= delta
 		if _hold <= 0.0:
-			_pose += 1
-			_rest()
+			_next()
 	rotation.y = lerp_angle(rotation.y, yaw, 1.0 - exp(-TURN * delta))
 
 
+## Передышка между делами.
 func _rest() -> void:
-	var pose: Array = look.idle[_pose % look.idle.size()]
-	_hold = randf_range(pose[1], pose[2])
+	act = &""
+	_hold = randf_range(spot.rest[0], spot.rest[1])
 	anim.speed_scale = 1.0
-	anim.play(pose[0])
+	if _hold > BLEND:
+		anim.play(spot.idle)
+
+
+## Следующее дело на этом месте; все сделаны — на следующее место.
+func _next() -> void:
+	if act != &"" and _acts_left > 0 and randf() < 0.5:
+		_rest()
+		if _hold > BLEND:
+			return
+	var clip: StringName = spot.acts[_next_act % spot.acts.size()]
+	if _acts_left <= 0 or not _acts[clip]:
+		if _stay > 0.0 or look.spots.size() < 2:
+			_acts_left = 1
+			_rest()
+			_hold = maxf(_hold, 1.0)
+			return
+		var was_sitting: bool = spot.get("sits", false)
+		_take_spot(_spot_index + 1)
+		_get_up(was_sitting)
+		return
+	_acts_left -= 1
+	_next_act += 1
+	act = clip
+	anim.speed_scale = 1.0
+	# дела начинаются и кончаются в одной позе (close_ends.py): подряд сходятся и без долгого перехода
+	anim.play(clip)
+	anim.seek(0.0)
+	_hold = _acts[clip].body.length
+
+
+func _take_spot(index: int) -> void:
+	_spot_index = index % look.spots.size()
+	spot = look.spots[_spot_index]
+	_acts_left = randi_range(spot.times[0], spot.times[1])
+
+
+## Предметы и тряпка: в деле — в руках по клипу, без дела — плавно на своё место; фартук — на коленях, пока сидит.
+func _carry(delta: float) -> void:
+	var sits: bool = state == State.HERE and spot.get("sits", false)
+	if state == State.SITTING:
+		sits = _hold < 0.7
+	_seat = move_toward(_seat, 1.0 if sits else 0.0, delta / 0.5)
+	for part in _shapes:
+		part.set_blend_shape_value(part.find_blend_shape_by_name(SEAT_SHAPE), smoothstep(0.0, 1.0, _seat))
+	if act != &"":
+		_held_by = act
+	var data: Dictionary = _acts.get(_held_by, {})
+	if data.is_empty():
+		return
+	var at: float = anim.current_animation_position if act != &"" else 0.0
+	for id: StringName in _tools:
+		var clip: Animation = data.grips.get(id)
+		var busy := clip != null and act != &""
+		_held[id] = move_toward(_held[id], 1.0 if busy else 0.0, delta / BLEND)
+		var node: Node3D = _tools[id]
+		var rest: Transform3D = look.tools[id].rest
+		if clip == null or _held[id] <= 0.0:
+			node.transform = rest
+			continue
+		var grip := Transform3D(Basis(clip.rotation_track_interpolate(clip.find_track(NodePath("%sGrip" % id), Animation.TYPE_ROTATION_3D), at)),
+				clip.position_track_interpolate(clip.find_track(NodePath("%sGrip" % id), Animation.TYPE_POSITION_3D), at))
+		node.transform = rest.interpolate_with(transform * grip, smoothstep(0.0, 1.0, _held[id]))
+	var cloth := _rag.material_override as ShaderMaterial
+	var open: float = _held.get(&"Flask", 0.0)
+	_rag.visible = data.rag != null and open > 0.0
+	if _rag.visible:
+		cloth.set_shader_parameter("frames", data.rag)
+		cloth.set_shader_parameter("frame", at * ACT_FPS)
+		cloth.set_shader_parameter("grow", smoothstep(0.4, 1.0, open))
 
 
 ## Встаёт с табурета; кто стоял — идёт сразу.
-func _get_up() -> void:
+func _get_up(sitting: bool = spot.get("sits", false)) -> void:
+	act = &""
 	state = State.RISING
-	_hold = _once(&"stand")
+	_hold = _once(&"stand") if sitting else 0.0
 
 
 func _sit_down() -> void:
 	state = State.SITTING
-	_hold = _once(&"sit")
+	_hold = _once(&"sit") if spot.get("sits", false) else BLEND
+	if not spot.get("sits", false):
+		anim.speed_scale = 1.0
+		anim.play(spot.idle)
 
 
 ## Сыграть клип один раз; сколько он длится.
@@ -218,11 +441,19 @@ func _walk(delta: float) -> void:
 ## От своего места на проход, по нему до двери, потом в неё. Дверь в торце прохода — останавливается за шаг до неё.
 func _way_home() -> Array[Vector3]:
 	var at: Vector3 = get_parent().to_local(door.global_position)
-	var aisle: float = look.get("aisle", _spot.z)
+	var from := place(spot) if state == State.HOME else position
+	var aisle: float = look.get("aisle", from.z)
 	var turn := at.x
-	if absf(at.z - aisle) < 0.2:
-		turn += signf(_spot.x - at.x) * 1.4
-	return [Vector3(_spot.x, _spot.y, aisle), Vector3(turn, _spot.y, aisle), Vector3(at.x, _spot.y, at.z)]
+	if absf(at.z - aisle) < 0.5:
+		turn += signf(from.x - at.x) * 1.2
+	return [Vector3(from.x, from.y, aisle), Vector3(turn, from.y, aisle), Vector3(at.x, from.y, at.z)]
+
+
+## С прежнего места на новое — тоже по проходу.
+func _way_to_spot() -> Array[Vector3]:
+	var to := place(spot)
+	var aisle: float = look.get("aisle", to.z)
+	return [Vector3(position.x, position.y, aisle), Vector3(to.x, position.y, aisle), to]
 
 
 func _set_home(inside: bool) -> void:

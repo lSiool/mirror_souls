@@ -1,6 +1,7 @@
 r"""Стекольщик для video2rig: модель игры в позе первого кадра, предметы — в руках.
-  "$MS_BLENDER" -b --factory-startup --python build_start.py -- <glassblower.glb> <wipe|figure|mirror> <out.blend>
+  "$MS_BLENDER" -b --factory-startup --python build_start.py -- <glassblower.glb> <wipe|figure|mirror> <out.blend> [rig]
 wipe — склянка и тряпка, figure — сидит на табурете, стеклянная фигурка на пруте и пинцет над горелкой, mirror — пустые руки.
+rig — без укладки подола: она запекает сетку, а export_rig и обучению читателя нужен живой скелет.
 Потом: blender/render_start.py -- --out <проект>/start --margin 1.3 (одинаково у всех трёх)."""
 import math
 import pathlib
@@ -9,7 +10,7 @@ import sys
 import bpy
 from mathutils import Matrix, Vector
 
-glb, scene, out = sys.argv[-3:]
+glb, scene, out = sys.argv[sys.argv.index('--') + 1:][:3]
 HEIGHT = 1.75
 STOOL = str(pathlib.Path(__file__).resolve().parents[4] / 'assets/props/stool/prop_stool.glb')
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -337,5 +338,6 @@ elif scene == 'figure':
     rod('Lamp', base + Vector((0, 0, TABLE)), base + Vector((0, 0, TABLE + 0.08)), 0.045, brass, 0.02)
     ball('Flame', base + Vector((0, 0, TABLE + 0.125)), (0.011, 0.011, 0.045), flame)
     st.data.transform(Matrix.Translation((0, 0, low - foot)))
-    drape()
+    if 'rig' not in sys.argv:
+        drape()
 bpy.ops.wm.save_as_mainfile(filepath=out)
