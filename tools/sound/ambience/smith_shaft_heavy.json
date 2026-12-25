@@ -1,0 +1,18 @@
+{
+ "name": "smith_shaft_heavy",
+ "duration": 2,
+ "captions": {
+  "pile": {
+   "text": "Foley, a tree-trunk sized wooden pile is rammed into hard packed soil by a huge weight: one firm hard knock and a deep heavy body of earth, the ground gives way with a long low thud. Very heavy, close, natural. High fidelity.",
+   "want": "A huge pile is rammed into hard soil with a deep heavy thud."
+  },
+  "giant": {
+   "text": "Game sound effect, a giant plants a massive staff into the ground with all his weight, a hard dry attack followed by a thick deep earthy thump that rolls through the soil and dies. Heavy, powerful, natural. High fidelity.",
+   "want": "A giant plants a massive staff into the ground, deep earthy thump."
+  },
+  "boulder": {
+   "text": "Foley, an enormous boulder drops half a metre onto hard packed ground and stays there, one crushing dull impact with full low body, soil compressed under tons of weight. Close, natural. High fidelity.",
+   "want": "An enormous boulder drops onto packed ground with a crushing dull impact."
+  }
+ }
+}

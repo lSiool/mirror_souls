@@ -1,0 +1,23 @@
+{
+ "folder": "",
+ "hits": {
+  "Рука_4_хруст-суставов": [
+    {"file": "smith_bone_hand/medium_arise_10", "tune": 0.95, "at": 0.62, "peak": true, "length": 1.5, "fade": 0.5, "soft": 60, "db": -11},
+    {"file": "smith_bone_hand/medium_tear_01", "tune": 0.85, "at": 0.64, "peak": true, "length": 1.4, "fade": 0.4, "soft": 60, "lowpass": 2500, "db": -15},
+    {"file": "smith_bone_hand/medium_arise_05", "tune": 0.9, "at": 0.98, "peak": true, "length": 1.2, "fade": 0.4, "soft": 120, "db": -14},
+    {"file": "smith_shaft_heavy/medium_giant_11", "tune": 0.88, "at": 1.25, "length": 1.2, "fade": 0.6, "db": -4},
+    {"file": "smith_bone_hand/sfx_fist_03", "tune": 0.8, "at": 1.25, "length": 1.2, "fade": 0.6, "db": -2},
+    {"room": 0.45, "db": -19}],
+  "Рука_4б_ниже": [
+    {"file": "smith_bone_hand/medium_arise_10", "tune": 0.902, "at": 0.62, "peak": true, "length": 1.5, "fade": 0.5, "soft": 60, "db": -11},
+    {"file": "smith_bone_hand/medium_tear_01", "tune": 0.807, "at": 0.64, "peak": true, "length": 1.4, "fade": 0.4, "soft": 60, "lowpass": 2500, "db": -15},
+    {"file": "smith_bone_hand/medium_arise_05", "tune": 0.855, "at": 0.98, "peak": true, "length": 1.2, "fade": 0.4, "soft": 120, "db": -14},
+    {"file": "smith_shaft_heavy/medium_giant_11", "tune": 0.836, "at": 1.25, "length": 1.2, "fade": 0.6, "db": -4},
+    {"file": "smith_bone_hand/sfx_fist_03", "tune": 0.76, "at": 1.25, "length": 1.2, "fade": 0.6, "db": -2},
+    {"room": 0.45, "db": -19}],
+  "Рукоять_3_твёрдый-и-тяжёлый": [
+    {"file": "smith_shaft_heavy/medium_boulder_05", "tune": 0.88, "at": 0.0, "from": 0.137, "soft": 3, "length": 1.2, "fade": 0.5, "db": -1}],
+  "Рукоять_3б_ниже": [
+    {"file": "smith_shaft_heavy/medium_boulder_05", "tune": 0.836, "at": 0.0, "from": 0.144, "soft": 3, "length": 1.2, "fade": 0.5, "db": -1}]
+ }
+}

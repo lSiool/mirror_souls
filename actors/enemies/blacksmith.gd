@@ -60,6 +60,8 @@ const CAST_HOLD := 1.7
 const CAST_RECOVER := 1.4
 const CAST_CLIP := [[0.0, 0.3], [0.45, 0.85], [0.8, 1.22], [1.0, 1.42]]
 const CAST_PLANTED := 1.42
+## Рукоять входит в землю: звук негромкий, главное здесь — руки (выбор автора).
+const PLANT_DB := -9.0
 ## Пока руки бьют: дышит над молотом и снова налегает — к концу он там же, откуда выдёргивает рукоять.
 const CAST_LEAN := [[0.0, CAST_PLANTED], [0.5, 2.2], [1.0, 1.44]]
 ## Молот обратно в стойку — те же кадры назад: выдёргивает рукоять из земли, поднимает и опускает на руки.
@@ -753,6 +755,7 @@ func _plant() -> void:
 	var at := Vector3(hammer.global_position.x, global_position.y, hammer.global_position.z)
 	GroundHeave.spawn(get_parent(), at, 0.45, 0.5, SPIRIT_COLOR).settle_after(CAST_HOLD)
 	HitSpark.spawn(get_parent(), at, Color(0.5, 0.48, 0.45), 16)
+	Sfx.play(&"smith_plant", at, PLANT_DB)
 	Events.camera_shake_requested.emit(0.3, 0.2)
 
 

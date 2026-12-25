@@ -242,6 +242,7 @@ func hands(how: SpiritHand.Strike, leaves: bool) -> void:
 	player.health.current = player.health.max_health
 	smith.hand_strike = how
 	var chain: Array[Blacksmith.Blow] = [Blacksmith.Blow.HANDS]
+	Sfx.history.clear()
 	smith._begin(chain, -1.0)
 	var seen := 0
 	var first := 0.0
@@ -283,6 +284,9 @@ func hands(how: SpiritHand.Strike, leaves: bool) -> void:
 			break
 	check(seen >= 1, "рука поднялась")
 	check(get_tree().get_nodes_in_group(&"spirit_hands").is_empty(), "и ушла обратно под землю")
+	check(Sfx.history.count(&"smith_hand") == 2 and Sfx.variants(&"smith_hand") >= 2, "каждую из двух рук слышно один раз")
+	if smith.model.own_clips.has(EnemyModel.SMITH_CAST):
+		check(Sfx.history.count(&"smith_plant") == 1 and Sfx.variants(&"smith_plant") >= 2, "рукоять вошла в землю — слышно один раз")
 	if leaves:
 		check(hurt < 0.0, "ушедшего с круга не достаёт")
 	else:

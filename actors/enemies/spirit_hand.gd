@@ -57,6 +57,9 @@ const POSES := {
 		[1.8, -0.8, 0.3, 0.46, 0.5, 0.2, 0.9, 1.05, 0.8, 0.85, 2.0],
 	],
 }
+## Звук — одна запись на всю руку: земля рвётся, скрипит кость, на этой секунде — удар ладони. Ложится на удар любого вида.
+const STRIKE_HEARD := 1.25
+const HEARD_DB := 2.0
 const FINGERS := ["Index", "Middle", "Ring", "Little"]
 ## Ладонь к камере: пальцы веером, рад, и согнуты по-разному — иначе когти стоят ровной вилкой.
 const SPLAY := [-0.2, -0.05, 0.1, 0.28]
@@ -98,6 +101,7 @@ static func rise(parent: Node, at: Vector3, how: Strike, toward: float, hurts: f
 
 func _ready() -> void:
 	add_to_group(&"spirit_hands")
+	Sfx.play(&"smith_hand", global_position, HEARD_DB, maxf(STRIKE_HEARD - WARN[strike] - HIT_AT[strike], 0.0))
 	# Рука движется кадрами, а не тактами: со сглаживанием физики она мелькала над землёй до удара, а огонь отставал.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_mark = StandardMaterial3D.new()

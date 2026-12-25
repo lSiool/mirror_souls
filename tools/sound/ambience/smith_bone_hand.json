@@ -1,0 +1,30 @@
+{
+ "name": "smith_bone_hand",
+ "duration": 3,
+ "captions": {
+  "palm": {
+   "text": "Creature sound effect, a gigantic living skeletal hand slams its open palm on the ground: a massive heavy slap on damp earth, thick bones knock together, five claws dig into soil. One strike, close, organic, deep. High fidelity.",
+   "want": "A gigantic bone hand slams its palm on the ground."
+  },
+  "bones": {
+   "text": "Foley, a heavy bundle of huge thick bones is slammed down on soft damp earth in one blow, a deep hollow bone knock together with a massive earth thud. Close, organic, natural. High fidelity.",
+   "want": "A bundle of huge thick bones is slammed onto damp earth."
+  },
+  "beast": {
+   "text": "Monster sound effect, a colossal beast slams its clawed paw into the soil, one heavy meaty deep impact, knuckles crack, claws bite into dirt and drag. Organic, close, powerful. High fidelity.",
+   "want": "A colossal beast slams its clawed paw into the soil."
+  },
+  "fist": {
+   "text": "Foley for a giant creature, thick knuckles and joints crack as a huge limb crashes down flat on wet ground, one weighty organic thump with a short crunch of thick bone. High fidelity.",
+   "want": "A huge limb crashes down on wet ground with a crunch of thick bone."
+  },
+  "tear": {
+   "text": "Foley, soft wet soil and thick roots are slowly pushed apart from below, then torn open in one strong pull, moist earthy ripping, low and close, loose soft earth slides off. High fidelity.",
+   "want": "Soft wet soil and roots are torn open from below."
+  },
+  "arise": {
+   "text": "Creature sound effect, a huge bony arm forces its way up out of soft earth, muffled underground creaking of thick bone and joints, wet soil parts and slides. Low, organic, close. High fidelity.",
+   "want": "A huge bony arm forces its way out of soft earth, creaking bone and wet soil."
+  }
+ }
+}

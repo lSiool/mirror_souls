@@ -76,6 +76,8 @@ const EVENTS := {
 	&"smith_sweep": "enemy",
 	&"smith_launch": "enemy",
 	&"smith_spirit": "enemy",
+	&"smith_plant": "enemy",
+	&"smith_hand": "enemy",
 }
 
 ## Слои, которые звучат не каждый раз: [вероятность, пауза после звучания (с), сколько раз подряд
