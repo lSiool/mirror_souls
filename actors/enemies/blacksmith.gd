@@ -64,6 +64,9 @@ const SWEEP_STEP_DB := -4.0
 ## Прыжок: за столько секунд до отрыва земля под ним начинает трещать; сила вздымания.
 const HEAVE_BEFORE := 0.6
 const HEAVE_POWER := 1.25
+## Толчок: секунда файла smith_launch, на которой земля раскалывается, — ровно в миг отрыва.
+const LAUNCH_LOUD := 0.12
+const LAUNCH_DB := 6.0
 const RAM_STAMP := 0.6
 ## Доля замаха, когда отставленная нога встала в упор, и секунда этого удара в файле smith_stamp.
 const RAM_PLANT := 0.368
@@ -224,6 +227,7 @@ var _sweep_voice: AudioStreamPlayer3D
 var _sweep_stepped := false
 ## Земля под прыжком: трещины в присесте, в отрыве — дыбом.
 var _heave: GroundHeave
+var _launch_voice: AudioStreamPlayer3D
 var _ram_steps := 0
 var _ram_hit := false
 ## Каким клипом этот таран (true — молот поперёк груди) и сколько раз подряд уже был такой.
@@ -610,6 +614,7 @@ func _set_state(new_state: State) -> void:
 	if is_instance_valid(_heave) and state == State.WINDUP and new_state != State.ATTACK:
 		_heave.settle()
 		_heave = null
+		Sfx.stop(_launch_voice)
 	if state == State.WINDUP and _blow == Blow.SWEEP and new_state != State.ATTACK:
 		Sfx.stop(_sweep_voice)
 	var next := new_state
@@ -679,6 +684,7 @@ func _configure(blow: Blow, quick: bool) -> void:
 			windup_time = (LEAP_CLIP_WINDUP if _leap_clip() else LEAP_WINDUP) * k
 			attack_time = 1.6
 			_leap_down = -1.0
+			_launch_voice = null
 			attack_lunge = 0.0
 			recover_time = 1.2
 			attack_hitbox.damage = 38.0
@@ -1374,8 +1380,12 @@ func _update_extra(delta: float) -> void:
 		_ram_windup(delta)
 	elif state == State.WINDUP and _blow == Blow.SWEEP:
 		_sweep_sound()
-	elif state == State.WINDUP and _blow == Blow.LEAP and _heave == null and windup_time - _state_time <= HEAVE_BEFORE:
-		_heave = GroundHeave.spawn(get_parent(), global_position, HEAVE_POWER, HEAVE_BEFORE, SPIRIT_COLOR if phase == 2 else Color.BLACK)
+	elif state == State.WINDUP and _blow == Blow.LEAP:
+		var left := windup_time - _state_time
+		if _heave == null and left <= HEAVE_BEFORE:
+			_heave = GroundHeave.spawn(get_parent(), global_position, HEAVE_POWER, HEAVE_BEFORE, SPIRIT_COLOR if phase == 2 else Color.BLACK)
+		if _launch_voice == null and left <= LAUNCH_LOUD:
+			_launch_voice = Sfx.play(&"smith_launch", global_position, LAUNCH_DB)
 	if _blow == Blow.SWEEP and _sweep_clip() and state in [State.WINDUP, State.ATTACK, State.RECOVER]:
 		_sweep_step(delta)
 	_update_steps(delta)

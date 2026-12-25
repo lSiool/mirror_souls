@@ -5,6 +5,7 @@
   "Толчок_2_мощный-отрыв-ярче": [{"file": "smith_launch/medium_launch_22", "db": 0, "highpass": 40, "length": 1.6, "fade": 0.9}],
   "Толчок_3_раскол-с-разгоном": [{"file": "smith_launch/medium_launch_59", "db": 0, "highpass": 40, "length": 1.6, "fade": 0.8}],
   "Толчок_4_раскол-и-комья": [{"file": "smith_launch/medium_launch_31", "db": 0, "highpass": 40, "length": 1.7, "fade": 0.9}],
+  "Толчок_4б_ниже": [{"file": "smith_launch/medium_launch_31", "tune": 0.95, "db": 0, "highpass": 40, "length": 1.8, "fade": 0.9}],
   "Толчок_5_из-ролика-H3": [{"file": "smith_h3/launch_s1", "db": 0, "from": 1.4, "highpass": 45, "length": 1.7, "fade": 1.1, "soft": 15}],
   "Толчок_6_H3-и-мощный-отрыв": [
     {"file": "smith_h3/launch_s1", "db": -3, "from": 1.4, "highpass": 35, "lowpass": 160, "length": 1.6, "fade": 1.0, "soft": 15},

@@ -74,6 +74,7 @@ const EVENTS := {
 	&"smith_step": "enemy",
 	&"smith_slam": "enemy",
 	&"smith_sweep": "enemy",
+	&"smith_launch": "enemy",
 }
 
 ## Слои, которые звучат не каждый раз: [вероятность, пауза после звучания (с), сколько раз подряд

@@ -260,6 +260,7 @@ func leap() -> void:
 	var own := smith.model.own_clips.has(EnemyModel.SMITH_LEAP)
 	check(warned > (0.85 if own else 0.5), "замах предупреждает (%.2f с)" % warned)
 	check(cracked and smith._heave == null, "земля под ним трещит в присесте и вздымается в отрыве")
+	check(Sfx.history.count(&"smith_launch") == 1 and Sfx.variants(&"smith_launch") >= 2, "отрыв слышен один раз: земля раскалывается")
 	check(top > 2.0, "взлетает (%.1f м)" % top)
 	check(landed > 0.0 and struck - landed < 0.3, "удар сразу за стопами (через %.2f с)" % (struck - landed))
 	check(Sfx.history.count(&"smith_slam") == 1, "приземление с молотом слышно один раз")
