@@ -1,7 +1,7 @@
 extends Node
 ## Видео приёмов Кузнеца в его комнате (§6.3), герой неуязвимый. Печатает замеры по кадрам: угол молота, высота навершия,
 ## разрыв хвата. moves — какие приёмы (MOVES), по умолчанию удары сверху; таран: первый — в героя, второй — мимо, в стену;
-## phase2 — в темпе второй фазы, с горящим молотом.
+## phase2 — в темпе второй фазы, с горящим молотом; near — крупно и светло, камера едет за ним (материал, ноги).
 ##
 ##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/smith_slam_video.tscn -- moves=sweep,ram,knee
 
@@ -26,6 +26,7 @@ var _player: Player
 var _cam: Camera3D
 ## Камера едет за Кузнецом (таран).
 var _follow := false
+var _near := false
 
 
 func _ready() -> void:
@@ -202,9 +203,13 @@ func _film(smith: Blacksmith) -> void:
 	cam.look_at_from_position(at + Vector3(0.0, 0.4, 11.5), at)
 	cam.make_current()
 	_cam = cam
+	_near = "near" in OS.get_cmdline_user_args()
+	if _near:
+		# Своя оптика — без размытия дальнего плана комнаты.
+		cam.attributes = CameraAttributesPractical.new()
 	for x: float in [-4.0, 5.0]:
 		var lamp := OmniLight3D.new()
-		lamp.light_energy = 7.0
+		lamp.light_energy = 22.0 if _near else 7.0
 		lamp.omni_range = 16.0
 		cam.add_child(lamp)
 		lamp.global_position = at + Vector3(x, 2.5, 5.0)
@@ -222,6 +227,10 @@ func _process(_delta: float) -> void:
 	if _follow:
 		_cam.global_position.x = _smith.global_position.x - 1.5
 		_cam.fov = 46.0
+	if _near:
+		_cam.global_position = _smith.global_position + Vector3(0.0, 1.5, 6.5)
+		_cam.rotation = Vector3(-0.06, 0.0, 0.0)
+		_cam.fov = 32.0
 	var model := _smith.model
 	print("SLAM %d %s x=%.2f y=%.2f hx=%.2f t=%.2f clip=%s/%s/%.1f angle=%.2f roll=%.2f head=%.2f gap=%.3f right=%.2f left=%.2f" % [Engine.get_frames_drawn(),
 		Dummy.State.keys()[_smith.state], _smith.global_position.x, _smith.global_position.y, _smith.hammer_head.global_position.x, _smith._state_time, "%.2f" % model.hero.anim.current_animation_position if model.clip_leads else "-", model.hero.anim.is_playing(), model.hero.anim.speed_scale,

@@ -1,0 +1,11 @@
+{
+ "zones": {"k": 10, "xyz": 0.0, "lw": 0.6, "mr": 0.0, "seed": 1, "smooth": 4},
+ "materials": {"0": "leather", "1": "fabric", "2": "fabric", "3": "fabric", "4": "leather", "5": "leather",
+  "6": "leather", "7": "fabric", "8": "fabric", "9": "leather"},
+ "rules": [
+  {"zones": "all", "box": {"y": [0.89, 1.0], "x": [0.42, 0.58], "z": [0.38, 1.0]}, "material": "iron_forged"},
+  {"zones": [4, 5, 6, 7], "box": {"y": [0.77, 0.88], "x": [0.6, 1.0]}, "material": "iron_rusty"},
+  {"zones": [4], "box": {"y": [0.5, 0.69], "x": [0.75, 1.0]}, "material": "iron_rusty"}
+ ],
+ "delight": 0.0
+}
