@@ -296,7 +296,8 @@ func _setup(body_material: Material) -> void:
 	lean.scale = Vector3.ONE * size
 	add_child(lean)
 	hero = HeroModel.new()
-	if OWN_MODELS.has(look):
+	# Файла модели может не быть (Creep — не в git, лицензия): тогда враг остаётся на манекене.
+	if OWN_MODELS.has(look) and ResourceLoader.exists(OWN_MODELS[look]):
 		# Своя модель вместо манекена: HeroModel берёт первого ребёнка как модель, клипы — общие с манекеном.
 		var own := (load(OWN_MODELS[look]) as PackedScene).instantiate() as Node3D
 		# Модель с клипами (.glb с анимациями, Creep) — её плеер; клипы модели — источник «@» в OWN_CLIPS.
@@ -701,6 +702,9 @@ func update(delta: float) -> void:
 	var attack: Array = enemy._model_attack()
 	if attack.is_empty():
 		attack = ATTACKS.get(look, ATTACKS[SOLDIER])
+		if not hero.anim.has_animation(attack[0]):
+			# Клип лежал в файле модели, а его нет (Creep) — бьёт как манекен.
+			attack = ATTACKS[SOLDIER]
 	var clip: StringName = attack[0]
 	var length := hero.anim.get_animation(clip).length
 	var hit: float = length * attack[1]
