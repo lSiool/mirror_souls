@@ -24,8 +24,9 @@ static func make(weapon: WeaponData) -> WeaponFlame:
 
 func _init() -> void:
 	name = &"WeaponFlame"
-	var fire := Flame.make(Vector2(0.16, 0.32))
+	var fire := Flame.make(Vector2(0.24, 0.42))
 	fire.position = Vector3(0.0, 0.05, 0.0)
+	fire.trails = true
 	add_child(fire)
 	light = OmniLight3D.new()
 	light.light_color = COLOR

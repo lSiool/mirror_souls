@@ -185,6 +185,7 @@ func _set_kind(of_kind: ArrowData) -> void:
 		add_to_group(&"open_flame")
 		var flame := Flame.make(Vector2(0.22, 0.34))
 		flame.position = Vector3(0.0, -0.06, 0.0)
+		flame.trails = true
 		add_child(flame)
 		var light := OmniLight3D.new()
 		light.light_color = kind.tip_color

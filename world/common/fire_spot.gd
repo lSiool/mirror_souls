@@ -1,17 +1,17 @@
 class_name FireSpot
 extends Node3D
-## Очаг пожара в деревне (§9.2): слоёный огонь без текстур — мягкая подсветка у основания, широкие
-## тусклые языки сзади и узкие яркие спереди (Flame), столб дыма, искры и дрожащий свет. Слои разной
-## глубины и яркости не дают огню выглядеть наклейкой рядом с рисованными моделями.
+## Очаг пожара в деревне (§9.2): слоёный огонь — мягкая подсветка у основания, высокое тусклое пламя сзади и
+## широкое яркое спереди (Flame), столб дыма, искры и дрожащий свет. Слои разной глубины и яркости не дают
+## огню выглядеть наклейкой рядом с рисованными моделями.
 ## Огонь поджигает смолу (TarPool, §6.2): очаг — в группе fire_source.
 
 const GLOW_SHADER := preload("res://effects/fire/fire_glow.gdshader")
 const SMOKE_SHADER := preload("res://effects/fire/fire_smoke.gdshader")
 const FLICKER_SPEED := 9.0
-const BACK_TONGUES := 3
-const FRONT_TONGUES := 4
-## Прозрачность задних языков: они тусклее и шире, передние — ярче и уже.
-const BACK_FADE := 0.5
+## Ширина одного костра на земле в высотах: шире очаг — костров несколько.
+const BED_WIDE := 1.35
+## Прозрачность заднего пламени: оно тусклее переднего.
+const BACK_FADE := 0.6
 
 static var _glows := {}
 static var _smoke_material: ShaderMaterial
@@ -67,17 +67,16 @@ func touches(at: Vector3, radius: float) -> bool:
 	return absf(local.x) <= size.x * 0.5 + radius and local.y >= -radius and local.y <= size.y + radius
 
 
-## Костёр и пожар на земле: свечение, тусклые широкие языки, поверх них — узкие яркие.
+## Костёр и пожар на земле: свечение, сзади — высокие тусклые языки, спереди — широкие яркие костры.
 func _build_ground() -> void:
 	_glow(Vector2(size.x * 2.0, size.y * 1.3), Vector3(0.0, size.y * 0.3, 0.1), 0.45)
-	for i in BACK_TONGUES:
-		var k := float(i) / float(BACK_TONGUES - 1) - 0.5
-		var height := size.y * (1.0 - absf(k) * 0.8) * randf_range(0.9, 1.15)
-		_tongue(Vector2(size.x * 0.75, height), Vector3(k * size.x * 0.7, 0.0, -0.12), BACK_FADE)
-	for i in FRONT_TONGUES:
-		var k := (float(i) + 0.5) / float(FRONT_TONGUES) - 0.5 + randf_range(-0.06, 0.06)
-		var height := size.y * (1.0 - absf(k) * 0.9) * randf_range(0.55, 1.05)
-		_tongue(Vector2(size.x * 0.42, height), Vector3(k * size.x * 0.85, 0.0, 0.05 * (i % 2)))
+	var beds := maxi(roundi(size.x / (size.y * BED_WIDE)), 1)
+	var step := size.x / beds
+	for i in beds:
+		var x := (i + 0.5) * step - size.x * 0.5
+		_tongue(Vector2(step * 0.95, size.y * randf_range(1.05, 1.25)), Vector3(x + randf_range(-0.15, 0.15) * step, 0.0, -0.12), BACK_FADE)
+		var height := size.y * randf_range(0.75, 0.95)
+		_tongue(Vector2(maxf(step * 1.3, height * 1.05), height), Vector3(x, 0.0, 0.05 * (i % 2)))
 
 
 ## surface — поверхность под огнём (Flame.make): по умолчанию ровная, на крыше — скат.
