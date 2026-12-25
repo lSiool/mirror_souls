@@ -1092,6 +1092,45 @@ rotation = Vector3(0.12, 0, 0)
 size = Vector3(0.8, 2.2, 0.06)
 material = SubResource("Mat_moonpane")
 
+[node name="HomeDark" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.7, 1.1, -3.19)
+size = Vector3(1.0, 2.2, 0.04)
+material = SubResource("Mat_char")
+
+[node name="HomeDoor" type="Node3D" parent="Decor"]
+position = Vector3(3.7, 0, -3.0)
+
+[node name="Leaf" type="Node3D" parent="Decor/HomeDoor"]
+position = Vector3(-0.5, 0, -0.14)
+
+[node name="Board" type="CSGBox3D" parent="Decor/HomeDoor/Leaf"]
+position = Vector3(0.5, 1.1, 0.0)
+size = Vector3(1.0, 2.2, 0.07)
+material = SubResource("Mat_wood")
+
+[node name="Handle" type="CSGBox3D" parent="Decor/HomeDoor/Leaf"]
+position = Vector3(0.88, 1.05, 0.05)
+size = Vector3(0.05, 0.16, 0.05)
+material = SubResource("Mat_iron")
+
+[node name="HomeWindow" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.7, 3.2, -3.18)
+size = Vector3(0.8, 0.8, 0.06)
+material = SubResource("Mat_char")
+
+[node name="HomeLight" type="Node3D" parent="Decor"]
+
+[node name="Glow" type="CSGBox3D" parent="Decor/HomeLight"]
+position = Vector3(3.7, 3.2, -3.14)
+size = Vector3(0.7, 0.7, 0.04)
+material = SubResource("Mat_window")
+
+[node name="Light" type="OmniLight3D" parent="Decor/HomeLight"]
+position = Vector3(3.7, 3.1, -2.4)
+light_color = Color(1.0, 0.7, 0.4, 1)
+light_energy = 1.2
+omni_range = 5.0
+
 [node name="TruthMirrorFrame" type="CSGBox3D" parent="Decor"]
 position = Vector3(7.0, 2.7, -3.14)
 size = Vector3(0.95, 1.35, 0.08)
@@ -1331,6 +1370,9 @@ script = ExtResource("npc")
 npc_name = "Стекольщик"
 lines = PackedStringArray("Стекло пережило огонь лучше, чем люди. Будем стеклить заново.", "Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", "Травница пропала в ту ночь. Её прилавок так и стоит пустой.", "Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать.")
 look_color = Color(0.26, 0.24, 0.3, 1)
+look = &"glassblower"
+home_door = NodePath("../../Decor/HomeDoor")
+home_light = NodePath("../../Decor/HomeLight")
 tells_rumors = true
 after_flag = &"herbalist_rescued"
 lines_after = PackedStringArray("Травница вернулась! Говорит, её держали разбойники на поваленном дубе.", "Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", "Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать.")

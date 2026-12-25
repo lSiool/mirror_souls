@@ -27,6 +27,11 @@ extends Interactable
 @export var appear_flag: StringName
 ## Рассказывает слухи (Rumors, §8.14): каждый разговор — намёк на ловушку или засаду в одном из последних открытых мест.
 @export var tells_rumors := false
+## Живой облик (NpcModel.LOOKS): модель и клипы. Пусто или нет файла — капсула.
+@export var look: StringName
+## Дверь его дома (первый ребёнок — створка) и свет в окне, пока он дома: иногда житель уходит к себе (NpcModel).
+@export var home_door: NodePath
+@export var home_light: NodePath
 @export var look_color := Color(0.3, 0.26, 0.22)
 ## На сколько фигура стоит глубже плоскости героя.
 @export var look_depth := 1.2
@@ -35,9 +40,13 @@ extends Interactable
 ## Глагол подсказки: «Поговорить: Кузнец», «Осмотреть: Прилавок».
 @export var prompt_verb := "Поговорить"
 
+## Живой облик, если есть.
+var model: NpcModel
+
 var _next := 0
 ## Какие реплики звучали в прошлый раз: сменились (после события) — начинаем их с первой.
 var _after_pool := false
+var _hero: Player
 
 
 func _ready() -> void:
@@ -63,6 +72,15 @@ func _ready() -> void:
 		crate_mesh.position = Vector3(0.0, look_box.y * 0.5, -look_depth)
 		add_child(crate_mesh)
 		return
+	model = NpcModel.build(look)
+	if model:
+		model.position.z = -look_depth
+		model.door = get_node_or_null(home_door)
+		model.home_light = get_node_or_null(home_light)
+		if model.home_light:
+			model.home_light.visible = false
+		add_child(model)
+		return
 	var body := CapsuleMesh.new()
 	body.radius = 0.36
 	body.height = 1.7
@@ -81,7 +99,14 @@ func _ready() -> void:
 	add_child(head_mesh)
 
 
+func _process(_delta: float) -> void:
+	# Ушёл к себе — говорить не с кем, подсказка пропадает (Player смотрит на enabled).
+	if model:
+		enabled = model.is_here()
+
+
 func interact(by: Player) -> void:
+	_hero = by
 	if timeline != &"":
 		Story.talk(timeline)
 		return
@@ -118,3 +143,5 @@ func interact(by: Player) -> void:
 
 func _say(text: String) -> void:
 	Events.message.emit("%s: %s" % [npc_name, text])
+	if model:
+		model.talk(_hero, clampf(text.length() * 0.06, 2.5, 7.0))

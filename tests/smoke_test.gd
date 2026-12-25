@@ -3923,6 +3923,8 @@ func suite() -> void:
 	for rumor_room: StringName in Rumors.LINES:
 		game_state.flags.erase(Rumors.flag(rumor_room))
 	game_state.flags.erase(Rumors.INTRO_FLAG)
+	# По игровому времени он бывает у себя дома (NpcModel) — здесь он нужен на месте.
+	game_state.play_seconds = 0.0
 	await put(room_node("Objects/Glassblower").global_position + Vector3(0.0, 0.1, 0.0))
 	await seconds(0.2)
 	var told: Array[String] = []

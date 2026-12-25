@@ -641,6 +641,16 @@ ch.box(d, "FurnaceFire", (5.5, 1.1, -2.16), (1.0, 0.9, 0.08), "fire")
 ch.light(d, "FurnaceLight", (5.5, 1.5, -0.8), (1.0, 0.5, 0.2), 2.6, 9.0)
 for i, x in enumerate((9.6, 10.5, 11.3)):
     ch.box(d, f"Pane{i}", (x, 1.1, -2.2), (0.8, 2.2, 0.06), "moonpane", rot=(0.12, 0, 0))
+# Дверь в дом стекольщика и окно над ней: он иногда уходит к себе (NpcModel), тогда в окне свет.
+ch.box(d, "HomeDark", (3.7, 1.1, -3.19), (1.0, 2.2, 0.04), "char")
+ch.node("HomeDoor", 'type="Node3D"', d, ["position = Vector3(3.7, 0, -3.0)"])
+ch.node("Leaf", 'type="Node3D"', f"{d}/HomeDoor", ["position = Vector3(-0.5, 0, -0.14)"])
+ch.box(f"{d}/HomeDoor/Leaf", "Board", (0.5, 1.1, 0.0), (1.0, 2.2, 0.07), "wood")
+ch.box(f"{d}/HomeDoor/Leaf", "Handle", (0.88, 1.05, 0.05), (0.05, 0.16, 0.05), "iron")
+ch.box(d, "HomeWindow", (3.7, 3.2, -3.18), (0.8, 0.8, 0.06), "char")
+ch.node("HomeLight", 'type="Node3D"', d, [])
+ch.box(f"{d}/HomeLight", "Glow", (3.7, 3.2, -3.14), (0.7, 0.7, 0.04), "window")
+ch.light(f"{d}/HomeLight", "Light", (3.7, 3.1, -2.4), (1.0, 0.7, 0.4), 1.2, 5.0)
 # Зеркало правды (§8.14): старое, в чёрной железной раме, на стене мастерской за верстаком — стекольщик в него глядит.
 ch.box(d, "TruthMirrorFrame", (7.0, 2.7, -3.14), (0.95, 1.35, 0.08), "iron")
 ch.box(d, "TruthMirror", (7.0, 2.7, -3.09), (0.75, 1.15, 0.03), "moonpane")
@@ -698,7 +708,8 @@ npc(ch, "Glassblower", 7.5, "Стекольщик",
      "Травница пропала в ту ночь. Её прилавок так и стоит пустой.",
      "Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать."],
     (0.26, 0.24, 0.3),
-    ['tells_rumors = true', 'after_flag = &"herbalist_rescued"',
+    ['look = &"glassblower"', f'home_door = NodePath("../../{d}/HomeDoor")', f'home_light = NodePath("../../{d}/HomeLight")',
+     'tells_rumors = true', 'after_flag = &"herbalist_rescued"',
      'lines_after = PackedStringArray("Травница вернулась! Говорит, её держали разбойники на поваленном дубе.", '
      '"Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", '
      '"Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать.")'])
