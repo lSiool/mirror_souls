@@ -45,9 +45,10 @@ const OWN_MODELS := {
 	# Безмолвный Кузнец (2026-11-17): A-поза по листу автора → TRELLIS → авториг Mixamo; рост модели 1,85 м, ×SIZE.
 	BLACKSMITH: "res://assets/characters/silent_smith/silent_smith.glb",
 }
-## Сила блика у ткани и кожи своей модели с размеченными материалами (0,5 — обычная): цвет там почти чёрный, и обычный
+## Сила блика у ткани своей модели с размеченными материалами (0,5 — обычная): цвет там почти чёрный, и обычный
 ## блик красит его в серый. Железа не касается. Из .glb Godot это число не берёт.
-const SPECULAR := {BLACKSMITH: 0.12}
+## Второе число — кожа (отдельный материал `leather`, body_materials.py): слегка лоснится.
+const SPECULAR := {BLACKSMITH: Vector2(0.12, 0.3)}
 ## Торс своей модели толще манекена — руки из клипов уходят в тело; ArmRoom отводит их на край.
 ## Полуоси торса вбок и вперёд-назад, доли длины таз → шея (замер по сетке в Blender).
 const ARM_ROOM := {WEREWOLF_YOUNG: Vector2(0.37, 0.45)}
@@ -321,7 +322,9 @@ func _setup(body_material: Material) -> void:
 		if SPECULAR.has(look):
 			for part: MeshInstance3D in own.find_children("*", "MeshInstance3D", true, false):
 				for i in part.mesh.get_surface_count():
-					(part.mesh.surface_get_material(i) as BaseMaterial3D).metallic_specular = SPECULAR[look]
+					var material := part.mesh.surface_get_material(i) as BaseMaterial3D
+					var shine: Vector2 = SPECULAR[look]
+					material.metallic_specular = shine.y if material.resource_name == "leather" else shine.x
 		hero.add_child(own)
 	lean.add_child(hero)
 	var mesh := hero.find_child("Mannequin", true, false) as MeshInstance3D
