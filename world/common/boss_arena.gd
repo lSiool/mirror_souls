@@ -23,6 +23,8 @@ const INTRO_MAX := 8.0
 @export var left_x := -12.0
 @export var right_x := 12.0
 @export var height := 8.0
+## Цвет дыма в стенах — цвет силы босса (§6.3); осколки у всех одни.
+@export var wall_tint := FogGate.TINT
 
 var walls: ArenaWalls
 var _boss: Dummy
@@ -39,6 +41,7 @@ func _ready() -> void:
 	walls.left_x = left_x
 	walls.right_x = right_x
 	walls.height = height
+	walls.tint = wall_tint
 	add_child(walls)
 	_boss = get_node_or_null(boss_path) as Dummy
 	if _boss == null or _boss.is_queued_for_deletion():

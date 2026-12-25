@@ -126,3 +126,11 @@ TRELLIS.2 раздаёт металл и низкую шероховатость
   - TRELLIS.2 / Pixal3D — MIT; кодировщик картинки DINOv3 (TRELLIS и Hi3D) — лицензия Meta (TRY_LIST «До релиза»).
   - Модели FLUX 3 закрыты условиями: новые файлы автор скачивает сам из-под своего аккаунта Hugging Face.
 - **Детали в 3D:** тонкие плоскости и стекло TRELLIS передаёт плохо, если на картинке они прозрачные. Лучше просить в описании «solid reflective glass».
+
+## Стена арены (2026-12-25)
+
+Картинки — `gen3.py … --style none` (серебро на чёрном, вид строго спереди), в игру — серыми: цвет даёт шейдер.
+- **Дым** (`effects/arena_wall/fog.webp`): `fx_wall_fog`, вариант C (Z-Image), 768×1536, сид 41 — «A towering curtain of dense ghostly fog, thick vertical billows…»; `tools/fx/wall_texture.py <картинка> fog --white 0.75`.
+- **Осколки** (`shards.webp`, 24 штуки): `fx_wall_shards`, вариант A (FLUX 3), сид 41 — «Hundreds of broken antique mirror shards hanging in the air…» (острые) и `fx_shard_set`, вариант A, 1344×1344, сиды 11–13 — «Specimen sheet of twelve separate long broken antique mirror shards…» (широкие с дымчатым лицом); `tools/fx/shard_sheet.py <острые>:0.2:15 <r01>:0.1:3 <r02>:0.1:3 <r03>:0.1:3`.
+- Полные описания — в `meta.json` рядом с картинками (`ComfyUI/output/mirror_souls/<имя>/`).
+- **Цена** (RTX 5070 Ti, `tools/fx/wall_cost.tscn`): 1080p — кадр 0,63 мс без стены, 0,69 со стеной, 0,75 с отражением; 4K — 2,00 / 2,22 / 2,42 мс.

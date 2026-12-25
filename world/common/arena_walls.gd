@@ -11,6 +11,9 @@ const PULL_TINT := Color(0.55, 0.5, 0.85)
 var left_x := -12.0
 var right_x := 12.0
 var height := 8.0
+## Цвет стен — по боссу или месту.
+var tint := FogGate.TINT
+var bright := 1.0
 
 var gates: Array[FogGate] = []
 var closed := false
@@ -27,6 +30,9 @@ func close() -> void:
 	for x in [left_x, right_x]:
 		var gate := FogGate.new()
 		gate.height = height
+		gate.tint = tint
+		gate.bright = bright
+		gate.inward = 1.0 if x == left_x else -1.0
 		add_child(gate)
 		gate.global_position = Vector3(x, global_position.y, 0.0)
 		gate.rise()
