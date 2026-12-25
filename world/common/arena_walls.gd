@@ -13,7 +13,7 @@ var right_x := 12.0
 var height := 8.0
 ## Цвет стен — по боссу или месту.
 var tint := FogGate.TINT
-var bright := 1.0
+var bright := FogGate.BRIGHT
 
 var gates: Array[FogGate] = []
 var closed := false
