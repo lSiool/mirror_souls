@@ -1,0 +1,7 @@
+{
+ "folder": "",
+ "hits": {
+  "Дух_запасной_1": [{"file": "smith_whole/medium_possess_01", "db": 0, "tune": 0.9, "highpass": 40, "length": 5.7, "fade": 0.5, "soft": 60}],
+  "Дух_запасной_2": [{"file": "smith_whole/sfx_possess_03", "db": 0, "tune": 0.75, "highpass": 40, "length": 5.7, "fade": 0.5, "soft": 60}]
+ }
+}

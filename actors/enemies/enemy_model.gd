@@ -67,6 +67,8 @@ const SMITH_RAM_LOW := &"Smith_Ram_Low"
 const SMITH_BRAKE_LOW := &"Smith_Brake_Low"
 ## Прыжок второй фазы: замах от земли, полёт, удар в выпаде.
 const SMITH_LEAP := &"Smith_Leap"
+## Зовёт руки духа: вбил конец рукояти в землю и держит молот отвесно.
+const SMITH_CAST := &"Smith_Cast"
 const SMITH_STAGGER := &"Smith_Stagger"
 ## Между ударами (2026-12-22): стоит и идёт с молотом перед собой — по кругу (prop_loop), вместо волока за спиной.
 const SMITH_GUARD := &"Smith_Guard"
@@ -80,6 +82,7 @@ BLACKSMITH: {
 	SMITH_RAM_LOW: ["res://assets/characters/silent_smith/clips/smith_ram_low.glb", "prop"],
 	SMITH_BRAKE_LOW: ["res://assets/characters/silent_smith/clips/smith_ram_low.glb", "prop"],
 	SMITH_LEAP: ["res://assets/characters/silent_smith/clips/smith_leap.glb", "prop"],
+	SMITH_CAST: ["res://assets/characters/silent_smith/clips/smith_cast.glb", "prop"],
 	SMITH_STAGGER: ["res://assets/characters/silent_smith/clips/smith_stagger.glb", "prop"],
 	SMITH_GUARD: ["res://assets/characters/silent_smith/clips/smith_guard.glb", "prop_loop"],
 	SMITH_WALK: ["res://assets/characters/silent_smith/clips/smith_walk.glb", "prop_loop"],

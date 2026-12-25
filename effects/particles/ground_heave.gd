@@ -86,6 +86,11 @@ func settle() -> void:
 	_fade(0.4)
 
 
+## Только трещины: погаснут сами через wait секунд.
+func settle_after(wait: float) -> void:
+	create_tween().tween_callback(settle).set_delay(wait)
+
+
 func _fade(wait: float) -> void:
 	var fade := create_tween()
 	fade.tween_property(_crack_material, "emission_energy_multiplier", 0.0, minf(wait, 0.9))
@@ -229,4 +234,7 @@ func _dust(count: int, life: float, box: Vector3, slow: float, fast: float, spre
 	dust.mesh = quad
 	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(dust)
+	# Первый кадр частицы рисуются ещё без своего цвета — тёмным шаром в одной точке.
+	dust.transparency = 1.0
+	dust.create_tween().tween_property(dust, "transparency", 0.0, 0.1).set_delay(0.05)
 	return dust

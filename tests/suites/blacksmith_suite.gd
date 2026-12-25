@@ -36,6 +36,7 @@ func body() -> void:
 			break
 	check(gap < 0.02, "падает на колено с молотом в руке (разрыв до %.3f м)" % gap)
 	check(not smith._scene_running, "вторая фаза началась")
+	check(Sfx.history.count(&"smith_spirit") == 1 and Sfx.variants(&"smith_spirit") >= 2, "полёт духа слышен один раз")
 	check(music.track == &"boss_blacksmith_phase2_1" and music.playing, "со второй фазой вступил её трек (%s)" % music.track)
 
 	var with_clip := smith.model.own_clips.has(EnemyModel.SMITH_SLAM)

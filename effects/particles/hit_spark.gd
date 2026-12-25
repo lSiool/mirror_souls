@@ -6,8 +6,9 @@ extends CPUParticles3D
 static func spawn(parent: Node, at: Vector3, color: Color, amount := 14) -> void:
 	var spark := HitSpark.new()
 	spark.amount = amount
+	# Место — до входа в дерево: иначе первые искры вылетают из начала координат родителя.
+	spark.position = (parent as Node3D).to_local(at) if parent is Node3D else at
 	parent.add_child(spark)
-	spark.global_position = at
 	spark.color = color
 	spark.emitting = true
 

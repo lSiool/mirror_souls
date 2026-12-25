@@ -10,6 +10,9 @@ r"""Движение video2rig -> клип .glb на скелете игры (б
 ground=50,67 (последним) — прыжок: в этих кадрах клипа (24 к/с) высота прыжка вычитается, нижняя стопа остаётся на полу —
 в игре вверх поднимает физика.
 
+feet=stand (последним) — удар с места: обе стопы весь клип стоят, как в первом кадре, ноги сгибаются под тазом. Для роликов,
+где персонаж переступает посреди удара.
+
 Предмет: имя объекта, точка конца рукояти и направление вдоль неё в стартовой позе (build_stance.py). В .glb он — узел
 <Имя>Grip: начало — на конце рукояти, +Y в Godot — вдоль неё к навершию, как у узла молота Кузнеца.
 """
@@ -18,6 +21,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 a = sys.argv[sys.argv.index('--') + 1:]
+feet = a.pop() if a[-1] == 'feet=stand' else None
 ground = [float(x) for x in a.pop().split('=')[1].split(',')] if a[-1].startswith('ground=') else None
 out, name, prop = a[0], a[1], a[2:]
 sc = bpy.context.scene
@@ -36,6 +40,41 @@ def spun(pb, rot, head):
     """Кость с поворотом rot и началом head (пространство скелета)."""
     pb.matrix = Matrix.Translation(head) @ rot.to_4x4()
     bpy.context.view_layer.update()
+
+
+def reach(up, low, end, to_point, end_rot):
+    """Две кости (плечо и предплечье, бедро и голень) дотягивают конец end до точки; сустав остаётся в своей плоскости."""
+    s, e, w = up.matrix.translation.copy(), low.matrix.translation.copy(), end.matrix.translation.copy()
+    a, b = (e - s).length, (w - e).length
+    d = min(max((to_point - s).length, abs(a - b) + 1e-3), a + b - 1e-3)
+    to = (to_point - s).normalized()
+    side_way = (e - s) - to * (e - s).dot(to)
+    along = (a * a - b * b + d * d) / (2 * d)
+    joint = s + to * along + side_way.normalized() * max(a * a - along * along, 0) ** .5
+    r_up = between((e - s).normalized(), (joint - s).normalized()) @ up.matrix.to_3x3()
+    r_low = between((w - e).normalized(), (s + to * d - joint).normalized()) @ low.matrix.to_3x3()
+    spun(up, r_up, s)
+    spun(low, r_low, low.matrix.translation)
+    spun(end, end_rot, end.matrix.translation)
+    return (to_point - w).length
+
+
+def stand():
+    """Удар с места: стопы и носки весь клип — как в первом кадре."""
+    sc.frame_set(f0)
+    legs = {s: [arm.pose.bones[f'mixamorig_{s}{n}'] for n in ('UpLeg', 'Leg', 'Foot', 'ToeBase')] for s in ('Left', 'Right')}
+    rest = {s: (b[2].matrix.copy(), b[3].rotation_quaternion.copy()) for s, b in legs.items()}
+    worst = {}
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        for s, (up, low, foot, toe) in legs.items():
+            spot, toe_turn = rest[s]
+            far = reach(up, low, foot, spot.translation, spot.to_3x3())
+            worst[s] = max(worst.get(s, (0, 0)), (far, f - f0))
+            toe.rotation_quaternion = toe_turn
+            for pb in (up, low, foot, toe):
+                pb.keyframe_insert('rotation_quaternion', frame=f)
+    print('STAND стопа возвращена на место, до м (кадр):', {k: (round(v[0], 3), v[1]) for k, v in worst.items()})
 
 
 def hold(stance, at, way, ob):
@@ -62,19 +101,7 @@ def hold(stance, at, way, ob):
             rot = between(m.to_3x3() @ lean, axis) @ m.to_3x3()
             spot = m @ palm
             wrist = base + axis * (spot - base).dot(axis) - rot @ palm
-            s, e, w = up.matrix.translation.copy(), low.matrix.translation.copy(), m.translation.copy()
-            a, b = (e - s).length, (w - e).length
-            d = min(max((wrist - s).length, abs(a - b) + 1e-3), a + b - 1e-3)
-            to = (wrist - s).normalized()
-            side_way = (e - s) - to * (e - s).dot(to)
-            along = (a * a - b * b + d * d) / (2 * d)
-            elbow = s + to * along + side_way.normalized() * max(a * a - along * along, 0) ** .5
-            r_up = between((e - s).normalized(), (elbow - s).normalized()) @ up.matrix.to_3x3()
-            r_low = between((w - e).normalized(), (s + to * d - elbow).normalized()) @ low.matrix.to_3x3()
-            worst[side] = max(worst.get(side, (0, 0)), ((wrist - w).length, f))
-            spun(up, r_up, s)
-            spun(low, r_low, low.matrix.translation)
-            spun(hand, rot, hand.matrix.translation)
+            worst[side] = max(worst.get(side, (0, 0)), (reach(up, low, hand, wrist, rot), f))
             for pb in (up, low, hand):
                 pb.keyframe_insert('rotation_quaternion', frame=f)
     print('HOLD наибольший сдвиг кисти, м (кадр):', {k: (round(v[0], 3), v[1]) for k, v in worst.items()})
@@ -106,6 +133,8 @@ def stay(ob):
 
 
 keep = {arm}
+if feet:
+    stand()
 if ground:
     stay(bpy.data.objects[prop[0]] if prop else None)
 if prop:

@@ -24,6 +24,11 @@ const PHASE_SPEEDUP := 0.8
 ## Переход: сколько дух летит прочь и обратно. Вместе — вступление песни второй фазы до риффа (RoomMusic.SECOND_PHASE).
 const SPIRIT_OUT := 2.6
 const SPIRIT_IN := 3.0
+## Полёт духа — одна запись на весь путь: удар в ней — на SPIRIT_OUT + SPIRIT_IN, когда он входит в грудь.
+const SPIRIT_DB := 6.0
+## Огонь на навершии во второй фазе: место, размер пламени, м.
+const HAMMER_FIRE := [[Vector3(-0.28, -0.1, 0.0), Vector2(0.5, 0.7)], [Vector3(0.05, -0.05, 0.05), Vector2(0.8, 1.25)],
+	[Vector3(0.32, -0.1, -0.05), Vector2(0.5, 0.75)]]
 const INTRO_RANGE := 7.0
 const SPIRIT_COLOR := Color(0.55, 0.3, 0.95)
 const SMOKE_SHADER := preload("res://effects/spirit/spirit_smoke.gdshader")
@@ -48,6 +53,19 @@ const LEAP_FLIGHT := [[0.0, 2.1], [0.2, 2.25], [0.7, 2.6], [0.87, 2.75]]
 const LEAP_LANDED := 2.75
 const LEAP_HIT := 2.94
 const LEAP_AFTER := [[0.0, 2.94], [0.4, 3.85], [1.0, 4.7]]
+## Руки духа своим клипом (2026-12-25, стойка 1 — выбор автора): поднял молот, вбил конец рукояти в землю — ровно к концу
+## замаха — и стоит над ним, склонив голову, пока руки бьют (CAST_HOLD). Молот отвесный. Без клипа — прежние тайминги.
+const CAST_WINDUP := 1.1
+const CAST_HOLD := 1.7
+const CAST_RECOVER := 1.4
+const CAST_CLIP := [[0.0, 0.3], [0.45, 0.85], [0.8, 1.22], [1.0, 1.42]]
+const CAST_PLANTED := 1.42
+## Пока руки бьют: дышит над молотом и снова налегает — к концу он там же, откуда выдёргивает рукоять.
+const CAST_LEAN := [[0.0, CAST_PLANTED], [0.5, 2.2], [1.0, 1.44]]
+## Молот обратно в стойку — те же кадры назад: выдёргивает рукоять из земли, поднимает и опускает на руки.
+## Секунды клипа разложены по пути молота: снятый удар быстрый, и просто назад молот взлетал рывком.
+const CAST_BACK := [[0.00, 1.431], [0.08, 1.372], [0.17, 1.341], [0.25, 1.306], [0.33, 1.258], [0.42, 1.127], [0.50, 0.829],
+		[0.58, 0.715], [0.67, 0.630], [0.75, 0.557], [0.83, 0.479], [0.92, 0.395], [1.0, 0.3]]
 ## Таран (§6.3, 2026-12-22). Замах читается по шагам: отставил ногу назад и врезал её в землю (RAM_PLANT, звук-предупреждение),
 ## осел; до RAM_STAMP ещё доворачивается за героем, после направление и длина разбега решены. Бежит чуть дальше того места,
 ## где герой стоял; быстрее бега героя, поэтому уходить — перекатом сквозь него. Пробежал мимо и упёрся в стену — оглушён.
@@ -95,7 +113,8 @@ const RAM_BOX := Vector3(1.4, 2.6, 4.0)
 const RAM_BOX_X := 0.75
 ## Его рост к росту модели: размер вздыбленной земли.
 const RAM_SIZE := 1.6
-const HAND_WARN := 0.9
+## Пауза между двумя руками.
+const HAND_GAP := {SpiritHand.Strike.UP: 0.55, SpiritHand.Strike.PALM: 0.8, SpiritHand.Strike.SIDE: 0.75}
 const HAND_DAMAGE := 18.0
 const RING_DAMAGE := 8.0
 ## Наклон молота (радианы от вертикали, вперёд — минус): волочится по земле за спиной, заведён
@@ -227,6 +246,8 @@ var _sweep_voice: AudioStreamPlayer3D
 var _sweep_stepped := false
 ## Земля под прыжком: трещины в присесте, в отрыве — дыбом.
 var _heave: GroundHeave
+## Каким ударом бьют руки духа.
+var hand_strike := SpiritHand.Strike.PALM
 var _launch_voice: AudioStreamPlayer3D
 var _ram_steps := 0
 var _ram_hit := false
@@ -474,6 +495,10 @@ func _transition() -> void:
 	Events.boss_phase_changing.emit(self)
 	# Без духа тело пустое: глаза гаснут, дым не идёт.
 	_spirit_glow(false)
+	var cry := Sfx.play(&"smith_spirit", global_position + Vector3(0.0, 2.0, 0.0), SPIRIT_DB)
+	if cry:
+		# Без случайной высоты: иначе удар в записи не совпадёт с возвращением.
+		cry.pitch_scale = 1.0
 	await _spirit(false, SPIRIT_OUT, true)
 	await _spirit(true, SPIRIT_IN)
 	_spirit_glow(true)
@@ -544,25 +569,12 @@ func _ignite() -> void:
 	glow.light_energy = 1.6
 	glow.omni_range = 4.5
 	hammer_head.add_child(glow)
-	# Языки фиолетового пламени (Flame) срываются с молота и тают, отставая от взмаха.
-	var flames := CPUParticles3D.new()
-	var tongue := QuadMesh.new()
-	tongue.size = Vector2(0.4, 0.6)
-	tongue.material = Flame.material(&"spirit")
-	flames.mesh = tongue
-	flames.amount = 18
-	flames.lifetime = 0.6
-	flames.local_coords = false
-	flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	flames.emission_box_extents = Vector3(0.45, 0.25, 0.25)
-	flames.gravity = Vector3(0.0, 2.5, 0.0)
-	flames.scale_amount_min = 0.7
-	flames.scale_amount_max = 1.3
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 1))
-	ramp.set_color(1, Color(1, 1, 1, 0))
-	flames.color_ramp = ramp
-	hammer_head.add_child(flames)
+	# Навершие горит по всей длине: огонь (Flame) стоит вертикально, как ни держи молот, и тянется за взмахом.
+	for fire: Array in HAMMER_FIRE:
+		var flame := Flame.make(fire[1], &"spirit")
+		flame.position = fire[0]
+		flame.trails = true
+		hammer_head.add_child(flame)
 
 
 # --- Выбор ударов ----------------------------------------------------------------
@@ -689,10 +701,10 @@ func _configure(blow: Blow, quick: bool) -> void:
 			recover_time = 1.2
 			attack_hitbox.damage = 38.0
 		Blow.HANDS:
-			windup_time = 0.6
-			attack_time = 0.3
+			windup_time = CAST_WINDUP if _cast_clip() else 0.6
+			attack_time = CAST_HOLD if _cast_clip() else 0.3
 			attack_lunge = 0.0
-			recover_time = 1.4
+			recover_time = CAST_RECOVER if _cast_clip() else 1.4
 			attack_hitbox.damage = 0.0
 
 
@@ -713,6 +725,8 @@ func _on_attack_started() -> void:
 				_leap_x = clampf(path / LEAP_AIR, -LEAP_MAX_X, LEAP_MAX_X)
 		Blow.HANDS:
 			attack_hitbox.active = false
+			if _cast_clip():
+				_plant()
 			_cast_hands()
 		Blow.RAM:
 			pass
@@ -723,6 +737,18 @@ func _on_attack_started() -> void:
 
 func _leap_clip() -> bool:
 	return model != null and model.own_clips.has(EnemyModel.SMITH_LEAP)
+
+
+func _cast_clip() -> bool:
+	return model != null and model.own_clips.has(EnemyModel.SMITH_CAST)
+
+
+## Конец рукояти вошёл в землю: от него ползут фиолетовые трещины — дух уходит вниз по рукояти.
+func _plant() -> void:
+	var at := Vector3(hammer.global_position.x, global_position.y, hammer.global_position.z)
+	GroundHeave.spawn(get_parent(), at, 0.45, 0.5, SPIRIT_COLOR).settle_after(CAST_HOLD)
+	HitSpark.spawn(get_parent(), at, Color(0.5, 0.48, 0.45), 16)
+	Events.camera_shake_requested.emit(0.3, 0.2)
 
 
 ## Полёт и приземление. Клипом: сперва стопы, потом навершие — удар и волны от него; без клипа — сразу.
@@ -1019,72 +1045,14 @@ func _on_ram_landed(_hurtbox: Hurtbox) -> void:
 
 # --- Приёмы ----------------------------------------------------------------------
 
-## Руки духа: под героем светится круг, потом из земли бьют когти. Дважды подряд.
+## Руки духа: под героем светится круг, потом из земли бьёт костяная рука. Дважды подряд, с разных сторон.
 func _cast_hands() -> void:
 	for i in 2:
 		if _player == null or state == State.DEAD:
 			return
-		_spawn_hand(_player.global_position.x)
-		await get_tree().create_timer(0.55).timeout
-
-
-func _spawn_hand(x: float) -> void:
-	var hand := Node3D.new()
-	get_parent().add_child(hand)
-	hand.global_position = Vector3(x, global_position.y, 0.0)
-	var mark_material := StandardMaterial3D.new()
-	mark_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mark_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mark_material.albedo_color = Color(SPIRIT_COLOR, 0.0)
-	var mark := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 1.0
-	disc.bottom_radius = 1.0
-	disc.height = 0.04
-	disc.material = mark_material
-	mark.mesh = disc
-	mark.position.y = 0.05
-	hand.add_child(mark)
-	var warn := hand.create_tween()
-	warn.tween_property(mark_material, "albedo_color:a", 0.7, HAND_WARN).set_trans(Tween.TRANS_SINE)
-	await warn.finished
-	if not is_instance_valid(hand):
-		return
-	var claw_material := StandardMaterial3D.new()
-	claw_material.albedo_color = Color(0.2, 0.12, 0.3)
-	claw_material.emission_enabled = true
-	claw_material.emission = SPIRIT_COLOR
-	claw_material.emission_energy_multiplier = 1.5
-	for i in 3:
-		var claw := MeshInstance3D.new()
-		var spike := BoxMesh.new()
-		spike.size = Vector3(0.18, 1.8, 0.18)
-		spike.material = claw_material
-		claw.mesh = spike
-		claw.position = Vector3((i - 1) * 0.35, -1.0, 0.0)
-		claw.rotation.z = (i - 1) * -0.3
-		hand.add_child(claw)
-		hand.create_tween().tween_property(claw, "position:y", 0.9, 0.12)
-	var hit := Hitbox.new()
-	hit.collision_layer = 0
-	hit.collision_mask = 1 << 1
-	hit.damage = HAND_DAMAGE
-	hit.knockback = 6.0
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(1.8, 2.2, 3.0)
-	shape.shape = box
-	shape.position.y = 1.1
-	hit.add_child(shape)
-	hand.add_child(hit)
-	hit.active = true
-	HitSpark.spawn(get_parent(), hand.global_position + Vector3(0.0, 0.6, 0.0), SPIRIT_COLOR, 20)
-	Events.camera_shake_requested.emit(0.25, 0.2)
-	var after := hand.create_tween()
-	after.tween_interval(0.25)
-	after.tween_callback(func() -> void: hit.active = false)
-	after.tween_property(mark_material, "albedo_color:a", 0.0, 0.4)
-	after.tween_callback(hand.queue_free)
+		var at := Vector3(_player.global_position.x, global_position.y, 0.0)
+		SpiritHand.rise(get_parent(), at, hand_strike, facing if i == 0 else -facing, HAND_DAMAGE)
+		await get_tree().create_timer(HAND_GAP[hand_strike]).timeout
 
 
 ## Кольцо пыли (или духа) от удара: растёт и гаснет.
@@ -1213,8 +1181,10 @@ func clip_name() -> StringName:
 					clip = EnemyModel.SMITH_BRAKE if state == State.RECOVER else EnemyModel.SMITH_RAM
 			elif _blow == Blow.LEAP:
 				clip = EnemyModel.SMITH_LEAP
+			elif _blow == Blow.HANDS and _cast_clip():
+				clip = EnemyModel.SMITH_CAST
 			elif state == State.RECOVER:
-				# Руки из земли: клипа нет, но молот — обратно в стойку.
+				# Руки из земли: молот — обратно в стойку.
 				clip = EnemyModel.SMITH_GUARD
 		State.CHASE, State.PATROL, State.INVESTIGATE:
 			if not seated or _engaged:
@@ -1242,6 +1212,10 @@ func clip_at(after := 0.0) -> float:
 			return _ram_low_at(t)
 		EnemyModel.SMITH_LEAP:
 			return _leap_at(t)
+		EnemyModel.SMITH_CAST:
+			if state == State.RECOVER:
+				return _along(CAST_BACK, t / recover_time)
+			return _along(CAST_CLIP, t / windup_time) if state == State.WINDUP else _along(CAST_LEAN, t / attack_time)
 		EnemyModel.SMITH_WALK:
 			return fposmod(_walk_t + after * _walk_pace(), WALK_CYCLE)
 		EnemyModel.SMITH_GUARD:
@@ -1373,7 +1347,7 @@ func _update_extra(delta: float) -> void:
 			Blow.LEAP:
 				_leap_run()
 		_trail_t -= delta
-		if _trail_t <= 0.0 and _blow != Blow.RAM:
+		if _trail_t <= 0.0 and _blow not in [Blow.RAM, Blow.HANDS]:
 			_trail_t = 0.03
 			_afterimage()
 	elif state == State.WINDUP and _blow == Blow.RAM:

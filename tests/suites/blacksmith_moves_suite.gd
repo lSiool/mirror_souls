@@ -11,7 +11,7 @@ var _drift := 0.0
 
 func _init() -> void:
 	start_room = &"cursed_village"
-	time_limit = 90.0
+	time_limit = 180.0
 
 
 func body() -> void:
@@ -30,6 +30,12 @@ func body() -> void:
 	await ram(false)
 	await ram(true)
 	await leap()
+	await hands(SpiritHand.Strike.UP, false)
+	await hands(SpiritHand.Strike.PALM, false)
+	await hands(SpiritHand.Strike.UP, true)
+	await hands(SpiritHand.Strike.PALM, true)
+	await hands(SpiritHand.Strike.SIDE, false)
+	await hands(SpiritHand.Strike.SIDE, true)
 	await slam_sound()
 	check(_drift < 0.35, "клипы идут вместе с ударами (отставание до %.2f с)" % _drift)
 
@@ -211,6 +217,82 @@ func charge(at: float, hero_x: float, roll: bool) -> Dictionary:
 	seen.hurt = full - player.health.current
 	player.health.current = player.health.max_health
 	return seen
+
+
+## Руки духа: конец рукояти вбит в землю, под героем круг, потом бьёт рука — стоящего достаёт, ушедшего нет.
+func hands(how: SpiritHand.Strike, leaves: bool) -> void:
+	print("== Руки духа: %s, герой %s" % [SpiritHand.Strike.keys()[how], "уходит" if leaves else "стоит"])
+	for i in 600:
+		if smith.state == Dummy.State.CHASE and get_tree().get_nodes_in_group(&"spirit_hands").is_empty():
+			break
+		await get_tree().physics_frame
+	smith.global_position.x = 9.0
+	await put(Vector3(3.0, 0.1, 0.0), 1.0)
+	player.restore()
+	player.hurtbox.invulnerable = false
+	player._combat_t = 99.0
+	player.health.current = player.health.max_health
+	smith.hand_strike = how
+	var chain: Array[Blacksmith.Blow] = [Blacksmith.Blow.HANDS]
+	smith._begin(chain, -1.0)
+	var seen := 0
+	var first := 0.0
+	var hurt := -1.0
+	var t := 0.0
+	var tilt := 9.0
+	var gap := 0.0
+	var stood: Array[Vector3] = []
+	var step := 0.0
+	var tips: Array[Vector3] = []
+	var leap_most := 0.0
+	for i in 420:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		gap = maxf(gap, smith.weapon_gap())
+		var up := get_tree().get_nodes_in_group(&"spirit_hands")
+		if seen == 0 and not up.is_empty():
+			first = t
+		seen = maxi(seen, up.size())
+		if leaves and seen > 0 and hurt < 0.0:
+			# Уходит от каждого круга: рука бьёт туда, где он стоял.
+			player.global_position.x -= 5.0 * get_physics_process_delta_time()
+		if hurt < 0.0 and player.health.current < player.health.max_health:
+			hurt = t
+		if smith.clip_name() == EnemyModel.SMITH_CAST and smith.state != Dummy.State.WINDUP:
+			var feet := feet_at()
+			for side in 2:
+				if stood.is_empty():
+					stood = feet
+				step = maxf(step, feet[side].distance_to(stood[side]))
+			var tip := smith.hammer.global_position
+			if smith.state == Dummy.State.RECOVER:
+				tips.append(tip)
+				if tips.size() > 6:
+					leap_most = maxf(leap_most, tip.distance_to(tips[-7]))
+		if smith.state == Dummy.State.ATTACK:
+			tilt = minf(tilt, absf(wrapf(smith.hammer.rotation.z, -PI, PI)))
+		if smith.state == Dummy.State.CHASE and seen > 0 and up.is_empty():
+			break
+	check(seen >= 1, "рука поднялась")
+	check(get_tree().get_nodes_in_group(&"spirit_hands").is_empty(), "и ушла обратно под землю")
+	if leaves:
+		check(hurt < 0.0, "ушедшего с круга не достаёт")
+	else:
+		check(hurt - first > 0.75, "стоящего достаёт, но круг предупредил (%.2f с)" % (hurt - first))
+	if smith.model.own_clips.has(EnemyModel.SMITH_CAST):
+		check(tilt < 0.06, "молот стоит отвесно (отклонён на %.1f°)" % rad_to_deg(tilt))
+		check(gap < 0.15, "молот в руках (разрыв до %.2f м)" % gap)
+		check(step < 0.06, "стопы стоят на месте (сдвиг до %.2f м)" % step)
+		check(tips.size() > 40 and leap_most < 0.5, "молот поднимается плавно (за 0,1 с до %.2f м)" % leap_most)
+	player.hurtbox.invulnerable = true
+
+
+func feet_at() -> Array[Vector3]:
+	var skeleton: Skeleton3D = smith.model.hero.skeleton
+	var out: Array[Vector3] = []
+	for bone: String in ["LeftFoot", "RightFoot"]:
+		out.append((skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone))).origin)
+	return out
 
 
 ## Прыжок второй фазы: приземлился перед стоящим героем, ударил молотом, волны — после стоп; следом бьют волны.

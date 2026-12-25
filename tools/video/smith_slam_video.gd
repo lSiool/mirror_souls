@@ -1,7 +1,7 @@
 extends Node
 ## Видео приёмов Кузнеца в его комнате (§6.3), герой неуязвимый. Печатает замеры по кадрам: угол молота, высота навершия,
 ## разрыв хвата. moves — какие приёмы (MOVES), по умолчанию удары сверху; таран: первый — в героя, второй — мимо, в стену;
-## phase2 — в темпе второй фазы.
+## phase2 — в темпе второй фазы, с горящим молотом.
 ##
 ##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/smith_slam_video.tscn -- moves=sweep,ram,knee
 
@@ -10,7 +10,9 @@ extends Node
 const MOVES := {
 	"slam": [[Blacksmith.Blow.SLAM, Blacksmith.Blow.SLAM], [Blacksmith.Blow.SLAM_HELD]],
 	"sweep": [[Blacksmith.Blow.SWEEP], [Blacksmith.Blow.SWEEP, Blacksmith.Blow.SWEEP, Blacksmith.Blow.SLAM_HELD]],
-	"hands": [[Blacksmith.Blow.HANDS]],
+	"hands": [],
+	"palm": [],
+	"side": [],
 	"ram": [],
 	"ram_low": [],
 	"leap": [],
@@ -56,12 +58,15 @@ func _ready() -> void:
 	_smith = smith
 	if "phase2" in OS.get_cmdline_user_args():
 		smith.phase = 2
+		smith._ignite()
 	for name: String in _wanted():
 		print("SLAM MOVE ", name)
 		if name.begins_with("ram"):
 			await _ram(name == "ram_low")
 		elif name == "leap":
 			await _leap()
+		elif name in ["hands", "palm", "side"]:
+			await _hands({"hands": SpiritHand.Strike.UP, "palm": SpiritHand.Strike.PALM, "side": SpiritHand.Strike.SIDE}[name])
 		elif name == "knee":
 			await _knee()
 		elif name == "walk":
@@ -146,6 +151,21 @@ func _leap() -> void:
 	var chain: Array[Blacksmith.Blow] = [Blacksmith.Blow.LEAP]
 	await _do(chain, -1.0)
 	_follow = false
+
+
+## Руки духа: снизу вверх (hands), ладонью сверху (palm) или взмахом вбок (side). Герой стоит дальше: видны оба.
+func _hands(how: SpiritHand.Strike) -> void:
+	_places()
+	_cam.global_position.x = -2.4
+	_cam.fov = 38.0
+	_player.teleport(Vector3(-5.0, _smith.global_position.y + 0.1, 0.0))
+	await _wait(0.5)
+	_smith.hand_strike = how
+	var chain: Array[Blacksmith.Blow] = [Blacksmith.Blow.HANDS]
+	await _do(chain, -1.0)
+	_smith.set_physics_process(false)
+	await _wait(1.0)
+	_smith.set_physics_process(true)
 
 
 ## Стойка сбита: отшатнулся и на колено.
