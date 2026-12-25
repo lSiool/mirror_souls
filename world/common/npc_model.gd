@@ -11,9 +11,9 @@ const LOOKS := {
 		## Позы покоя: клип и сколько секунд его держать (от, до).
 		idle = [[&"Sitting_Idle", 9.0, 18.0]],
 		talk = &"Sitting_Talking",
-		## Сидит на табурете: клипы «сел» и «встал»; aisle — глубина прохода перед печью, по нему идёт к двери.
+		## Сидит на табурете: клипы «сел» и «встал»; aisle — глубина прохода перед печью, по нему идёт к двери в стене мастерской.
 		sit = &"Sitting_Enter", stand = &"Sitting_Exit",
-		aisle = -0.75,
+		aisle = -2.85,
 		## Лицом к столу, вполоборота к камере; говорит — поворачивается к герою, но не дальше turn: ноги под табуретом.
 		yaw = 0.95, turn = 0.6,
 		walk = &"Walk",
@@ -215,11 +215,14 @@ func _walk(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), 1.0 - exp(-2.0 * TURN * delta))
 
 
-## Вперёд от своего места, вдоль навеса до двери, потом в неё.
+## От своего места на проход, по нему до двери, потом в неё. Дверь в торце прохода — останавливается за шаг до неё.
 func _way_home() -> Array[Vector3]:
 	var at: Vector3 = get_parent().to_local(door.global_position)
 	var aisle: float = look.get("aisle", _spot.z)
-	return [Vector3(_spot.x, _spot.y, aisle), Vector3(at.x, _spot.y, aisle), Vector3(at.x, _spot.y, at.z)]
+	var turn := at.x
+	if absf(at.z - aisle) < 0.2:
+		turn += signf(_spot.x - at.x) * 1.4
+	return [Vector3(_spot.x, _spot.y, aisle), Vector3(turn, _spot.y, aisle), Vector3(at.x, _spot.y, at.z)]
 
 
 func _set_home(inside: bool) -> void:

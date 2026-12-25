@@ -46,17 +46,19 @@
 
 [ext_resource type="Script" path="res://world/common/fire_spot.gd" id="fire_spot"]
 
-[ext_resource type="PackedScene" path="res://assets/props/glass_table/prop_glass_table.glb" id="glass_table"]
-
 [ext_resource type="PackedScene" path="res://assets/props/flasks/prop_flasks.glb" id="flasks"]
 
+[ext_resource type="PackedScene" path="res://assets/props/glass_table/prop_glass_table.glb" id="glass_table"]
+
 [ext_resource type="PackedScene" path="res://assets/props/stool/prop_stool.glb" id="stool"]
+
+[ext_resource type="PackedScene" path="res://assets/props/alembic/prop_alembic.glb" id="alembic"]
 
 [ext_resource type="PackedScene" path="res://assets/props/glass_counter/prop_glass_counter.glb" id="glass_counter"]
 
 [ext_resource type="PackedScene" path="res://assets/props/glass_rack/prop_glass_rack.glb" id="glass_rack"]
 
-[ext_resource type="PackedScene" path="res://assets/props/alembic/prop_alembic.glb" id="alembic"]
+[ext_resource type="PackedScene" path="res://assets/props/barrel/prop_barrel.glb" id="barrel"]
 
 [ext_resource type="Script" path="res://world/common/room_sound.gd" id="room_sound"]
 
@@ -65,8 +67,6 @@
 [ext_resource type="PackedScene" path="res://assets/props/cartwheel/prop_cartwheel.glb" id="cartwheel"]
 
 [ext_resource type="Script" path="res://world/common/flag_shown.gd" id="flagshown"]
-
-[ext_resource type="PackedScene" path="res://assets/props/barrel/prop_barrel.glb" id="barrel"]
 
 [ext_resource type="Script" path="res://world/props/breakable.gd" id="breakable"]
 
@@ -338,8 +338,8 @@ material = SubResource("Mat_wood_dark")
 size = Vector3(3.2, 4.0, 3.2)
 
 [sub_resource type="PrismMesh" id="Roof_6"]
-material = SubResource("Mat_wood_dark")
-size = Vector3(12.0, 2.4, 3.8)
+material = SubResource("Mat_plaster")
+size = Vector3(3.4, 1.8, 0.3)
 
 [sub_resource type="PrismMesh" id="Roof_7"]
 material = SubResource("Mat_wood")
@@ -1053,126 +1053,395 @@ light_color = Color(1.0, 0.65, 0.35, 1)
 light_energy = 0.9
 omni_range = 4.0
 
-[node name="ShopBack" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.5, 2.6, -3.5)
-size = Vector3(11.0, 5.2, 0.6)
+[node name="ShopFloor" type="CSGBox3D" parent="Decor"]
+position = Vector3(7.1, 0.06, -3.65)
+size = Vector3(10.100000000000001, 0.12, 4.199999999999999)
+material = SubResource("Mat_stone_dark")
+
+[node name="ShopBack0" type="CSGBox3D" parent="Decor"]
+position = Vector3(5.95, 2.2, -5.6)
+size = Vector3(0.665, 4.2, 0.12)
 material = SubResource("Mat_wood_dark")
 
-[node name="ShopRoof" type="MeshInstance3D" parent="Decor"]
-position = Vector3(7.5, 6.4, -2.6)
-mesh = SubResource("Roof_6")
+[node name="ShopBack1" type="CSGBox3D" parent="Decor"]
+position = Vector3(6.65, 2.2, -5.6)
+size = Vector3(0.665, 4.2, 0.12)
+material = SubResource("Mat_wood")
 
-[node name="ShopPost0" type="CSGBox3D" parent="Decor"]
-position = Vector3(2.2, 2.6, -1.3)
-size = Vector3(0.25, 5.2, 0.25)
+[node name="ShopBack2" type="CSGBox3D" parent="Decor"]
+position = Vector3(7.35, 2.2, -5.6)
+size = Vector3(0.665, 4.2, 0.12)
 material = SubResource("Mat_wood_dark")
 
-[node name="ShopPost1" type="CSGBox3D" parent="Decor"]
-position = Vector3(12.8, 2.6, -1.3)
-size = Vector3(0.25, 5.2, 0.25)
+[node name="ShopBack3" type="CSGBox3D" parent="Decor"]
+position = Vector3(8.05, 2.2, -5.6)
+size = Vector3(0.665, 4.2, 0.12)
 material = SubResource("Mat_wood_dark")
 
-[node name="Furnace" parent="Decor" instance=ExtResource("glass_furnace")]
-transform = Transform3D(0.6363, 0, -2.4839, 0, 2.5641, 0, 2.4839, 0, 0.6363, 5.398, 1.251, -2.299)
+[node name="ShopBack4" type="CSGBox3D" parent="Decor"]
+position = Vector3(8.75, 2.2, -5.6)
+size = Vector3(0.665, 4.2, 0.12)
+material = SubResource("Mat_wood")
 
-[node name="FurnaceFire" type="Node3D" parent="Decor"]
-position = Vector3(5.55, 0.62, -1.75)
-script = ExtResource("fire_spot")
-size = Vector3(0.6, 0.55, 0.3)
-light_energy = 2.6
-light_range = 9.0
-in_hearth = true
+[node name="ShopBack5" type="CSGBox3D" parent="Decor"]
+position = Vector3(9.45, 2.2, -5.6)
+size = Vector3(0.665, 4.2, 0.12)
+material = SubResource("Mat_wood_dark")
 
-[node name="Table" parent="Decor" instance=ExtResource("glass_table")]
-transform = Transform3D(1.4079, 0, 0, 0, 1.4079, 0, 0, 0, 1.4079, 8.750, 0.391, -1.750)
+[node name="ShopBack6" type="CSGBox3D" parent="Decor"]
+position = Vector3(10.15, 2.2, -5.6)
+size = Vector3(0.665, 4.2, 0.12)
+material = SubResource("Mat_wood_dark")
 
-[node name="TableFlasks" parent="Decor" instance=ExtResource("flasks")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.214, 0.770, -1.500)
+[node name="ShopBack7" type="CSGBox3D" parent="Decor"]
+position = Vector3(10.85, 2.2, -5.6)
+size = Vector3(0.665, 4.2, 0.12)
+material = SubResource("Mat_wood")
 
-[node name="Stool" parent="Decor" instance=ExtResource("stool")]
-transform = Transform3D(0.1067, 0, -0.6184, 0, 0.6276, 0, 0.6184, 0, 0.1067, 7.450, 0.230, -1.600)
+[node name="ShopBack8" type="CSGBox3D" parent="Decor"]
+position = Vector3(11.55, 2.2, -5.6)
+size = Vector3(0.665, 4.2, 0.12)
+material = SubResource("Mat_wood_dark")
 
-[node name="Counter" parent="Decor" instance=ExtResource("glass_counter")]
-transform = Transform3D(1.4684, 0, 0, 0, 1.4684, 0, 0, 0, 1.4684, 10.350, 0.498, -1.201)
-
-[node name="CounterFlasks" parent="Decor" instance=ExtResource("flasks")]
-transform = Transform3D(-0.9223, 0, 0.0384, 0, 0.9231, 0, -0.0384, 0, -0.9223, 10.656, 0.990, -1.185)
-
-[node name="GlassRack" parent="Decor" instance=ExtResource("glass_rack")]
-transform = Transform3D(2.0764, 0, -0.3138, 0, 2.1, 0, 0.3138, 0, 2.0764, 11.998, 1.050, -2.300)
-
-[node name="WorkLampHook" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.4, 3.9, -1.6)
-size = Vector3(0.03, 2.2, 0.03)
-material = SubResource("Mat_iron")
-
-[node name="WorkLamp" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.4, 2.7, -1.6)
-size = Vector3(0.2, 0.3, 0.2)
-material = SubResource("Mat_window")
-
-[node name="WorkLampLight" type="OmniLight3D" parent="Decor"]
-position = Vector3(9.4, 2.4, -0.5)
-light_color = Color(1.0, 0.66, 0.36, 1)
-light_energy = 1.3
-omni_range = 5.0
-
-[node name="HomeDark" type="CSGBox3D" parent="Decor"]
-position = Vector3(3.7, 1.1, -3.19)
-size = Vector3(1.0, 2.2, 0.04)
+[node name="ShopBackDark" type="CSGBox3D" parent="Decor"]
+position = Vector3(8.75, 2.2, -5.699999999999999)
+size = Vector3(6.300000000000001, 4.2, 0.06)
 material = SubResource("Mat_char")
 
+[node name="ShopSide" type="CSGBox3D" parent="Decor"]
+position = Vector3(11.9, 2.2, -3.75)
+size = Vector3(0.18, 4.2, 3.6999999999999997)
+material = SubResource("Mat_wood_dark")
+
+[node name="HomeWallBack" type="CSGBox3D" parent="Decor"]
+position = Vector3(5.6, 2.2, -4.5)
+size = Vector3(0.18, 4.2, 2.2)
+material = SubResource("Mat_plaster")
+
+[node name="HomeWallFront" type="CSGBox3D" parent="Decor"]
+position = Vector3(5.6, 2.2, -2.1)
+size = Vector3(0.18, 4.2, 0.4)
+material = SubResource("Mat_plaster")
+
+[node name="HomeWallTop" type="CSGBox3D" parent="Decor"]
+position = Vector3(5.6, 3.3, -2.85)
+size = Vector3(0.18, 2.0, 1.1)
+material = SubResource("Mat_plaster")
+
+[node name="HomeDark" type="CSGBox3D" parent="Decor"]
+position = Vector3(4.5, 1.2, -3.5)
+size = Vector3(0.1, 2.4, 2.6)
+material = SubResource("Mat_char")
+
+[node name="ShopPost0" type="CSGBox3D" parent="Decor"]
+position = Vector3(5.6, 1.9, -1.9)
+size = Vector3(0.24, 3.5, 0.24)
+material = SubResource("Mat_wood")
+
+[node name="ShopPost1" type="CSGBox3D" parent="Decor"]
+position = Vector3(7.75, 1.9, -1.9)
+size = Vector3(0.24, 3.5, 0.24)
+material = SubResource("Mat_wood")
+
+[node name="ShopPost2" type="CSGBox3D" parent="Decor"]
+position = Vector3(11.9, 1.9, -1.9)
+size = Vector3(0.24, 3.5, 0.24)
+material = SubResource("Mat_wood")
+
+[node name="ShopBrace0" type="CSGBox3D" parent="Decor"]
+position = Vector3(5.96, 3.25, -1.9)
+rotation = Vector3(0, 0, -0.8)
+size = Vector3(0.12, 1.05, 0.12)
+material = SubResource("Mat_wood")
+
+[node name="ShopBrace1" type="CSGBox3D" parent="Decor"]
+position = Vector3(7.39, 3.25, -1.9)
+rotation = Vector3(0, 0, 0.8)
+size = Vector3(0.12, 1.05, 0.12)
+material = SubResource("Mat_wood")
+
+[node name="ShopBrace2" type="CSGBox3D" parent="Decor"]
+position = Vector3(8.11, 3.25, -1.9)
+rotation = Vector3(0, 0, -0.8)
+size = Vector3(0.12, 1.05, 0.12)
+material = SubResource("Mat_wood")
+
+[node name="ShopBrace3" type="CSGBox3D" parent="Decor"]
+position = Vector3(11.54, 3.25, -1.9)
+rotation = Vector3(0, 0, 0.8)
+size = Vector3(0.12, 1.05, 0.12)
+material = SubResource("Mat_wood")
+
+[node name="ShopBeam" type="CSGBox3D" parent="Decor"]
+position = Vector3(8.75, 3.72, -1.9)
+size = Vector3(6.800000000000001, 0.28, 0.3)
+material = SubResource("Mat_wood")
+
+[node name="ShopLoft" type="CSGBox3D" parent="Decor"]
+position = Vector3(8.75, 4.36, -2.0)
+size = Vector3(6.300000000000001, 1.0, 0.12)
+material = SubResource("Mat_wood_dark")
+
+[node name="ShopRoof" type="CSGBox3D" parent="Decor"]
+position = Vector3(8.75, 5.7, -2.325)
+rotation = Vector3(0.679, 0, 0)
+size = Vector3(7.300000000000001, 0.16, 3.78)
+material = SubResource("Mat_wood_dark")
+
+[node name="Chimney" type="CSGBox3D" parent="Decor"]
+position = Vector3(8.4, 8.0, -4.6)
+size = Vector3(1.0, 3.6, 1.0)
+material = SubResource("Mat_stone_dark")
+
+[node name="HomeFront" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.9499999999999997, 2.1, -2.05)
+size = Vector3(3.3, 4.0, 0.3)
+material = SubResource("Mat_plaster")
+
+[node name="HomeUpper" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.9499999999999997, 5.0, -1.7999999999999998)
+size = Vector3(3.4, 1.9, 0.3)
+material = SubResource("Mat_plaster")
+
+[node name="HomeGable" type="MeshInstance3D" parent="Decor"]
+position = Vector3(3.9499999999999997, 6.85, -1.7999999999999998)
+mesh = SubResource("Roof_6")
+
+[node name="HomeRoof0" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.005, 6.95, -1.5499999999999998)
+rotation = Vector3(0, 0, 0.797)
+size = Vector3(3.1, 0.16, 1.5)
+material = SubResource("Mat_wood_dark")
+
+[node name="HomePost0" type="CSGBox3D" parent="Decor"]
+position = Vector3(2.3, 3.0, -1.8499999999999999)
+size = Vector3(0.22, 5.9, 0.4)
+material = SubResource("Mat_wood_dark")
+
+[node name="HomeJamb0" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.35, 1.25, -1.8599999999999999)
+size = Vector3(0.14, 2.2, 0.16)
+material = SubResource("Mat_wood_dark")
+
+[node name="HomeRoof1" type="CSGBox3D" parent="Decor"]
+position = Vector3(4.895, 6.95, -1.5499999999999998)
+rotation = Vector3(0, 0, -0.797)
+size = Vector3(3.1, 0.16, 1.5)
+material = SubResource("Mat_wood_dark")
+
+[node name="HomePost1" type="CSGBox3D" parent="Decor"]
+position = Vector3(5.6, 3.0, -1.8499999999999999)
+size = Vector3(0.22, 5.9, 0.4)
+material = SubResource("Mat_wood_dark")
+
+[node name="HomeJamb1" type="CSGBox3D" parent="Decor"]
+position = Vector3(4.55, 1.25, -1.8599999999999999)
+size = Vector3(0.14, 2.2, 0.16)
+material = SubResource("Mat_wood_dark")
+
+[node name="HomeBeam0" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.9499999999999997, 4.05, -1.5999999999999999)
+size = Vector3(3.5, 0.2, 0.16)
+material = SubResource("Mat_wood_dark")
+
+[node name="HomeBeam1" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.9499999999999997, 5.9, -1.5999999999999999)
+size = Vector3(3.5, 0.2, 0.16)
+material = SubResource("Mat_wood_dark")
+
+[node name="StreetDoor" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.9499999999999997, 1.22, -1.88)
+size = Vector3(1.05, 2.15, 0.1)
+material = SubResource("Mat_wood")
+
+[node name="StreetDoorTop" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.9499999999999997, 2.36, -1.8599999999999999)
+size = Vector3(1.35, 0.18, 0.16)
+material = SubResource("Mat_wood_dark")
+
+[node name="StreetStep" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.9499999999999997, 0.08, -1.3499999999999999)
+size = Vector3(1.5, 0.16, 0.7)
+material = SubResource("Mat_stone")
+
+[node name="HomeWindow" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.9499999999999997, 5.0, -1.63)
+size = Vector3(0.9, 1.0, 0.06)
+material = SubResource("Mat_char")
+
+[node name="HomeWindowBar0" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.9499999999999997, 5.0, -1.5699999999999998)
+size = Vector3(0.05, 1.0, 0.04)
+material = SubResource("Mat_iron")
+
+[node name="HomeWindowBar1" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.9499999999999997, 5.0, -1.5699999999999998)
+size = Vector3(0.9, 0.05, 0.04)
+material = SubResource("Mat_iron")
+
 [node name="HomeDoor" type="Node3D" parent="Decor"]
-position = Vector3(3.7, 0, -3.0)
+position = Vector3(5.1, 0.12, -2.85)
 
 [node name="Leaf" type="Node3D" parent="Decor/HomeDoor"]
-position = Vector3(-0.5, 0, -0.14)
+position = Vector3(0.5, 0, -0.54)
 
 [node name="Board" type="CSGBox3D" parent="Decor/HomeDoor/Leaf"]
-position = Vector3(0.5, 1.1, 0.0)
-size = Vector3(1.0, 2.2, 0.07)
+position = Vector3(0.0, 1.08, 0.54)
+size = Vector3(0.07, 2.16, 1.06)
 material = SubResource("Mat_wood")
 
 [node name="Handle" type="CSGBox3D" parent="Decor/HomeDoor/Leaf"]
-position = Vector3(0.88, 1.05, 0.05)
+position = Vector3(0.06, 1.05, 0.95)
 size = Vector3(0.05, 0.16, 0.05)
 material = SubResource("Mat_iron")
-
-[node name="HomeWindow" type="CSGBox3D" parent="Decor"]
-position = Vector3(3.7, 3.2, -3.18)
-size = Vector3(0.8, 0.8, 0.06)
-material = SubResource("Mat_char")
 
 [node name="HomeLight" type="Node3D" parent="Decor"]
 
 [node name="Glow" type="CSGBox3D" parent="Decor/HomeLight"]
-position = Vector3(3.7, 3.2, -3.14)
-size = Vector3(0.7, 0.7, 0.04)
+position = Vector3(3.9499999999999997, 5.0, -1.6099999999999999)
+size = Vector3(0.86, 0.96, 0.06)
 material = SubResource("Mat_window")
 
 [node name="Light" type="OmniLight3D" parent="Decor/HomeLight"]
-position = Vector3(3.7, 3.1, -2.4)
+position = Vector3(3.9499999999999997, 4.9, -0.7999999999999998)
 light_color = Color(1.0, 0.7, 0.4, 1)
-light_energy = 1.2
-omni_range = 5.0
+light_energy = 1.1
+omni_range = 4.5
+
+[node name="Furnace" parent="Decor" instance=ExtResource("glass_furnace")]
+transform = Transform3D(0.584, 0, -2.6019, 0, 2.6667, 0, 2.6019, 0, 0.584, 8.747, 1.421, -4.399)
+
+[node name="FurnaceFire" type="Node3D" parent="Decor"]
+position = Vector3(8.87, 0.77, -3.8)
+script = ExtResource("fire_spot")
+size = Vector3(0.64, 0.6, 0.3)
+light_energy = 3.4
+light_range = 9.0
+in_hearth = true
+
+[node name="ShelfL0" type="CSGBox3D" parent="Decor"]
+position = Vector3(6.75, 1.15, -5.35)
+size = Vector3(1.3, 0.05, 0.3)
+material = SubResource("Mat_wood")
+
+[node name="ShelfL0Flasks0" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.039, 1.175, -5.350)
+
+[node name="ShelfL0Flasks1" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 7.461, 1.175, -5.350)
+
+[node name="ShelfL1" type="CSGBox3D" parent="Decor"]
+position = Vector3(6.75, 1.7, -5.35)
+size = Vector3(1.3, 0.05, 0.3)
+material = SubResource("Mat_wood")
+
+[node name="ShelfL1Flasks0" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(-1.1538, 0, 0, 0, 1.1538, 0, -0, 0, -1.1538, 6.870, 1.725, -5.350)
+
+[node name="ShelfL1Flasks1" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(1.1538, 0, 0, 0, 1.1538, 0, 0, 0, 1.1538, 6.630, 1.725, -5.350)
+
+[node name="ShelfL2" type="CSGBox3D" parent="Decor"]
+position = Vector3(6.75, 2.25, -5.35)
+size = Vector3(1.3, 0.05, 0.3)
+material = SubResource("Mat_wood")
+
+[node name="ShelfL2Flasks0" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(0.9231, 0, 0, 0, 0.9231, 0, 0, 0, 0.9231, 6.069, 2.275, -5.350)
+
+[node name="ShelfL2Flasks1" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(-0.9231, 0, 0, 0, 0.9231, 0, -0, 0, -0.9231, 7.431, 2.275, -5.350)
+
+[node name="ShelfR0" type="CSGBox3D" parent="Decor"]
+position = Vector3(10.9, 1.15, -5.35)
+size = Vector3(1.3, 0.05, 0.3)
+material = SubResource("Mat_wood")
+
+[node name="ShelfR0Flasks0" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.189, 1.175, -5.350)
+
+[node name="ShelfR0Flasks1" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 11.611, 1.175, -5.350)
+
+[node name="ShelfR1" type="CSGBox3D" parent="Decor"]
+position = Vector3(10.9, 1.7, -5.35)
+size = Vector3(1.3, 0.05, 0.3)
+material = SubResource("Mat_wood")
+
+[node name="ShelfR1Flasks0" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(-1.1538, 0, 0, 0, 1.1538, 0, -0, 0, -1.1538, 11.020, 1.725, -5.350)
+
+[node name="ShelfR1Flasks1" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(1.1538, 0, 0, 0, 1.1538, 0, 0, 0, 1.1538, 10.780, 1.725, -5.350)
+
+[node name="ShelfR2" type="CSGBox3D" parent="Decor"]
+position = Vector3(10.9, 2.25, -5.35)
+size = Vector3(1.3, 0.05, 0.3)
+material = SubResource("Mat_wood")
+
+[node name="ShelfR2Flasks0" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(0.9231, 0, 0, 0, 0.9231, 0, 0, 0, 0.9231, 10.219, 2.275, -5.350)
+
+[node name="ShelfR2Flasks1" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(-0.9231, 0, 0, 0, 0.9231, 0, -0, 0, -0.9231, 11.581, 2.275, -5.350)
+
+[node name="Table" parent="Decor" instance=ExtResource("glass_table")]
+transform = Transform3D(1.374, 0, -0.3073, 0, 1.4079, 0, 0.3073, 0, 1.374, 10.950, 0.511, -2.750)
+
+[node name="TableFlasks" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(0.9008, 0, -0.2014, 0, 0.9231, 0, 0.2014, 0, 0.9008, 10.602, 0.895, -2.728)
+
+[node name="Stool" parent="Decor" instance=ExtResource("stool")]
+transform = Transform3D(0.1067, 0, -0.6184, 0, 0.6276, 0, 0.6184, 0, 0.1067, 9.800, 0.350, -2.550)
+
+[node name="Alembic" parent="Decor" instance=ExtResource("alembic")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 11.35, 1.266, -3.0)
+
+[node name="Counter" parent="Decor" instance=ExtResource("glass_counter")]
+transform = Transform3D(1.4497, 0, 0.2339, 0, 1.4684, 0, -0.2339, 0, 1.4497, 6.750, 0.498, -1.151)
+
+[node name="CounterFlasks" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(-0.9115, 0, -0.1456, 0, 0.9231, 0, 0.1456, 0, -0.9115, 6.952, 0.990, -1.156)
+
+[node name="GlassRack" parent="Decor" instance=ExtResource("glass_rack")]
+transform = Transform3D(1.9727, 0, -0.7201, 0, 2.1, 0, 0.7201, 0, 1.9727, 12.648, 1.050, -1.551)
+
+[node name="ShopBarrel" parent="Decor" instance=ExtResource("barrel")]
+transform = Transform3D(0.9085, 0, -0.2778, 0, 0.95, 0, 0.2778, 0, 0.9085, 5.300, 0.475, -1.250)
+
+[node name="WorkLampHook" type="CSGBox3D" parent="Decor"]
+position = Vector3(6.75, 3.35, -1.7)
+size = Vector3(0.03, 0.5, 0.03)
+material = SubResource("Mat_iron")
+
+[node name="WorkLamp" type="CSGBox3D" parent="Decor"]
+position = Vector3(6.75, 3.0, -1.7)
+size = Vector3(0.16, 0.26, 0.16)
+material = SubResource("Mat_window")
+
+[node name="WorkLampLight" type="OmniLight3D" parent="Decor"]
+position = Vector3(6.8, 2.6, -0.7)
+light_color = Color(1.0, 0.62, 0.32, 1)
+light_energy = 1.5
+omni_range = 4.5
+
+[node name="TableLight" type="OmniLight3D" parent="Decor"]
+position = Vector3(10.4, 2.7, -1.6)
+light_color = Color(1.0, 0.62, 0.32, 1)
+light_energy = 1.3
+omni_range = 4.5
 
 [node name="TruthMirrorFrame" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.45, 2.0, -3.14)
-size = Vector3(0.95, 1.35, 0.08)
+position = Vector3(5.82, 1.78, -4.35)
+rotation = Vector3(0, 1.05, 0)
+size = Vector3(0.8, 1.3, 0.08)
 material = SubResource("Mat_iron")
 
 [node name="TruthMirror" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.45, 2.0, -3.09)
-size = Vector3(0.75, 1.15, 0.03)
+position = Vector3(5.863, 1.78, -4.325)
+rotation = Vector3(0, 1.05, 0)
+size = Vector3(0.62, 1.1, 0.03)
 material = SubResource("Mat_moonpane")
-
-[node name="Chimney" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.0, 7.5, -3.6)
-size = Vector3(1.3, 5.0, 1.3)
-material = SubResource("Mat_stone_dark")
-
-[node name="Alembic" parent="Decor" instance=ExtResource("alembic")]
-transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 9.15, 1.146, -1.85)
 
 [node name="CampWood" type="CSGBox3D" parent="Decor"]
 position = Vector3(18.5, 0.15, -1.7)
@@ -1385,13 +1654,14 @@ gift_flag = &"herbalist_potency"
 gift_line = "Ты меня вытащил. Дай-ка твою флягу: с моими травами зелье будет крепче."
 
 [node name="Glassblower" type="Area3D" parent="Objects"]
-position = Vector3(7.5, 0, 0)
+position = Vector3(9.85, 0, 0)
 script = ExtResource("npc")
 npc_name = "Стекольщик"
 lines = PackedStringArray("Стекло пережило огонь лучше, чем люди. Будем стеклить заново.", "Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", "Травница пропала в ту ночь. Её прилавок так и стоит пустой.", "Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать.")
 look_color = Color(0.26, 0.24, 0.3, 1)
 look = &"glassblower"
-look_depth = 1.55
+look_depth = 2.5
+look_floor = 0.12
 home_door = NodePath("../../Decor/HomeDoor")
 home_light = NodePath("../../Decor/HomeLight")
 tells_rumors = true
@@ -1420,7 +1690,7 @@ prompt_verb = "Осмотреть"
 appear_flag = &"herbalist_rescued"
 
 [node name="GlassCounter" type="Area3D" parent="Objects"]
-position = Vector3(10.35, 0, 0)
+position = Vector3(6.75, 0, 0)
 script = ExtResource("npc")
 npc_name = "Лавка стекольщика"
 lines = PackedStringArray()
@@ -1446,13 +1716,13 @@ flag = &"village_stage_1"
 shown_when_set = false
 
 [node name="RubbleA" type="CSGBox3D" parent="Decor/Rubble"]
-position = Vector3(1.8, 0.35, -2.6)
+position = Vector3(0.9, 0.35, -1.9)
 rotation = Vector3(0, 0.4, 0.1)
 size = Vector3(1.6, 0.7, 0.9)
 material = SubResource("Mat_stone_dark")
 
 [node name="RubbleB" type="CSGBox3D" parent="Decor/Rubble"]
-position = Vector3(2.9, 0.2, -2.2)
+position = Vector3(1.85, 0.2, -1.75)
 rotation = Vector3(0, -0.3, 0)
 size = Vector3(0.9, 0.4, 0.7)
 material = SubResource("Mat_char")
@@ -1463,27 +1733,27 @@ flag = &"village_stage_1"
 shown_when_set = true
 
 [node name="ScaffoldPost0" type="CSGBox3D" parent="Decor/Scaffold"]
-position = Vector3(1.4, 3.0, -1.9)
+position = Vector3(-0.4, 3.0, -1.55)
 size = Vector3(0.16, 6.0, 0.16)
 material = SubResource("Mat_wood")
 
 [node name="ScaffoldPost1" type="CSGBox3D" parent="Decor/Scaffold"]
-position = Vector3(3.4, 3.0, -1.9)
+position = Vector3(1.6, 3.0, -1.55)
 size = Vector3(0.16, 6.0, 0.16)
 material = SubResource("Mat_wood")
 
 [node name="ScaffoldDeck0" type="CSGBox3D" parent="Decor/Scaffold"]
-position = Vector3(2.4, 2.0, -1.9)
+position = Vector3(0.6, 2.0, -1.55)
 size = Vector3(2.4, 0.1, 0.8)
 material = SubResource("Mat_wood")
 
 [node name="ScaffoldDeck1" type="CSGBox3D" parent="Decor/Scaffold"]
-position = Vector3(2.4, 4.0, -1.9)
+position = Vector3(0.6, 4.0, -1.55)
 size = Vector3(2.4, 0.1, 0.8)
 material = SubResource("Mat_wood")
 
 [node name="ScaffoldDeck2" type="CSGBox3D" parent="Decor/Scaffold"]
-position = Vector3(2.4, 5.9, -1.9)
+position = Vector3(0.6, 5.9, -1.55)
 size = Vector3(2.4, 0.1, 0.8)
 material = SubResource("Mat_wood")
 
@@ -1506,7 +1776,7 @@ position = Vector3(-13.0, 3.4, -1.8)
 mesh = SubResource("Roof_7")
 
 [node name="NaveAwning" type="CSGBox3D" parent="Decor/NewRoof"]
-position = Vector3(2.4, 6.3, -2.4)
+position = Vector3(0.5, 6.3, -1.4)
 rotation = Vector3(0.2, 0, 0)
 size = Vector3(2.8, 0.14, 1.6)
 material = SubResource("Mat_wood")

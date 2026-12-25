@@ -638,43 +638,84 @@ ch.box(d, "ChapelDoor", (-2.5, 1.3, -1.94), (1.5, 2.6, 0.1), "wood_dark")
 for i, x in enumerate((-4.2, -0.8)):
     ch.box(d, f"Candle{i}", (x, 1.5, -1.9), (0.14, 0.34, 0.14), "fire")
     ch.light(d, f"CandleLight{i}", (x, 1.7, -1.0), (1.0, 0.65, 0.35), 0.9, 4.0)
-# Мастерская стекольщика: навес, печь, стеклянные листы
-ch.box(d, "ShopBack", (7.5, 2.6, -3.5), (11.0, 5.2, 0.6), "wood_dark")
-ch.roof(d, "ShopRoof", (7.5, 6.4, -2.6), (12.0, 2.4, 3.8), "wood_dark")
-for i, x in enumerate((2.2, 12.8)):
-    ch.box(d, f"ShopPost{i}", (x, 2.6, -1.3), (0.25, 5.2, 0.25), "wood_dark")
-ch.prop(d, "Furnace", "glass_furnace", (5.4, 0, -2.3), 2.5, rot=-1.32)
-ch.ext["fire_spot"] = ("Script", "res://world/common/fire_spot.gd")
-ch.node("FurnaceFire", 'type="Node3D"', d, ["position = Vector3(5.55, 0.62, -1.75)", 'script = ExtResource("fire_spot")',
-        "size = Vector3(0.6, 0.55, 0.3)", "light_energy = 2.6", "light_range = 9.0", "in_hearth = true"])
-ch.prop(d, "Table", "glass_table", (8.75, 0, -1.75), 0.78, rot=0.0)
-ch.prop(d, "TableFlasks", "flasks", (8.6, 0.77, -1.5), 0.26, rot=0.0)
-ch.prop(d, "Stool", "stool", (7.45, 0, -1.6), 0.46, rot=-1.4)
-ch.prop(d, "Counter", "glass_counter", (10.35, 0, -1.2), 1.0, rot=0.0)
-ch.prop(d, "CounterFlasks", "flasks", (10.3, 0.99, -1.2), 0.24, rot=3.1)
-ch.prop(d, "GlassRack", "glass_rack", (12.0, 0, -2.3), 2.1, rot=-0.15)
-# Фонарь под навесом: без него правая половина мастерской тонет в темноте
-ch.box(d, "WorkLampHook", (9.4, 3.9, -1.6), (0.03, 2.2, 0.03), "iron")
-ch.box(d, "WorkLamp", (9.4, 2.7, -1.6), (0.2, 0.3, 0.2), "window")
-ch.light(d, "WorkLampLight", (9.4, 2.4, -0.5), (1.0, 0.66, 0.36), 1.3, 5.0)
-# Дверь в дом стекольщика и окно над ней: он иногда уходит к себе (NpcModel), тогда в окне свет.
-ch.box(d, "HomeDark", (3.7, 1.1, -3.19), (1.0, 2.2, 0.04), "char")
-ch.node("HomeDoor", 'type="Node3D"', d, ["position = Vector3(3.7, 0, -3.0)"])
-ch.node("Leaf", 'type="Node3D"', f"{d}/HomeDoor", ["position = Vector3(-0.5, 0, -0.14)"])
-ch.box(f"{d}/HomeDoor/Leaf", "Board", (0.5, 1.1, 0.0), (1.0, 2.2, 0.07), "wood")
-ch.box(f"{d}/HomeDoor/Leaf", "Handle", (0.88, 1.05, 0.05), (0.05, 0.16, 0.05), "iron")
-ch.box(d, "HomeWindow", (3.7, 3.2, -3.18), (0.8, 0.8, 0.06), "char")
+# Дом стекольщика (макет автора 2026-12-25, §8.3): слева жилая часть с фронтоном, справа мастерская — открытая комната
+# глубиной 3,7 м под общим скатом с козырьком. Стены и крыша — блоки до модели дома.
+HL, BL, BR = 2.3, 5.6, 11.9        # левый край дома, стена между домом и мастерской, правый край
+BACK, FRONT, FLOOR = -5.6, -1.9, 0.12
+ch.box(d, "ShopFloor", ((HL + BR) / 2, FLOOR / 2, (BACK + FRONT) / 2 + 0.1), (BR - HL + 0.5, FLOOR, FRONT - BACK + 0.5), "stone_dark")
+for i in range(9):
+    w = (BR - BL) / 9
+    ch.box(d, f"ShopBack{i}", (round(BL + (i + 0.5) * w, 3), 2.2, BACK), (round(w * 0.95, 3), 4.2, 0.12), "wood" if i % 3 == 1 else "wood_dark")
+ch.box(d, "ShopBackDark", ((BL + BR) / 2, 2.2, BACK - 0.1), (BR - BL, 4.2, 0.06), "char")
+ch.box(d, "ShopSide", (BR, 2.2, (BACK + FRONT) / 2), (0.18, 4.2, FRONT - BACK), "wood_dark")
+# Стена к жилой части с проёмом: сюда он уходит домой
+ch.box(d, "HomeWallBack", (BL, 2.2, -4.5), (0.18, 4.2, 2.2), "plaster")
+ch.box(d, "HomeWallFront", (BL, 2.2, -2.1), (0.18, 4.2, 0.4), "plaster")
+ch.box(d, "HomeWallTop", (BL, 3.3, -2.85), (0.18, 2.0, 1.1), "plaster")
+ch.box(d, "HomeDark", (4.5, 1.2, -3.5), (0.1, 2.4, 2.6), "char")
+for i, x in enumerate((BL, 7.75, BR)):
+    ch.box(d, f"ShopPost{i}", (x, 1.9, FRONT), (0.24, 3.5, 0.24), "wood")
+for i, (x, s) in enumerate(((BL, 1), (7.75, -1), (7.75, 1), (BR, -1))):
+    ch.box(d, f"ShopBrace{i}", (round(x + s * 0.36, 2), 3.25, FRONT), (0.12, 1.05, 0.12), "wood", rot=(0, 0, -0.8 * s))
+ch.box(d, "ShopBeam", ((BL + BR) / 2, 3.72, FRONT), (BR - BL + 0.5, 0.28, 0.3), "wood")
+ch.box(d, "ShopLoft", ((BL + BR) / 2, 4.36, FRONT - 0.1), (BR - BL, 1.0, 0.12), "wood_dark")
+ch.box(d, "ShopRoof", ((BL + BR) / 2, 5.7, -2.325), (BR - BL + 1.0, 0.16, 3.78), "wood_dark", rot=(0.679, 0, 0))
+ch.box(d, "Chimney", (8.4, 8.0, -4.6), (1.0, 3.6, 1.0), "stone_dark")
+# Жилая часть: стена, дверь на улицу, фронтон с окном
+HX, HW = (HL + BL) / 2, BL - HL
+ch.box(d, "HomeFront", (HX, 2.1, FRONT - 0.15), (HW, 4.0, 0.3), "plaster")
+ch.box(d, "HomeUpper", (HX, 5.0, FRONT + 0.1), (HW + 0.1, 1.9, 0.3), "plaster")
+ch.roof(d, "HomeGable", (HX, 6.85, FRONT + 0.1), (HW + 0.1, 1.8, 0.3), "plaster")
+for i, s in enumerate((-1, 1)):
+    ch.box(d, f"HomeRoof{i}", (round(HX + s * 0.945, 3), 6.95, FRONT + 0.35), (3.1, 0.16, 1.5), "wood_dark", rot=(0, 0, round(-s * 0.797, 3)))
+    ch.box(d, f"HomePost{i}", (HL if s < 0 else BL, 3.0, FRONT + 0.05), (0.22, 5.9, 0.4), "wood_dark")
+    ch.box(d, f"HomeJamb{i}", (round(HX + s * 0.6, 2), 1.25, FRONT + 0.04), (0.14, 2.2, 0.16), "wood_dark")
+for i, y in enumerate((4.05, 5.9)):
+    ch.box(d, f"HomeBeam{i}", (HX, y, FRONT + 0.3), (HW + 0.2, 0.2, 0.16), "wood_dark")
+ch.box(d, "StreetDoor", (HX, 1.22, FRONT + 0.02), (1.05, 2.15, 0.1), "wood")
+ch.box(d, "StreetDoorTop", (HX, 2.36, FRONT + 0.04), (1.35, 0.18, 0.16), "wood_dark")
+ch.box(d, "StreetStep", (HX, 0.08, FRONT + 0.55), (1.5, 0.16, 0.7), "stone")
+ch.box(d, "HomeWindow", (HX, 5.0, FRONT + 0.27), (0.9, 1.0, 0.06), "char")
+for i, (sx, sy) in enumerate(((0.05, 1.0), (0.9, 0.05))):
+    ch.box(d, f"HomeWindowBar{i}", (HX, 5.0, FRONT + 0.33), (sx, sy, 0.04), "iron")
+# Он иногда уходит к себе (NpcModel): открывается дверь в стене мастерской, в окне наверху загорается свет.
+ch.node("HomeDoor", 'type="Node3D"', d, [f"position = Vector3(5.1, {FLOOR}, -2.85)"])
+ch.node("Leaf", 'type="Node3D"', f"{d}/HomeDoor", ["position = Vector3(0.5, 0, -0.54)"])
+ch.box(f"{d}/HomeDoor/Leaf", "Board", (0.0, 1.08, 0.54), (0.07, 2.16, 1.06), "wood")
+ch.box(f"{d}/HomeDoor/Leaf", "Handle", (0.06, 1.05, 0.95), (0.05, 0.16, 0.05), "iron")
 ch.node("HomeLight", 'type="Node3D"', d, [])
-ch.box(f"{d}/HomeLight", "Glow", (3.7, 3.2, -3.14), (0.7, 0.7, 0.04), "window")
-ch.light(f"{d}/HomeLight", "Light", (3.7, 3.1, -2.4), (1.0, 0.7, 0.4), 1.2, 5.0)
-# Зеркало правды (§8.14): старое, в чёрной железной раме, на стене мастерской за верстаком — стекольщик в него глядит.
-ch.box(d, "TruthMirrorFrame", (7.45, 2.0, -3.14), (0.95, 1.35, 0.08), "iron")
-ch.box(d, "TruthMirror", (7.45, 2.0, -3.09), (0.75, 1.15, 0.03), "moonpane")
-ch.box(d, "Chimney", (6.0, 7.5, -3.6), (1.3, 5.0, 1.3), "stone_dark")
+ch.box(f"{d}/HomeLight", "Glow", (HX, 5.0, FRONT + 0.29), (0.86, 0.96, 0.06), "window")
+ch.light(f"{d}/HomeLight", "Light", (HX, 4.9, FRONT + 1.1), (1.0, 0.7, 0.4), 1.1, 4.5)
+# В глубине — печь и полки со склянками, ближе к камере — стол, табурет и сам мастер
+ch.prop(d, "Furnace", "glass_furnace", (8.75, FLOOR, -4.4), 2.6, rot=-1.35)
+ch.ext["fire_spot"] = ("Script", "res://world/common/fire_spot.gd")
+ch.node("FurnaceFire", 'type="Node3D"', d, [f"position = Vector3(8.87, {FLOOR + 0.65}, -3.8)", 'script = ExtResource("fire_spot")',
+        "size = Vector3(0.64, 0.6, 0.3)", "light_energy = 3.4", "light_range = 9.0", "in_hearth = true"])
+for side, sx in (("L", 6.75), ("R", 10.9)):
+    for i, y in enumerate((1.15, 1.7, 2.25)):
+        ch.box(d, f"Shelf{side}{i}", (sx, y, BACK + 0.25), (1.3, 0.05, 0.3), "wood")
+        for n in range(2):
+            ch.prop(d, f"Shelf{side}{i}Flasks{n}", "flasks", (round(sx + (n - 0.5) * 0.65, 3), y + 0.025, BACK + 0.25), (0.26, 0.3, 0.24)[i], rot=math.pi * ((n + i) % 2))
+ch.prop(d, "Table", "glass_table", (10.95, FLOOR, -2.75), 0.78, rot=-0.22)
+ch.prop(d, "TableFlasks", "flasks", (10.95, FLOOR + 0.775, -2.65), 0.24, rot=-0.22)
+ch.prop(d, "Stool", "stool", (9.8, FLOOR, -2.55), 0.46, rot=-1.4)
 # Перегонный куб ордена на рабочем столе (prop_alembic: в файле ~1 м, ×0.75 ≈ 0.75 м, низ модели y = -0.488)
 ch.ext["alembic"] = ("PackedScene", "res://assets/props/alembic/prop_alembic.glb")
 ch.nodes.append(f'[node name="Alembic" parent="{d}" instance=ExtResource("alembic")]\n'
-                f'transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 9.15, {0.78 + 0.488 * 0.75:.3f}, -1.85)')
+                f'transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 11.35, {FLOOR + 0.78 + 0.488 * 0.75:.3f}, -3.0)')
+# Прилавок — наполовину под козырьком, стойка со стёклами и бочка — снаружи
+ch.prop(d, "Counter", "glass_counter", (6.75, 0, -1.15), 1.0, rot=0.16)
+ch.prop(d, "CounterFlasks", "flasks", (6.6, 0.99, -1.1), 0.24, rot=3.3)
+ch.prop(d, "GlassRack", "glass_rack", (12.65, 0, -1.55), 2.1, rot=-0.35)
+ch.prop(d, "ShopBarrel", "barrel", (5.3, 0, -1.25), 0.95)
+# Фонарь над прилавком и свет у стола: без них мастерская тонет в темноте
+ch.box(d, "WorkLampHook", (6.75, 3.35, FRONT + 0.2), (0.03, 0.5, 0.03), "iron")
+ch.box(d, "WorkLamp", (6.75, 3.0, FRONT + 0.2), (0.16, 0.26, 0.16), "window")
+ch.light(d, "WorkLampLight", (6.8, 2.6, -0.7), (1.0, 0.62, 0.32), 1.5, 4.5)
+ch.light(d, "TableLight", (10.4, 2.7, -1.6), (1.0, 0.62, 0.32), 1.3, 4.5)
+# Зеркало правды (§8.14): старое, в чёрной железной раме, на стене к жилой части. Стекольщик глядит в него боком к камере.
+ch.box(d, "TruthMirrorFrame", (5.82, 1.78, -4.35), (0.8, 1.3, 0.08), "iron", rot=(0, 1.05, 0))
+ch.box(d, "TruthMirror", (5.863, 1.78, -4.325), (0.62, 1.1, 0.03), "moonpane", rot=(0, 1.05, 0))
 # Выжившие у костра: часовня стала убежищем
 ch.box(d, "CampWood", (18.5, 0.15, -1.7), (1.4, 0.3, 0.9), "wood_dark")
 ch.box(d, "CampFlame", (18.5, 0.6, -1.7), (0.6, 0.7, 0.3), "fire")
@@ -716,14 +757,14 @@ npc(ch, "Herbalist", -13.0, "Травница",
     (0.22, 0.26, 0.2),
     ['appear_flag = &"herbalist_rescued"', 'gift_item = &"flask_potency"', 'gift_flag = &"herbalist_potency"',
      'gift_line = "Ты меня вытащил. Дай-ка твою флягу: с моими травами зелье будет крепче."'])
-npc(ch, "Glassblower", 7.5, "Стекольщик",
+npc(ch, "Glassblower", 9.85, "Стекольщик",
     ["Стекло пережило огонь лучше, чем люди. Будем стеклить заново.",
      "Витраж-то цел. Замок на нём смотрит так, будто доволен.",
      "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.",
      "Травница пропала в ту ночь. Её прилавок так и стоит пустой.",
      "Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать."],
     (0.26, 0.24, 0.3),
-    ['look = &"glassblower"', 'look_depth = 1.55', f'home_door = NodePath("../../{d}/HomeDoor")', f'home_light = NodePath("../../{d}/HomeLight")',
+    ['look = &"glassblower"', 'look_depth = 2.5', f'look_floor = {FLOOR}', f'home_door = NodePath("../../{d}/HomeDoor")', f'home_light = NodePath("../../{d}/HomeLight")',
      'tells_rumors = true', 'after_flag = &"herbalist_rescued"',
      'lines_after = PackedStringArray("Травница вернулась! Говорит, её держали разбойники на поваленном дубе.", '
      '"Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", '
@@ -736,7 +777,7 @@ def counter(s, name, x, title, shop, size, color, extra=()):
 
 counter(ch, "SmithCounter", -21.6, "Прилавок кузнеца", "smith", (1.5, 0.9, 0.6), (0.24, 0.17, 0.11))
 counter(ch, "HerbCounter", -10.4, "Короб травницы", "herbalist", (1.0, 0.7, 0.6), (0.2, 0.24, 0.16), ['appear_flag = &"herbalist_rescued"'])
-counter(ch, "GlassCounter", 10.35, "Лавка стекольщика", "glassblower", (1.4, 1.0, 0.6), (0.2, 0.22, 0.28), ["look_placed = true"])
+counter(ch, "GlassCounter", 6.75, "Лавка стекольщика", "glassblower", (1.4, 1.0, 0.6), (0.2, 0.22, 0.28), ["look_placed = true"])
 # Ящик пожертвований: отзвуки на восстановление деревни, выбор суммы — таймлайн donation_box.
 npc(ch, "DonationBox", 1.6, "Ящик для пожертвований", [], (0.3, 0.24, 0.14),
     ['timeline = &"donation_box"', "look_box = Vector3(0.7, 1.0, 0.5)", 'prompt_verb = "Осмотреть"'])
@@ -752,20 +793,20 @@ def staged(s, name, parent, stage, when_set=True):
 
 # 0 → 1: груда обломков у нефа сменяется лесами.
 p = staged(ch, "Rubble", d, 1, False)
-ch.box(p, "RubbleA", (1.8, 0.35, -2.6), (1.6, 0.7, 0.9), "stone_dark", rot=(0, 0.4, 0.1))
-ch.box(p, "RubbleB", (2.9, 0.2, -2.2), (0.9, 0.4, 0.7), "char", rot=(0, -0.3, 0))
+ch.box(p, "RubbleA", (0.9, 0.35, -1.9), (1.6, 0.7, 0.9), "stone_dark", rot=(0, 0.4, 0.1))
+ch.box(p, "RubbleB", (1.85, 0.2, -1.75), (0.9, 0.4, 0.7), "char", rot=(0, -0.3, 0))
 p = staged(ch, "Scaffold", d, 1)
-for i, x in enumerate((1.4, 3.4)):
-    ch.box(p, f"ScaffoldPost{i}", (x, 3.0, -1.9), (0.16, 6.0, 0.16), "wood")
+for i, x in enumerate((-0.4, 1.6)):
+    ch.box(p, f"ScaffoldPost{i}", (x, 3.0, -1.55), (0.16, 6.0, 0.16), "wood")
 for i, y in enumerate((2.0, 4.0, 5.9)):
-    ch.box(p, f"ScaffoldDeck{i}", (2.4, y, -1.9), (2.4, 0.1, 0.8), "wood")
+    ch.box(p, f"ScaffoldDeck{i}", (0.6, y, -1.55), (2.4, 0.1, 0.8), "wood")
 # Кузнец куёт по рецептам с первой стадии.
 ch.node("HammerSound", 'type="Node3D"', p, ["position = Vector3(-20, 1, 0)", 'script = ExtResource("room_sound")', 'sound = &"hammer"',
         "volume_db = -4.0", "reach = 45.0", "every = Vector2(25, 50)", "silent_within = 9.0"])
 # 2: новая кровля над прилавком травницы и навес у нефа.
 p = staged(ch, "NewRoof", d, 2)
 ch.roof(p, "HerbRoof", (-13.0, 3.4, -1.8), (4.4, 1.2, 2.6), "wood")
-ch.box(p, "NaveAwning", (2.4, 6.3, -2.4), (2.8, 0.14, 1.6), "wood", rot=(0.2, 0, 0))
+ch.box(p, "NaveAwning", (0.5, 6.3, -1.4), (2.8, 0.14, 1.6), "wood", rot=(0.2, 0, 0))
 # 3: кузня под крышей — стены, мехи, жар.
 p = staged(ch, "Forge", d, 3)
 ch.box(p, "ForgeBack", (-20.0, 2.2, -2.9), (5.6, 4.4, 0.4), "stone_dark")

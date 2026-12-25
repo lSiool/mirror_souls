@@ -35,6 +35,8 @@ extends Interactable
 @export var look_color := Color(0.3, 0.26, 0.22)
 ## На сколько фигура стоит глубже плоскости героя.
 @export var look_depth := 1.2
+## Высота пола под ним: крыльцо, настил мастерской.
+@export var look_floor := 0.0
 ## Не человек, а предмет (прилавок, ящик): ящик такого размера вместо фигуры. Ноль — фигура.
 @export var look_box := Vector3.ZERO
 ## Предмет уже стоит в комнате моделью: ящик look_box не рисуется.
@@ -78,7 +80,7 @@ func _ready() -> void:
 		return
 	model = NpcModel.build(look)
 	if model:
-		model.position.z = -look_depth
+		model.position = Vector3(0.0, look_floor, -look_depth)
 		model.door = get_node_or_null(home_door)
 		model.home_light = get_node_or_null(home_light)
 		if model.home_light:
