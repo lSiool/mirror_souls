@@ -1,0 +1,58 @@
+{
+ "source": "ComfyUI/output/3d/prop_glass_table_00001.glb (TRELLIS.2, сид 42)",
+ "zones": {
+  "k": 6,
+  "xyz": 0.0,
+  "lw": 0.5,
+  "mr": 0.0,
+  "seed": 1,
+  "smooth": 4
+ },
+ "materials": {
+  "0": "wood",
+  "1": "iron_forged",
+  "2": "wood",
+  "3": "wood",
+  "4": "wood",
+  "5": "wood"
+ },
+ "rules": [
+  {
+   "zones": [
+    1
+   ],
+   "box": {
+    "y": [
+     0,
+     0.88
+    ]
+   },
+   "material": "wood"
+  },
+  {
+   "zones": [
+    1
+   ],
+   "box": {
+    "z": [
+     0,
+     0.33
+    ]
+   },
+   "material": "wood"
+  },
+  {
+   "zones": [
+    1
+   ],
+   "box": {
+    "z": [
+     0.66,
+     1
+    ]
+   },
+   "material": "wood"
+  }
+ ],
+ "delight": 0.0
+}

@@ -17,6 +17,8 @@ static var _glows := {}
 static var _smoke_material: ShaderMaterial
 
 @export var size := Vector3(1.6, 2.2, 0.6)
+## Огонь в печи: одно небольшое пламя в устье и дрожащий свет, без столба дыма и искр.
+@export var in_hearth := false
 @export var light_energy := 2.2
 @export var light_range := 8.0
 ## Огонь на крыше (§9.2): узел — у карниза по центру крыши, size — её ширина, высота конька и глубина.
@@ -41,7 +43,9 @@ func _ready() -> void:
 	_focus = Vector3(0.0, size.y * 0.6, size.z + 0.6)
 	_smoke_at = Vector3(0.0, size.y * 0.8, 0.0)
 	_smoke_width = size.x
-	if roof:
+	if in_hearth:
+		_tongue(Vector2(size.x, size.y), Vector3.ZERO)
+	elif roof:
 		_build_roof()
 	else:
 		_build_ground()
@@ -51,6 +55,8 @@ func _ready() -> void:
 	_light.omni_range = light_range
 	_light.position = _focus
 	add_child(_light)
+	if in_hearth:
+		return
 	add_child(_smoke())
 	add_child(_embers())
 

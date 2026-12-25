@@ -29,18 +29,19 @@ func body() -> void:
 	GameState.play_seconds = 0.0
 	check(man().model != null, "у стекольщика живой облик, а не капсула")
 	check(man().model.anim.is_playing(), "стоит и дышит, а не застыл")
-	await put(man().global_position + Vector3(1.0, 0.1, 0.0))
+	await put(man().global_position + Vector3(-0.9, 0.1, 0.0))
 	var before := man().model.rotation.y
 	await tap("interact")
 	await seconds(1.0)
 	check(man().model.anim.current_animation == data.talk, "говорит — руки двигаются")
-	check(man().model.rotation.y > before + 0.2, "и поворачивается к герою")
+	check(man().model.rotation.y < before - 0.2, "и поворачивается к герою")
 
 	print("-- Уходит к себе")
 	GameState.play_seconds = data.first
 	await seconds(1.0)
 	check(man().model.is_here(), "посреди разговора не уходит")
-	check(await until(NpcModel.State.LEAVING), "поговорили — пошёл к двери")
+	check(await until(NpcModel.State.RISING), "поговорили — встаёт с табурета")
+	check(await until(NpcModel.State.LEAVING), "и идёт к двери")
 	check(await until(NpcModel.State.HOME), "дошёл")
 	await frames(2)
 	check(not man().model.visible and not man().enabled, "дома: его не видно, и говорить не с кем")
@@ -55,6 +56,7 @@ func body() -> void:
 	GameState.play_seconds = data.first + data.away
 	check(await until(NpcModel.State.RETURNING), "через 15 минут вышел")
 	check(man().model.visible and not man().model.home_light.visible, "свет в окне погас")
-	check(await until(NpcModel.State.HERE), "и встал на место")
+	check(await until(NpcModel.State.SITTING), "дошёл до табурета")
+	check(await until(NpcModel.State.HERE), "и сел на место")
 	await frames(2)
 	check(man().enabled and absf(man().model.position.x) < 0.1, "с ним снова можно говорить")

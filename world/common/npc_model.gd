@@ -9,8 +9,13 @@ const LOOKS := {
 		scene = "res://assets/characters/glassblower/glassblower.glb",
 		height = 1.75,
 		## Позы покоя: клип и сколько секунд его держать (от, до).
-		idle = [[&"Idle", 7.0, 14.0], [&"Idle_FoldArms", 8.0, 15.0]],
-		talk = &"Idle_Talking",
+		idle = [[&"Sitting_Idle", 9.0, 18.0]],
+		talk = &"Sitting_Talking",
+		## Сидит на табурете: клипы «сел» и «встал»; aisle — глубина прохода перед печью, по нему идёт к двери.
+		sit = &"Sitting_Enter", stand = &"Sitting_Exit",
+		aisle = -0.75,
+		## Лицом к столу, вполоборота к камере; говорит — поворачивается к герою, но не дальше turn: ноги под табуретом.
+		yaw = 0.95, turn = 0.6,
 		walk = &"Walk",
 		pace = 1.1,
 		## Блик по материалам модели: ткань матовая, кожа чуть лоснится (как у Кузнеца, EnemyModel.SPECULAR).
@@ -24,12 +29,10 @@ const BLEND := 0.45
 const WALK_SPEED := 1.6
 const WALK_HEIGHT := 1.83
 const TURN := 4.0
-## Стоит чуть вполоборота к камере.
-const REST_YAW := 0.35
 ## После разговора не уходит столько секунд.
 const STAY := 8.0
 
-enum State { HERE, LEAVING, HOME, RETURNING }
+enum State { HERE, RISING, LEAVING, HOME, RETURNING, SITTING }
 
 var look: Dictionary
 var state := State.HERE
@@ -74,7 +77,7 @@ func _ready() -> void:
 	anim.add_animation_library(&"", _clips())
 	anim.playback_default_blend_time = BLEND
 	_spot = position
-	rotation.y = REST_YAW
+	rotation.y = look.yaw
 	_rest()
 	if door and is_away(look, GameState.play_seconds):
 		_set_home(true)
@@ -87,11 +90,12 @@ func _clips() -> AnimationLibrary:
 	var names := [look.talk, look.walk]
 	for pose: Array in look.idle:
 		names.append(pose[0])
-	for clip: StringName in names:
+	var once: Array = [look.sit, look.stand] if look.has("sit") else []
+	for clip: StringName in names + once:
 		if own.has_animation(clip):
 			continue
 		var copy: Animation = all.get_animation(clip).duplicate()
-		copy.loop_mode = Animation.LOOP_LINEAR
+		copy.loop_mode = Animation.LOOP_NONE if clip in once else Animation.LOOP_LINEAR
 		own.add_animation(clip, copy)
 	return own
 
@@ -117,7 +121,17 @@ func _process(delta: float) -> void:
 		State.HERE:
 			_stand(delta)
 			if door and _stay <= 0.0 and is_away(look, GameState.play_seconds):
+				_get_up()
+		State.RISING:
+			_hold -= delta
+			if _hold <= 0.0:
 				_go(State.LEAVING, _way_home())
+		State.SITTING:
+			rotation.y = lerp_angle(rotation.y, look.yaw, 1.0 - exp(-2.0 * TURN * delta))
+			_hold -= delta
+			if _hold <= 0.0:
+				state = State.HERE
+				_rest()
 		State.HOME:
 			if not is_away(look, GameState.play_seconds):
 				_set_home(false)
@@ -133,12 +147,12 @@ func _process(delta: float) -> void:
 
 func _stand(delta: float) -> void:
 	_stay = maxf(_stay - delta, 0.0)
-	var yaw := REST_YAW
+	var yaw: float = look.yaw
 	if _talk > 0.0:
 		_talk -= delta
 		if is_instance_valid(_listener):
 			var to := _listener.global_position - global_position
-			yaw = atan2(to.x, to.z)
+			yaw += clampf(angle_difference(yaw, atan2(to.x, to.z)), -look.turn, look.turn)
 		if _talk <= 0.0:
 			_rest()
 	else:
@@ -154,6 +168,26 @@ func _rest() -> void:
 	_hold = randf_range(pose[1], pose[2])
 	anim.speed_scale = 1.0
 	anim.play(pose[0])
+
+
+## Встаёт с табурета; кто стоял — идёт сразу.
+func _get_up() -> void:
+	state = State.RISING
+	_hold = _once(&"stand")
+
+
+func _sit_down() -> void:
+	state = State.SITTING
+	_hold = _once(&"sit")
+
+
+## Сыграть клип один раз; сколько он длится.
+func _once(which: StringName) -> float:
+	if not look.has(which):
+		return 0.0
+	anim.speed_scale = 1.0
+	anim.play(look[which])
+	return anim.current_animation_length
 
 
 func _go(next: State, way: Array[Vector3]) -> void:
@@ -175,17 +209,17 @@ func _walk(delta: float) -> void:
 			if state == State.LEAVING:
 				_set_home(true)
 			else:
-				state = State.HERE
-				_rest()
+				_sit_down()
 		return
 	position += to.normalized() * step
 	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), 1.0 - exp(-2.0 * TURN * delta))
 
 
-## Вдоль навеса до двери, потом в неё.
+## Вперёд от своего места, вдоль навеса до двери, потом в неё.
 func _way_home() -> Array[Vector3]:
 	var at: Vector3 = get_parent().to_local(door.global_position)
-	return [Vector3(at.x, _spot.y, _spot.z), Vector3(at.x, _spot.y, at.z)]
+	var aisle: float = look.get("aisle", _spot.z)
+	return [Vector3(_spot.x, _spot.y, aisle), Vector3(at.x, _spot.y, aisle), Vector3(at.x, _spot.y, at.z)]
 
 
 func _set_home(inside: bool) -> void:

@@ -37,6 +37,8 @@ extends Interactable
 @export var look_depth := 1.2
 ## Не человек, а предмет (прилавок, ящик): ящик такого размера вместо фигуры. Ноль — фигура.
 @export var look_box := Vector3.ZERO
+## Предмет уже стоит в комнате моделью: ящик look_box не рисуется.
+@export var look_placed := false
 ## Глагол подсказки: «Поговорить: Кузнец», «Осмотреть: Прилавок».
 @export var prompt_verb := "Поговорить"
 
@@ -63,6 +65,8 @@ func _ready() -> void:
 	add_child(shape)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = look_color
+	if look_placed:
+		return
 	if look_box != Vector3.ZERO:
 		var crate := BoxMesh.new()
 		crate.size = look_box

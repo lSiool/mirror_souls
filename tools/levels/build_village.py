@@ -32,6 +32,13 @@ PROPS = {
     "house_hut": ("res://assets/props/house_hut/prop_house_hut.glb", -0.427, 0.856, 0.002, 0.0),
     "house_twostorey": ("res://assets/props/house_twostorey/prop_house_twostorey.glb", -0.496, 0.994, -0.007, 0.002),
     "house_narrow": ("res://assets/props/house_narrow/prop_house_narrow.glb", -0.492, 0.991, 0.008, -0.003),
+    "glass_furnace": ("res://assets/props/glass_furnace/prop_glass_furnace.glb", -0.488, 0.975, 0.0, -0.001),
+    "glass_rack": ("res://assets/props/glass_rack/prop_glass_rack.glb", -0.5, 1.0, 0.001, 0.0),
+    "glass_counter": ("res://assets/props/glass_counter/prop_glass_counter.glb", -0.339, 0.681, 0.0, 0.001),
+    "glass_table": ("res://assets/props/glass_table/prop_glass_table.glb", -0.278, 0.554, 0.0, 0.0),
+    "stool": ("res://assets/props/stool/prop_stool.glb", -0.366, 0.733, 0.0, 0.0),
+    # шесть склянок в ряд (узлы Flask1…6), дно в нуле; высота — самой высокой
+    "flasks": ("res://assets/props/flasks/prop_flasks.glb", 0.0, 0.26, 0.386, 0.0),
 }
 
 
@@ -636,11 +643,20 @@ ch.box(d, "ShopBack", (7.5, 2.6, -3.5), (11.0, 5.2, 0.6), "wood_dark")
 ch.roof(d, "ShopRoof", (7.5, 6.4, -2.6), (12.0, 2.4, 3.8), "wood_dark")
 for i, x in enumerate((2.2, 12.8)):
     ch.box(d, f"ShopPost{i}", (x, 2.6, -1.3), (0.25, 5.2, 0.25), "wood_dark")
-ch.box(d, "Furnace", (5.5, 1.3, -2.7), (2.4, 2.6, 1.0), "stone")
-ch.box(d, "FurnaceFire", (5.5, 1.1, -2.16), (1.0, 0.9, 0.08), "fire")
-ch.light(d, "FurnaceLight", (5.5, 1.5, -0.8), (1.0, 0.5, 0.2), 2.6, 9.0)
-for i, x in enumerate((9.6, 10.5, 11.3)):
-    ch.box(d, f"Pane{i}", (x, 1.1, -2.2), (0.8, 2.2, 0.06), "moonpane", rot=(0.12, 0, 0))
+ch.prop(d, "Furnace", "glass_furnace", (5.4, 0, -2.3), 2.5, rot=-1.32)
+ch.ext["fire_spot"] = ("Script", "res://world/common/fire_spot.gd")
+ch.node("FurnaceFire", 'type="Node3D"', d, ["position = Vector3(5.55, 0.62, -1.75)", 'script = ExtResource("fire_spot")',
+        "size = Vector3(0.6, 0.55, 0.3)", "light_energy = 2.6", "light_range = 9.0", "in_hearth = true"])
+ch.prop(d, "Table", "glass_table", (8.75, 0, -1.75), 0.78, rot=0.0)
+ch.prop(d, "TableFlasks", "flasks", (8.6, 0.77, -1.5), 0.26, rot=0.0)
+ch.prop(d, "Stool", "stool", (7.45, 0, -1.6), 0.46, rot=-1.4)
+ch.prop(d, "Counter", "glass_counter", (10.35, 0, -1.2), 1.0, rot=0.0)
+ch.prop(d, "CounterFlasks", "flasks", (10.3, 0.99, -1.2), 0.24, rot=3.1)
+ch.prop(d, "GlassRack", "glass_rack", (12.0, 0, -2.3), 2.1, rot=-0.15)
+# Фонарь под навесом: без него правая половина мастерской тонет в темноте
+ch.box(d, "WorkLampHook", (9.4, 3.9, -1.6), (0.03, 2.2, 0.03), "iron")
+ch.box(d, "WorkLamp", (9.4, 2.7, -1.6), (0.2, 0.3, 0.2), "window")
+ch.light(d, "WorkLampLight", (9.4, 2.4, -0.5), (1.0, 0.66, 0.36), 1.3, 5.0)
 # Дверь в дом стекольщика и окно над ней: он иногда уходит к себе (NpcModel), тогда в окне свет.
 ch.box(d, "HomeDark", (3.7, 1.1, -3.19), (1.0, 2.2, 0.04), "char")
 ch.node("HomeDoor", 'type="Node3D"', d, ["position = Vector3(3.7, 0, -3.0)"])
@@ -652,14 +668,13 @@ ch.node("HomeLight", 'type="Node3D"', d, [])
 ch.box(f"{d}/HomeLight", "Glow", (3.7, 3.2, -3.14), (0.7, 0.7, 0.04), "window")
 ch.light(f"{d}/HomeLight", "Light", (3.7, 3.1, -2.4), (1.0, 0.7, 0.4), 1.2, 5.0)
 # Зеркало правды (§8.14): старое, в чёрной железной раме, на стене мастерской за верстаком — стекольщик в него глядит.
-ch.box(d, "TruthMirrorFrame", (7.0, 2.7, -3.14), (0.95, 1.35, 0.08), "iron")
-ch.box(d, "TruthMirror", (7.0, 2.7, -3.09), (0.75, 1.15, 0.03), "moonpane")
+ch.box(d, "TruthMirrorFrame", (7.45, 2.0, -3.14), (0.95, 1.35, 0.08), "iron")
+ch.box(d, "TruthMirror", (7.45, 2.0, -3.09), (0.75, 1.15, 0.03), "moonpane")
 ch.box(d, "Chimney", (6.0, 7.5, -3.6), (1.3, 5.0, 1.3), "stone_dark")
-# Верстак с перегонным кубом ордена (prop_alembic: в файле ~1 м, ×0.75 ≈ 0.75 м, низ модели y = -0.488)
-ch.box(d, "Workbench", (7.9, 0.45, -2.4), (1.8, 0.9, 0.8), "wood_dark")
+# Перегонный куб ордена на рабочем столе (prop_alembic: в файле ~1 м, ×0.75 ≈ 0.75 м, низ модели y = -0.488)
 ch.ext["alembic"] = ("PackedScene", "res://assets/props/alembic/prop_alembic.glb")
 ch.nodes.append(f'[node name="Alembic" parent="{d}" instance=ExtResource("alembic")]\n'
-                f'transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 7.9, {0.9 + 0.488 * 0.75:.3f}, -2.4)')
+                f'transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 9.15, {0.78 + 0.488 * 0.75:.3f}, -1.85)')
 # Выжившие у костра: часовня стала убежищем
 ch.box(d, "CampWood", (18.5, 0.15, -1.7), (1.4, 0.3, 0.9), "wood_dark")
 ch.box(d, "CampFlame", (18.5, 0.6, -1.7), (0.6, 0.7, 0.3), "fire")
@@ -708,7 +723,7 @@ npc(ch, "Glassblower", 7.5, "Стекольщик",
      "Травница пропала в ту ночь. Её прилавок так и стоит пустой.",
      "Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать."],
     (0.26, 0.24, 0.3),
-    ['look = &"glassblower"', f'home_door = NodePath("../../{d}/HomeDoor")', f'home_light = NodePath("../../{d}/HomeLight")',
+    ['look = &"glassblower"', 'look_depth = 1.55', f'home_door = NodePath("../../{d}/HomeDoor")', f'home_light = NodePath("../../{d}/HomeLight")',
      'tells_rumors = true', 'after_flag = &"herbalist_rescued"',
      'lines_after = PackedStringArray("Травница вернулась! Говорит, её держали разбойники на поваленном дубе.", '
      '"Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", '
@@ -721,7 +736,7 @@ def counter(s, name, x, title, shop, size, color, extra=()):
 
 counter(ch, "SmithCounter", -21.6, "Прилавок кузнеца", "smith", (1.5, 0.9, 0.6), (0.24, 0.17, 0.11))
 counter(ch, "HerbCounter", -10.4, "Короб травницы", "herbalist", (1.0, 0.7, 0.6), (0.2, 0.24, 0.16), ['appear_flag = &"herbalist_rescued"'])
-counter(ch, "GlassCounter", 10.6, "Лавка стекольщика", "glassblower", (1.4, 1.0, 0.6), (0.2, 0.22, 0.28))
+counter(ch, "GlassCounter", 10.35, "Лавка стекольщика", "glassblower", (1.4, 1.0, 0.6), (0.2, 0.22, 0.28), ["look_placed = true"])
 # Ящик пожертвований: отзвуки на восстановление деревни, выбор суммы — таймлайн donation_box.
 npc(ch, "DonationBox", 1.6, "Ящик для пожертвований", [], (0.3, 0.24, 0.14),
     ['timeline = &"donation_box"', "look_box = Vector3(0.7, 1.0, 0.5)", 'prompt_verb = "Осмотреть"'])

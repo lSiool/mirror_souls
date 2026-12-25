@@ -1,0 +1,22 @@
+{
+ "source": "ComfyUI/output/3d/prop_glass_rack_00001.glb (TRELLIS.2, сид 42)",
+ "zones": {
+  "k": 6,
+  "xyz": 0.0,
+  "lw": 0.2,
+  "mr": 0.0,
+  "seed": 1,
+  "smooth": 4
+ },
+ "materials": {
+  "0": "wood",
+  "1": "ceramic",
+  "2": "wood",
+  "3": "wood",
+  "4": "ceramic",
+  "5": "ceramic"
+ },
+ "rules": [],
+ "delight": 0.0,
+ "then": "split_glass.py … green,magenta,cyan"
+}

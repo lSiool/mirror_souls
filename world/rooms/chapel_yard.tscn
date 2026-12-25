@@ -1,4 +1,4 @@
-[gd_scene load_steps=81 format=3]
+[gd_scene load_steps=88 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -41,6 +41,20 @@
 [ext_resource type="PackedScene" path="res://assets/props/deadtree/prop_deadtree.glb" id="deadtree"]
 
 [ext_resource type="PackedScene" path="res://assets/props/lanternpost/prop_lanternpost.glb" id="lantern"]
+
+[ext_resource type="PackedScene" path="res://assets/props/glass_furnace/prop_glass_furnace.glb" id="glass_furnace"]
+
+[ext_resource type="Script" path="res://world/common/fire_spot.gd" id="fire_spot"]
+
+[ext_resource type="PackedScene" path="res://assets/props/glass_table/prop_glass_table.glb" id="glass_table"]
+
+[ext_resource type="PackedScene" path="res://assets/props/flasks/prop_flasks.glb" id="flasks"]
+
+[ext_resource type="PackedScene" path="res://assets/props/stool/prop_stool.glb" id="stool"]
+
+[ext_resource type="PackedScene" path="res://assets/props/glass_counter/prop_glass_counter.glb" id="glass_counter"]
+
+[ext_resource type="PackedScene" path="res://assets/props/glass_rack/prop_glass_rack.glb" id="glass_rack"]
 
 [ext_resource type="PackedScene" path="res://assets/props/alembic/prop_alembic.glb" id="alembic"]
 
@@ -1058,39 +1072,50 @@ position = Vector3(12.8, 2.6, -1.3)
 size = Vector3(0.25, 5.2, 0.25)
 material = SubResource("Mat_wood_dark")
 
-[node name="Furnace" type="CSGBox3D" parent="Decor"]
-position = Vector3(5.5, 1.3, -2.7)
-size = Vector3(2.4, 2.6, 1.0)
-material = SubResource("Mat_stone")
+[node name="Furnace" parent="Decor" instance=ExtResource("glass_furnace")]
+transform = Transform3D(0.6363, 0, -2.4839, 0, 2.5641, 0, 2.4839, 0, 0.6363, 5.398, 1.251, -2.299)
 
-[node name="FurnaceFire" type="CSGBox3D" parent="Decor"]
-position = Vector3(5.5, 1.1, -2.16)
-size = Vector3(1.0, 0.9, 0.08)
-material = SubResource("Mat_fire")
-
-[node name="FurnaceLight" type="OmniLight3D" parent="Decor"]
-position = Vector3(5.5, 1.5, -0.8)
-light_color = Color(1.0, 0.5, 0.2, 1)
+[node name="FurnaceFire" type="Node3D" parent="Decor"]
+position = Vector3(5.55, 0.62, -1.75)
+script = ExtResource("fire_spot")
+size = Vector3(0.6, 0.55, 0.3)
 light_energy = 2.6
-omni_range = 9.0
+light_range = 9.0
+in_hearth = true
 
-[node name="Pane0" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.6, 1.1, -2.2)
-rotation = Vector3(0.12, 0, 0)
-size = Vector3(0.8, 2.2, 0.06)
-material = SubResource("Mat_moonpane")
+[node name="Table" parent="Decor" instance=ExtResource("glass_table")]
+transform = Transform3D(1.4079, 0, 0, 0, 1.4079, 0, 0, 0, 1.4079, 8.750, 0.391, -1.750)
 
-[node name="Pane1" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.5, 1.1, -2.2)
-rotation = Vector3(0.12, 0, 0)
-size = Vector3(0.8, 2.2, 0.06)
-material = SubResource("Mat_moonpane")
+[node name="TableFlasks" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.214, 0.770, -1.500)
 
-[node name="Pane2" type="CSGBox3D" parent="Decor"]
-position = Vector3(11.3, 1.1, -2.2)
-rotation = Vector3(0.12, 0, 0)
-size = Vector3(0.8, 2.2, 0.06)
-material = SubResource("Mat_moonpane")
+[node name="Stool" parent="Decor" instance=ExtResource("stool")]
+transform = Transform3D(0.1067, 0, -0.6184, 0, 0.6276, 0, 0.6184, 0, 0.1067, 7.450, 0.230, -1.600)
+
+[node name="Counter" parent="Decor" instance=ExtResource("glass_counter")]
+transform = Transform3D(1.4684, 0, 0, 0, 1.4684, 0, 0, 0, 1.4684, 10.350, 0.498, -1.201)
+
+[node name="CounterFlasks" parent="Decor" instance=ExtResource("flasks")]
+transform = Transform3D(-0.9223, 0, 0.0384, 0, 0.9231, 0, -0.0384, 0, -0.9223, 10.656, 0.990, -1.185)
+
+[node name="GlassRack" parent="Decor" instance=ExtResource("glass_rack")]
+transform = Transform3D(2.0764, 0, -0.3138, 0, 2.1, 0, 0.3138, 0, 2.0764, 11.998, 1.050, -2.300)
+
+[node name="WorkLampHook" type="CSGBox3D" parent="Decor"]
+position = Vector3(9.4, 3.9, -1.6)
+size = Vector3(0.03, 2.2, 0.03)
+material = SubResource("Mat_iron")
+
+[node name="WorkLamp" type="CSGBox3D" parent="Decor"]
+position = Vector3(9.4, 2.7, -1.6)
+size = Vector3(0.2, 0.3, 0.2)
+material = SubResource("Mat_window")
+
+[node name="WorkLampLight" type="OmniLight3D" parent="Decor"]
+position = Vector3(9.4, 2.4, -0.5)
+light_color = Color(1.0, 0.66, 0.36, 1)
+light_energy = 1.3
+omni_range = 5.0
 
 [node name="HomeDark" type="CSGBox3D" parent="Decor"]
 position = Vector3(3.7, 1.1, -3.19)
@@ -1132,12 +1157,12 @@ light_energy = 1.2
 omni_range = 5.0
 
 [node name="TruthMirrorFrame" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.0, 2.7, -3.14)
+position = Vector3(7.45, 2.0, -3.14)
 size = Vector3(0.95, 1.35, 0.08)
 material = SubResource("Mat_iron")
 
 [node name="TruthMirror" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.0, 2.7, -3.09)
+position = Vector3(7.45, 2.0, -3.09)
 size = Vector3(0.75, 1.15, 0.03)
 material = SubResource("Mat_moonpane")
 
@@ -1146,13 +1171,8 @@ position = Vector3(6.0, 7.5, -3.6)
 size = Vector3(1.3, 5.0, 1.3)
 material = SubResource("Mat_stone_dark")
 
-[node name="Workbench" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.9, 0.45, -2.4)
-size = Vector3(1.8, 0.9, 0.8)
-material = SubResource("Mat_wood_dark")
-
 [node name="Alembic" parent="Decor" instance=ExtResource("alembic")]
-transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 7.9, 1.266, -2.4)
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 9.15, 1.146, -1.85)
 
 [node name="CampWood" type="CSGBox3D" parent="Decor"]
 position = Vector3(18.5, 0.15, -1.7)
@@ -1371,6 +1391,7 @@ npc_name = "Стекольщик"
 lines = PackedStringArray("Стекло пережило огонь лучше, чем люди. Будем стеклить заново.", "Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", "Травница пропала в ту ночь. Её прилавок так и стоит пустой.", "Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать.")
 look_color = Color(0.26, 0.24, 0.3, 1)
 look = &"glassblower"
+look_depth = 1.55
 home_door = NodePath("../../Decor/HomeDoor")
 home_light = NodePath("../../Decor/HomeLight")
 tells_rumors = true
@@ -1399,7 +1420,7 @@ prompt_verb = "Осмотреть"
 appear_flag = &"herbalist_rescued"
 
 [node name="GlassCounter" type="Area3D" parent="Objects"]
-position = Vector3(10.6, 0, 0)
+position = Vector3(10.35, 0, 0)
 script = ExtResource("npc")
 npc_name = "Лавка стекольщика"
 lines = PackedStringArray()
@@ -1407,6 +1428,7 @@ look_color = Color(0.2, 0.22, 0.28, 1)
 shop = &"glassblower"
 look_box = Vector3(1.4, 1.0, 0.6)
 prompt_verb = "Осмотреть"
+look_placed = true
 
 [node name="DonationBox" type="Area3D" parent="Objects"]
 position = Vector3(1.6, 0, 0)

@@ -1,0 +1,17 @@
+{
+ "source": "ComfyUI/output/3d/prop_stool_00001.glb (TRELLIS.2, сид 42)",
+ "zones": {
+  "k": 2,
+  "xyz": 0.0,
+  "lw": 0.6,
+  "mr": 0.0,
+  "seed": 1,
+  "smooth": 4
+ },
+ "materials": {
+  "0": "wood",
+  "1": "wood"
+ },
+ "rules": [],
+ "delight": 0.0
+}
