@@ -77,6 +77,9 @@ func between() -> void:
 	var low := 9.0
 	var gap := 0.0
 	var start := smith.global_position.x
+	Sfx.history.clear()
+	var steps := 0
+	var above := 0.0
 	for i in 130:
 		await get_tree().physics_frame
 		watch()
@@ -87,6 +90,10 @@ func between() -> void:
 		var feet: Array[Vector3] = []
 		for bone in toes:
 			feet.append(skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin)
+		if Sfx.history.count(&"smith_step") > steps:
+			steps += 1
+			var front := 0 if (feet[0].x - feet[1].x) * smith.facing > 0.0 else 1
+			above = maxf(above, feet[front].y - feet[1 - front].y)
 		# Опорная — та, что ниже. Сколько уехала, пока стояла, кроме кадров смены ног.
 		var down := 0 if feet[0].y < feet[1].y else 1
 		frames_down = frames_down + 1 if down == stand else 0
@@ -100,6 +107,7 @@ func between() -> void:
 	check(behind > 0.0 and low > 1.0, "молот впереди и поднят (вперёд от %.2f м, над полом от %.2f м)" % [behind, low])
 	check(slides.size() >= 2 and slides.max() < 0.15, "опорная стопа стоит (за треть секунды тело прошло 0.73 м, стопы: %s)" % [slides.map(func(x: float) -> String: return "%.2f" % x)])
 	check(gap < 0.15, "молот в руках (разрыв до %.2f м)" % gap)
+	check(steps >= 3 and steps <= 5 and above < 0.12, "шаги слышны, когда стопа легла (%d, над полом до %.2f м)" % [steps, above])
 	for blow: Blacksmith.Blow in smith._cooldowns:
 		smith._cooldowns[blow] = 2.0
 

@@ -140,6 +140,11 @@ const WALK_STRIDE := 1.44
 const WALK_START := 0.42
 const WALK_FROM := 0.3
 const WALK_UNTIL := 0.15
+## Обычный шаг слышен (выбор автора — тот же «Топот 8», тише тарана): секунды клипа, когда на землю ложится правая
+## и левая стопа (замер); пятится — клип идёт назад, и стопа ложится там, где вперёд отрывалась.
+const WALK_FALLS := [0.83, 1.7]
+const WALK_LIFTS := [0.06, 0.92]
+const WALK_STEP_DB := -13.0
 ## Удар сверху своим клипом (EnemyModel.SMITH_SLAM, 2026-12-22), отметки в секундах клипа: из стойки, верх замаха,
 ## навершие в полу, последний кадр «лежит», снова в стойке. В серии молот поднимается от пола тем же путём, каким упал.
 const CLIP_FROM := 0.4
@@ -1237,8 +1242,22 @@ func _update_steps(delta: float) -> void:
 	_walking = absf(velocity.x) > (WALK_UNTIL if was else WALK_FROM)
 	if _walking and not was:
 		_walk_t = WALK_START
-	_walk_t = fposmod(_walk_t + _walk_pace() * delta, WALK_CYCLE)
+	var way := _walk_pace() * delta
+	if _walking:
+		_hear_steps(way)
+	_walk_t = fposmod(_walk_t + way, WALK_CYCLE)
 	_guard_t = fposmod(_guard_t + delta, GUARD_CYCLE)
+
+
+## Стопа легла на землю за этот такт — шаг слышен. Только в ходьбе: у приёмов шаги свои.
+func _hear_steps(way: float) -> void:
+	if state not in [State.PATROL, State.CHASE] or not is_on_floor():
+		return
+	var falls: Array = WALK_FALLS if way >= 0.0 else WALK_LIFTS
+	for foot in 2:
+		var left := fposmod((falls[foot] - _walk_t) * signf(way), WALK_CYCLE)
+		if left > 0.0 and left <= absf(way):
+			Sfx.play(&"smith_step", _sole(foot == 0), WALK_STEP_DB)
 
 
 ## Кадр клипа по доле состояния x: table — строки [доля, секунда клипа] по порядку, между ними ровно.
