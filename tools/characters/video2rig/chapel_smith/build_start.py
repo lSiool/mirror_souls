@@ -1,7 +1,9 @@
 r"""Кузнец часовни для video2rig: модель игры в позе первого кадра, предметы кузни — в руках.
-  "$MS_BLENDER" -b --factory-startup --python build_start.py -- <chapel_smith.glb> <forge|helmet> <out.blend> [rig]
-forge — стоит у наковальни, молот и клещи с раскалённой заготовкой; helmet — сидит, правит шлем молотом.
-Вместо чурбака и верстака — тонкие стойки той же высоты: иначе не видно ног. rig — без укладки фартука: риг должен остаться живым.
+  "$MS_BLENDER" -b --factory-startup --python build_start.py -- <chapel_smith.glb> <forge|helmet|knee|stump> <out.blend> [rig]
+forge — стоит у наковальни, молот и клещи с раскалённой заготовкой; helmet — сидит, шлем на верстаке, молот сверху;
+knee, stump — правит шлем на колене или на низком чурбаке: удар сверху вниз, локоть у тела.
+Вместо чурбака и верстака — тонкие стойки той же высоты: иначе не видно ног. rig — для читателя: риг живой, фартук сидящего — ключом
+формы seat, клещи с заготовкой — один предмет Tongs. Потом export_rig.py -- --props Hammer,Tongs (сидя — Hammer,Helmet).
 Потом: blender/render_start.py -- --out <проект>/start --side right --margin 1.45 (молот в правой руке — вид справа)."""
 import math
 import pathlib
@@ -25,6 +27,13 @@ HELMET_X = 0.29         # шлем — слева от него: прямо пе
 HAMMER = 0.55           # длина молота
 sp.load(glb, 1.8, 'ChapelSmith_Rig')
 rest = [tuple(v.co) for v in sp.body.data.vertices]
+RIG = 'rig' in sys.argv
+if sp.body.data.shape_keys:
+    seat = [tuple(p.co) for p in sp.body.data.shape_keys.key_blocks['seat'].data]
+    sp.body.shape_key_clear()
+    if RIG and scene != 'forge':
+        for v, co in zip(sp.body.data.vertices, seat):
+            v.co = co
 iron, hot = material('iron', (0.10, 0.10, 0.11), 0.45, 1), material('hot', (1.0, 0.33, 0.06), 0.4, 0, 3)
 
 
@@ -92,20 +101,57 @@ else:
     rotate('Spine1', (0, 0, 1), math.radians(12))
     rotate('Head', (0, 0, 1), math.radians(14))
     rotate('Head', (1, 0, 0), math.radians(16))
-    x, y = HELMET_X, bone('Hips').head.y - 0.60
-    stand(y, TABLE, 0.13, x)
-    scale = 0.37
-    helm = Matrix.Translation((x, y, TABLE + 0.437 * scale)) @ Matrix.Rotation(math.radians(-22), 4, 'Z')
-    model('Helmet', SMITHY % 'helmet', scale, helm)
-    reach('Left', (x + 0.20, y + 0.11, TABLE + 0.15), (0.9, 0.5, -0.8))
-    _, _, n = hand('Left', (-0.35, -0.85, 0.15), (-0.8, 0.2, -0.4))
-    curl('Left', n, (22, 28, 20), 8)
-    # удар — в бок купола, сверху и справа: лицо остаётся открытым
-    out_way = Vector((-0.8, 0.0, 0.6))
-    face = Vector((x - 0.085, y + 0.01, TABLE + 0.24)) + out_way * (0.181 * HAMMER + 0.004)
-    held = 0.34
-    at, u = hold('Right', face, HAMMER * (0.9 - held), (0.45, -0.68, 0.58), (0.5, 0.35, -0.75), (-0.9, 0.5, -0.7))
+    if scene == 'helmet':
+        x, y = HELMET_X, bone('Hips').head.y - 0.60
+        stand(y, TABLE, 0.13, x)
+        scale = 0.37
+        helm = Matrix.Translation((x, y, TABLE + 0.437 * scale)) @ Matrix.Rotation(math.radians(-22), 4, 'Z')
+        model('Helmet', SMITHY % 'helmet', scale, helm)
+        reach('Left', (x + 0.20, y + 0.11, TABLE + 0.15), (0.9, 0.5, -0.8))
+        _, _, n = hand('Left', (-0.35, -0.85, 0.15), (-0.8, 0.2, -0.4))
+        curl('Left', n, (22, 28, 20), 8)
+        # удар — в бок купола, сверху и справа: лицо остаётся открытым
+        out_way, spot, shaft = Vector((-0.8, 0.0, 0.6)), Vector((x - 0.085, y + 0.01, TABLE + 0.24)), (0.45, -0.68, 0.58)
+        held = 0.34
+    else:
+        # удар сверху вниз, локоть у тела: на столе верх шлема выше плеча, и кисть приходилось выворачивать (автор забраковал)
+        knee = scene == 'knee'
+        rotate('Spine', (1, 0, 0), math.radians(2 if knee else 9))
+        rotate('Head', (1, 0, 0), math.radians(8))
+        scale = 0.37
+        base = Vector((0.150, -0.235, 0.735)) if knee else Vector((0.06, -0.50, 0.50))
+        tilt = Matrix.Rotation(math.radians(-34), 4, 'Y') @ Matrix.Rotation(math.radians(10), 4, 'X') if knee else Matrix.Rotation(math.radians(-8), 4, 'Y')
+        helm = Matrix.Translation(base) @ tilt @ Matrix.Translation((0, 0, 0.437 * scale)) @ Matrix.Rotation(math.radians(-12), 4, 'Z')
+        h = model('Helmet', SMITHY % 'helmet', scale, helm)
+        if not knee:
+            b = model('Block', SMITHY % 'block', 1.0, Matrix())
+            zs, xs = [v.co.z for v in b.data.vertices], [v.co.x for v in b.data.vertices]
+            b.data.transform(Matrix.Translation((base.x, base.y, 0)) @ Matrix.Diagonal((0.30 / (max(xs) - min(xs)),) * 2 + (base.z / (max(zs) - min(zs)), 1))
+                             @ Matrix.Translation((0, 0, -min(zs))))
+        side = helm.to_3x3() @ Vector((1, 0, 0))
+        grab = helm @ Vector((0.115, 0.03, 0.02) if knee else (0.120, 0.05, -0.03))
+        reach('Left', grab + side * 0.035 + Vector((0.02, 0.10, 0.03) if knee else (0.01, 0.10, 0.035)), (0.8, 0.5, -0.8))
+        _, _, n = hand('Left', (-0.30, -0.85, -0.45) if knee else (-0.12, -0.95, -0.30), -side)
+        curl('Left', n, (24, 30, 20), 8)
+        # куда бьёт: точка купола справа сверху, боёк — по нормали к железу
+        out_way = Vector((-0.42, 0.02, 0.9) if knee else (-0.30, 0.10, 0.95)).normalized()
+        bpy.context.view_layer.update()
+        middle = helm @ Vector((-0.03, 0, 0.05))
+        _, spot, _, _ = h.ray_cast(middle + out_way * 0.6, -out_way)[0], *h.ray_cast(middle + out_way * 0.6, -out_way)[1:]
+        shaft = Vector((0.78, -0.52, 0))
+        shaft = shaft - out_way * shaft.dot(out_way)
+        held = 0.28
+    face = spot + out_way * (0.181 * HAMMER + 0.004)
+    at, u = hold('Right', face, HAMMER * (0.9 - held), shaft, (0.5, 0.35, -0.75), (-0.9, 0.5, -0.7) if scene == 'helmet' else (-0.30, 0.6, -1.0))
     hammer(at, u, out_way, held)
-    if 'rig' not in sys.argv:
+    if not RIG:
         sp.drape(rest, (0.40, 1.00), 0.36, (0.84, 0.96), front=-0.02, belly=0.07)
+if RIG and scene == 'forge':
+    parts = [bpy.data.objects[n] for n in ('Tongs0', 'Tongs1', 'TongsJaw0', 'TongsJaw1', 'TongsPin', 'Billet')]
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in parts:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    parts[0].name = 'Tongs'
 bpy.ops.wm.save_as_mainfile(filepath=out)

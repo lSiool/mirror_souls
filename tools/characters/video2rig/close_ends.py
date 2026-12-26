@@ -1,8 +1,9 @@
 """Движение начинается и кончается ровно в стартовой позе: несколько клипов подряд сходятся без рывка (занятия жителя).
 
-  python close_ends.py <движение.npz> <проект>/rig/rig.json <выход.npz>
+  python close_ends.py <движение.npz> <проект>/rig/rig.json <выход.npz> [кадров]
 
 Первые кадры плавно отходят от стартовой позы, в конец дописан возврат к ней: чем дальше ушла рука, тем он длиннее.
+кадров — взять только начало движения: хвост ролика бывает лишним.
 """
 import json
 import sys
@@ -13,6 +14,9 @@ from scipy.spatial.transform import Rotation as R
 IN, SPEED = 8, 3.6                              # кадров на вход; градусов за кадр на возврате
 src, rig, out = sys.argv[1:4]
 d = dict(np.load(src, allow_pickle=True))
+if len(sys.argv) > 4:
+    full = len(d['quaternions'])
+    d = {k: v[:int(sys.argv[4])] if v.ndim and len(v) == full and k not in ('bones', 'props') else v for k, v in d.items()}
 start = {n: np.array(m) for n, m in json.load(open(rig, encoding='utf-8'))['start_pose'].items()}
 names = [str(n) for n in d['bones']]
 q, root = d['quaternions'].copy(), d['root_location'].copy()

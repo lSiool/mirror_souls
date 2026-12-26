@@ -22,11 +22,42 @@ def load(glb, height, name):
         pb.custom_shape = None
         pb.name = pb.name.replace(':', '_')
     for o in (arm, body):
-        o.data.transform(Matrix.Scale(height, 4) @ o.matrix_world)
+        m = Matrix.Scale(height, 4) @ o.matrix_world
+        if o is body:
+            o.data.transform(m, shape_keys=True)
+        else:
+            o.data.transform(m)
         o.parent = None
         o.matrix_world = Matrix()
     body.parent = arm
+    drop_volume()
     return arm, body
+
+
+def drop_volume():
+    """Кости Volume-… (tools/characters/rig/volume_bones.py) в игре ведёт KeepVolume, здесь их вести некому: вес — обычным двум костям."""
+    groups = {g.index: g.name for g in body.vertex_groups}
+    extra = [n for n in groups.values() if n.startswith('Volume-')]
+    if not extra:
+        return
+    share = {}
+    for n in extra:
+        _, target, _, bend = n.split('-')
+        side = 'Left' if target.startswith('Left') else 'Right'
+        a, b = (side + 'Arm', side + 'ForeArm') if 'Lower' in target else (side + 'Shoulder', side + 'Arm')
+        share[n] = (('mixamorig_' + a, 1 - int(bend) / 100), ('mixamorig_' + b, int(bend) / 100))
+    for v in body.data.vertices:
+        for n, w in [(groups[g.group], g.weight) for g in v.groups]:
+            for bone_name, k in share.get(n, ()):
+                if w * k > 0:
+                    body.vertex_groups[bone_name].add([v.index], w * k, 'ADD')
+    for n in extra:
+        body.vertex_groups.remove(body.vertex_groups[n])
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    for n in extra:
+        arm.data.edit_bones.remove(arm.data.edit_bones[n])
+    bpy.ops.object.mode_set(mode='OBJECT')
 
 
 def bone(n):
@@ -288,5 +319,45 @@ def drape(rest, zone, half, blend, front=9.0, belly=0.16):
         n = Vector((c.x, max(c.y, ys[0]) - 0.04 * math.sin(bend / 0.06 * math.pi / 2) - (thick if over else 0),
                     lie(c.x, max(c.y, ys[0])) + thick * (1 - bend / 0.06) - 0.035 * (1 - math.cos(bend / 0.06 * math.pi / 2)) - max(over - 0.06, 0)))
         posed.vertices[i].co = c.lerp(n, w)
+    follow_skirt(rest, best, body.evaluated_get(deps).data, posed, zone)
     body.modifiers.clear()
     body.data = posed
+
+
+def follow_skirt(rest, skirt, before, posed, zone, near=0.012, small=600):
+    """Заклёпки и пряжки на подоле — отдельные куски: едут вместе с ближней точкой подола, иначе висят в воздухе."""
+    from mathutils.kdtree import KDTree
+    tree = KDTree(len(skirt))
+    for i in skirt:
+        tree.insert(Vector(rest[i]), i)
+    tree.balance()
+    up = list(range(len(rest)))
+
+    def root(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+
+    seen = {}
+    for i, p in enumerate(rest):            # швы развёртки: точки одного места — один кусок
+        j = seen.setdefault(tuple(round(c, 5) for c in p), i)
+        up[root(i)] = root(j)
+    for e in body.data.edges:
+        up[root(e.vertices[0])] = root(e.vertices[1])
+    parts = {}
+    for i in range(len(rest)):
+        parts.setdefault(root(i), []).append(i)
+    moved = 0
+    for part in parts.values():
+        if len(part) > small or skirt & set(part) or not zone[0] < rest[part[0]][2] < zone[1]:
+            continue
+        d, i = min((tree.find(Vector(rest[k]))[2], tree.find(Vector(rest[k]))[1]) for k in part)
+        if d > near:
+            continue
+        shift = posed.vertices[i].co - before.vertices[i].co
+        if shift.length > 1e-4:
+            moved += 1
+            for k in part:
+                posed.vertices[k].co = posed.vertices[k].co + shift
+    print('кусков вместе с подолом', moved)
