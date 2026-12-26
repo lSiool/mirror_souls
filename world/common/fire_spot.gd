@@ -12,6 +12,13 @@ const FLICKER_SPEED := 9.0
 const BED_WIDE := 1.35
 ## Прозрачность заднего пламени: оно тусклее переднего.
 const BACK_FADE := 0.6
+## С этой высоты очаг — пожар: горит стеной (roar). Ниже CAMP — тихий костерок (hearth).
+const BLAZE := 2.6
+const BLAZE_WIDE := 0.9
+const CAMP := 1.5
+## Полоса низкого огня вдоль основания (creep): высота и пропорции кадра.
+const CREEP := 0.75
+const CREEP_WIDE := 3.2
 
 static var _glows := {}
 static var _smoke_material: ShaderMaterial
@@ -44,7 +51,7 @@ func _ready() -> void:
 	_smoke_at = Vector3(0.0, size.y * 0.8, 0.0)
 	_smoke_width = size.x
 	if in_hearth:
-		_tongue(Vector2(size.x, size.y), Vector3.ZERO)
+		_tongue(Vector2(size.x, size.y), Vector3.ZERO, 1.0, Vector3.ZERO, &"hearth")
 	elif roof:
 		_build_roof()
 	else:
@@ -73,21 +80,33 @@ func touches(at: Vector3, radius: float) -> bool:
 	return absf(local.x) <= size.x * 0.5 + radius and local.y >= -radius and local.y <= size.y + radius
 
 
-## Костёр и пожар на земле: свечение, сзади — высокие тусклые языки, спереди — широкие яркие костры.
+## Костёр и пожар на земле: свечение, сзади — высокие тусклые языки, спереди — яркие костры (у пожара — вперемешку
+## со стеной огня), перед ними — низкая полоса. Небольшой очаг — один тихий костерок.
 func _build_ground() -> void:
 	_glow(Vector2(size.x * 2.0, size.y * 1.3), Vector3(0.0, size.y * 0.3, 0.1), 0.45)
-	var beds := maxi(roundi(size.x / (size.y * BED_WIDE)), 1)
+	if size.y < CAMP:
+		_tongue(Vector2(maxf(size.x * 1.25, size.y * 1.1), size.y * 1.1), Vector3.ZERO, 1.0, Vector3.ZERO, &"hearth")
+		return
+	var big := size.y >= BLAZE
+	var beds := maxi(roundi(size.x / (size.y * (BLAZE_WIDE if big else BED_WIDE))), 1)
+	var first := randi() % 2 if beds > 1 else 0
 	var step := size.x / beds
 	for i in beds:
 		var x := (i + 0.5) * step - size.x * 0.5
 		_tongue(Vector2(step * 0.95, size.y * randf_range(1.05, 1.25)), Vector3(x + randf_range(-0.15, 0.15) * step, 0.0, -0.12), BACK_FADE)
 		var height := size.y * randf_range(0.75, 0.95)
-		_tongue(Vector2(maxf(step * 1.3, height * 1.05), height), Vector3(x, 0.0, 0.05 * (i % 2)))
+		var blaze := big and (i + first) % 2 == 0
+		_tongue(Vector2(maxf(step * 1.3, height * 1.05), height * (1.2 if blaze else 1.0)), Vector3(x, 0.0, 0.05 * (i % 2)),
+				1.0, Vector3.ZERO, &"roar" if blaze else &"bed")
+	var strips := maxi(roundi(size.x / (CREEP * CREEP_WIDE)), 1)
+	for i in strips:
+		_tongue(Vector2(size.x / strips * 1.15, CREEP), Vector3((i + 0.5) * size.x / strips - size.x * 0.5, 0.0, 0.14 + 0.03 * (i % 2)),
+				1.0, Vector3.ZERO, &"creep")
 
 
 ## surface — поверхность под огнём (Flame.make): по умолчанию ровная, на крыше — скат.
-func _tongue(flame_size: Vector2, at: Vector3, fade := 1.0, surface := Vector3.ZERO) -> void:
-	var flame := Flame.make(flame_size, &"fire", surface)
+func _tongue(flame_size: Vector2, at: Vector3, fade := 1.0, surface := Vector3.ZERO, kind: StringName = &"") -> void:
+	var flame := Flame.make(flame_size, &"fire", surface, kind)
 	flame.position = at
 	if fade < 1.0:
 		flame.fade = fade
@@ -139,7 +158,7 @@ func _build_roof() -> void:
 		var top := _slope(absf(x)) + size.y * rng.randf_range(0.2, 0.5) * heat
 		# Низ языка ложится по скату (ребро — на коньке, x = 0 крыши), а сам язык растёт вертикально вверх.
 		_tongue(Vector2(width, top - base), Vector3(x, base, rng.randf_range(-0.7, 0.9) * face), rng.randf_range(0.55, 1.0),
-				Vector3(-x, size.y - base, size.y / half))
+				Vector3(-x, size.y - base, size.y / half), &"roar" if i % 2 == 0 and width > (top - base) * 0.7 else &"")
 	# Жар сквозь прогары фронтона: только тёплое пятно на стене, языка там нет — пламя не стоит на вертикали.
 	for i in rng.randi_range(1, 2):
 		var width := size.x * rng.randf_range(0.1, 0.16)

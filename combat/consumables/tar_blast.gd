@@ -67,7 +67,7 @@ func _show(radius: float) -> void:
 	var tween := create_tween().set_parallel(true)
 	for i in TONGUES:
 		var angle := TAU * float(i) / TONGUES
-		var flame := Flame.make(Vector2(radius * 0.7, radius * 1.1))
+		var flame := Flame.make(Vector2(radius * 1.1, radius * 1.1), &"fire", Vector3.ZERO, &"roar" if i % 2 == 0 else &"bed")
 		flame.position = Vector3(0.0, -0.3, 0.1)
 		flame.scale = Vector3.ONE * 0.3
 		add_child(flame)

@@ -10,9 +10,16 @@ const PALETTES := {
 	&"fire": [Color(1.0, 0.84, 0.5), Color(1.0, 0.42, 0.08), Color(0.55, 0.07, 0.015)],
 	&"spirit": [Color(0.72, 0.5, 1.0), Color(0.4, 0.12, 0.95), Color(0.13, 0.02, 0.36)],
 }
-## Листы кадров: широкий костёр и узкий язык. Берётся тот, что ближе к пропорциям пламени.
-const BED := "res://effects/fire/sheets/bed.webp"
-const TORCH := "res://effects/fire/sheets/torch.webp"
+## Листы кадров — разный огонь, чтобы пожар не повторялся: файл, сетка кадров и запасной лист.
+## bed — костёр, torch — узкий язык, creep — низкая полоса по земле, roar — пожар стеной, hearth — тихий костерок.
+## Три последних сняты MiniMax H3 и лежат только локально (docs/LICENSES.md): без файла горит запасной.
+const SHEETS := {
+	&"bed": ["res://effects/fire/sheets/bed.webp", Vector2(8, 8), &"bed"],
+	&"torch": ["res://effects/fire/sheets/torch.webp", Vector2(8, 8), &"torch"],
+	&"creep": ["res://effects/fire/sheets/local/creep.webp", Vector2(4, 16), &"bed"],
+	&"roar": ["res://effects/fire/sheets/local/roar.webp", Vector2(8, 8), &"bed"],
+	&"hearth": ["res://effects/fire/sheets/local/hearth.webp", Vector2(8, 8), &"torch"],
+}
 ## Насколько верхушка отстаёт от движения очага, с; дальше PULL_MAX высот не вытягивается.
 const DRAG := 0.12
 const PULL_MAX := 0.7
@@ -41,13 +48,17 @@ func _init() -> void:
 
 
 ## Общий материал палитры: им же красят частицы-языки (Кузнец).
-static func material(palette: StringName = &"fire", wide := false) -> ShaderMaterial:
-	var key := StringName("%s_%s" % [palette, wide])
+static func material(palette: StringName = &"fire", kind: StringName = &"torch") -> ShaderMaterial:
+	var key := StringName("%s_%s" % [palette, kind])
 	if not _materials.has(key):
 		var colors: Array = PALETTES[palette]
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER
-		mat.set_shader_parameter(&"sheet", load(BED if wide else TORCH))
+		var sheet: Array = SHEETS[kind]
+		if not ResourceLoader.exists(sheet[0]):
+			sheet = SHEETS[sheet[2]]
+		mat.set_shader_parameter(&"sheet", load(sheet[0]))
+		mat.set_shader_parameter(&"grid", sheet[1])
 		mat.set_shader_parameter(&"core_color", colors[0])
 		mat.set_shader_parameter(&"flame_color", colors[1])
 		mat.set_shader_parameter(&"tip_color", colors[2])
@@ -58,13 +69,16 @@ static func material(palette: StringName = &"fire", wide := false) -> ShaderMate
 ## Язык пламени размером size (ширина × высота); основание — в точке узла, растёт вверх.
 ## surface — поверхность под огнём (flame.gdshader, `surface`): нули — ровная земля, плоский низ; на скате
 ## крыши — (сдвиг конька по x от центра, высота конька над низом квада, наклон dy/dx).
-static func make(size: Vector2, palette: StringName = &"fire", surface := Vector3.ZERO) -> Flame:
+## kind — какой огонь (SHEETS); пусто — по пропорциям: широкий костёр или узкий язык.
+static func make(size: Vector2, palette: StringName = &"fire", surface := Vector3.ZERO, kind: StringName = &"") -> Flame:
 	var flame := Flame.new()
 	var quad := QuadMesh.new()
 	quad.size = size
 	quad.center_offset = Vector3(0.0, size.y * 0.5, 0.0)
 	flame.mesh = quad
-	flame.material_override = material(palette, size.x > size.y)
+	if kind == &"":
+		kind = &"bed" if size.x > size.y else &"torch"
+	flame.material_override = material(palette, kind)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	flame.set_instance_shader_parameter(&"seed", randf() * 10.0)
 	flame.set_instance_shader_parameter(&"dim", size)

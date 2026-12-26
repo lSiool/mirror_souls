@@ -1,5 +1,6 @@
 extends Node
-## Видео огня крупно (§6.2): костёр и горящая крыша деревни, факел в руке — стоит и бьёт. Нужен рендер:
+## Видео огня крупно (§6.2): костёр и горящая крыша деревни, огненная лужа, факел в руке — стоит и бьёт; пожар
+## из забега, печь мастерской, костёр привала. Нужен рендер:
 ##   godot --path . --write-movie out.avi --fixed-fps 30 res://tools/fx/fire_video.tscn
 ## Огонь правится в Flame и в листах кадров (tools/fx/fire_sheet.py); этим фильмом его показывают автору.
 
@@ -36,6 +37,10 @@ func _ready() -> void:
 	print("FIRE START ", Engine.get_frames_drawn())
 	await _look(ground.global_position + Vector3(-0.4, 1.1, 0.0), 7.5)
 	await _look(roof.global_position + Vector3(0.0, roof.size.y * 0.6, 0.0), 13.0)
+	var pool := FlaskZone.spawn(rooms.current_room, player.global_position + Vector3(-2.5, 0.0, 0.0), ConsumableData.by_id(&"fire_flask"))
+	await _look(player.global_position + Vector3(-2.5, 0.8, 0.0), 7.5)
+	if is_instance_valid(pool):
+		pool.queue_free()
 	player.equip(&"torch")
 	player.teleport(Vector3(ground.global_position.x - 1.8, 0.1, 0.0))
 	await _wait(0.4)
@@ -47,6 +52,16 @@ func _ready() -> void:
 		Input.action_release(&"attack")
 		await _wait(0.6)
 	await _wait(0.6)
+	for place: Array in [[&"run_village", 2.8, 9.0], [&"run_village", 4.0, 16.0], [&"chapel_yard", 0.6, 4.0, ^"Spawns/FromChapel"], [&"frost_range", 1.3, 5.5]]:
+		if rooms.current_room.scene_file_path.get_file().get_basename() != place[0]:
+			await rooms.travel(place[0], place[3] if place.size() > 3 else ^"Spawns/PlayerStart")
+			rooms.hud.visible = false
+		for node in rooms.current_room.find_children("*", "", true, false):
+			var spot := node as FireSpot
+			if spot and not spot.roof and is_equal_approx(spot.size.y, place[1]):
+				print("FIRE ", place[0], " ", spot.size, " ", Engine.get_frames_drawn())
+				await _look(spot.global_position + Vector3(0.0, spot.size.y * 0.5, 0.0), place[2])
+				break
 	get_tree().quit()
 
 
