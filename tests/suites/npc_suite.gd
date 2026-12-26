@@ -96,7 +96,44 @@ func body() -> void:
 	smith.anim.seek(60.0 / 24.0)
 	await frames(3)
 	check(helmet.position.y > stood.y + 0.1, "поднимает его к глазам")
+	smith._acts_left = 0
+	smith._hold = 0.0
+	await frames(2)
+	left = 20.0
+	while not smith.is_here() and left > 0.0:
+		await frames(1)
+		left -= 1.0 / 60.0
+	check(smith.is_here() and smith.position.distance_to(smith.place(smith.look.spots[3])) < 0.1, "от верстака идёт к точилу и садится")
 	var stone := room_node("Decor/Grindstone") as Grindstone
+	var sword: Node3D = smith._tools[&"Sword"]
+	var foot_bone := smith._skeleton.find_bone(&"RightFoot")
+	for clip: StringName in [&"sword_grind", &"sword_check"]:
+		smith._acts_left = 1
+		smith._next_act = smith.spot.acts.find(clip)
+		smith._hold = 0.0
+		await frames(2)
+		check(smith.act == clip, "точит меч: %s" % clip)
+		await seconds(0.7)
+		var from := stone.turn
+		var gaps: Array[float] = []
+		var near := INF
+		var far := 0.0
+		for i in 60:
+			await frames(3)
+			var pedal := stone._treadle.global_position + stone._treadle.global_basis.x.normalized() * stone._arm * 0.5
+			gaps.append((smith._skeleton.global_transform * smith._skeleton.get_bone_global_pose(foot_bone)).origin.distance_to(pedal))
+			var blade := sword.global_position.distance_to(stone._wheel.global_position)
+			near = minf(near, blade)
+			far = maxf(far, blade)
+		check(stone.turn > from + 6.0, "камень крутится, пока он точит")
+		check(gaps.max() - gaps.min() < 0.05, "нога ходит вместе с педалью (расхождение %.1f см)" % ((gaps.max() - gaps.min()) * 100.0))
+		check(near < 0.4 and far > near + 0.05, "меч то на камне, то у глаз")
+	smith.talk(man(), 2.0)
+	await seconds(1.6)
+	check(smith.anim.current_animation == &"Grind_Talking" and sword.position.distance_to(smith.look.tools[&"Sword"].rest.origin) < 0.02, "говорит — меч прислонён к точилу")
+	check(absf(stone.turn - roundf(stone.turn / TAU) * TAU) < 0.05, "и камень встал педалью вниз")
+	smith._talk = 0.0
+	smith.set_process(false)
 	var worst := 0.0
 	var low := INF
 	var high := -INF

@@ -41,7 +41,7 @@ const LOOKS := {
 		## Горелка на краю стола: стоит всегда, там, где её держит клип «фигурка» (от главного места).
 		burner = Vector3(0.0, 0.78, 0.157),
 	},
-	## Кузнец часовни: куёт у наковальни, правит шлем на чурбаке у горна, осматривает другой за верстаком; заточка снимается (docs/characters/npcs/chapel_smith.md).
+	## Кузнец часовни: куёт у наковальни, правит шлем на чурбаке у горна, осматривает другой за верстаком, точит меч (docs/characters/npcs/chapel_smith.md).
 	&"chapel_smith": {
 		scene = "res://assets/characters/chapel_smith/chapel_smith.glb",
 		height = 1.8,
@@ -61,7 +61,12 @@ const LOOKS := {
 			## Сидит за верстаком (BENCH): ударит по шлему, поднимет к свету, посмотрит.
 			{at = Vector2(1.1, -6.34), side = Vector2(0.5, -6.34), yaw = 0.0, turn = 0.5, sits = true, idle = &"Sitting_Idle", talk = &"Sitting_Talking",
 				acts = [&"helmet_look"], times = [2, 3], rest = [0.0, 0.0]},
+			## Точит меч (STONE, GRIND): камень стоит от него так же, как в съёмке, — нога на педали.
+			{at = Vector2(1.333, -3.947), side = Vector2(0.72, -3.45), yaw = deg_to_rad(55.0), turn = 0.4, sits = true, idle = &"Grind_Idle", talk = &"Grind_Talking",
+				acts = [&"sword_grind", &"sword_check"], times = [2, 4], rest = [0.0, 0.0]},
 		],
+		## Клип с чужими ногами: сидит у точила — ноги по бокам станины, как в деле, а не сквозь неё.
+		mixed = {&"Grind_Idle": [&"Sitting_Idle", &"sword_grind"], &"Grind_Talking": [&"Sitting_Talking", &"sword_grind"]},
 		clips = "res://assets/characters/chapel_smith/clips/%s.glb",
 		## Говорит — молот и клещи с заготовкой лежат на наковальне. fit — где готовая модель относительно хвата (video2rig/game_clips.py).
 		## hand — предмет сидит на кости этой кисти, а не идёт своей дорожкой рядом (автор, 2026-12-27).
@@ -84,6 +89,11 @@ const LOOKS := {
 			&"BenchHelmet": {scene = "res://assets/props/smith/prop_smith_helmet.glb",
 				fit = Transform3D(Vector3(0.3431, 0.0000, 0.1386), Vector3(0.0000, 0.3700, 0.0000), Vector3(-0.1386, 0.0000, 0.3431), Vector3(-0.0052, -0.0042, 0.0113)),
 				rest = Transform3D(Basis.IDENTITY, Vector3(1.3952, 1.1459, -5.8819))},
+			## Меч у точила: прислонён к станине. Без hand: рукоять проворачивается в кулаке.
+			## arc — на сколько метров выше идёт по пути в руки и обратно: иначе проходит сквозь камень.
+			&"Sword": {arc = 0.4, scene = "res://assets/props/smith/prop_smith_sword.glb",
+				fit = Transform3D(Vector3(-0.9403, -0.0959, -0.0959), Vector3(0.1347, -0.5790, -0.7410), Vector3(0.0164, -0.7471, 0.5866), Vector3(0.0714, 0.0127, 0.0147)),
+				rest = Transform3D(Vector3(0.1038, -0.9126, -0.3954), Vector3(0.9353, 0.2248, -0.2732), Vector3(0.3382, -0.3415, 0.8769), Vector3(2.2062, 0.6353, -3.7123))},
 		},
 	},
 }
@@ -98,6 +108,10 @@ const BLEND := 0.45
 const WALK_SPEED := 1.6
 const WALK_HEIGHT := 1.83
 const TURN := 4.0
+## Кости, которые клип из `mixed` берёт у дела.
+const SEATED: Array[StringName] = [&"Hips", &"LeftUpperLeg", &"LeftLowerLeg", &"LeftFoot", &"LeftToes", &"RightUpperLeg", &"RightLowerLeg", &"RightFoot", &"RightToes"]
+## С какой скоростью брошенное точило докручивается до педали внизу, рад/с.
+const COAST := 5.0
 ## После разговора не уходит столько секунд.
 const STAY := 8.0
 
@@ -135,6 +149,7 @@ var _dropped := {}
 var _rag: MeshInstance3D
 var _shapes: Array[MeshInstance3D] = []
 var _seat := 0.0
+var _stone: Grindstone
 var _path: Array[Vector3] = []
 var _hold := 0.0
 var _talk := 0.0
@@ -203,10 +218,26 @@ func _clips() -> AnimationLibrary:
 	for clip: StringName in names + once:
 		if own.has_animation(clip):
 			continue
-		var copy: Animation = all.get_animation(clip).duplicate()
+		var mix: Array = look.get("mixed", {}).get(clip, [])
+		var copy: Animation = all.get_animation(mix[0] if mix else clip).duplicate()
+		if mix and _acts[mix[1]]:
+			_take_legs(copy, _acts[mix[1]].body)
 		copy.loop_mode = Animation.LOOP_NONE if clip in once else Animation.LOOP_LINEAR
 		own.add_animation(clip, copy)
 	return own
+
+
+## Таз и ноги — неподвижно, как в первом кадре дела.
+func _take_legs(clip: Animation, from: Animation) -> void:
+	for t in range(clip.get_track_count() - 1, -1, -1):
+		if clip.track_get_path(t).get_concatenated_subnames() in SEATED:
+			clip.remove_track(t)
+	for t in from.get_track_count():
+		if from.track_get_path(t).get_concatenated_subnames() not in SEATED:
+			continue
+		var to := clip.add_track(from.track_get_type(t))
+		clip.track_set_path(to, from.track_get_path(t))
+		clip.track_insert_key(to, 0.0, from.track_get_key_value(t, 0))
 
 
 ## Клип дела: кости — плееру, предметы — отдельно. В файле у каждого узла свой клип, а чужие дорожки — неподвижные.
@@ -498,6 +529,19 @@ func _take_spot(index: int) -> void:
 	_acts_left = randi_range(spot.times[0], spot.times[1])
 
 
+## Точило крутится по клипу — вместе с ногой на педали; бросил — докручивается, пока педаль не внизу.
+func _spin(delta: float) -> void:
+	var clip: Animation = _acts.get(act, {}).get("grips", {}).get(&"Turn")
+	if clip:
+		_stone = get_tree().get_first_node_in_group(&"grindstone") as Grindstone
+	if _stone == null:
+		return
+	if clip:
+		_stone.turn = clip.position_track_interpolate(clip.find_track(^"TurnGrip", Animation.TYPE_POSITION_3D), anim.current_animation_position).x
+	else:
+		_stone.turn = move_toward(_stone.turn, ceilf(_stone.turn / TAU - 0.01) * TAU, COAST * delta)
+
+
 ## Предметы и тряпка: в деле — в руках по клипу, без дела — плавно на своё место; фартук — на коленях, пока сидит.
 func _carry(delta: float) -> void:
 	var sits: bool = state == State.HERE and spot.get("sits", false)
@@ -506,6 +550,7 @@ func _carry(delta: float) -> void:
 	_seat = move_toward(_seat, 1.0 if sits else 0.0, delta / 0.5)
 	for part in _shapes:
 		part.set_blend_shape_value(part.find_blend_shape_by_name(SEAT_SHAPE), smoothstep(0.0, 1.0, _seat))
+	_spin(delta)
 	if act != &"":
 		_held_by = act
 	var data: Dictionary = _acts.get(_held_by, {})
@@ -524,6 +569,7 @@ func _carry(delta: float) -> void:
 			node.transform = rest
 			continue
 		node.transform = rest.interpolate_with(transform * _grip_at(clip, id, at), smoothstep(0.0, 1.0, _held[id]))
+		node.position.y += look.tools[id].get("arc", 0.0) * sin(PI * smoothstep(0.0, 1.0, _held[id]))
 	var cloth := _rag.material_override as ShaderMaterial
 	var open: float = _held.get(&"Flask", 0.0)
 	_rag.visible = data.rag != null and open > 0.0

@@ -1,4 +1,4 @@
-[gd_scene load_steps=102 format=3]
+[gd_scene load_steps=103 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -59,6 +59,8 @@
 [ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_grindstone.glb" id="smith_grindstone"]
 
 [ext_resource type="Script" path="res://world/common/grindstone.gd" id="grindstone_turn"]
+
+[ext_resource type="Script" path="res://world/common/table_candle.gd" id="table_candle"]
 
 [ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_toolbeam.glb" id="smith_toolbeam"]
 
@@ -969,7 +971,11 @@ transform = Transform3D(0.8192, 0.0000, -0.5736, 0.0000, 1.0000, 0.0000, 0.5736,
 script = ExtResource("grindstone_turn")
 
 [node name="StoneStool" parent="Decor" instance=ExtResource("stool")]
-transform = Transform3D(0.5476, 0, 0.3834, 0, 0.6685, 0, -0.3834, 0, 0.5476, -19.600, 0.365, -4.072)
+transform = Transform3D(0.3834, 0, 0.5476, 0, 0.6685, 0, -0.5476, 0, 0.3834, -19.639, 0.365, -4.067)
+
+[node name="BenchCandle" type="Node3D" parent="Decor"]
+position = Vector3(-18.95, 0.98, -5.75)
+script = ExtResource("table_candle")
 
 [node name="ToolBeam" parent="Decor" instance=ExtResource("smith_toolbeam")]
 transform = Transform3D(1.0107, 0.0000, -0.9100, 0.0000, 1.3600, 0.0000, 0.9100, 0.0000, 1.0107, -18.650, 1.619, -6.001)
