@@ -1,6 +1,6 @@
 r"""Запястья в пределах человека: предмет остаётся на своём пути, а хват, поворот кисти вокруг рукояти и локоть подбираются.
 
-  "$MS_BLENDER" -b <сцена>_held.blend --python wrist_fix.py -- <выход.blend> [Hammer=<крен>,<наклон>] [Tongs=<крен>,<наклон>] [free] [arm] [scan]
+  "$MS_BLENDER" -b <сцена>_held.blend --python wrist_fix.py -- <выход.blend> [Hammer=<крен>,<наклон>] [Tongs=<крен>,<наклон>] [free] [arm] [slide=0.05] [hit=0.5:0-28,126-133] [scan]
 
 Сцена — после hold_tools.py: предметы жёстко в кистях (CHILD_OF). Кисть там повёрнута так, как стоит предмет, и запястье выворачивает.
 Что можно менять, не трогая сам удар:
@@ -8,6 +8,8 @@ r"""Запястья в пределах человека: предмет ост
   scan — напечатать, какой хват во сколько обходится;
 - arm — рука (плечо, локоть, запястье) остаётся там, где в ролике, а молот сдвигается вместе с кулаком: для клипов, где молот не бьёт в точку
   (без него запястье уезжало от ролика на 9 см, локоть — на 13, и рука ломалась заново: осмотр шлема, 2026-12-27);
+  slide — кулак ближе к бойку на столько метров; hit — на этих кадрах боёк идёт там же, где до правки (иначе удар проходит мимо):
+  доля промаха, которую берёт на себя сдвиг запястья, остальное — поворот кисти;
 - на каждом кадре: крен молота вместе с кистью вокруг рукояти (в касании — ноль), клещей — вокруг заготовки, и локоть по кругу вокруг линии плечо — кисть.
 Путь по кадрам ищется целиком (Витерби), поэтому рука не прыгает между равными позами. Поворот предплечья делится между ним и кистью.
 """
@@ -21,7 +23,7 @@ from mathutils.bvhtree import BVHTree
 
 a = sys.argv[sys.argv.index('--') + 1:]
 out = a[0]
-GRIP = {x.split('=')[0]: [float(v) for v in x.split('=')[1].split(',')] for x in a[1:] if '=' in x}
+GRIP = {x.split('=')[0]: [float(v) for v in x.split('=')[1].split(',')] for x in a[1:] if x.split('=')[0] in ('Hammer', 'Tongs', 'Helmet')}
 HELD = {'Tongs': 'Left', 'Helmet': 'Left', 'Hammer': 'Right'}
 SIDE, FLEX, TURN = (22, 36), 45, 65             # градусы без штрафа: вбок (к большому пальцу, к мизинцу), к ладони и назад, поворот предплечья
 sc = bpy.context.scene
@@ -53,6 +55,17 @@ FREE = 'free' in a                              # касание без удар
 
 
 ARM = 'arm' in a
+SLIDE = next((float(x[6:]) for x in a if x.startswith('slide=')), 0.0)
+HIT = next((x[4:].split(':') for x in a if x.startswith('hit=')), None)
+
+
+def hit_weight():
+    """1 на кадрах удара, за десять кадров от них сходит на нет."""
+    t, w = np.arange(T), np.zeros(T)
+    for span in HIT[1].split(','):
+        p, q = (int(x) for x in span.split('-'))
+        w = np.maximum(w, np.clip(1 - np.maximum(p - t, t - q) / 10, 0, 1))
+    return w * w * (3 - 2 * w)
 
 
 def solve(name, crl, tilt, save=None):
@@ -149,6 +162,12 @@ def solve(name, crl, tilt, save=None):
         wide = np.array([D['touch'][max(k - 2, 0):k + 3].max() for k in range(T)])     # к удару боёк уже ровно
         rr = rr * (1 - np.clip(smooth(wide, 2.0), 0, 1))
     print(f'{name}: крен {crl:.0f}, наклон {tilt:.0f}, цена {best.min():.0f}')
+    # предмет в кисти — по новому хвату
+    g = np.eye(4)
+    g[:3, :3] = G
+    g[:3, 3] = Lp - G @ Lp - (Ld * SLIDE if name == 'Hammer' else 0)
+    aim = hit_weight() if HIT and name == 'Hammer' else np.zeros(T)
+    top = (g @ np.append(D['top'], 1))[:3]        # боёк в осях кисти
     # записать
     res = []
     for k, f in enumerate(range(F0, F1 + 1)):
@@ -158,6 +177,11 @@ def solve(name, crl, tilt, save=None):
         Q = turn(axis, rr[k])
         hand = Q @ H @ G.T
         wrist = hp if ARM and name == 'Hammer' else pivot + Q @ (pw - pivot) - hand @ Lp
+        if aim[k] > 0:
+            wrist = wrist + (D['tip'][k] - wrist - hand @ top) * aim[k] * float(HIT[0])
+            have, want = hand @ top, D['tip'][k] - wrist
+            q = Vector(have).rotation_difference(Vector(want))
+            hand = np.array(Quaternion().slerp(q, aim[k]).to_matrix()) @ hand
         d = wrist - sh
         n = min(np.linalg.norm(d), sum(D['len']) * 0.995)
         u = norm(d)
@@ -170,10 +194,6 @@ def solve(name, crl, tilt, save=None):
         elbow = sh + u * x + pole * math.sqrt(max(l1 * l1 - x * x, 0))
         res.append((sh, elbow, goal, hand))
     write(side, res, D)
-    # предмет в кисти — по новому хвату
-    g = np.eye(4)
-    g[:3, :3] = G
-    g[:3, 3] = Lp - G @ Lp
     new = Matrix(D['bone']).inverted() @ Matrix(g) @ Matrix(off)
     c = next(x for x in o.constraints if x.type == 'CHILD_OF')
     c.inverse_matrix = new @ o.matrix_basis.inverted()
@@ -311,6 +331,9 @@ for name, side in HELD.items():
         D['touch'] = (z < z[0] + 0.05).astype(float)
     else:
         D['touch'] = ((tip[:, 2] < tip[0, 2] + 0.04) & (np.linalg.norm(tip[:, :2] - tip[0, :2], axis=1) < 0.2)).astype(float)
+    D['top'] = head if name != 'Hammer' else grip[(grip - c) @ d > ((grip - c) @ d).max() - 0.13].mean(0)
+    if name == 'Hammer':
+        D['tip'] = [p + h @ D['top'] for p, h in zip(D['head'], D['hand'])]
     D.update(axes=(along, across, palm), off=np.array(off), point=c, dir=d, out=1.0)
     sc.frame_set(F0)
     q = [np.array(MW @ bone(side + n).head) for n in ('Arm', 'ForeArm', 'Hand')]
