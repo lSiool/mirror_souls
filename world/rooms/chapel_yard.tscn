@@ -1,4 +1,4 @@
-[gd_scene load_steps=88 format=3]
+[gd_scene load_steps=102 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -39,6 +39,36 @@
 [ext_resource type="PackedScene" path="res://world/chest/chest.tscn" id="chest"]
 
 [ext_resource type="PackedScene" path="res://assets/props/deadtree/prop_deadtree.glb" id="deadtree"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_house.glb" id="smith_house"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_forge.glb" id="smith_forge"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_trough.glb" id="smith_trough"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_block.glb" id="smith_block"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_anvil.glb" id="smith_anvil"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_table.glb" id="smith_table"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_helmet.glb" id="smith_helmet"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_hammer.glb" id="smith_hammer"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_sword.glb" id="smith_sword"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_toolbeam.glb" id="smith_toolbeam"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_barrel.glb" id="smith_barrel"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_short.glb" id="smith_short"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_long.glb" id="smith_long"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_spear.glb" id="smith_spear"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_shield.glb" id="smith_shield"]
 
 [ext_resource type="PackedScene" path="res://assets/props/lanternpost/prop_lanternpost.glb" id="lantern"]
 
@@ -184,8 +214,8 @@ shader_parameter/glow = Color(0.0, 0.0, 0.0, 0.0)
 shader_parameter/glow_at = Vector2(0.2, 0.6)
 shader_parameter/glow_size = 0.12
 
-[sub_resource type="QuadMesh" id="BD_quad_290x100"]
-size = Vector2(290, 100)
+[sub_resource type="QuadMesh" id="BD_quad_297x100"]
+size = Vector2(297, 100)
 
 [sub_resource type="StandardMaterial3D" id="BD_mat_earth"]
 albedo_color = Color(0.04, 0.036, 0.04, 1)
@@ -277,15 +307,15 @@ void fragment() {
 shader = SubResource("BD_mist_shader")
 shader_parameter/tint = Color(0.12, 0.14, 0.24, 0.3)
 
-[sub_resource type="QuadMesh" id="BD_quad_170x9"]
-size = Vector2(170, 9)
+[sub_resource type="QuadMesh" id="BD_quad_177x9"]
+size = Vector2(177, 9)
 
 [sub_resource type="ShaderMaterial" id="BD_haze_0p12_0p14_0p24_0p5"]
 shader = SubResource("BD_mist_shader")
 shader_parameter/tint = Color(0.12, 0.14, 0.24, 0.5)
 
-[sub_resource type="QuadMesh" id="BD_quad_170x22"]
-size = Vector2(170, 22)
+[sub_resource type="QuadMesh" id="BD_quad_177x22"]
+size = Vector2(177, 22)
 
 [sub_resource type="Shader" id="BD_path_shader"]
 code = "shader_type spatial;
@@ -305,13 +335,16 @@ void fragment() {
 shader = SubResource("BD_path_shader")
 shader_parameter/tint = Color(0.08, 0.075, 0.08, 1.0)
 
-[sub_resource type="QuadMesh" id="BD_plane_50x3_6"]
-size = Vector2(50, 3.6)
+[sub_resource type="QuadMesh" id="BD_plane_57x3_6"]
+size = Vector2(57, 3.6)
 orientation = 1
 
 [sub_resource type="StandardMaterial3D" id="BD_mat_sil_warm"]
 albedo_color = Color(0.055, 0.04, 0.035, 1)
 roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BD_box_sil_warm"]
+material = SubResource("BD_mat_sil_warm")
 
 [sub_resource type="SphereMesh" id="BD_ball_sil_warm"]
 material = SubResource("BD_mat_sil_warm")
@@ -319,9 +352,6 @@ radius = 0.5
 height = 1.0
 radial_segments = 10
 rings = 5
-
-[sub_resource type="BoxMesh" id="BD_box_sil_warm"]
-material = SubResource("BD_mat_sil_warm")
 
 [sub_resource type="PrismMesh" id="Roof_3"]
 material = SubResource("Mat_thatch")
@@ -339,15 +369,11 @@ size = Vector3(3.2, 4.0, 3.2)
 material = SubResource("Mat_wood")
 size = Vector3(4.4, 1.2, 2.6)
 
-[sub_resource type="PrismMesh" id="Roof_7"]
-material = SubResource("Mat_wood_dark")
-size = Vector3(6.4, 1.6, 3.2)
-
 [node name="ChapelYard" type="Node3D"]
 script = ExtResource("room")
 room_id = &"chapel_yard"
-center_x = 0.0
-width = 50.0
+center_x = -3.5
+width = 57.0
 mood = SubResource("Env_room")
 sun_color = Color(0.55, 0.65, 0.9, 1)
 sun_energy = 0.25
@@ -367,7 +393,7 @@ size = Vector3(112, 4, 4.4)
 material = SubResource("Mat_mud")
 
 [node name="WallLeft" type="StaticBody3D" parent="Geometry"]
-position = Vector3(-25.5, 6, 0)
+position = Vector3(-32.5, 6, 0)
 
 [node name="Shape" type="CollisionShape3D" parent="Geometry/WallLeft"]
 shape = SubResource("Wall_1")
@@ -388,133 +414,133 @@ material = SubResource("Mat_mud")
 [node name="Foreground" type="Node3D" parent="Decor"]
 
 [node name="Sky0" type="MeshInstance3D" parent="Decor/Backdrop"]
-position = Vector3(0, 16, -80)
-mesh = SubResource("BD_quad_290x100")
+position = Vector3(-3.5, 16, -80)
+mesh = SubResource("BD_quad_297x100")
 material_override = SubResource("BD_sky_Sky")
 cast_shadow = 0
 
 [node name="FarLand0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(250, 0, 0, 0, 4, 0, 0, 0, 44, 0, -2, -58)
+transform = Transform3D(257, 0, 0, 0, 4, 0, 0, 0, 44, -3.5, -2, -58)
 mesh = SubResource("BD_box_earth")
 cast_shadow = 0
 
 [node name="Peak0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(43.027, 0, 0, 0, 24.761, 0, 0, 0, 6, -85, 11.381, -71.902)
+transform = Transform3D(43.027, 0, 0, 0, 24.761, 0, 0, 0, 6, -92, 11.381, -71.902)
 mesh = SubResource("BD_prism_ridge")
 cast_shadow = 0
 
 [node name="Peak1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(67.735, 0, 0, 0, 28.14, 0, 0, 0, 6, -67.74, 13.07, -68.001)
+transform = Transform3D(67.735, 0, 0, 0, 28.14, 0, 0, 0, 6, -74.74, 13.07, -68.001)
 mesh = SubResource("BD_prism_ridge")
 cast_shadow = 0
 
 [node name="Peak2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(47.348, 0, 0, 0, 25, 0, 0, 0, 6, -27.665, 11.5, -68.868)
+transform = Transform3D(47.348, 0, 0, 0, 25, 0, 0, 0, 6, -34.665, 11.5, -68.868)
 mesh = SubResource("BD_prism_ridge")
 cast_shadow = 0
 
 [node name="House0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(7.127, 0, 0, 0, 4.445, 0, 0, 0, 4, -65, 2.223, -28.147)
+transform = Transform3D(7.127, 0, 0, 0, 4.445, 0, 0, 0, 4, -72, 2.223, -28.147)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
 [node name="Roof0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(8.127, 0, 0, 0, 3.11, 0, 0, 0, 4.4, -65, 6, -28.147)
+transform = Transform3D(8.127, 0, 0, 0, 3.11, 0, 0, 0, 4.4, -72, 6, -28.147)
 mesh = SubResource("BD_prism_sil")
 cast_shadow = 0
 
 [node name="Window0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.6, 0, 0, 0, 0.8, 0, 0, 0, 0.05, -64.772, 2.445, -26.097)
+transform = Transform3D(0.6, 0, 0, 0, 0.8, 0, 0, 0, 0.05, -71.772, 2.445, -26.097)
 mesh = SubResource("BD_box_window")
 cast_shadow = 0
 
 [node name="House1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(7.735, 0, 0, 0, 5.702, 0, 0, 0, 4, -54.796, 2.851, -33.044)
+transform = Transform3D(7.735, 0, 0, 0, 5.702, 0, 0, 0, 4, -61.796, 2.851, -33.044)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
 [node name="Roof1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(8.735, 0, 0, 0, 3.465, 0, 0, 0, 4.4, -54.796, 7.434, -33.044)
+transform = Transform3D(8.735, 0, 0, 0, 3.465, 0, 0, 0, 4.4, -61.796, 7.434, -33.044)
 mesh = SubResource("BD_prism_sil")
 cast_shadow = 0
 
 [node name="Chimney0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.7, 0, 0, 0, 3.465, 0, 0, 0, 0.7, -52.862, 8.127, -33.044)
+transform = Transform3D(0.7, 0, 0, 0, 3.465, 0, 0, 0, 0.7, -59.862, 8.127, -33.044)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
 [node name="Window1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.6, 0, 0, 0, 0.8, 0, 0, 0, 0.05, -56.631, 3.136, -30.994)
+transform = Transform3D(0.6, 0, 0, 0, 0.8, 0, 0, 0, 0.05, -63.631, 3.136, -30.994)
 mesh = SubResource("BD_box_window")
 cast_shadow = 0
 
 [node name="House2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(7.539, 0, 0, 0, 5.076, 0, 0, 0, 4, -40.81, 2.538, -26.959)
+transform = Transform3D(7.539, 0, 0, 0, 5.076, 0, 0, 0, 4, -47.81, 2.538, -26.959)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
 [node name="Roof2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(8.539, 0, 0, 0, 3.146, 0, 0, 0, 4.4, -40.81, 6.648, -26.959)
+transform = Transform3D(8.539, 0, 0, 0, 3.146, 0, 0, 0, 4.4, -47.81, 6.648, -26.959)
 mesh = SubResource("BD_prism_sil")
 cast_shadow = 0
 
 [node name="Window2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.6, 0, 0, 0, 0.8, 0, 0, 0, 0.05, -39, 2.792, -24.909)
+transform = Transform3D(0.6, 0, 0, 0, 0.8, 0, 0, 0, 0.05, -46, 2.792, -24.909)
 mesh = SubResource("BD_box_window")
 cast_shadow = 0
 
 [node name="House3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(8.696, 0, 0, 0, 3.525, 0, 0, 0, 4, -29.151, 1.763, -33.442)
+transform = Transform3D(8.696, 0, 0, 0, 3.525, 0, 0, 0, 4, -36.151, 1.763, -33.442)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
 [node name="Roof3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(9.696, 0, 0, 0, 3.937, 0, 0, 0, 4.4, -29.151, 5.494, -33.442)
+transform = Transform3D(9.696, 0, 0, 0, 3.937, 0, 0, 0, 4.4, -36.151, 5.494, -33.442)
 mesh = SubResource("BD_prism_sil")
 cast_shadow = 0
 
 [node name="Chimney1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.7, 0, 0, 0, 3.937, 0, 0, 0, 0.7, -26.977, 6.281, -33.442)
+transform = Transform3D(0.7, 0, 0, 0, 3.937, 0, 0, 0, 0.7, -33.977, 6.281, -33.442)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
 [node name="Hill0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(30.198, 0, 0, 0, 8.687, 0, 0, 0, 14, -45, -2, -50.347)
+transform = Transform3D(30.198, 0, 0, 0, 8.687, 0, 0, 0, 14, -52, -2, -50.347)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(23.487, 0, 0, 0, 6.208, 0, 0, 0, 14, -26.881, -2, -51.849)
+transform = Transform3D(23.487, 0, 0, 0, 6.208, 0, 0, 0, 14, -33.881, -2, -51.849)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(22.046, 0, 0, 0, 9.19, 0, 0, 0, 14, -12.789, -2, -53.181)
+transform = Transform3D(22.046, 0, 0, 0, 9.19, 0, 0, 0, 14, -19.789, -2, -53.181)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(24.127, 0, 0, 0, 9.994, 0, 0, 0, 14, 0.438, -2, -51.3)
+transform = Transform3D(24.127, 0, 0, 0, 9.994, 0, 0, 0, 14, -6.562, -2, -51.3)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(21.42, 0, 0, 0, 8.017, 0, 0, 0, 14, 14.915, -2, -50.483)
+transform = Transform3D(21.42, 0, 0, 0, 8.017, 0, 0, 0, 14, 7.915, -2, -50.483)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(28.089, 0, 0, 0, 9.576, 0, 0, 0, 14, 27.767, -2, -49.046)
+transform = Transform3D(28.089, 0, 0, 0, 9.576, 0, 0, 0, 14, 20.767, -2, -49.046)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(29.138, 0, 0, 0, 9.98, 0, 0, 0, 14, 44.62, -2, -50.147)
+transform = Transform3D(29.138, 0, 0, 0, 9.98, 0, 0, 0, 14, 37.62, -2, -50.147)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(33.829, 0, 0, 0, 7.484, 0, 0, 0, 14, 62.103, -2, -53.53)
+transform = Transform3D(33.829, 0, 0, 0, 7.484, 0, 0, 0, 14, 55.103, -2, -53.53)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
@@ -624,300 +650,349 @@ mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Fir0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.292, 0, 0, 0, 10.288, 0, 0, 0, 3.292, -15, 4.744, -44.469)
+transform = Transform3D(3.292, 0, 0, 0, 10.288, 0, 0, 0, 3.292, -22, 4.744, -44.469)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.237, 0, 0, 0, 13.24, 0, 0, 0, 4.237, -12.037, 6.22, -45.633)
+transform = Transform3D(4.237, 0, 0, 0, 13.24, 0, 0, 0, 4.237, -19.037, 6.22, -45.633)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.458, 0, 0, 0, 17.058, 0, 0, 0, 5.458, -7.867, 8.129, -45.694)
+transform = Transform3D(5.458, 0, 0, 0, 17.058, 0, 0, 0, 5.458, -14.867, 8.129, -45.694)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.991, 0, 0, 0, 12.472, 0, 0, 0, 3.991, -4.44, 5.836, -46.216)
+transform = Transform3D(3.991, 0, 0, 0, 12.472, 0, 0, 0, 3.991, -11.44, 5.836, -46.216)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.78, 0, 0, 0, 14.936, 0, 0, 0, 4.78, -0.97, 7.068, -48.482)
+transform = Transform3D(4.78, 0, 0, 0, 14.936, 0, 0, 0, 4.78, -7.97, 7.068, -48.482)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.629, 0, 0, 0, 14.466, 0, 0, 0, 4.629, 1.98, 6.833, -40.303)
+transform = Transform3D(4.629, 0, 0, 0, 14.466, 0, 0, 0, 4.629, -5.02, 6.833, -40.303)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.042, 0, 0, 0, 15.756, 0, 0, 0, 5.042, 5.594, 7.478, -41.766)
+transform = Transform3D(5.042, 0, 0, 0, 15.756, 0, 0, 0, 5.042, -1.406, 7.478, -41.766)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.372, 0, 0, 0, 13.664, 0, 0, 0, 4.372, 9.719, 6.432, -48.329)
+transform = Transform3D(4.372, 0, 0, 0, 13.664, 0, 0, 0, 4.372, 2.719, 6.432, -48.329)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir8" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.741, 0, 0, 0, 17.942, 0, 0, 0, 5.741, 13.992, 8.571, -40.933)
+transform = Transform3D(5.741, 0, 0, 0, 17.942, 0, 0, 0, 5.741, 6.992, 8.571, -40.933)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir9" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.879, 0, 0, 0, 12.123, 0, 0, 0, 3.879, 16.882, 5.662, -42.626)
+transform = Transform3D(3.879, 0, 0, 0, 12.123, 0, 0, 0, 3.879, 9.882, 5.662, -42.626)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir10" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.4, 0, 0, 0, 10.626, 0, 0, 0, 3.4, 20.408, 4.913, -40.092)
+transform = Transform3D(3.4, 0, 0, 0, 10.626, 0, 0, 0, 3.4, 13.408, 4.913, -40.092)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir11" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.114, 0, 0, 0, 12.855, 0, 0, 0, 4.114, 24.687, 6.028, -43.424)
+transform = Transform3D(4.114, 0, 0, 0, 12.855, 0, 0, 0, 4.114, 17.687, 6.028, -43.424)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir12" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.55, 0, 0, 0, 14.218, 0, 0, 0, 4.55, 28.356, 6.709, -46.599)
+transform = Transform3D(4.55, 0, 0, 0, 14.218, 0, 0, 0, 4.55, 21.356, 6.709, -46.599)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir13" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.848, 0, 0, 0, 15.151, 0, 0, 0, 4.848, 31.714, 7.176, -46.296)
+transform = Transform3D(4.848, 0, 0, 0, 15.151, 0, 0, 0, 4.848, 24.714, 7.176, -46.296)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir14" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.378, 0, 0, 0, 10.556, 0, 0, 0, 3.378, 34.603, 4.878, -42.26)
+transform = Transform3D(3.378, 0, 0, 0, 10.556, 0, 0, 0, 3.378, 27.603, 4.878, -42.26)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir15" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.086, 0, 0, 0, 12.767, 0, 0, 0, 4.086, 38.002, 5.984, -44.516)
+transform = Transform3D(4.086, 0, 0, 0, 12.767, 0, 0, 0, 4.086, 31.002, 5.984, -44.516)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir16" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.062, 0, 0, 0, 12.695, 0, 0, 0, 4.062, 40.992, 5.948, -46.962)
+transform = Transform3D(4.062, 0, 0, 0, 12.695, 0, 0, 0, 4.062, 33.992, 5.948, -46.962)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir17" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.017, 0, 0, 0, 15.677, 0, 0, 0, 5.017, 45.234, 7.439, -41.89)
+transform = Transform3D(5.017, 0, 0, 0, 15.677, 0, 0, 0, 5.017, 38.234, 7.439, -41.89)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir18" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.641, 0, 0, 0, 17.63, 0, 0, 0, 5.641, 47.816, 8.415, -44.227)
+transform = Transform3D(5.641, 0, 0, 0, 17.63, 0, 0, 0, 5.641, 40.816, 8.415, -44.227)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir19" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.123, 0, 0, 0, 16.008, 0, 0, 0, 5.123, 50.989, 7.604, -44.44)
+transform = Transform3D(5.123, 0, 0, 0, 16.008, 0, 0, 0, 5.123, 43.989, 7.604, -44.44)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir20" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.68, 0, 0, 0, 11.499, 0, 0, 0, 3.68, 54.675, 5.349, -42.782)
+transform = Transform3D(3.68, 0, 0, 0, 11.499, 0, 0, 0, 3.68, 47.675, 5.349, -42.782)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir21" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.598, 0, 0, 0, 14.368, 0, 0, 0, 4.598, 57.885, 6.784, -45.201)
+transform = Transform3D(4.598, 0, 0, 0, 14.368, 0, 0, 0, 4.598, 50.885, 6.784, -45.201)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir22" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.608, 0, 0, 0, 17.526, 0, 0, 0, 5.608, 60.567, 8.363, -43.018)
+transform = Transform3D(5.608, 0, 0, 0, 17.526, 0, 0, 0, 5.608, 53.567, 8.363, -43.018)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir23" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.974, 0, 0, 0, 12.418, 0, 0, 0, 3.974, 63.75, 5.809, -46.787)
+transform = Transform3D(3.974, 0, 0, 0, 12.418, 0, 0, 0, 3.974, 56.75, 5.809, -46.787)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir24" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.58, 0, 0, 0, 17.437, 0, 0, 0, 5.58, 66.996, 8.318, -49.893)
+transform = Transform3D(5.58, 0, 0, 0, 17.437, 0, 0, 0, 5.58, 59.996, 8.318, -49.893)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir25" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.502, 0, 0, 0, 17.193, 0, 0, 0, 5.502, 70.441, 8.197, -45.912)
+transform = Transform3D(5.502, 0, 0, 0, 17.193, 0, 0, 0, 5.502, 63.441, 8.197, -45.912)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir26" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.953, 0, 0, 0, 15.477, 0, 0, 0, 4.953, 74.063, 7.338, -44.855)
+transform = Transform3D(4.953, 0, 0, 0, 15.477, 0, 0, 0, 4.953, 67.063, 7.338, -44.855)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir27" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.415, 0, 0, 0, 13.797, 0, 0, 0, 4.415, 77.485, 6.499, -48.656)
+transform = Transform3D(4.415, 0, 0, 0, 13.797, 0, 0, 0, 4.415, 70.485, 6.499, -48.656)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Fir28" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.951, 0, 0, 0, 15.473, 0, 0, 0, 4.951, 81.589, 7.337, -44.186)
+transform = Transform3D(4.951, 0, 0, 0, 15.473, 0, 0, 0, 4.951, 74.589, 7.337, -44.186)
+mesh = SubResource("BD_cone_fir")
+cast_shadow = 0
+
+[node name="Fir29" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(3.472, 0, 0, 0, 10.849, 0, 0, 0, 3.472, 78.004, 5.024, -46.073)
+mesh = SubResource("BD_cone_fir")
+cast_shadow = 0
+
+[node name="Fir30" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(3.97, 0, 0, 0, 12.407, 0, 0, 0, 3.97, 81.167, 5.804, -47.384)
 mesh = SubResource("BD_cone_fir")
 cast_shadow = 0
 
 [node name="Haze0" type="MeshInstance3D" parent="Decor/Backdrop"]
-position = Vector3(0, 3, -18)
-mesh = SubResource("BD_quad_170x9")
+position = Vector3(-3.5, 3, -18)
+mesh = SubResource("BD_quad_177x9")
 material_override = SubResource("BD_haze_0p12_0p14_0p24_0p3")
 cast_shadow = 0
 
 [node name="Haze1" type="MeshInstance3D" parent="Decor/Backdrop"]
-position = Vector3(0, 6, -38)
-mesh = SubResource("BD_quad_170x22")
+position = Vector3(-3.5, 6, -38)
+mesh = SubResource("BD_quad_177x22")
 material_override = SubResource("BD_haze_0p12_0p14_0p24_0p5")
 cast_shadow = 0
 
 [node name="NearLand0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(110, 0, 0, 0, 2, 0, 0, 0, 15.8, 0, -1.25, 10.1)
+transform = Transform3D(117, 0, 0, 0, 2, 0, 0, 0, 15.8, -3.5, -1.25, 10.1)
 mesh = SubResource("BD_box_earth")
 cast_shadow = 0
 
 [node name="PathLight0" type="MeshInstance3D" parent="Decor/Backdrop"]
-position = Vector3(0, 0.015, 0.2)
-mesh = SubResource("BD_plane_50x3_6")
+position = Vector3(-3.5, 0.015, 0.2)
+mesh = SubResource("BD_plane_57x3_6")
 material_override = SubResource("BD_path_0p08_0p075_0p08_1")
 cast_shadow = 0
 
-[node name="Wheel0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.823, -0.167, 0, 0.167, 0.823, 0, 0, 0, 0.12, -30.469, 0.044, 4.507)
-mesh = SubResource("BD_ball_sil_warm")
+[node name="Stump0" type="MeshInstance3D" parent="Decor/Foreground"]
+transform = Transform3D(0.498, -0.032, 0, 0.039, 0.404, 0, 0, 0, 0.5, -36.078, -0.047, 3.886)
+mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
 [node name="Picket0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.099, -0.089, 0, 0.013, 0.694, 0, 0, 0, 0.08, -18.644, 0.1, 3.937)
+transform = Transform3D(0.099, 0.138, 0, -0.011, 1.192, 0, 0, 0, 0.08, -21.038, 0.35, 4.603)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
 [node name="Picket1" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.098, -0.108, 0, 0.018, 0.606, 0, 0, 0, 0.08, -18.094, 0.1, 3.937)
+transform = Transform3D(0.1, 0.069, 0, -0.007, 1.054, 0, 0, 0, 0.08, -20.488, 0.35, 4.603)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
 [node name="Picket2" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.097, -0.12, 0, 0.022, 0.518, 0, 0, 0, 0.08, -17.544, 0.1, 3.937)
+transform = Transform3D(0.1, 0.014, 0, -0.002, 0.912, 0, 0, 0, 0.08, -19.938, 0.35, 4.603)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
 [node name="Rail0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(1.597, -0.004, 0, 0.101, 0.07, 0, 0, 0, 0.05, -18.094, 0.17, 3.987)
-mesh = SubResource("BD_box_sil_warm")
-cast_shadow = 0
-
-[node name="Stump0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.498, -0.032, 0, 0.039, 0.404, 0, 0, 0, 0.5, -6.953, -0.047, 3.886)
+transform = Transform3D(1.597, 0.004, 0, -0.092, 0.07, 0, 0, 0, 0.05, -20.488, 0.47, 4.653)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
 [node name="Picket3" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.099, 0.138, 0, -0.011, 1.192, 0, 0, 0, 0.08, 8.086, 0.35, 4.603)
+transform = Transform3D(0.099, -0.084, 0, 0.012, 0.695, 0, 0, 0, 0.08, -7.649, 0.1, 3.932)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
 [node name="Picket4" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.1, 0.069, 0, -0.007, 1.054, 0, 0, 0, 0.08, 8.636, 0.35, 4.603)
+transform = Transform3D(0.099, -0.104, 0, 0.017, 0.607, 0, 0, 0, 0.08, -7.099, 0.1, 3.932)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
 [node name="Picket5" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.1, 0.014, 0, -0.002, 0.912, 0, 0, 0, 0.08, 9.186, 0.35, 4.603)
+transform = Transform3D(0.098, -0.116, 0, 0.022, 0.519, 0, 0, 0, 0.08, -6.549, 0.1, 3.932)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
 [node name="Rail1" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(1.597, 0.004, 0, -0.092, 0.07, 0, 0, 0, 0.05, 8.636, 0.47, 4.653)
+transform = Transform3D(1.597, -0.004, 0, 0.096, 0.07, 0, 0, 0, 0.05, -7.099, 0.17, 3.982)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
+[node name="Wheel0" type="MeshInstance3D" parent="Decor/Foreground"]
+transform = Transform3D(1.176, -0.238, 0, 0.238, 1.176, 0, 0, 0, 0.12, 4.947, 0.17, 5.345)
+mesh = SubResource("BD_ball_sil_warm")
+cast_shadow = 0
+
 [node name="Picket6" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.099, -0.084, 0, 0.012, 0.695, 0, 0, 0, 0.08, 21.476, 0.1, 3.932)
+transform = Transform3D(0.1, -0.1, 0, 0.008, 1.196, 0, 0, 0, 0.08, 16.945, 0.35, 4.716)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
 [node name="Picket7" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.099, -0.104, 0, 0.017, 0.607, 0, 0, 0, 0.08, 22.026, 0.1, 3.932)
+transform = Transform3D(0.099, -0.141, 0, 0.013, 1.047, 0, 0, 0, 0.08, 17.495, 0.35, 4.716)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
 [node name="Picket8" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.098, -0.116, 0, 0.022, 0.519, 0, 0, 0, 0.08, 22.576, 0.1, 3.932)
+transform = Transform3D(0.098, -0.167, 0, 0.018, 0.897, 0, 0, 0, 0.08, 18.045, 0.35, 4.716)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
 [node name="Rail2" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(1.597, -0.004, 0, 0.096, 0.07, 0, 0, 0, 0.05, 22.026, 0.17, 3.982)
+transform = Transform3D(1.599, -0.003, 0, 0.067, 0.07, 0, 0, 0, 0.05, 17.495, 0.47, 4.766)
 mesh = SubResource("BD_box_sil_warm")
 cast_shadow = 0
 
+[node name="Wheel1" type="MeshInstance3D" parent="Decor/Foreground"]
+transform = Transform3D(0.823, -0.167, 0, 0.167, 0.823, 0, 0, 0, 0.12, 28.419, 0.044, 4.13)
+mesh = SubResource("BD_ball_sil_warm")
+cast_shadow = 0
+
 [node name="EdgeHouseLWall" type="CSGBox3D" parent="Decor"]
-position = Vector3(-30.5, 2.2, -2.2)
+position = Vector3(-37.5, 2.2, -2.2)
 size = Vector3(8, 4.4, 3)
 material = SubResource("Mat_plaster")
 
 [node name="EdgeHouseLRoof" type="MeshInstance3D" parent="Decor"]
-position = Vector3(-30.5, 6.2, -2.2)
+position = Vector3(-37.5, 6.2, -2.2)
 mesh = SubResource("Roof_3")
 
 [node name="EdgeHouseLPost0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-34.35, 2.2, -0.6500000000000001)
+position = Vector3(-41.35, 2.2, -0.6500000000000001)
 size = Vector3(0.25, 4.4, 0.15)
 material = SubResource("Mat_wood_dark")
 
 [node name="EdgeHouseLPost1" type="CSGBox3D" parent="Decor"]
-position = Vector3(-26.65, 2.2, -0.6500000000000001)
+position = Vector3(-33.65, 2.2, -0.6500000000000001)
 size = Vector3(0.25, 4.4, 0.15)
 material = SubResource("Mat_wood_dark")
 
 [node name="EdgeHouseLBeam" type="CSGBox3D" parent="Decor"]
-position = Vector3(-30.5, 2.4200000000000004, -0.6500000000000001)
+position = Vector3(-37.5, 2.4200000000000004, -0.6500000000000001)
 size = Vector3(8, 0.2, 0.15)
 material = SubResource("Mat_wood_dark")
 
 [node name="EdgeHouseLWindow0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-29.0, 2.6, -0.6700000000000002)
+position = Vector3(-36.0, 2.6, -0.6700000000000002)
 size = Vector3(0.8, 1.0, 0.08)
 material = SubResource("Mat_window")
 
 [node name="EdgeTreeR" parent="Decor" instance=ExtResource("deadtree")]
 transform = Transform3D(-5.6196, 0, 7.1928, 0, 9.1278, 0, -3.5964, 0, -2.8098, 30.083, 4.527, -1.621)
 
-[node name="AnvilBase" type="CSGBox3D" parent="Decor"]
-position = Vector3(-18.8, 0.4, -1.5)
-size = Vector3(0.7, 0.8, 0.7)
-material = SubResource("Mat_wood_dark")
+[node name="SmithHouse" parent="Decor" instance=ExtResource("smith_house")]
+transform = Transform3D(12.5000, 0.0000, 0.0000, 0.0000, 12.5000, 0.0000, 0.0000, 0.0000, 12.5000, -23.900, -0.060, -6.638)
 
-[node name="Anvil" type="CSGBox3D" parent="Decor"]
-position = Vector3(-18.8, 1.0, -1.5)
-size = Vector3(1.2, 0.4, 0.5)
-material = SubResource("Mat_iron")
+[node name="SmithForge" parent="Decor" instance=ExtResource("smith_forge")]
+transform = Transform3D(3.2889, 0.0000, -1.1971, 0.0000, 3.5000, 0.0000, 1.1971, 0.0000, 3.2889, -24.315, 1.870, -5.758)
 
-[node name="Hearth" type="CSGBox3D" parent="Decor"]
-position = Vector3(-20.8, 0.7, -2.0)
-size = Vector3(1.6, 1.4, 1.0)
-material = SubResource("Mat_stone_dark")
+[node name="SmithTrough" parent="Decor" instance=ExtResource("smith_trough")]
+transform = Transform3D(0.9945, 0.0000, 0.1045, 0.0000, 1.0000, 0.0000, -0.1045, 0.0000, 0.9945, -22.450, 0.377, -4.299)
 
-[node name="HearthFire" type="CSGBox3D" parent="Decor"]
-position = Vector3(-20.8, 1.0, -1.45)
-size = Vector3(1.0, 0.5, 0.08)
-material = SubResource("Mat_fire")
+[node name="AnvilBlock" parent="Decor" instance=ExtResource("smith_block")]
+transform = Transform3D(0.7830, 0.0000, 0.0000, 0.0000, 0.7830, 0.0000, 0.0000, 0.0000, 0.7830, -20.549, 0.378, -3.852)
 
-[node name="HearthLight" type="OmniLight3D" parent="Decor"]
-position = Vector3(-20.8, 1.3, -0.4)
-light_color = Color(1.0, 0.5, 0.2, 1)
-light_energy = 2.0
-omni_range = 7.0
+[node name="Anvil" parent="Decor" instance=ExtResource("smith_anvil")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -20.550, 0.848, -3.850)
+
+[node name="SmithTable" parent="Decor" instance=ExtResource("smith_table")]
+transform = Transform3D(0.3285, 0.0000, 1.5455, 0.0000, 1.5800, 0.0000, -1.5455, 0.0000, 0.3285, -19.151, 0.551, -5.000)
+
+[node name="SmithHelmet" parent="Decor" instance=ExtResource("smith_helmet")]
+transform = Transform3D(0.3829, 0.0000, -0.1547, 0.0000, 0.4130, 0.0000, 0.1547, 0.0000, 0.3829, -19.550, 1.150, -4.950)
+
+[node name="SmithHammer" parent="Decor" instance=ExtResource("smith_hammer")]
+transform = Transform3D(0.4505, 0.3155, 0.0000, 0.0000, 0.0000, -0.5500, -0.3155, 0.4505, 0.0000, -18.950, 1.010, -5.200)
+
+[node name="SmithSword" parent="Decor" instance=ExtResource("smith_sword")]
+transform = Transform3D(0.9448, 0.0000, 0.0993, 0.0000, 0.9500, 0.0000, -0.0993, 0.0000, 0.9448, -18.950, 1.113, -4.720)
+
+[node name="ToolBeam" parent="Decor" instance=ExtResource("smith_toolbeam")]
+transform = Transform3D(1.0107, 0.0000, -0.9100, 0.0000, 1.3600, 0.0000, 0.9100, 0.0000, 1.0107, -18.650, 1.619, -6.001)
+
+[node name="WeaponBarrel" parent="Decor" instance=ExtResource("smith_barrel")]
+transform = Transform3D(1.0260, 0.0000, 0.0000, 0.0000, 1.0260, 0.0000, 0.0000, 0.0000, 1.0260, -17.250, 0.513, -2.300)
+
+[node name="BarrelWeapon0" parent="Decor" instance=ExtResource("smith_short")]
+transform = Transform3D(0.9848, -0.1736, 0.0000, 0.1736, 0.9848, 0.0000, 0.0000, 0.0000, 1.0000, -17.400, 0.780, -2.350)
+
+[node name="BarrelWeapon1" parent="Decor" instance=ExtResource("smith_long")]
+transform = Transform3D(1.1117, 0.2227, 0.5263, -0.1948, 1.2299, -0.1089, -0.5372, 0.0149, 1.1286, -17.080, 0.860, -2.400)
+
+[node name="BarrelWeapon2" parent="Decor" instance=ExtResource("smith_spear")]
+transform = Transform3D(0.9636, -0.0674, 0.0000, 0.0667, 0.9543, -0.1344, 0.0094, 0.1341, 0.9566, -17.277, 1.367, -2.446)
+
+[node name="BarrelWeapon3" parent="Decor" instance=ExtResource("smith_spear")]
+transform = Transform3D(0.4354, 0.0832, 0.7637, -0.2431, 0.8476, 0.0462, -0.7287, -0.2330, 0.4409, -16.966, 1.244, -2.344)
+
+[node name="SmithShield" parent="Decor" instance=ExtResource("smith_shield")]
+transform = Transform3D(0.6598, 0.0481, -0.1573, 0.0000, 0.6503, 0.1988, 0.1645, -0.1929, 0.6310, -17.550, 0.330, -1.820)
+
+[node name="SmithyLight" type="OmniLight3D" parent="Decor"]
+position = Vector3(-20.0, 2.45, -2.9)
+light_color = Color(1.0, 0.62, 0.34, 1)
+light_energy = 1.7
+omni_range = 5.0
+
+[node name="SmithWindow" type="OmniLight3D" parent="Decor"]
+position = Vector3(-26.7, 4.5, -1.6)
+light_color = Color(1.0, 0.7, 0.4, 1)
+light_energy = 0.9
+omni_range = 4.0
 
 [node name="HerbTop" type="CSGBox3D" parent="Decor"]
 position = Vector3(-13.0, 2.5, -1.8)
@@ -1259,24 +1334,6 @@ position = Vector3(19.6, 0.5, -2.1)
 size = Vector3(0.5, 1.0, 0.45)
 material = SubResource("Mat_cloth")
 
-[node name="FenceFront0" parent="Decor" instance=ExtResource("fence")]
-transform = Transform3D(1.583, 0, 0, 0, 1.583, 0, 0, 0, 1.583, -23.250, 0.725, 2.384)
-
-[node name="FenceFront1" parent="Decor" instance=ExtResource("fence")]
-transform = Transform3D(-1.583, 0, 0, 0, 1.583, 0, -0, 0, -1.583, -21.750, 0.725, 2.416)
-
-[node name="FenceFront2" parent="Decor" instance=ExtResource("fence")]
-transform = Transform3D(1.583, 0, 0, 0, 1.583, 0, 0, 0, 1.583, -20.250, 0.725, 2.384)
-
-[node name="FenceFront3" parent="Decor" instance=ExtResource("fence")]
-transform = Transform3D(-1.583, 0, 0, 0, 1.583, 0, -0, 0, -1.583, -18.750, 0.725, 2.416)
-
-[node name="FenceFront4" parent="Decor" instance=ExtResource("fence")]
-transform = Transform3D(1.583, 0, 0, 0, 1.583, 0, 0, 0, 1.583, -17.250, 0.725, 2.384)
-
-[node name="FenceFront5" parent="Decor" instance=ExtResource("fence")]
-transform = Transform3D(-1.583, 0, 0, 0, 1.583, 0, -0, 0, -1.583, -15.750, 0.725, 2.416)
-
 [node name="FenceFront20" parent="Decor" instance=ExtResource("fence")]
 transform = Transform3D(1.583, 0, 0, 0, 1.583, 0, 0, 0, 1.583, 15.750, 0.725, 2.384)
 
@@ -1301,7 +1358,7 @@ size = Vector3(112, 4, 3.0)
 material = SubResource("Mat_earth_dark")
 
 [node name="FrontWheel" parent="Decor" instance=ExtResource("cartwheel")]
-transform = Transform3D(1.9, 0, 0, 0, 1.9, 0, 0, 0, 1.9, -21.500, 0.750, 3.294)
+transform = Transform3D(1.9, 0, 0, 0, 1.9, 0, 0, 0, 1.9, -31.000, 0.750, 3.294)
 
 [node name="FrontRocks0" type="CSGBox3D" parent="Decor"]
 position = Vector3(6.5, 0.04, 3.5)
@@ -1385,7 +1442,7 @@ material = SubResource("Mat_wood_dark")
 position = Vector3(15.0, 0, 0)
 
 [node name="FromSquare" type="Marker3D" parent="Spawns"]
-position = Vector3(-23.0, 0.1, 0)
+position = Vector3(-30.0, 0.1, 0)
 
 [node name="FromChapel" type="Marker3D" parent="Spawns"]
 position = Vector3(-2.5, 0.1, 0)
@@ -1394,7 +1451,7 @@ position = Vector3(-2.5, 0.1, 0)
 position = Vector3(22.5, 0.1, 0)
 
 [node name="DoorToSquare" type="Area3D" parent="Objects"]
-position = Vector3(-24.3, 0, 0)
+position = Vector3(-31.3, 0, 0)
 script = ExtResource("door")
 target_room = &"village_square"
 target_spawn = NodePath("Spawns/FromChapel")
@@ -1415,11 +1472,14 @@ target_spawn = NodePath("Spawns/FromChapel")
 open_prompt = "К кладбищу и в лес"
 
 [node name="Smith" type="Area3D" parent="Objects"]
-position = Vector3(-18.0, 0, 0)
+position = Vector3(-20.549999999999997, 0, 0)
 script = ExtResource("npc")
 npc_name = "Кузнец"
 lines = PackedStringArray("Многих нет. Кого не нашли среди живых, не нашли и среди мёртвых.", "Отстроимся. Сперва кровля, потом кузня. Железо огню не по зубам.", "За лесом, за болотом, была деревня моего приятеля. Мы вместе ковали.", "Несколько лет назад её вырезали. Говорят, он сам. Не верю. Не хочу верить.", "Травницу никто не видел с той ночи. Если она в лесу — найди её.")
 look_color = Color(0.3, 0.22, 0.18, 1)
+look = &"chapel_smith"
+look_depth = 4.75
+look_floor = 0.12
 gift_weapon = &"sword"
 gift_flag = &"got_sword"
 gift_line = "Живой… Палкой много не навоюешь. Держи, он старый, но честный."
@@ -1453,14 +1513,15 @@ after_flag = &"herbalist_rescued"
 lines_after = PackedStringArray("Травница вернулась! Говорит, её держали разбойники на поваленном дубе.", "Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", "Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать.")
 
 [node name="SmithCounter" type="Area3D" parent="Objects"]
-position = Vector3(-21.6, 0, 0)
+position = Vector3(-17.25, 0, 0)
 script = ExtResource("npc")
-npc_name = "Прилавок кузнеца"
+npc_name = "Оружие кузнеца"
 lines = PackedStringArray()
 look_color = Color(0.24, 0.17, 0.11, 1)
 shop = &"smith"
-look_box = Vector3(1.5, 0.9, 0.6)
+look_box = Vector3(0.9, 1.0, 0.6)
 prompt_verb = "Осмотреть"
+look_placed = true
 
 [node name="HerbCounter" type="Area3D" parent="Objects"]
 position = Vector3(-10.4, 0, 0)
@@ -1542,7 +1603,7 @@ size = Vector3(2.4, 0.1, 0.8)
 material = SubResource("Mat_wood")
 
 [node name="HammerSound" type="Node3D" parent="Decor/Scaffold"]
-position = Vector3(-20, 1, 0)
+position = Vector3(-20.549999999999997, 1, 0)
 script = ExtResource("room_sound")
 sound = &"hammer"
 volume_db = -4.0
@@ -1565,40 +1626,31 @@ rotation = Vector3(0.2, 0, 0)
 size = Vector3(2.8, 0.14, 1.6)
 material = SubResource("Mat_wood")
 
+[node name="ForgeEmbers" type="Node3D" parent="Decor"]
+script = ExtResource("flagshown")
+flag = &"village_stage_3"
+shown_when_set = false
+
+[node name="Fire" type="Node3D" parent="Decor/ForgeEmbers"]
+position = Vector3(-23.900, 1.1400000000000001, -5.6)
+script = ExtResource("fire_spot")
+size = Vector3(0.55, 0.35, 0.3)
+light_energy = 1.6
+light_range = 5.0
+in_hearth = true
+
 [node name="Forge" type="Node3D" parent="Decor"]
 script = ExtResource("flagshown")
 flag = &"village_stage_3"
 shown_when_set = true
 
-[node name="ForgeBack" type="CSGBox3D" parent="Decor/Forge"]
-position = Vector3(-20.0, 2.2, -2.9)
-size = Vector3(5.6, 4.4, 0.4)
-material = SubResource("Mat_stone_dark")
-
-[node name="ForgeRoof" type="MeshInstance3D" parent="Decor/Forge"]
-position = Vector3(-20.0, 5.2, -2.0)
-mesh = SubResource("Roof_7")
-
-[node name="ForgePost0" type="CSGBox3D" parent="Decor/Forge"]
-position = Vector3(-22.6, 2.2, -1.0)
-size = Vector3(0.2, 4.4, 0.2)
-material = SubResource("Mat_wood_dark")
-
-[node name="ForgePost1" type="CSGBox3D" parent="Decor/Forge"]
-position = Vector3(-17.4, 2.2, -1.0)
-size = Vector3(0.2, 4.4, 0.2)
-material = SubResource("Mat_wood_dark")
-
-[node name="ForgeBellows" type="CSGBox3D" parent="Decor/Forge"]
-position = Vector3(-22.0, 0.8, -2.2)
-size = Vector3(0.9, 0.7, 0.6)
-material = SubResource("Mat_wood")
-
-[node name="ForgeGlow" type="OmniLight3D" parent="Decor/Forge"]
-position = Vector3(-20.4, 1.8, -0.6)
-light_color = Color(1.0, 0.45, 0.15, 1)
-light_energy = 1.8
-omni_range = 8.0
+[node name="Fire" type="Node3D" parent="Decor/Forge"]
+position = Vector3(-23.900, 1.1400000000000001, -5.6)
+script = ExtResource("fire_spot")
+size = Vector3(0.85, 0.8, 0.3)
+light_energy = 4.2
+light_range = 10.0
+in_hearth = true
 
 [node name="Returned" type="Node3D" parent="Objects"]
 script = ExtResource("flagshown")
@@ -1620,7 +1672,7 @@ lines = PackedStringArray("Дом сгорел, а двор живёт. Знач
 look_color = Color(0.24, 0.2, 0.24, 1)
 
 [node name="BarrelGate" type="StaticBody3D" parent="Objects"]
-position = Vector3(-20.5, 0.0, 0)
+position = Vector3(-29.0, 0.0, 0)
 script = ExtResource("breakable")
 model = ExtResource("barrel")
 model_bottom = -0.5

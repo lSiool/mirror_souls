@@ -41,6 +41,18 @@ const LOOKS := {
 		## Горелка на краю стола: стоит всегда, там, где её держит клип «фигурка» (от главного места).
 		burner = Vector3(0.0, 0.78, 0.157),
 	},
+	## Кузнец часовни: пока только стоит за наковальней, свои дела — роликами (docs/characters/npcs/chapel_smith.md).
+	&"chapel_smith": {
+		scene = "res://assets/characters/chapel_smith/chapel_smith.glb",
+		height = 1.8,
+		walk = &"Walk",
+		pace = 1.1,
+		shine = {"cloth": 0.12, "leather": 0.3, "skin": 0.3, "hair": 0.15},
+		spots = [
+			{at = Vector2(0.0, -4.75), yaw = 0.0, turn = 0.9, idle = &"Idle", talk = &"Idle_Talking", acts = [], times = [0, 0], rest = [5.0, 9.0]},
+		],
+		clips = "res://assets/characters/chapel_smith/clips/%s.glb",
+	},
 }
 ## Ключ формы модели: подол лежит на коленях, пока сидит (tools/characters/glassblower/add_seat_shape.py).
 const SEAT_SHAPE := &"seat"
@@ -330,6 +342,9 @@ func _next() -> void:
 		_rest()
 		if _hold > BLEND:
 			return
+	if spot.acts.is_empty():
+		_rest()
+		return
 	var clip: StringName = spot.acts[_next_act % spot.acts.size()]
 	if _acts_left <= 0 or not _acts[clip]:
 		if _stay > 0.0 or look.spots.size() < 2:

@@ -31,11 +31,11 @@ const BIOMES := {
 ## squash — сжать длинный забег по ширине. Соседние комнаты стыкуются краями, полы — по дверям.
 ## Имена — LevelMenu.PLACE_NAMES.
 const ROOMS := {
-	&"village_hut": {"biome": &"village", "x": -25.875, "y": -1.5},
-	&"village_street": {"biome": &"village", "x": -24.5, "y": 0.0},
-	&"village_house": {"biome": &"village", "x": -16.5, "y": 0.0},
-	&"village_square": {"biome": &"village", "x": -13.375, "y": 0.0},
-	&"chapel_yard": {"biome": &"hub", "x": -8.625, "y": 0.0},
+	&"village_hut": {"biome": &"village", "x": -26.75, "y": -1.5},
+	&"village_street": {"biome": &"village", "x": -25.375, "y": 0.0},
+	&"village_house": {"biome": &"village", "x": -17.375, "y": 0.0},
+	&"village_square": {"biome": &"village", "x": -14.25, "y": 0.0},
+	&"chapel_yard": {"biome": &"hub", "x": -9.5, "y": 0.0},
 	&"chapel": {"biome": &"hub", "x": -7.6, "y": -2.6},
 	&"cemetery_gate": {"biome": &"cemetery", "x": -2.375, "y": 0.0},
 	&"cemetery": {"biome": &"cemetery", "x": 3.125, "y": 0.0},
@@ -55,15 +55,15 @@ const ROOMS := {
 	&"frost_range": {"biome": &"tests", "x": -1.5, "y": -19.0},
 	&"story_range": {"biome": &"tests", "x": -9.5, "y": -23.0},
 	# Поля (§8.13): высоты общие для области, ноль комнат — земля двора; огороды и гумно ниже.
-	&"farmyard": {"biome": &"fields", "x": -31.0, "y": -0.15},
-	&"rye_field": {"biome": &"fields", "x": -42.0, "y": -0.15},
-	&"execution_hill": {"biome": &"fields", "x": -49.5, "y": -0.15},
-	&"mill": {"biome": &"fields", "x": -57.5, "y": -0.15},
-	&"vegetable_patch": {"biome": &"fields", "x": -49.5, "y": 0.6625},
-	&"threshing_barn": {"biome": &"fields", "x": -48.4375, "y": 2.6},
+	&"farmyard": {"biome": &"fields", "x": -31.875, "y": -0.15},
+	&"rye_field": {"biome": &"fields", "x": -42.875, "y": -0.15},
+	&"execution_hill": {"biome": &"fields", "x": -50.375, "y": -0.15},
+	&"mill": {"biome": &"fields", "x": -58.375, "y": -0.15},
+	&"vegetable_patch": {"biome": &"fields", "x": -50.375, "y": 0.6625},
+	&"threshing_barn": {"biome": &"fields", "x": -49.3125, "y": 2.6},
 	# Перевал — от мельницы вверх и влево: настил моста на 17 м выше поля, Пики — ещё на 6 м выше.
-	&"pass_bridge": {"biome": &"pass", "x": -68.0, "y": -2.275},
-	&"ash_peaks": {"biome": &"peaks", "x": -78.0, "y": -3.025},
+	&"pass_bridge": {"biome": &"pass", "x": -68.875, "y": -2.275},
+	&"ash_peaks": {"biome": &"peaks", "x": -78.875, "y": -3.025},
 	# Копи (§8.13): за мёртвой деревней; каждая комната в своём нуле, глубина — здесь: галерея на 12 м ниже двора,
 	# штрек и выработка — ещё на 9 м.
 	&"mine_yard": {"biome": &"mines", "x": 47.125, "y": -0.5},

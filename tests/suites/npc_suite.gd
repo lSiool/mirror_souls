@@ -31,6 +31,15 @@ func until_act(model: NpcModel) -> void:
 
 
 func body() -> void:
+	print("-- Кузнец у наковальни")
+	var smith := (room_node("Objects/Smith") as Npc).model
+	check(smith != null and smith.is_here(), "у кузнеца живой облик")
+	var anvil := (room_node("Decor/Anvil") as Node3D).global_position
+	check(absf(smith.global_position.x - anvil.x) < 0.2 and smith.global_position.z < anvil.z - 0.5, "стоит за наковальней")
+	smith._hold = 0.0
+	await frames(3)
+	check(smith.is_here() and smith.anim.is_playing(), "своих дел ещё нет — стоит и дышит")
+
 	print("-- Стекольщик во дворе")
 	var data: Dictionary = NpcModel.LOOKS[&"glassblower"]
 	GameState.play_seconds = 0.0

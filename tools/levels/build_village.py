@@ -44,6 +44,15 @@ PROPS = {
 }
 
 
+# Кузня часовни (tools/props/smith, docs/characters/npcs/chapel_smith.md): имя → середина низа, высота и ширина в файле.
+SMITHY = {
+    "house": ((0.0, 0.0, 0.075), 0.683, 1.0), "forge": ((-0.0015, -0.5, 0.0), 1.001, 0.653), "trough": ((0.0005, -0.257, -0.001), 0.516, 0.999),
+    "block": ((-0.001, -0.329, 0.002), 0.657, 0.996), "anvil": ((0.0, -0.216, 0.0), 0.435, 1.0), "table": ((0.0, -0.273, 0.0005), 0.544, 0.588),
+    "helmet": ((0.0, -0.437, 0.0), 0.871, 1.0), "hammer": ((0.0, -0.5, 0.0), 1.0, 0.362), "toolbeam": ((0.0005, -0.349, 0.0005), 0.699, 1.001),
+    "barrel": ((0.0, -0.5, 0.0), 0.78, 0.75), "short": ((0.0, -0.499, 0.0), 0.998, 0.22), "long": ((0.0, -0.5, 0.0), 1.0, 0.218),
+    "spear": ((0.0, -1.311, 0.0), 1.811, 0.204), "shield": ((0.0, -0.501, 0.0), 1.001, 1.0), "sword": ((0.0005, -0.119, 0.0), 0.239, 0.999),
+}
+
 # Дома-модели: поворот, при котором фронтон смотрит в камеру (огонь крыши рассчитан на фронтон, FireSpot.roof),
 # карниз и конёк — доли высоты модели (по снимкам glb_views.gd), ширина фронтона и глубина — в единицах файла.
 HOUSES = {
@@ -86,6 +95,24 @@ class Scene:
         vals = ", ".join(f"{v:.4f}".rstrip("0").rstrip(".") if v else "0" for row in rows for v in row)
         org = ", ".join(f"{v:.3f}" for v in origin)
         self.nodes.append(f'[node name="{name}" parent="{parent}" instance=ExtResource("{key}")]\ntransform = Transform3D({vals}, {org})')
+
+    def smithy(self, parent, name, key, at, scale, turn=(0, 0, 0), mid=False):
+        """Предмет кузни (SMITHY) серединой низа (mid — серединой) в точку at. turn — рыскание, наклон, крен в градусах: оружие
+        в бочке и щит у неё стоят наклонно, одного поворота по Y (prop) мало."""
+        (cx, y0, cz), h0, _w = SMITHY[key]
+        self.ext[f"smith_{key}"] = ("PackedScene", f"res://assets/props/smith/prop_smith_{key}.glb")
+        (ca, sa), (cb, sb), (cc, sc) = ((math.cos(math.radians(a)), math.sin(math.radians(a))) for a in turn)
+        ry, rx, rz = ((ca, 0, sa), (0, 1, 0), (-sa, 0, ca)), ((1, 0, 0), (0, cb, -sb), (0, sb, cb)), ((cc, sc, 0), (-sc, cc, 0), (0, 0, 1))
+
+        def mul(a, b):
+            return [[sum(a[i][n] * b[n][j] for n in range(3)) for j in range(3)] for i in range(3)]
+
+        rows = [[v * scale for v in row] for row in mul(mul(ry, rx), rz)]
+        local = (cx, y0 + (h0 / 2 if mid else 0), cz)
+        origin = [at[i] - sum(rows[i][j] * local[j] for j in range(3)) for i in range(3)]
+        vals = ", ".join(f"{v + 0.0:.4f}" for row in rows for v in row)
+        self.nodes.append(f'[node name="{name}" parent="{parent}" instance=ExtResource("smith_{key}")]\n'
+                          f'transform = Transform3D({vals}, {", ".join(f"{v:.3f}" for v in origin)})')
 
     def breakable(self, name, key, pos, height, size, stuff=0, hits=1, echoes=0, solid=False):
         """Разрушаемый предмет (world/props/breakable.gd) на плоскости героя. stuff: 0 дерево, 1 глина, 2 плетёнка, 3 кость.
@@ -593,28 +620,47 @@ def npc(s, name, x, title, lines, color, extra=()):
 
 
 # ---------------------------------------------------------------- Двор часовни: слева направо как на арте
-ch = Scene("ChapelYard", "chapel_yard", 50.0, 0.0,
+# Край двора слева: кузня с домом (13 м) стоит сразу у входа, перед фонарём травницы (автор, 2026-12-26).
+LEFT = -32
+ch = Scene("ChapelYard", "chapel_yard", 25.0 - LEFT, (25.0 + LEFT) / 2,
            {"bg": (0.03, 0.035, 0.07), "amb": (0.3, 0.34, 0.5), "amb_e": 0.36, "fog": (0.12, 0.14, 0.24), "fog_d": 0.02},
            (0.55, 0.65, 0.9), 0.25)
 ch.box(g, "Ground", (0, -2, 0), (112, 4, 4.4), "mud", True)
-ch.wall("WallLeft", (-25.5, 6, 0), (1, 20, 4.4))
+ch.wall("WallLeft", (LEFT - 0.5, 6, 0), (1, 20, 4.4))
 ch.wall("WallRight", (25.5, 6, 0), (1, 20, 4.4))
 ch.box(d, "FarGround", (0, -2, -20), (150, 4, 35.6), "mud")
 # Хаб между мирами: слева на горизонте деревня (откуда пришёл), справа лес и кладбищенский холм (куда идти).
 k = bd.Kit(ch)
-k.sky(-25, 25, (0.025, 0.03, 0.065), (0.15, 0.17, 0.27))
-bd.hub(k, -25, 25, (0.12, 0.14, 0.24))
-k.near_ground(-25, 25)
-k.path_light(-25, 25, 0.0, (0.08, 0.075, 0.08))
-k.foreground("village", -25, 25)
-ch.house(d, "EdgeHouseL", -30.5, -2.2, 8, 4.4, 3.6, windows=((1.5, 2.6),))
+k.sky(LEFT, 25, (0.025, 0.03, 0.065), (0.15, 0.17, 0.27))
+bd.hub(k, LEFT, 25, (0.12, 0.14, 0.24))
+k.near_ground(LEFT, 25)
+k.path_light(LEFT, 25, 0.0, (0.08, 0.075, 0.08))
+k.foreground("village", LEFT, 25)
+ch.house(d, "EdgeHouseL", LEFT - 5.5, -2.2, 8, 4.4, 3.6, windows=((1.5, 2.6),))
 ch.dead_tree(d, "EdgeTreeR", 30.0, -1.6, 9.0)
-# Кузнец: наковальня и горн под открытым небом
-ch.box(d, "AnvilBase", (-18.8, 0.4, -1.5), (0.7, 0.8, 0.7), "wood_dark")
-ch.box(d, "Anvil", (-18.8, 1.0, -1.5), (1.2, 0.4, 0.5), "iron")
-ch.box(d, "Hearth", (-20.8, 0.7, -2.0), (1.6, 1.4, 1.0), "stone_dark")
-ch.box(d, "HearthFire", (-20.8, 1.0, -1.45), (1.0, 0.5, 0.08), "fire")
-ch.light(d, "HearthLight", (-20.8, 1.3, -0.4), (1.0, 0.5, 0.2), 2.0, 7.0)
+# Кузня (автор, 2026-12-26): свой дом, вправо от него открытый навес без задней стены — чтобы вытягивало жар. Дом — модель автора
+# из Tripo (tools/props/smith/trim_house.py). Горн почти боком задвинут в стену: труба дома читается его продолжением.
+SX, SFLOOR = -23.9, 0.12                    # середина дома с навесом, пол под навесом
+SMITH = (SX + 3.35, -4.75)                  # кузнец: за наковальней, лицом к герою
+ch.smithy(d, "SmithHouse", "house", (SX, -0.06, -5.7), 12.5)
+ch.smithy(d, "SmithForge", "forge", (SX - 0.42, SFLOOR, -5.76), 3.5, (-20, 0, 0))
+ch.smithy(d, "SmithTrough", "trough", (SX + 1.45, SFLOOR, -4.3), 1.0, (6, 0, 0))
+ch.smithy(d, "AnvilBlock", "block", (SX + 3.35, SFLOOR, -3.85), 0.783)
+ch.smithy(d, "Anvil", "anvil", (SX + 3.35, 0.632, -3.85), 1.0)
+ch.smithy(d, "SmithTable", "table", (SX + 4.75, SFLOOR, -5.0), 1.58, (78, 0, 0))
+ch.smithy(d, "SmithHelmet", "helmet", (SX + 4.35, 0.97, -4.95), 0.413, (-22, 0, 0))
+ch.smithy(d, "SmithHammer", "hammer", (SX + 4.95, 1.01, -5.2), 0.55, (35, 90, 0), mid=True)
+ch.smithy(d, "SmithSword", "sword", (SX + 4.95, 1.0, -4.72), 0.95, (6, 0, 0))
+# Инструменты — на втором столбе за верстаком, повёрнуты к кузнецу
+ch.smithy(d, "ToolBeam", "toolbeam", (SX + 5.25, 1.62, -6.0), 1.36, (-42, 0, 0), mid=True)
+# Бочка с оружием — его товар, не ломается; у неё лавка (SmithCounter)
+ch.smithy(d, "WeaponBarrel", "barrel", (SX + 6.65, 0, -2.3), 1.026)
+for i, (key, x, y, z, k, turn) in enumerate((("short", 6.5, 0.78, -2.35, 1.0, (0, 0, -10)), ("long", 6.82, 0.86, -2.4, 1.25, (25, 5, 9)),
+                                             ("spear", 6.65, 0.98, -2.5, 0.966, (0, 8, -4)), ("spear", 6.9, 0.9, -2.25, 0.883, (60, -3, 16)))):
+    ch.smithy(d, f"BarrelWeapon{i}", key, (SX + x, y, z), k, turn, mid=True)
+ch.smithy(d, "SmithShield", "shield", (SX + 6.35, 0.33, -1.82), 0.68, (-14, -17, 0), mid=True)
+ch.light(d, "SmithyLight", (SX + 3.9, 2.45, -2.9), (1.0, 0.62, 0.34), 1.7, 5.0)
+ch.light(d, "SmithWindow", (SX - 2.8, 4.5, -1.6), (1.0, 0.7, 0.4), 0.9, 4.0)
 # Травница: навес с пучками
 ch.box(d, "HerbTop", (-13.0, 2.5, -1.8), (3.6, 0.15, 2.2), "cloth", rot=(0.15, 0, 0))
 for i, x in enumerate((-14.6, -11.4)):
@@ -695,28 +741,27 @@ ch.node("CampSound", 'type="Node3D"', d, ["position = Vector3(18.5, 0.6, 0)", 's
         "volume_db = -9.0"])
 for i, (x, z) in enumerate(((17.4, -2.0), (19.6, -2.1))):
     ch.box(d, f"Survivor{i}", (x, 0.5, z), (0.5, 1.0, 0.45), "cloth")
-ch.fence(d, "FenceFront", -24, -15, 2.4, 0.0, 1.0)
 ch.fence(d, "FenceFront2", 15, 24, 2.4, 0.0, 1.0)
 ch.box(d, "Bank", (0, -2.2, 3.7), (112, 4, 3.0), "earth_dark")
-ch.wheel(d, "FrontWheel", -21.5, 0.75, 3.3, 0.95)
+ch.wheel(d, "FrontWheel", LEFT + 1.0, 0.75, 3.3, 0.95)
 ch.rocks(d, "FrontRocks", 6.5, -0.2, 3.5)
 ch.tuft(d, "FrontTuft", -8.0, -0.2, 3.2)
 ch.tuft(d, "FrontTuft2", 13.0, -0.2, 3.2)
 ch.nodes.append('[node name="MirrorShard" parent="Objects" instance=ExtResource("shard")]\nposition = Vector3(15.0, 0, 0)')
-ch.marker("FromSquare", (-23.0, 0.1, 0))
+ch.marker("FromSquare", (LEFT + 2.0, 0.1, 0))
 ch.marker("FromChapel", (-2.5, 0.1, 0))
 ch.marker("FromForest", (22.5, 0.1, 0))
-door(ch, "DoorToSquare", -24.3, 0, "village_square", "Spawns/FromChapel", "Вернуться на площадь")
+door(ch, "DoorToSquare", LEFT + 0.7, 0, "village_square", "Spawns/FromChapel", "Вернуться на площадь")
 door(ch, "DoorToChapel", -2.5, 0, "chapel", "Spawns/FromYard", "Войти в часовню")
 door(ch, "DoorToForest", 24.3, 0, "cemetery_gate", "Spawns/FromChapel", "К кладбищу и в лес")
-npc(ch, "Smith", -18.0, "Кузнец",
+npc(ch, "Smith", SMITH[0], "Кузнец",
     ["Многих нет. Кого не нашли среди живых, не нашли и среди мёртвых.",
      "Отстроимся. Сперва кровля, потом кузня. Железо огню не по зубам.",
      "За лесом, за болотом, была деревня моего приятеля. Мы вместе ковали.",
      "Несколько лет назад её вырезали. Говорят, он сам. Не верю. Не хочу верить.",
      "Травницу никто не видел с той ночи. Если она в лесу — найди её."],
     (0.3, 0.22, 0.18),
-    ['gift_weapon = &"sword"', 'gift_flag = &"got_sword"', 'gift_line = "Живой… Палкой много не навоюешь. Держи, он старый, но честный."',
+    ['look = &"chapel_smith"', f'look_depth = {-SMITH[1]}', f'look_floor = {SFLOOR}', 'gift_weapon = &"sword"', 'gift_flag = &"got_sword"', 'gift_line = "Живой… Палкой много не навоюешь. Держи, он старый, но честный."',
      'after_flag = &"boss_smith"', 'lines_after = PackedStringArray("Значит, это был он… От него одни руки и остались.", "Спасибо, что не дал ему дальше так ходить.")'])
 npc(ch, "Herbalist", -13.0, "Травница",
     ["Разбойники утащили меня в ту ночь, пока все тушили огонь.",
@@ -744,7 +789,7 @@ def counter(s, name, x, title, shop, size, color, extra=()):
                                          'prompt_verb = "Осмотреть"'] + list(extra))
 
 
-counter(ch, "SmithCounter", -21.6, "Прилавок кузнеца", "smith", (1.5, 0.9, 0.6), (0.24, 0.17, 0.11))
+counter(ch, "SmithCounter", SX + 6.65, "Оружие кузнеца", "smith", (0.9, 1.0, 0.6), (0.24, 0.17, 0.11), ["look_placed = true"])
 counter(ch, "HerbCounter", -10.4, "Короб травницы", "herbalist", (1.0, 0.7, 0.6), (0.2, 0.24, 0.16), ['appear_flag = &"herbalist_rescued"'])
 counter(ch, "GlassCounter", 6.1, "Лавка стекольщика", "glassblower", (1.4, 1.0, 0.6), (0.2, 0.22, 0.28), ["look_placed = true"])
 # Ящик пожертвований: отзвуки на восстановление деревни, выбор суммы — таймлайн donation_box.
@@ -770,20 +815,17 @@ for i, x in enumerate((-0.4, 1.6)):
 for i, y in enumerate((2.0, 4.0, 5.9)):
     ch.box(p, f"ScaffoldDeck{i}", (0.6, y, -1.55), (2.4, 0.1, 0.8), "wood")
 # Кузнец куёт по рецептам с первой стадии.
-ch.node("HammerSound", 'type="Node3D"', p, ["position = Vector3(-20, 1, 0)", 'script = ExtResource("room_sound")', 'sound = &"hammer"',
+ch.node("HammerSound", 'type="Node3D"', p, [f"position = Vector3({SMITH[0]}, 1, 0)", 'script = ExtResource("room_sound")', 'sound = &"hammer"',
         "volume_db = -4.0", "reach = 45.0", "every = Vector2(25, 50)", "silent_within = 9.0"])
 # 2: новая кровля над прилавком травницы и навес у нефа.
 p = staged(ch, "NewRoof", d, 2)
 ch.roof(p, "HerbRoof", (-13.0, 3.4, -1.8), (4.4, 1.2, 2.6), "wood")
 ch.box(p, "NaveAwning", (0.5, 6.3, -1.4), (2.8, 0.14, 1.6), "wood", rot=(0.2, 0, 0))
-# 3: кузня под крышей — стены, мехи, жар.
-p = staged(ch, "Forge", d, 3)
-ch.box(p, "ForgeBack", (-20.0, 2.2, -2.9), (5.6, 4.4, 0.4), "stone_dark")
-ch.roof(p, "ForgeRoof", (-20.0, 5.2, -2.0), (6.4, 1.6, 3.2), "wood_dark")
-for i, x in enumerate((-22.6, -17.4)):
-    ch.box(p, f"ForgePost{i}", (x, 2.2, -1.0), (0.2, 4.4, 0.2), "wood_dark")
-ch.box(p, "ForgeBellows", (-22.0, 0.8, -2.2), (0.9, 0.7, 0.6), "wood")
-ch.light(p, "ForgeGlow", (-20.4, 1.8, -0.6), (1.0, 0.45, 0.15), 1.8, 8.0)
+# 3: горн в полную силу; до этого в нём тлеют угли.
+for name, when, size, energy, rng in (("ForgeEmbers", False, (0.55, 0.35, 0.3), 1.6, 5.0), ("Forge", True, (0.85, 0.8, 0.3), 4.2, 10.0)):
+    p = staged(ch, name, d, 3, when)
+    ch.node("Fire", 'type="Node3D"', p, [f"position = Vector3({SX + 0.0:.3f}, {SFLOOR + 1.02}, -5.6)", 'script = ExtResource("fire_spot")',
+            f"size = Vector3({size[0]}, {size[1]}, {size[2]})", f"light_energy = {energy}", f"light_range = {rng}", "in_hearth = true"])
 # 4: во двор вернулись люди.
 p = staged(ch, "Returned", "Objects", 4)
 for name, x, title, lines, color in (
@@ -864,7 +906,7 @@ st.breakable("BarrelRoad", pos=(5.2, 0.0, 0), **BARREL)
 st.breakable("BarrelLoot", pos=(17.0, 0.0, 0), echoes=8, **BARREL)
 ho.breakable("BarrelHall", pos=(-8.4, 0.0, 0), **BARREL)
 ho.breakable("BarrelAttic", pos=(-9.6, ATTIC, 0), echoes=6, **BARREL)
-ch.breakable("BarrelGate", pos=(-20.5, 0.0, 0), **BARREL)
+ch.breakable("BarrelGate", pos=(-29.0, 0.0, 0), **BARREL)
 ch.breakable("BarrelCamp", pos=(21.3, 0.0, 0), echoes=10, **BARREL)
 
 for scene, file in ((hut, "village_hut"), (st, "village_street"), (ho, "village_house"), (sq, "village_square"),
