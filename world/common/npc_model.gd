@@ -58,9 +58,9 @@ const LOOKS := {
 		## hand — предмет сидит на кости этой кисти, а не идёт своей дорожкой рядом (автор, 2026-12-27).
 		tools = {
 			&"Hammer": {hand = &"RightHand", scene = "res://assets/props/smith/prop_smith_hammer.glb",
-				fit = Transform3D(Vector3(0.0920, 0.5384, 0.0646), Vector3(0.4405, -0.1124, 0.3095), Vector3(0.3162, 0.0000, -0.4500), Vector3(-0.0519, 0.0128, -0.0366)),
-				rest = Transform3D(Vector3(0.8009, 0.5749, 0.1673), Vector3(-0.2044, 0.0000, 0.9789), Vector3(0.5628, -0.8182, 0.1176), Vector3(-0.3752, 1.1088, -3.8495))},
-			&"Tongs": {hand = &"LeftHand", scene = "res://assets/props/smith/prop_smith_tongs.glb", rest = Transform3D(Basis(Vector3.RIGHT, -0.37), Vector3(0.1893, 1.0823, -3.9329))},
+				fit = Transform3D(Vector3(0.1641, 0.5056, 0.1411), Vector3(0.3260, -0.2140, 0.3878), Vector3(0.4114, -0.0321, -0.3636), Vector3(-0.0384, 0.0248, -0.0459)),
+				rest = Transform3D(Vector3(0.5928, 0.7481, 0.2984), Vector3(-0.3891, -0.0584, 0.9193), Vector3(0.7051, -0.6611, 0.2565), Vector3(-0.3752, 1.1088, -3.8495))},
+			&"Tongs": {hand = &"LeftHand", scene = "res://assets/props/smith/prop_smith_tongs.glb", rest = Transform3D(Vector3(-0.2814, 0.7881, 0.5475), Vector3(-0.2088, 0.5066, -0.8365), Vector3(-0.9366, -0.3498, 0.0220), Vector3(0.1891, 1.1626, -3.8619))},
 		},
 	},
 }
