@@ -4,7 +4,8 @@ extends Node
 ## timeout 120 "/c/Program Files/Godot/Godot.exe" --headless --path . res://tools/check_scripts.tscn
 ## В конце — «SCRIPTS: OK (N)» или список сломанных и код выхода 1.
 
-const SKIP := ["res://.godot", "res://art", "res://addons"]
+## Папки с точки — служебные: .godot и рабочие копии других сессий (.claude/worktrees).
+const SKIP := ["res://.", "res://art", "res://addons"]
 
 
 func _ready() -> void:
