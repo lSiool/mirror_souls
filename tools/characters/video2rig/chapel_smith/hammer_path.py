@@ -7,11 +7,13 @@
 Сомнительные кадры (смаз, один вид потерян) заполняются поворотом между соседними. Строка на кадр: кисть x y z, направление на боёк x y z (мир, м).
 Дальше — hold_tools.py … path=<выход.npy>.
 """
+import json
+import pathlib
 import sys
 
 import numpy as np
 
-PX = 2.3085767 / 640                            # метров в пикселе ролика (start/cameras.json, ortho_width)
+PX = json.loads((pathlib.Path(sys.argv[1]).parents[2] / 'start/cameras.json').read_text())['views'][0]['ortho_width'] / 640    # метров в пикселе ролика
 MID, HIGH = 366, 360                            # середина вида в точках чтения
 r = np.load(sys.argv[1], allow_pickle=True)
 names = [str(x) for x in r['labels']]
@@ -65,5 +67,11 @@ for t in np.flatnonzero(~sure):                 # поворот между со
     p, q, k = out[a[-1]], out[b[0]], (t - a[-1]) / (b[0] - a[-1])
     w = np.arccos(np.clip(p @ q, -1, 1))
     out[t] = p if w < 1e-3 else (np.sin((1 - k) * w) * p + np.sin(k * w) * q) / np.sin(w)
+still = next((x[6:] for x in sys.argv if x.startswith('still=')), None)
+if still:                                       # молот лежит неподвижно, а концы путаются: кадры и направление от кисти к бойку, снятое с ролика глазами
+    span, way3 = still.split(':')
+    p, q = (int(x) for x in span.split('-'))
+    v = np.array([float(x) for x in way3.split(',')])
+    out[p:q + 1] = v / np.linalg.norm(v)
 print(f'длина от кисти {length:.2f} м; заполнено кадров {(~sure).sum()}: {np.flatnonzero(~sure).tolist()}')
 np.save(sys.argv[2], np.concatenate([palm, out], 1))

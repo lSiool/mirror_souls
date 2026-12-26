@@ -1,6 +1,6 @@
 r"""Предметы кузнеца в руках: молот, клещи с заготовкой, шлем — твёрдо в кисти, а в конце удара — ровно там, где стоят в начале клипа.
 
-  "$MS_BLENDER" -b <сцена с движением.blend> --python hold_tools.py -- <проект>/rig/rig.json <выход.blend> [near=0.06,0.18] [heat=<heat.npy>] [path=<path.npy>] [cut=<кадров>] [slow=25-31+2] [show=-42,-15,18] [hand] [feet]
+  "$MS_BLENDER" -b <сцена с движением.blend> --python hold_tools.py -- <проект>/rig/rig.json <выход.blend> [near=0.06,0.18] [heat=<heat.npy>] [path=<path.npy>] [cut=<кадров>] [slow=25-31+2] [show=-42,-15,18] [lean=40,48,78,86:-10,20,25] [hand] [feet]
 
 Сцена — *_rig.blend после close_ends.py и import_motion.py (24 к/с); место предметов в первом кадре — в их свойстве start (`START` ниже). Что делает:
 1. предмет привязан к кисти по стартовой позе; куда смотрит рукоять, поправляет прочитанный предмет — кисть по ролику видна хуже;
@@ -11,6 +11,7 @@ r"""Предметы кузнеца в руках: молот, клещи с з�
    на замахе молот держится не ближе CLEAR от головы и волос;
    hand — молот целиком идёт за прочитанной кистью, как у Безмолвного Кузнеца: без пути и без поправки направления;
    show — шлем в поднятой руке повёрнут на столько градусов вокруг Z, X, Y: чтение видит у него одну точку, поворот взят с ролика глазами;
+   lean — шлем на чурбаке наклонён рукой: кадры «начал, наклонил, повёл назад, вернул» и градусы вокруг Z, X, Y;
    slow — отрезок клипа растянуть на столько кадров (автор: рука опускалась слишком резко);
 3. feet — стоит на месте: стопы как в стартовой позе, ноги сгибаются под тазом.
    near — с какого расстояния стоит точно и с какого начинает доводиться, м; сдвиг берёт на себя рука, локоть — в своей плоскости.
@@ -43,6 +44,8 @@ if CUT and PATH is not None:
     PATH = PATH[:CUT]
 CLEAR = 0.20
 SHOW = [float(x) for x in next((x[5:] for x in a if x.startswith('show=')), '').split(',') if x]
+LEAN = next((x[5:].split(':') for x in a if x.startswith('lean=')), None)
+LEAN = [[float(y) for y in x.split(',')] for x in LEAN] if LEAN else None
 PX = 2.3085767 / 640                            # метров в пикселе ролика (start/cameras.json, ortho_width)
 BAR = Vector((0.16, -0.58, 0.959)), Vector((-0.14, -0.58, 0.959))    # заготовка в первом кадре: у губок и свободный конец
 LEAVE = (0.86, 0.6, 0.32, 0.12)
@@ -288,6 +291,20 @@ for n, o in tools.items():
             m = (q.to_matrix() @ h0.to_3x3()).to_4x4()
             m.translation = hand[k].translation
             led.append(m @ off[n])
+    if n == 'Helmet' and LEAN:
+        (p0, p1, p2, p3), deg3 = LEAN
+        low = min((m0 @ v.co for v in o.data.vertices), key=lambda v: v.z).z
+        base = sum((m0 @ v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)
+        base.z = low
+        led = []
+        for k in range(T):
+            t = ease(float(np.interp(k, (p0, p1, p2, p3), (0, 1, 1, 0))))
+            q = Quaternion()
+            for axis, deg in zip(((0, 0, 1), (1, 0, 0), (0, 1, 0)), deg3):
+                q = q @ Quaternion(axis, math.radians(deg) * t)
+            m = Matrix.Translation(base) @ q.to_matrix().to_4x4() @ Matrix.Translation(-base) @ m0
+            m.translation.z += low - min((m @ v.co).z for v in o.data.vertices)      # стоит на чурбаке ребром, а не в нём
+            led.append(m)
     # 2. притяжение к началу; у молота место касания едет вместе с заготовкой
     dist, goal, home = [], [], []
     for k in range(T):
@@ -317,6 +334,8 @@ for n, o in tools.items():
         goal.append(m)
     w = np.array([1 - ease(min(max((d - NEAR[0]) / (NEAR[1] - NEAR[0]), 0), 1)) for d in dist])
     w = np.maximum(w, 1 - ease(ramp))
+    if n == 'Helmet' and LEAN:
+        w[:] = 0
     lift = np.zeros(T)
     if n == 'Hammer':                          # после удара отходит за LEAVE кадров, а не прыгает; уходит вниз — сперва над железом
         hit = w > 0.98

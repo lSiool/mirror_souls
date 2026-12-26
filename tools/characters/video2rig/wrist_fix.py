@@ -1,6 +1,6 @@
 r"""Запястья в пределах человека: предмет остаётся на своём пути, а хват, поворот кисти вокруг рукояти и локоть подбираются.
 
-  "$MS_BLENDER" -b <сцена>_held.blend --python wrist_fix.py -- <выход.blend> [Hammer=<крен>,<наклон>] [Tongs=<крен>,<наклон>] [scan]
+  "$MS_BLENDER" -b <сцена>_held.blend --python wrist_fix.py -- <выход.blend> [Hammer=<крен>,<наклон>] [Tongs=<крен>,<наклон>] [free] [scan]
 
 Сцена — после hold_tools.py: предметы жёстко в кистях (CHILD_OF). Кисть там повёрнута так, как стоит предмет, и запястье выворачивает.
 Что можно менять, не трогая сам удар:
@@ -15,6 +15,7 @@ import sys
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
 
 a = sys.argv[sys.argv.index('--') + 1:]
 out = a[0]
@@ -44,6 +45,9 @@ def smooth(x, sigma, loop=False):
     k /= k.sum()
     p = np.pad(np.asarray(x, float), (9, 9), 'edge')
     return np.convolve(p, k, 'valid')
+
+
+FREE = 'free' in a                              # касание без удара (молот лишь прислонён): крен свободен и в нём
 
 
 def solve(name, crl, tilt, save=None):
@@ -96,13 +100,20 @@ def solve(name, crl, tilt, save=None):
         tw = np.degrees(np.arctan2((np.cross(inner, pp) * fo).sum(1), (inner * pp).sum(1)))
         over = lambda v, lim, soft: (np.maximum(np.abs(v) - lim, 0) / soft) ** 2
         c = over(ulnar, np.where(ulnar > 0, SIDE[1], SIDE[0]), 8) + (ulnar / 45) ** 2 + over(flex, FLEX, 12) + (flex / 70) ** 2
-        c = c + over(tw, TURN, 20) + (tw / 120) ** 2 + 0.5 * (np.degrees(e_) / 35) ** 2 + (far * 100) ** 2 * 4
+        c = c + over(tw, TURN, 20) + (tw / 120) ** 2 + (np.degrees(e_) / 25) ** 2 + (far * 100) ** 2 * 4
         c = c + over(np.degrees(np.arcsin(np.clip(up[:, 2], -1, 1))), 10, 10) * (up[:, 2] > 0)       # локоть не выше плеча
         if name == 'Hammer':
-            c = c + (np.degrees(r_) / 25) ** 2 + D['touch'][k] * (np.degrees(r_) / 4) ** 2
+            c = c + (np.degrees(r_) / 25) ** 2 + (0 if FREE else D['touch'][k]) * (np.degrees(r_) / 4) ** 2
         if name == 'Tongs':                           # рукояти клещей над железом
             rise = np.degrees(np.arcsin(np.clip(-(np.einsum('nij,j->ni', Q, H @ Ld))[:, 2] * D['out'], -1, 1)))
             c = c + D['touch'][k] * (over(np.minimum(rise - 6, 0), 0, 4) + over(np.maximum(rise - 55, 0), 0, 10))
+        # локоть и предплечье — снаружи тела: иначе запястье выпрямляется ценой руки, утонувшей в фартуке
+        deep = np.zeros(N)
+        for t in (0.0, 0.35):
+            for i, p in enumerate(elbow * (1 - t) + wrist * t):
+                at_, no, _, dist = D['torso'][k].find_nearest(Vector(p))
+                deep[i] = max(deep[i], D['room'][k] - (dist if (Vector(p) - at_).dot(no) > 0 else -dist))
+        c = c + (np.maximum(deep, 0) / 0.02) ** 2
         keep.append((ulnar, flex, tw))
         if best is None:
             best = c
@@ -127,7 +138,7 @@ def solve(name, crl, tilt, save=None):
     ramp = np.clip(np.minimum(np.arange(T) / 10, (T - 1 - np.arange(T)) / 12), 0, 1)
     ramp = ramp * ramp * (3 - 2 * ramp)
     rr, ee = (v[i0] + (smooth(v[path], 2.0) - v[i0]) * ramp for v in (r_, e_))
-    if name == 'Hammer':
+    if name == 'Hammer' and not FREE:
         wide = np.array([D['touch'][max(k - 2, 0):k + 3].max() for k in range(T)])     # к удару боёк уже ровно
         rr = rr * (1 - np.clip(smooth(wide, 2.0), 0, 1))
     print(f'{name}: крен {crl:.0f}, наклон {tilt:.0f}, цена {best.min():.0f}')
@@ -204,12 +215,31 @@ def write(side, res, D):
             pb.keyframe_insert('rotation_quaternion', frame=f)
 
 
+body = max((o for o in bpy.data.objects if o.type == 'MESH' and (o.find_armature() == arm or o.parent == arm)), key=lambda o: len(o.data.vertices))
+core = {g.index for g in body.vertex_groups if any(n in g.name for n in ('Hips', 'Spine', 'Neck')) and 'Shoulder' not in g.name}
+arms = {g.index for g in body.vertex_groups if any(n in g.name for n in ('Arm', 'Hand', 'Shoulder', 'Volume'))}
+mine = {v.index for v in body.data.vertices if sum(g.weight for g in v.groups if g.group in core) > 0.6 and not any(g.group in arms and g.weight > 0.15 for g in v.groups)}
+faces = [p.vertices[:] for p in body.data.polygons if all(i in mine for i in p.vertices)]
+trees = {}
+
+
+def torso(f):
+    if f not in trees:
+        ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        co = np.empty(len(ev.data.vertices) * 3, 'f')
+        ev.data.vertices.foreach_get('co', co)
+        w = np.array(ev.matrix_world)
+        co = co.reshape(-1, 3) @ w[:3, :3].T + w[:3, 3]
+        trees[f] = BVHTree.FromPolygons([tuple(v) for v in co], faces)
+    return trees[f]
+
+
 data = {}
 for name, side in HELD.items():
     if name not in bpy.data.objects:
         continue
     o = bpy.data.objects[name]
-    D = {k: [] for k in ('hand', 'head', 'shoulder', 'elbow', 'tip', 'bar')}
+    D = {k: [] for k in ('hand', 'head', 'shoulder', 'elbow', 'tip', 'bar', 'torso', 'room')}
     sc.frame_set(F0)
     dg = bpy.context.evaluated_depsgraph_get()
     hm = MW @ bone(side + 'Hand').matrix
@@ -256,6 +286,14 @@ for name, side in HELD.items():
         D['shoulder'].append(np.array(MW @ bone(side + 'Arm').head))
         D['elbow'].append(np.array(MW @ bone(side + 'ForeArm').head))
         D['tip'].append(p + H @ head)
+        D['torso'].append(torso(f))
+        # запас — толщина руки, но не больше, чем было в самом движении
+        gap = []
+        for t in (0.0, 0.35):
+            e = Vector(D['elbow'][-1] * (1 - t) + p * t)
+            at_, no, _, dist = D['torso'][-1].find_nearest(e)
+            gap.append(dist if (e - at_).dot(no) > 0 else -dist)
+        D['room'].append(min(0.06, max(min(gap), 0.0)))
         if name == 'Tongs':
             bc = barv.mean(0)
             bd = np.linalg.svd(barv - bc, full_matrices=False)[2][0]
