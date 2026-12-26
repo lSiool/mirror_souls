@@ -52,6 +52,8 @@ func _ready() -> void:
 	var near := _world.get_child_count()
 	_valley()
 	_village()
+	# Дальше — от своих чисел: правка деревни не должна перекладывать траву и осколки.
+	_rng.seed = 21
 	_castle()
 	_far_marks()
 	# Даль — своим слоем: просвет светит на неё слабее, иначе лес и крыши будто в снегу. Слой ставит MenuScene.
@@ -59,6 +61,7 @@ func _ready() -> void:
 		_world.get_child(i).add_to_group(&"menu_far", true)
 	_mist()
 	_banner()
+	_rng.seed = 5
 	_near()
 	_birds()
 	for file: String in ["cloak", "hood", "banner"]:
@@ -207,6 +210,14 @@ func _sky() -> void:
 	far.light_cull_mask = 2
 	_world.add_child(far)
 	far.look_at_from_position(Vector3(0.75, 0.75, -1.0), Vector3.ZERO)
+	# Контровой — только герою и ткани: плечи и складки отделяются от тёмного леса.
+	var rim := DirectionalLight3D.new()
+	rim.light_color = Color(0.80, 0.84, 1.0)
+	rim.light_energy = 0.95
+	rim.light_specular = 0.2
+	rim.light_cull_mask = 4
+	_world.add_child(rim)
+	rim.look_at_from_position(Vector3(1.0, 0.55, -0.35), Vector3.ZERO)
 	# Слабый холодный отсвет от камеры: спина героя не чёрная дыра.
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color(0.5, 0.56, 0.78)
@@ -386,18 +397,29 @@ func _firs() -> void:
 # ---------------------------------------------------------------- Деревня
 
 func _village() -> void:
-	var warm := _glow(Color(1.0, 0.52, 0.17), 7.0)
+	var warm := _shader("window.gdshader")
+	var flame := _glow(Color(1.0, 0.52, 0.17), 7.0)
+	var busy: Array[Vector3] = [Vector3(28.0, 11.0, -140.0)]
 	# вид, место, высота, поворот к камере; ближе к часовне теснее
 	for spot: Array in [[&"tall", -12.0, -104.0, 9.6, 0.35], [&"hut", 1.0, -92.0, 7.4, -0.25], [&"narrow", 11.0, -106.0, 9.0, 0.15],
 			[&"tall", 37.0, -98.0, 9.8, -0.4], [&"hut", 50.0, -110.0, 7.6, 0.3], [&"narrow", 60.0, -124.0, 9.2, -0.2], [&"glass", 21.0, -128.0, 9.8, -0.1],
 			[&"smith", 40.0, -127.0, 7.6, -0.15], [&"hut", -4.0, -128.0, 7.4, 0.5], [&"narrow", -22.0, -124.0, 9.0, -0.5], [&"tall", 6.0, -146.0, 9.4, 0.2],
 			[&"hut", 52.0, -150.0, 7.8, -0.35], [&"tall", 72.0, -146.0, 9.4, 0.25], [&"narrow", 26.0, -166.0, 9.2, 0.1], [&"hut", -16.0, -152.0, 7.4, 0.2]]:
+		busy.append(Vector3(spot[1], 6.5, spot[2]))
 		_house(spot[0], Vector3(spot[1], _land(spot[1], spot[2]), spot[2]), spot[3], spot[4], warm)
 	_chapel(Vector3(28.0, _land(28.0, -140.0), -140.0), warm)
 	for i in 9:
-		var at := Vector3(_rng.randf_range(-8.0, 60.0), 0.0, _rng.randf_range(-140.0, -88.0))
-		at.y = _land(at.x, at.z) + 3.0
-		_mesh(BoxMesh.new(), warm, at).scale = Vector3(0.26, 0.4, 0.26)
+		# фонарь на столбе — между домами, не в стене (y у занятых мест — радиус)
+		var at := Vector3.ZERO
+		for try in 40:
+			at = Vector3(_rng.randf_range(-14.0, 64.0), 0.0, _rng.randf_range(-146.0, -90.0))
+			if not busy.any(func(taken: Vector3) -> bool: return Vector2(at.x - taken.x, at.z - taken.z).length() < taken.y):
+				break
+		busy.append(Vector3(at.x, 5.0, at.z))
+		var foot := _land(at.x, at.z)
+		at.y = foot + 3.0
+		_beam(Vector3(at.x, foot - 0.5, at.z - 0.3), Vector3(at.x, foot + 3.5, at.z - 0.3), 0.14, _plain(Color(0.07, 0.06, 0.055)), _world)
+		_mesh(BoxMesh.new(), flame, at).scale = Vector3(0.24, 0.36, 0.24)
 		_lamp(at, 9.0, 2.2)
 
 
@@ -428,7 +450,8 @@ func _house(kind: StringName, at: Vector3, height: float, turn: float, warm: Mat
 	var out := Vector3(sin(turn), 0.0, cos(turn))
 	var side := Vector3(cos(turn), 0.0, -sin(turn))
 	var lit := 0
-	for try in 14:
+	var panes: Array[Vector3] = []
+	for try in 40:
 		if lit >= 3:
 			break
 		var from: Vector3 = at + side * _rng.randf_range(-0.26, 0.26) * height + Vector3.UP * height * [0.22, 0.5][try % 2] + out * height
@@ -436,8 +459,19 @@ func _house(kind: StringName, at: Vector3, height: float, turn: float, warm: Mat
 		if hit.is_empty():
 			continue
 		var place: Vector3 = body.global_transform * (hit["position"] as Vector3)
-		var pane := _mesh(QuadMesh.new(), warm, place + out * 0.12)
-		pane.scale = Vector3(0.62, 0.86, 1.0) * _rng.randf_range(0.8, 1.2)
+		var size := Vector3(0.62, 0.86, 1.0) * _rng.randf_range(0.85, 1.2)
+		# стена под окном ровная: углы ложатся на ту же глубину, иначе балка режет окно
+		var deep := (place - from).dot(-out)
+		var flat := panes.all(func(other: Vector3) -> bool: return other.distance_to(place) > 1.3)
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			var near := from + side * corner.x * size.x * 0.55 + Vector3.UP * corner.y * size.y * 0.55
+			var other := hull.intersect_ray(to_mesh * near, (to_mesh.basis * -out).normalized())
+			flat = flat and not other.is_empty() and absf((body.global_transform * (other["position"] as Vector3) - near).dot(-out) - deep) < 0.22
+		if not flat:
+			continue
+		panes.append(place)
+		var pane := _mesh(QuadMesh.new(), warm, place + out * 0.24)
+		pane.scale = size
 		pane.rotation.y = turn
 		lit += 1
 		if lit == 1:
@@ -603,7 +637,7 @@ func _far_marks() -> void:
 	var dark := _plain(Color(0.10, 0.09, 0.09))
 	var warm := _glow(Color(1.0, 0.5, 0.18), 7.0)
 	_headframe(wood, dark, warm)
-	_mill(wood, dark, warm)
+	_mill(wood, dark, _shader("window.gdshader"))
 
 
 ## Копёр Железных копей — по концепту mines_yard: две рамы, колесо внутри, клеть на цепях, навес наверху.

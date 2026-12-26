@@ -8,11 +8,13 @@ const ART := "res://assets/ui/menu_scene/"
 const EYE := Vector3(0.0, 1.72, 6.0)
 const TILT := -0.023
 const FOV := 38.0
+## Герой и ткань: на них светит ещё и контровой свет (слой 3).
+const NEAR := 1 | 4
 const CLOTHS := {
-	&"hood": {&"color": Color(0.375, 0.325, 0.30), &"trim": Color(0.375, 0.325, 0.30), &"torn": 0.04, &"weave": Vector2(230, 150),
+	&"hood": {&"color": Color(0.35, 0.285, 0.245), &"trim": Color(0.35, 0.285, 0.245), &"torn": 0.04, &"weave": Vector2(230, 150),
 		&"through": Color(0.03, 0.025, 0.025), &"fps": 3.0},
-	&"cloak": {&"color": Color(0.355, 0.30, 0.275), &"trim": Color(0.40, 0.34, 0.30), &"torn": 0.11, &"torn_side": 0.03,
-		&"weave": Vector2(170, 210), &"through": Color(0.05, 0.035, 0.035)},
+	&"cloak": {&"color": Color(0.33, 0.265, 0.225), &"trim": Color(0.38, 0.31, 0.26), &"torn": 0.11, &"torn_side": 0.03,
+		&"weave": Vector2(170, 210), &"through": Color(0.05, 0.035, 0.035), &"folds": 5.0},
 	&"banner": {&"color": Color(0.40, 0.07, 0.062), &"trim": Color(0.56, 0.46, 0.33), &"torn": 0.30, &"torn_side": 0.12,
 		&"weave": Vector2(120, 210), &"through": Color(0.30, 0.035, 0.028), &"emblem": 1.0},
 }
@@ -40,7 +42,8 @@ func _ready() -> void:
 					(node as GeometryInstance3D).layers = 2
 		if root.is_in_group(&"menu_sails"):
 			_wheels.append(root)
-	make_hero(self)
+	for part in make_hero(self).find_children("*", "GeometryInstance3D", true, false):
+		(part as GeometryInstance3D).layers = NEAR
 	for cloth: StringName in CLOTHS:
 		_cloth(cloth)
 	camera = Camera3D.new()
@@ -84,7 +87,8 @@ static func make_hero(parent: Node3D) -> HeroModel:
 	var sword := WeaponData.by_id(&"sword")
 	if sword and sword.model:
 		var blade := sword.model.instantiate() as Node3D
-		blade.transform = sword.model_transform
+		# Клинок опущен: остриём к земле.
+		blade.transform = Transform3D(Basis(Vector3.RIGHT, PI), Vector3.ZERO) * sword.model_transform
 		hero.hand.add_child(blade)
 	hero.play(&"Idle", 0.7)
 	return hero
@@ -126,4 +130,5 @@ func _cloth(file: StringName) -> void:
 	var made := MeshInstance3D.new()
 	made.mesh = mesh
 	made.material_override = look
+	made.layers = NEAR
 	add_child(made)

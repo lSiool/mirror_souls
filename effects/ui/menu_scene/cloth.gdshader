@@ -13,6 +13,9 @@ uniform float torn = 0.16;
 uniform float torn_side = 0.0;
 uniform vec2 weave = vec2(150.0, 190.0);
 uniform float emblem = 0.0;
+/** Складки: насколько темнеет ложбина и светлеет гребень. */
+uniform float folds = 0.0;
+varying float fold;
 
 vec3 at(ivec2 cell, int row) {
 	cell = clamp(cell, ivec2(0), grid - 1);
@@ -36,6 +39,9 @@ void vertex() {
 	vec3 u = moment(cell + ivec2(1, 0), rows, w) - moment(cell - ivec2(1, 0), rows, w);
 	vec3 v = moment(cell + ivec2(0, 1), rows, w) - moment(cell - ivec2(0, 1), rows, w);
 	NORMAL = normalize(cross(v, u) + vec3(0.0, 1e-6, 0.0));
+	vec3 l = moment(cell - ivec2(2, 0), rows, w);
+	vec3 r = moment(cell + ivec2(2, 0), rows, w);
+	fold = dot(NORMAL, VERTEX - 0.5 * (l + r)) / max(distance(l, r), 0.01) * step(2.0, float(cell.x)) * step(float(cell.x), float(grid.x - 3));
 	TANGENT = normalize(u);
 	BINORMAL = normalize(v);
 }
@@ -72,6 +78,8 @@ void fragment() {
 	ring = max(ring, crack * step(length(e), 0.27));
 	c = mix(c, trim * 1.3, clamp(ring, 0.0, 1.0) * emblem * (0.25 + 0.6 * smoothstep(0.35, 0.6, fine)));
 	ALBEDO = c * (0.55 + 0.75 * mix(big, fine, 0.5)) * (0.93 + 0.07 * thread) * mix(1.0, 0.6, smoothstep(hem - 0.18, hem, p.y));
+	float ridge = fold * (dot(NORMAL, VIEW) < 0.0 ? -1.0 : 1.0);
+	ALBEDO *= clamp(1.0 + folds * ridge, 0.35, 1.7);
 	ROUGHNESS = 0.94;
 	SPECULAR = 0.15;
 	BACKLIGHT = through * (0.5 + big);
