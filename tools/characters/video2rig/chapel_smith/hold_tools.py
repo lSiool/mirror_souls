@@ -1,6 +1,6 @@
 r"""Предметы кузнеца в руках: молот, клещи с заготовкой, шлем — твёрдо в кисти, а в конце удара — ровно там, где стоят в начале клипа.
 
-  "$MS_BLENDER" -b <сцена с движением.blend> --python hold_tools.py -- <проект>/rig/rig.json <выход.blend> [near=0.06,0.18] [heat=<heat.npy>] [path=<path.npy>] [cut=<кадров>] [feet]
+  "$MS_BLENDER" -b <сцена с движением.blend> --python hold_tools.py -- <проект>/rig/rig.json <выход.blend> [near=0.06,0.18] [heat=<heat.npy>] [path=<path.npy>] [cut=<кадров>] [slow=25-31+2] [show=-42,-15,18] [hand] [feet]
 
 Сцена — *_rig.blend после close_ends.py и import_motion.py (24 к/с); место предметов в первом кадре — в их свойстве start (`START` ниже). Что делает:
 1. предмет привязан к кисти по стартовой позе; куда смотрит рукоять, поправляет прочитанный предмет — кисть по ролику видна хуже;
@@ -9,6 +9,9 @@ r"""Предметы кузнеца в руках: молот, клещи с з�
    heat — замер раскалённой заготовки (heat.py): клещи идут по ней, молот бьёт в неё, где бы она ни лежала;
    path — путь молота по точкам ролика (hammer_path.py): вместо прочитанного предмета, у которого концы путаются;
    на замахе молот держится не ближе CLEAR от головы и волос;
+   hand — молот целиком идёт за прочитанной кистью, как у Безмолвного Кузнеца: без пути и без поправки направления;
+   show — шлем в поднятой руке повёрнут на столько градусов вокруг Z, X, Y: чтение видит у него одну точку, поворот взят с ролика глазами;
+   slow — отрезок клипа растянуть на столько кадров (автор: рука опускалась слишком резко);
 3. feet — стоит на месте: стопы как в стартовой позе, ноги сгибаются под тазом.
    near — с какого расстояния стоит точно и с какого начинает доводиться, м; сдвиг берёт на себя рука, локоть — в своей плоскости.
 """
@@ -39,6 +42,7 @@ PATH = next((np.load(x[5:]) for x in a if x.startswith('path=')), None)
 if CUT and PATH is not None:
     PATH = PATH[:CUT]
 CLEAR = 0.20
+SHOW = [float(x) for x in next((x[5:] for x in a if x.startswith('show=')), '').split(',') if x]
 PX = 2.3085767 / 640                            # метров в пикселе ролика (start/cameras.json, ortho_width)
 BAR = Vector((0.16, -0.58, 0.959)), Vector((-0.14, -0.58, 0.959))    # заготовка в первом кадре: у губок и свободный конец
 LEAVE = (0.86, 0.6, 0.32, 0.12)
@@ -234,6 +238,8 @@ for n, o in tools.items():
     fix = smooth(fix, 1.5)
     ramp = np.clip(np.minimum(np.arange(T) / 8, (T - 1 - np.arange(T)) / 12), 0, 1)
     fix *= ease(ramp)[:, None]
+    if n == 'Hammer' and 'hand' in a:
+        fix *= 0
     led = None
     if PATH is not None and n == 'Hammer':     # кисть и направление — по ролику; крен — кратчайший поворот от начала
         q0, off_inv = m0.to_quaternion(), off[n].inverted()
@@ -270,6 +276,18 @@ for n, o in tools.items():
             push[k:k + 9] *= ease(np.clip((np.arange(len(push[k:k + 9])) - 4) / 5, 0, 1))    # к удару — на место
         print(f'Hammer: ближе {CLEAR} м к голове — кадров {(lack > 0).sum()}, отведён до {push.max() * 100:.0f} см')
         led = [place(p[:3] + np.array((-0.9, -0.45, 0.0)) * push[k], p[3:]) for k, p in enumerate(spots)]
+    if n == 'Helmet' and SHOW:
+        h0 = m0 @ off[n].inverted()
+        z = smooth(np.array([[m.translation.z] for m in hand]), 2.0)[:, 0]
+        up = ease(np.clip((z - z[0] - 0.02) / (z.max() - z[0] - 0.04), 0, 1))
+        led = []
+        for k in range(T):
+            q = Quaternion()
+            for axis, deg in zip(((0, 0, 1), (1, 0, 0), (0, 1, 0)), SHOW):
+                q = q @ Quaternion(axis, math.radians(deg) * up[k])
+            m = (q.to_matrix() @ h0.to_3x3()).to_4x4()
+            m.translation = hand[k].translation
+            led.append(m @ off[n])
     # 2. притяжение к началу; у молота место касания едет вместе с заготовкой
     dist, goal, home = [], [], []
     for k in range(T):
@@ -327,6 +345,27 @@ for n, o in tools.items():
     c = o.constraints.new('CHILD_OF')
     c.target, c.subtarget = arm, bone(side + 'Hand').name
     c.inverse_matrix = off[n] @ m0.inverted()
+slow = next((x[5:] for x in a if x.startswith('slow=')), None)
+if slow:                                        # предметы в кисти жёстко — растягиваются только ключи костей
+    span, more = slow.split('+')
+    p, q = (int(x) for x in span.split('-'))
+    more = int(more)
+    when = [*range(F0, p), *np.linspace(p, q, q - p + 1 + more), *range(q + 1, F1 + 1)]
+    pose = []
+    for t in when:
+        sc.frame_set(int(t), subframe=float(t) - int(t))
+        pose.append({pb.name: (pb.matrix_basis.to_quaternion(), pb.location.copy()) for pb in arm.pose.bones})
+    F1 += more
+    for f, frame in zip(range(F0, F1 + 1), pose):
+        for pb in arm.pose.bones:
+            pb.rotation_mode = 'QUATERNION'
+            q0, at = frame[pb.name]
+            if f > F0 and q0.dot(pose[f - F0 - 1][pb.name][0]) < 0:
+                q0.negate()
+            pb.rotation_quaternion, pb.location = q0, at
+            pb.keyframe_insert('rotation_quaternion', frame=f)
+            if pb.name == 'mixamorig_Hips':
+                pb.keyframe_insert('location', frame=f)
 sc.frame_start, sc.frame_end = F0, F1
 sc.frame_set(F0)
 bpy.ops.wm.save_as_mainfile(filepath=out)

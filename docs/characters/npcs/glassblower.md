@@ -25,7 +25,7 @@
 1. Поправки чтения: `arm_hold.py` — рука за спиной (`mirror_b`), `seat_hold.py` — таз и ноги сидящего (`figure_*`).
 2. `close_ends.py` — клип начинается и кончается в стартовой позе, дела сходятся подряд.
 3. `glassblower/hold_flask.py` (автор, 2026-12-25: тряпка — поверх склянки, склянка — не в лице): до лица около 3 см, кулак прижат к стеклу, ткань посчитана по кадрам и всегда снаружи стекла.
-4. `glassblower/game_clips.py` — кости и предметы (узлы `…Grip`); тряпка — `tools/characters/glassblower/bake_rag.py` и `bake_rag.gd`, рисует `world/common/rag.gdshader`.
+4. `video2rig/game_clips.py` — кости и предметы (узлы `…Grip`); тряпка — `tools/characters/glassblower/bake_rag.py` и `bake_rag.gd`, рисует `world/common/rag.gdshader`.
 5. Фартук сидя лежит на коленях — ключ формы `seat` (`tools/characters/glassblower/add_seat_shape.py`; после `build_glassblower.py` запускать снова).
 
 Не сделано: пальцы держат один хват; фигурки на прилавке после боссов; живые разговоры (§8.3).

@@ -36,9 +36,33 @@ func body() -> void:
 	check(smith != null and smith.is_here(), "у кузнеца живой облик")
 	var anvil := (room_node("Decor/Anvil") as Node3D).global_position
 	check(absf(smith.global_position.x - anvil.x) < 0.2 and smith.global_position.z < anvil.z - 0.5, "стоит за наковальней")
+	check(smith._acts.values().all(func(a: Dictionary) -> bool: return not a.is_empty()), "клипы ковки на месте")
 	smith._hold = 0.0
 	await frames(3)
-	check(smith.is_here() and smith.anim.is_playing(), "своих дел ещё нет — стоит и дышит")
+	check(smith.act == &"forge_hammer", "куёт")
+	await seconds(0.6)
+	var hammer: Node3D = smith._tools[&"Hammer"]
+	var palm := smith.anim.get_parent().find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var spreading := [false, AABB()]
+	var measure := func() -> void:                 # как молот лежит в кисти — в тот миг, когда скелет готов к кадру
+		var hand := (palm.global_transform * palm.get_bone_global_pose(palm.find_bone("RightHand"))).orthonormalized()
+		var head := hand.affine_inverse() * (hammer.global_transform * Vector3(0.0, 0.3, 0.0))
+		spreading[1] = (spreading[1] as AABB).expand(head) if spreading[0] else AABB(head, Vector3.ZERO)
+		spreading[0] = true
+	palm.skeleton_updated.connect(measure)
+	await seconds(3.0)
+	smith._acts_left = 0
+	smith._hold = 0.0
+	await frames(2)
+	check(smith.act in smith.spot.acts, "место одно — дела идут по кругу, без передышки")
+	await seconds(1.0)
+	palm.skeleton_updated.disconnect(measure)
+	var play: float = (spreading[1] as AABB).size.length()
+	print("   молот в кисти гуляет, см: %.2f" % (play * 100.0))
+	check(play < 0.005, "молот жёстко в правой кисти: и в ударе, и на стыке клипов")
+	smith.talk(man(), 1.0)
+	await seconds(0.7)
+	check(smith.act == &"" and hammer.position.distance_to(smith.look.tools[&"Hammer"].rest.origin) < 0.02, "говорит — молот лежит на наковальне")
 	var stone := room_node("Decor/Grindstone") as Grindstone
 	var worst := 0.0
 	var low := INF

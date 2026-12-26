@@ -41,7 +41,7 @@ const LOOKS := {
 		## Горелка на краю стола: стоит всегда, там, где её держит клип «фигурка» (от главного места).
 		burner = Vector3(0.0, 0.78, 0.157),
 	},
-	## Кузнец часовни: пока только стоит за наковальней, свои дела — роликами (docs/characters/npcs/chapel_smith.md).
+	## Кузнец часовни: куёт у наковальни и осматривает заготовку; остальные дела снимаются (docs/characters/npcs/chapel_smith.md).
 	&"chapel_smith": {
 		scene = "res://assets/characters/chapel_smith/chapel_smith.glb",
 		height = 1.8,
@@ -49,9 +49,19 @@ const LOOKS := {
 		pace = 1.1,
 		shine = {"cloth": 0.12, "leather": 0.3, "skin": 0.3, "hair": 0.15},
 		spots = [
-			{at = Vector2(0.0, -4.75), yaw = 0.0, turn = 0.9, idle = &"Idle", talk = &"Idle_Talking", acts = [], times = [0, 0], rest = [5.0, 9.0]},
+			## at — под наковальню: клипы сняты в 0,58 м от неё.
+			{at = Vector2(0.0, -4.43), yaw = 0.0, turn = 0.9, idle = &"Idle", talk = &"Idle_Talking",
+				acts = [&"forge_hammer", &"forge_hammer", &"forge_look"], times = [6, 9], rest = [0.0, 0.0]},
 		],
 		clips = "res://assets/characters/chapel_smith/clips/%s.glb",
+		## Говорит — молот и клещи с заготовкой лежат на наковальне. fit — где готовая модель относительно хвата (video2rig/game_clips.py).
+		## hand — предмет сидит на кости этой кисти, а не идёт своей дорожкой рядом (автор, 2026-12-27).
+		tools = {
+			&"Hammer": {hand = &"RightHand", scene = "res://assets/props/smith/prop_smith_hammer.glb",
+				fit = Transform3D(Vector3(0.0920, 0.5384, 0.0646), Vector3(0.4405, -0.1124, 0.3095), Vector3(0.3162, 0.0000, -0.4500), Vector3(-0.0519, 0.0128, -0.0366)),
+				rest = Transform3D(Vector3(0.8009, 0.5749, 0.1673), Vector3(-0.2044, 0.0000, 0.9789), Vector3(0.5628, -0.8182, 0.1176), Vector3(-0.3752, 1.1088, -3.8495))},
+			&"Tongs": {hand = &"LeftHand", scene = "res://assets/props/smith/prop_smith_tongs.glb", rest = Transform3D(Basis(Vector3.RIGHT, -0.37), Vector3(0.1893, 1.0823, -3.9329))},
+		},
 	},
 }
 ## Ключ формы модели: подол лежит на коленях, пока сидит (tools/characters/glassblower/add_seat_shape.py).
@@ -92,6 +102,11 @@ var _tools := {}
 ## Насколько предмет в руке: 0 — на столе, 1 — в руке.
 var _held := {}
 var _held_by := &""
+var _skeleton: Skeleton3D
+## Предметы на кости кисти (tools.hand): имя → место в кисти.
+var _in_hand := {}
+## Откуда предмет кладут: имя → [место в миг, когда отпустил, насколько был в руке].
+var _dropped := {}
 var _rag: MeshInstance3D
 var _shapes: Array[MeshInstance3D] = []
 var _seat := 0.0
@@ -120,7 +135,8 @@ func _ready() -> void:
 	var body: Node3D = (load(look.scene) as PackedScene).instantiate()
 	body.scale = Vector3.ONE * look.height
 	add_child(body)
-	KeepVolume.attach(body.find_children("*", "Skeleton3D", true, false)[0])
+	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
+	KeepVolume.attach(_skeleton)
 	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		for i in part.mesh.get_surface_count():
 			var material := part.mesh.surface_get_material(i) as BaseMaterial3D
@@ -132,6 +148,7 @@ func _ready() -> void:
 	anim.add_animation_library(&"", _clips())
 	anim.playback_default_blend_time = BLEND
 	_lay_tools()
+	_grip_hands()
 	_take_spot(0)
 	position = place(spot)
 	rotation.y = spot.yaw
@@ -196,9 +213,10 @@ func _load_act(clip: StringName) -> Dictionary:
 ## Предметы — на свои места; горелка — на стол; тряпка — пока спрятана.
 func _lay_tools() -> void:
 	for id: StringName in look.get("tools", {}):
-		var node := _part(look.tools[id].scene, "%sMesh" % id)
+		var tool: Dictionary = look.tools[id]
+		var node := _whole(tool.scene, tool.fit) if tool.has("fit") else _part(tool.scene, "%sMesh" % id)
 		if node:
-			node.transform = look.tools[id].rest
+			node.transform = tool.rest
 			_tools[id] = node
 			_held[id] = 0.0
 	if look.has("burner"):
@@ -237,6 +255,68 @@ func _lay_tools() -> void:
 	add_child(_rag)
 
 
+## Место предмета в кисти — из первого кадра клипа, где он в руке: в клипах предмет стоит в кисти твёрдо.
+func _grip_hands() -> void:
+	for id: StringName in _tools:
+		if not look.tools[id].has("hand"):
+			continue
+		for data: Dictionary in _acts.values():
+			if data.has("grips") and data.grips.has(id):
+				_in_hand[id] = _hand_in_clip(data.body, look.tools[id].hand).affine_inverse() * _grip_at(data.grips[id], id, 0.0)
+				break
+	if not _in_hand.is_empty():
+		_skeleton.skeleton_updated.connect(_hold_tools)
+
+
+func _grip_at(clip: Animation, id: StringName, at: float) -> Transform3D:
+	var path := NodePath("%sGrip" % id)
+	return Transform3D(Basis(clip.rotation_track_interpolate(clip.find_track(path, Animation.TYPE_ROTATION_3D), at)),
+			clip.position_track_interpolate(clip.find_track(path, Animation.TYPE_POSITION_3D), at))
+
+
+## Кисть в первом кадре клипа, в пространстве модели.
+func _hand_in_clip(clip: Animation, hand: StringName) -> Transform3D:
+	var pose := Transform3D.IDENTITY
+	var bone := _skeleton.find_bone(hand)
+	while bone >= 0:
+		var own := _skeleton.get_bone_rest(bone)
+		for t in clip.get_track_count():
+			if clip.track_get_path(t).get_concatenated_subnames() != _skeleton.get_bone_name(bone):
+				continue
+			if clip.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+				own.basis = Basis(clip.rotation_track_interpolate(t, 0.0))
+			elif clip.track_get_type(t) == Animation.TYPE_POSITION_3D:
+				own.origin = clip.position_track_interpolate(t, 0.0) * _skeleton.motion_scale
+		pose = own * pose
+		bone = _skeleton.get_bone_parent(bone)
+	return _of_model(pose)
+
+
+## Поза кости → пространство модели, без масштаба роста.
+func _of_model(pose: Transform3D) -> Transform3D:
+	return (global_transform.affine_inverse() * _skeleton.global_transform * pose).orthonormalized()
+
+
+## Предметы на кости: ставятся, когда поза кадра готова, — кулак и рукоять не расходятся ни в ударе, ни на переходе клипов.
+## Только пока занят делом. Берёт — предмет ждёт руку у своего места (по клипу), отпустил — ложится на место, а не летит за рукой.
+func _hold_tools() -> void:
+	for id: StringName in _in_hand:
+		var tool: Dictionary = look.tools[id]
+		var node: Node3D = _tools[id]
+		var rest: Transform3D = tool.rest
+		var data: Dictionary = _acts.get(act, {})
+		if not data.is_empty() and data.grips.has(id):
+			var held := rest.interpolate_with(transform * _grip_at(data.grips[id], id, anim.current_animation_position), smoothstep(0.0, 1.0, _held[id]))
+			if _held[id] >= 1.0:
+				held = transform * _of_model(_skeleton.get_bone_global_pose(_skeleton.find_bone(tool.hand))) * (_in_hand[id] as Transform3D)
+			node.transform = held
+			_dropped[id] = [held, maxf(_held[id], 0.01)]
+		elif _held[id] > 0.0 and _dropped.has(id):
+			node.transform = rest.interpolate_with(_dropped[id][0], smoothstep(0.0, 1.0, _held[id] / _dropped[id][1]))
+		else:
+			node.transform = rest
+
+
 ## Деталь набора предметов — копия узла из файла, у Npc.
 func _part(path: String, node_name: String) -> Node3D:
 	if not ResourceLoader.exists(path):
@@ -249,6 +329,18 @@ func _part(path: String, node_name: String) -> Node3D:
 		# Npc ещё собирает детей — предмет встаёт кадром позже.
 		get_parent().add_child.call_deferred(node)
 	scene.free()
+	return node
+
+
+## Готовая модель предмета целиком, сдвинутая так, чтобы начало узла было в точке хвата.
+func _whole(path: String, fit: Transform3D) -> Node3D:
+	if not ResourceLoader.exists(path):
+		return null
+	var node := Node3D.new()
+	var body := (load(path) as PackedScene).instantiate() as Node3D
+	body.transform = fit
+	node.add_child(body)
+	get_parent().add_child.call_deferred(node)
 	return node
 
 
@@ -347,8 +439,16 @@ func _next() -> void:
 		return
 	var clip: StringName = spot.acts[_next_act % spot.acts.size()]
 	if _acts_left <= 0 or not _acts[clip]:
-		if _stay > 0.0 or look.spots.size() < 2:
+		if _stay > 0.0:
 			_acts_left = 1
+			_rest()
+			_hold = maxf(_hold, 1.0)
+			return
+		if look.spots.size() < 2 and _acts[clip]:
+			_take_spot(0)                      # место одно — дела идут по кругу
+			_next()
+			return
+		if look.spots.size() < 2:
 			_rest()
 			_hold = maxf(_hold, 1.0)
 			return
@@ -390,14 +490,14 @@ func _carry(delta: float) -> void:
 		var clip: Animation = data.grips.get(id)
 		var busy := clip != null and act != &""
 		_held[id] = move_toward(_held[id], 1.0 if busy else 0.0, delta / BLEND)
+		if _in_hand.has(id):
+			continue                           # ставит _hold_tools
 		var node: Node3D = _tools[id]
 		var rest: Transform3D = look.tools[id].rest
 		if clip == null or _held[id] <= 0.0:
 			node.transform = rest
 			continue
-		var grip := Transform3D(Basis(clip.rotation_track_interpolate(clip.find_track(NodePath("%sGrip" % id), Animation.TYPE_ROTATION_3D), at)),
-				clip.position_track_interpolate(clip.find_track(NodePath("%sGrip" % id), Animation.TYPE_POSITION_3D), at))
-		node.transform = rest.interpolate_with(transform * grip, smoothstep(0.0, 1.0, _held[id]))
+		node.transform = rest.interpolate_with(transform * _grip_at(clip, id, at), smoothstep(0.0, 1.0, _held[id]))
 	var cloth := _rag.material_override as ShaderMaterial
 	var open: float = _held.get(&"Flask", 0.0)
 	_rag.visible = data.rag != null and open > 0.0

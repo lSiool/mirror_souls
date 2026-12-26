@@ -1,0 +1,46 @@
+extends Node
+## Видео жителя за делом, в его комнате: крупно, потом разговор с героем, потом обычной камерой игры.
+## room=… — комната, npc=… — имя узла в Objects, seconds=… — сколько снимать дело, talk — ещё и разговор, far — и общий план; turn=… — сдвиг крупной камеры вбок, м.
+##
+##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/npc_video.tscn -- room=chapel_yard npc=Smith
+
+func _ready() -> void:
+	GameState.saves_enabled = false
+	var args := {}
+	for arg in OS.get_cmdline_user_args():
+		args[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
+	var main: Node = load("res://main.tscn").instantiate()
+	main.get_node("RoomManager").start_room = StringName(args.get("room", "chapel_yard"))
+	get_tree().root.add_child.call_deferred(main)
+	await _wait(1.0)
+	var rooms := main.get_node("RoomManager") as RoomManager
+	var player := main.get_node("Player") as Player
+	rooms.hud.popup.queue.clear()
+	rooms.hud.popup.dismiss()
+	rooms.hud.visible = false
+	var npc := rooms.current_room.get_node("Objects/%s" % args.get("npc", "Smith")) as Npc
+	player.teleport(npc.global_position + Vector3(3.4, 0.1, 0.0))
+	var usual := get_viewport().get_camera_3d()
+	var cam := Camera3D.new()
+	cam.fov = 24.0
+	cam.attributes = CameraAttributesPractical.new()    # без размытия глубины игровой камеры
+	add_child(cam)
+	var aim := npc.model.global_position + Vector3(0.0, 1.0, 0.0)
+	cam.global_position = aim + Vector3(float(args.get("turn", 0.0)), 0.5, 5.2)
+	cam.look_at(aim)
+	cam.make_current()
+	# дело — с начала, а не с середины передышки
+	npc.model._hold = 0.0
+	print("NPC START frame ", Engine.get_frames_drawn())
+	await _wait(float(args.get("seconds", 10.0)))
+	if "talk" in args:
+		npc.model.talk(player, 2.5)
+		await _wait(5.0)
+	if "far" in args:
+		usual.make_current()
+		await _wait(5.0)
+	get_tree().quit()
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, true, true).timeout

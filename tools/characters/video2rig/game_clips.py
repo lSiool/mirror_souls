@@ -1,8 +1,8 @@
-r"""Занятие стекольщика -> клип для игры: кости и предметы в руках (узлы <Имя>Grip), отдельно — сами предметы.
+r"""Занятие жителя (стекольщик, кузнец) -> клип для игры: кости и предметы в руках (узлы <Имя>Grip), отдельно — сами предметы.
 
   "$MS_BLENDER" -b <сцена с движением.blend> --python game_clips.py -- <проект>/rig/rig.json <клип.glb> <Имя> [предметы.glb] [x,y]
 
-Сцена: для склянки — после hold_flask.py, для остальных — после import_motion.py (24 к/с). x,y — сдвиг всей фигуры по полу
+Сцена: для склянки — после hold_flask.py, у кузнеца — после hold_tools.py, для остальных — после import_motion.py (24 к/с). x,y — сдвиг всей фигуры по полу
 (таз сидящего — над табуретом игры). Предметы.glb — сетки с началом в точке хвата, как у узлов Grip.
 """
 import json
@@ -17,7 +17,9 @@ props = next((x for x in a[3:] if x.endswith('.glb')), None)
 shift = Vector([float(x) for x in next((x for x in a[3:] if ',' in x), '0,0').split(',')] + [0])
 SETS = {'Flask': ('LeftHand', ('Flask', 'FlaskNeck', 'FlaskLip')),
         'Rod': ('LeftHand', ('Rod', 'FigureBody', 'FigureHead', 'FigureTail', 'FigureHot')),
-        'Tweezers': ('RightHand', ('Tweezers0', 'Tweezers1'))}
+        'Tweezers': ('RightHand', ('Tweezers0', 'Tweezers1')),
+        'Hammer': ('RightHand', ('Hammer',)), 'Tongs': ('LeftHand', ('Tongs',)), 'Helmet': ('LeftHand', ('Helmet',))}
+HAVE = {'Hammer': ('smith/prop_smith_hammer.glb', 0.55), 'Helmet': ('smith/prop_smith_helmet.glb', 0.37)}    # сетка уже есть в игре: печатается, где она относительно узла Grip
 sc = bpy.context.scene
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 body = max((o for o in bpy.data.objects if o.type == 'MESH' and o.find_armature()), key=lambda o: len(o.data.vertices))
@@ -43,6 +45,7 @@ for key, (hand, parts) in SETS.items():
     pts = [m @ v.co for o, m in zip(obs[:1], mats) for v in o.data.vertices]
     t0 = Matrix.Translation(sum(pts, Vector()) / len(pts))
     grips.append((key, hand, h0.inverted() @ t0, t0, obs, mats))
+    print('начало', key, [round(x, 4) for x in move @ t0.translation])
 arm.animation_data.action = act
 arm.animation_data.action_slot = act.slots[0]
 act.name = name
@@ -50,6 +53,8 @@ act.name = name
 if props:
     made = []
     for key, _, _, t0, obs, mats in grips:
+        if key in HAVE:
+            continue
         parts = []
         for o, m in zip(obs, mats):
             c = bpy.data.objects.new(o.name + '_x', o.data.copy())
