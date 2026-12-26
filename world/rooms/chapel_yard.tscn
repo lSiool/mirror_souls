@@ -1,4 +1,4 @@
-[gd_scene load_steps=103 format=3]
+[gd_scene load_steps=102 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -53,8 +53,6 @@
 [ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_table.glb" id="smith_table"]
 
 [ext_resource type="PackedScene" path="res://assets/props/stool/prop_stool.glb" id="stool"]
-
-[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_hammer.glb" id="smith_hammer"]
 
 [ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_sword.glb" id="smith_sword"]
 
@@ -960,8 +958,8 @@ transform = Transform3D(0.3000, 0.0000, 0.0000, 0.0000, 0.7620, 0.0000, 0.0000, 
 [node name="StumpStool" parent="Decor" instance=ExtResource("stool")]
 transform = Transform3D(0.6685, 0, 0, 0, 0.6685, 0, 0, 0, 0.6685, -22.610, 0.365, -4.160)
 
-[node name="SmithHammer" parent="Decor" instance=ExtResource("smith_hammer")]
-transform = Transform3D(0.4505, 0.3155, 0.0000, 0.0000, 0.0000, -0.5500, -0.3155, 0.4505, 0.0000, -19.550, 1.010, -5.450)
+[node name="BenchStool" parent="Decor" instance=ExtResource("stool")]
+transform = Transform3D(0.6685, 0, 0, 0, 0.6685, 0, 0, 0, 0.6685, -19.700, 0.365, -6.550)
 
 [node name="SmithSword" parent="Decor" instance=ExtResource("smith_sword")]
 transform = Transform3D(0.9448, 0.0000, 0.0993, 0.0000, 0.9500, 0.0000, -0.0993, 0.0000, 0.9448, -18.950, 1.113, -5.400)

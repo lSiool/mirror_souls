@@ -80,6 +80,22 @@ func body() -> void:
 	await seconds(0.7)
 	check(helmet.position.distance_to(stood) < 0.02, "взялся за шлем — шлем не прыгнул")
 	check(smith._held[&"HelmetHammer"] == 1.0 and hammer.position.distance_to(smith.look.tools[&"Hammer"].rest.origin) < 0.02, "бьёт вторым молотом, первый — на наковальне")
+	smith._acts_left = 0
+	smith._hold = 0.0
+	await frames(2)
+	left = 20.0
+	while not smith.is_here() and left > 0.0:
+		await frames(1)
+		left -= 1.0 / 60.0
+	check(smith.is_here() and smith.position.distance_to(smith.place(smith.look.spots[2])) < 0.1, "от чурбака идёт за верстак и садится")
+	helmet = smith._tools[&"BenchHelmet"]
+	stood = helmet.position
+	await until_act(smith)
+	await seconds(0.7)
+	check(smith.act == &"helmet_look" and helmet.position.distance_to(stood) < 0.01, "осматривает шлем на верстаке")
+	smith.anim.seek(60.0 / 24.0)
+	await frames(3)
+	check(helmet.position.y > stood.y + 0.1, "поднимает его к глазам")
 	var stone := room_node("Decor/Grindstone") as Grindstone
 	var worst := 0.0
 	var low := INF

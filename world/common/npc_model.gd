@@ -41,7 +41,7 @@ const LOOKS := {
 		## Горелка на краю стола: стоит всегда, там, где её держит клип «фигурка» (от главного места).
 		burner = Vector3(0.0, 0.78, 0.157),
 	},
-	## Кузнец часовни: куёт у наковальни, правит шлем на чурбаке у горна; остальные дела снимаются (docs/characters/npcs/chapel_smith.md).
+	## Кузнец часовни: куёт у наковальни, правит шлем на чурбаке у горна, осматривает другой за верстаком; заточка снимается (docs/characters/npcs/chapel_smith.md).
 	&"chapel_smith": {
 		scene = "res://assets/characters/chapel_smith/chapel_smith.glb",
 		height = 1.8,
@@ -58,6 +58,9 @@ const LOOKS := {
 			## Сидит у горна и правит шлем на чурбаке (STUMP в build_village.py); side — откуда заходит: сзади табурет.
 			{at = Vector2(-1.81, -3.95), side = Vector2(-1.0, -3.95), yaw = 0.0, turn = 0.5, sits = true, idle = &"Sitting_Idle", talk = &"Sitting_Talking",
 				acts = [&"helmet_fix"], times = [4, 6], rest = [0.0, 0.0]},
+			## Сидит за верстаком (BENCH): ударит по шлему, поднимет к свету, посмотрит.
+			{at = Vector2(1.1, -6.34), side = Vector2(0.5, -6.34), yaw = 0.0, turn = 0.5, sits = true, idle = &"Sitting_Idle", talk = &"Sitting_Talking",
+				acts = [&"helmet_look"], times = [2, 3], rest = [0.0, 0.0]},
 		],
 		clips = "res://assets/characters/chapel_smith/clips/%s.glb",
 		## Говорит — молот и клещи с заготовкой лежат на наковальне. fit — где готовая модель относительно хвата (video2rig/game_clips.py).
@@ -74,6 +77,13 @@ const LOOKS := {
 			&"Helmet": {scene = "res://assets/props/smith/prop_smith_helmet.glb",
 				fit = Transform3D(Vector3(0.3584, 0.0504, 0.0769), Vector3(-0.0515, 0.3664, 0.0000), Vector3(-0.0762, -0.0107, 0.3619), Vector3(-0.0026, -0.0046, 0.0121)),
 				rest = Transform3D(Basis.IDENTITY, Vector3(-1.7699, 0.7847, -3.4621))},
+			## Молот и шлем на верстаке.
+			&"BenchHammer": {hand = &"RightHand", scene = "res://assets/props/smith/prop_smith_hammer.glb",
+				fit = Transform3D(Vector3(0.0591, 0.5431, -0.0638), Vector3(0.0810, 0.0548, 0.5412), Vector3(0.5408, -0.0676, -0.0741), Vector3(-0.0094, -0.0069, -0.0637)),
+				rest = Transform3D(Vector3(0.1725, -0.9832, 0.0590), Vector3(0.8659, 0.1229, -0.4848), Vector3(0.4695, 0.1347, 0.8726), Vector3(1.2875, 1.0102, -5.3972))},
+			&"BenchHelmet": {scene = "res://assets/props/smith/prop_smith_helmet.glb",
+				fit = Transform3D(Vector3(0.3431, 0.0000, 0.1386), Vector3(0.0000, 0.3700, 0.0000), Vector3(-0.1386, 0.0000, 0.3431), Vector3(-0.0052, -0.0042, 0.0113)),
+				rest = Transform3D(Basis.IDENTITY, Vector3(1.3952, 1.1459, -5.8819))},
 		},
 	},
 }
