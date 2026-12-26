@@ -6,9 +6,6 @@ extends Node
 ## блики стекла — модальным синтезом (tools/bake_modal_sounds.gd).
 
 const ROOT := "res://audio/sfx"
-## Звуки только для этого компьютера (в .gitignore): лицензия не даёт выложить их в открытый репозиторий. Есть файлы
-## события здесь — играют они, нет — запасные из ROOT.
-const LOCAL := "res://audio/sfx_local"
 const MAX_VARIANTS := 12
 const POOL_SIZE := 16
 const PITCH_JITTER := 0.03
@@ -104,8 +101,7 @@ var _ui_player: AudioStreamPlayer
 
 func _ready() -> void:
 	for event: StringName in EVENTS:
-		var bank := _load_bank(LOCAL, event)
-		_banks[event] = bank if not bank.is_empty() else _load_bank(ROOT, event)
+		_banks[event] = _load_bank(ROOT, event)
 		_next[event] = 0
 	_ui_player = AudioStreamPlayer.new()
 	add_child(_ui_player)

@@ -59,8 +59,7 @@ const ARM_ROOM := {WEREWOLF_YOUNG: Vector2(0.37, 0.45)}
 ## у Creep в одном клипе автора удар повторён несколько раз.
 const MIXAMO := "res://assets/characters/anims/mixamo/%s.fbx"
 ## Движения Кузнеца (video2rig, 2026-12-22: MiniMax H3 → подгонка → tools/characters/video2rig/export_clip.py).
-## Режим prop — кости и молот вместе: молот ведёт дорожка узла HammerGrip. Клипов в git нет (лицензия H3 —
-## docs/LICENSES.md); нет файла — прежняя поза под молотом (SMITH_POSES). Какой клип и какой его кадр — Blacksmith.clip_name/clip_at.
+## Режим prop — кости и молот вместе: молот ведёт дорожка узла HammerGrip. Какой клип и какой его кадр — Blacksmith.clip_name/clip_at.
 const SMITH_SLAM := &"Smith_Slam"
 const SMITH_SWEEP := &"Smith_Sweep"
 const SMITH_RAM := &"Smith_Ram"

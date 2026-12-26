@@ -373,10 +373,10 @@ func leap() -> void:
 	check(gap < 0.15, "молот в руке (разрыв до %.2f м)" % gap)
 
 
-## Удар сверху слышен в миг удара; запасные звуки есть и там, где нет локальных (Sfx.LOCAL).
+## Удар сверху слышен в миг удара.
 func slam_sound() -> void:
 	print("== Звук удара сверху")
-	check(Sfx._load_bank(Sfx.ROOT, &"smith_slam").size() >= 2 and Sfx.variants(&"smith_slam") >= 2, "звук и запасной на месте")
+	check(Sfx.variants(&"smith_slam") >= 2, "звук на месте")
 	Sfx.history.clear()
 	await strike([Blacksmith.Blow.SLAM], 0.0)
 	var early := false

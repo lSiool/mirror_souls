@@ -589,8 +589,6 @@ func _ladder_clips() -> void:
 	if lib.has_animation(LADDER_CLIP):
 		return
 	for path: String in [LADDER_CLIPS, LADDER_DROP_CLIP, LADDER_OVER_CLIP] + LADDER_MOUNT_CLIPS:
-		if not ResourceLoader.exists(path):
-			continue
 		var scene := (load(path) as PackedScene).instantiate()
 		var from := scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		for clip in from.get_animation_list():
@@ -598,12 +596,6 @@ func _ladder_clips() -> void:
 			copy.loop_mode = Animation.LOOP_LINEAR if clip in [LADDER_CLIP, LADDER_SLIDE] else Animation.LOOP_NONE
 			lib.add_animation(clip, copy)
 		scene.free()
-	# Клипы сняты MiniMax H3 и лежат только локально (docs/LICENSES.md): без них герой висит и падает в готовых позах.
-	for clip: StringName in [LADDER_CLIP, LADDER_SLIDE] + LADDER_OVER + LADDER_MOUNT:
-		if not lib.has_animation(clip):
-			lib.add_animation(clip, lib.get_animation(_frozen(&"ClimbUp_1m", 0.0)))
-	if not lib.has_animation(LADDER_DROP[0]):
-		lib.add_animation(LADDER_DROP[0], lib.get_animation(_frozen(&"Jump", 0.0)))
 
 
 ## Сошёл: модель возвращается из глубины комнаты на дорожку, а спрыгивая, до конца смотрит на лестницу.

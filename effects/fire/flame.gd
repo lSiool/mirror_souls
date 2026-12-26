@@ -10,15 +10,14 @@ const PALETTES := {
 	&"fire": [Color(1.0, 0.84, 0.5), Color(1.0, 0.42, 0.08), Color(0.55, 0.07, 0.015)],
 	&"spirit": [Color(0.72, 0.5, 1.0), Color(0.4, 0.12, 0.95), Color(0.13, 0.02, 0.36)],
 }
-## Листы кадров — разный огонь, чтобы пожар не повторялся: файл, сетка кадров и запасной лист.
+## Листы кадров — разный огонь, чтобы пожар не повторялся: файл и сетка кадров.
 ## bed — костёр, torch — узкий язык, creep — низкая полоса по земле, roar — пожар стеной, hearth — тихий костерок.
-## Три последних сняты MiniMax H3 и лежат только локально (docs/LICENSES.md): без файла горит запасной.
 const SHEETS := {
-	&"bed": ["res://effects/fire/sheets/bed.webp", Vector2(8, 8), &"bed"],
-	&"torch": ["res://effects/fire/sheets/torch.webp", Vector2(8, 8), &"torch"],
-	&"creep": ["res://effects/fire/sheets/local/creep.webp", Vector2(4, 16), &"bed"],
-	&"roar": ["res://effects/fire/sheets/local/roar.webp", Vector2(8, 8), &"bed"],
-	&"hearth": ["res://effects/fire/sheets/local/hearth.webp", Vector2(8, 8), &"torch"],
+	&"bed": ["res://effects/fire/sheets/bed.webp", Vector2(8, 8)],
+	&"torch": ["res://effects/fire/sheets/torch.webp", Vector2(8, 8)],
+	&"creep": ["res://effects/fire/sheets/creep.webp", Vector2(4, 16)],
+	&"roar": ["res://effects/fire/sheets/roar.webp", Vector2(8, 8)],
+	&"hearth": ["res://effects/fire/sheets/hearth.webp", Vector2(8, 8)],
 }
 ## Насколько верхушка отстаёт от движения очага, с; дальше PULL_MAX высот не вытягивается.
 const DRAG := 0.12
@@ -55,8 +54,6 @@ static func material(palette: StringName = &"fire", kind: StringName = &"torch")
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER
 		var sheet: Array = SHEETS[kind]
-		if not ResourceLoader.exists(sheet[0]):
-			sheet = SHEETS[sheet[2]]
 		mat.set_shader_parameter(&"sheet", load(sheet[0]))
 		mat.set_shader_parameter(&"grid", sheet[1])
 		mat.set_shader_parameter(&"core_color", colors[0])
