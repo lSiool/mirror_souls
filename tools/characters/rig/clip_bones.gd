@@ -29,6 +29,7 @@ func _ready() -> void:
 	model.add_child(player)
 	player.root_node = player.get_path_to(skeleton.owner)
 	player.add_animation_library("", library)
+	var volume := KeepVolume.attach(skeleton)
 	var out := {}
 	for clip: String in args.clips.split(","):
 		if not library.has_animation(clip):
@@ -39,6 +40,8 @@ func _ready() -> void:
 		for i in int(args.frames):
 			player.seek(player.current_animation_length * i / int(args.frames), true)
 			skeleton.force_update_all_bone_transforms()
+			if volume:
+				volume.apply()
 			frames.append(_bones(skeleton, mesh.skin))
 		out[clip] = {"length": player.current_animation_length, "frames": frames}
 	var file := FileAccess.open(args.out, FileAccess.WRITE)

@@ -108,6 +108,7 @@ func _ready() -> void:
 	var body: Node3D = (load(look.scene) as PackedScene).instantiate()
 	body.scale = Vector3.ONE * look.height
 	add_child(body)
+	KeepVolume.attach(body.find_children("*", "Skeleton3D", true, false)[0])
 	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		for i in part.mesh.get_surface_count():
 			var material := part.mesh.surface_get_material(i) as BaseMaterial3D
