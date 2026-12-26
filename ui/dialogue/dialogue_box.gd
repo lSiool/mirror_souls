@@ -37,14 +37,12 @@ func _ready() -> void:
 	name_label = DialogicNode_NameLabel.new()
 	name_label.use_character_color = false
 	name_label.add_theme_color_override("font_color", GOLD)
-	name_label.add_theme_font_size_override("font_size", 22)
 	column.add_child(name_label)
 	text_label = DialogicNode_DialogText.new()
 	text_label.textbox_root = _root
 	text_label.fit_content = true
 	text_label.custom_minimum_size = Vector2(840, 64)
 	text_label.add_theme_color_override("default_color", INK)
-	text_label.add_theme_font_size_override("normal_font_size", 24)
 	column.add_child(text_label)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 4)
@@ -53,7 +51,6 @@ func _ready() -> void:
 		var button := DialogicNode_ChoiceButton.new()
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size.y = 36
-		button.add_theme_font_size_override("font_size", 22)
 		button.add_theme_color_override("font_color", INK)
 		button.add_theme_color_override("font_focus_color", GOLD)
 		button.add_theme_color_override("font_hover_color", GOLD)
@@ -63,7 +60,17 @@ func _ready() -> void:
 		button.add_theme_stylebox_override("pressed", _style(Color(0.22, 0.18, 0.13, 0.9), GOLD))
 		list.add_child(button)
 		choices.append(button)
+	Events.input_hints_changed.connect(_fit_text)
+	_fit_text()
 	_root.hide()
+
+
+## Размер реплик — из настроек игрока (§8.12).
+func _fit_text() -> void:
+	name_label.add_theme_font_size_override("font_size", Settings.text_size(22))
+	text_label.add_theme_font_size_override("normal_font_size", Settings.text_size(24))
+	for button in choices:
+		button.add_theme_font_size_override("font_size", Settings.text_size(22))
 
 
 ## W / S и стик листают варианты так же, как стрелки (у стрелок это делает сам фокус кнопок).

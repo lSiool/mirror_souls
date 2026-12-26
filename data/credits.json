@@ -1,0 +1,59 @@
+[
+	{
+		"title": "Звуки",
+		"lines": [
+			"AUDACITIER — CC BY 4.0 · freesound.org/s/ 632241, 632242",
+			"designerschoice / Nicholas Judy — CC BY 4.0 · freesound.org/s/ 811456",
+			"-GeorgeDiamond- — CC BY 4.0 · freesound.org/s/ 718259",
+			"guinefurrie — CC BY 4.0 · freesound.org/s/ 441508",
+			"mhusinsky — CC BY 3.0 · freesound.org/s/ 76446",
+			"mitchanary — CC BY 4.0 · freesound.org/s/ 505125",
+			"mokasza — CC BY 4.0 · freesound.org/s/ 810171",
+			"pekena_larva — CC BY 4.0 · freesound.org/s/ 667290, 667291, 667292, 667293, 667295, 667296, 667297",
+			"SonoFxAudio — CC BY 4.0 · freesound.org/s/ 649332, 649335, 649337",
+			"SypherZent — CC BY 4.0 · freesound.org/s/ 420671",
+			"Uminari — CC BY 4.0 · freesound.org/s/ 389735",
+			"WoodoMusic — CC BY 4.0 · freesound.org/s/ 776313",
+			"Yap_Audio_Production — CC BY 4.0 · freesound.org/s/ 219002, 219004",
+			"zglar — CC BY 3.0 · freesound.org/s/ 232289",
+			"Записи обрезаны и сведены.",
+			"creativecommons.org/licenses/by/4.0 · by/3.0"
+		]
+	},
+	{
+		"title": "Звуки в общественном достоянии, CC0",
+		"lines": [
+			"Astounded, bevibeldesign, chewiesmissus, CogFireStudios, elynch0901, iwanPlays, Kenney (kenney.nl), ldezem, Leadstarson, mauriedo, NaturesTemper, rafaelzimrp, thomashill1, worthahep88, xl57"
+		]
+	},
+	{
+		"title": "Модели и движения",
+		"lines": [
+			"Базовое тело — MakeHuman (MPFB), CC0",
+			"Манекен и клипы — Quaternius, CC0",
+			"Клипы — Mixamo (Adobe)",
+			"Creep Creature — andriichykrii (CGTrader)",
+			"Ork Berserker — dremorn (CGTrader)",
+			"Free Animation Pack — animasterstudio (CGTrader)",
+			"Глаза — Eye Kit, CG Boost",
+			"Модели сделаны с помощью Tripo AI, TRELLIS.2 и Hi3D"
+		]
+	},
+	{
+		"title": "Сделано с помощью нейросетей",
+		"lines": [
+			"Музыка — ACE Music",
+			"Звуковой фон — Stable Audio 3 (Stability AI)",
+			"Движения и огонь — MiniMax H3, Wan 2.2",
+			"Концепты — FLUX, Z-Image"
+		]
+	},
+	{
+		"title": "Движок",
+		"lines": [
+			"Godot Engine — © Juan Linietsky, Ariel Manzur и участники проекта, лицензия MIT",
+			"godotengine.org/license",
+			"Dialogic 2 — © Emilio Coppola и участники проекта, лицензия MIT"
+		]
+	}
+]

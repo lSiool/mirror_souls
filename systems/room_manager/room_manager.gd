@@ -92,7 +92,11 @@ func _ready() -> void:
 	hud.add_child(level_menu)
 	level_menu.closed.connect(_on_level_menu_closed)
 	level_menu.title_requested.connect(return_to_title)
-	Settings.apply()
+	Settings.apply(not GameState.saves_enabled)
+	# Тряска камеры идёт через настройку игрока: сигнал — сюда, дальше камере с его силой.
+	if Events.camera_shake_requested.is_connected(camera_rig.shake):
+		Events.camera_shake_requested.disconnect(camera_rig.shake)
+	Events.camera_shake_requested.connect(_shake_camera)
 	level_menu.hub_requested.connect(travel_to_hub)
 	level_menu.return_requested.connect(travel_back)
 	level_menu.map_travel_requested.connect(travel_to_shard)
@@ -111,23 +115,23 @@ func _ready() -> void:
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var resume := false
-	# Сохранение проверяется до меню: испорченное откладывается, игроку говорится, что с ним (§8.9).
-	GameState.probe_save()
-	var tell_once := GameState.load_status == SaveStore.Status.FAILED
 	while true:
-		if GameState.has_save() or tell_once:
-			tell_once = false
-			var menu := StartMenu.new()
-			menu.can_resume = GameState.can_resume()
-			menu.note = GameState.load_note
-			hud.add_child(menu)
-			resume = await menu.chosen
-			menu.queue_free()
-			if resume:
-				break
-		# Новая игра — выбор героя (§1.3). «Назад» — снова к меню продолжения.
+		# Сохранение проверяется до меню: испорченное откладывается, игроку говорится, что с ним (§8.9).
+		# «Продолжить» — персонаж, которым играли последним; кого и куда ещё — решает меню (GameState.slot).
+		GameState.pick_last_slot()
+		var menu := StartMenu.new()
+		menu.can_resume = GameState.can_resume()
+		menu.note = GameState.load_note
+		menu.info = GameState.save_info
+		menu.slots = GameState.slots_info()
+		hud.add_child(menu)
+		resume = await menu.chosen
+		menu.queue_free()
+		if resume:
+			break
+		# Новая игра — выбор героя (§1.3). «Назад» — снова в главное меню.
 		var select := OriginSelect.new()
-		select.allow_back = GameState.has_save()
+		select.allow_back = true
 		hud.add_child(select)
 		var origin: HeroOrigin = await select.chosen
 		select.queue_free()
@@ -138,6 +142,10 @@ func _ready() -> void:
 			GameState.apply_origin(origin, player.stats)
 			break
 	_begin(resume)
+
+
+func _shake_camera(strength: float, duration: float) -> void:
+	camera_rig.shake(strength * Settings.value(&"shake"), duration)
 
 
 ## Слои картинки по образцу Mandragora: плоскость боя в фокусе, дальний план и тёмный передний
@@ -244,6 +252,7 @@ func _load_room(target_reality: StringName, room_id: StringName = current_room_i
 			dead.free()
 	attack_tokens.reset(room.attack_tokens, room.ranged_tokens)
 	add_child(room)
+	AudioBuses.adopt(room)
 	current_room = room
 	current_room_id = room_id
 	GameState.visit(room_id)

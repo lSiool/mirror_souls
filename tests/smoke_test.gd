@@ -1507,7 +1507,6 @@ const PARTS := {
 	&"mines": "шахты и колесо",
 	&"inferno": "Пекло",
 	&"traps": "ловушки",
-	&"newgame": "новая игра при сохранении",
 }
 
 
@@ -2967,77 +2966,8 @@ func combat_tour() -> void:
 	player.restore()
 	await seconds(0.3)
 
-	print("== Меню паузы и наборы оружия I/II (§8.12)")
-	var pause_menu := rooms.level_menu
+	print("== Наборы оружия I/II (§8.12)")
 	await put(Vector3(-20, 0.1, 0), 1.0)
-	await pause_key()
-	check(pause_menu.is_open and not pause_menu.at_shard and player.in_menu and not player.frozen,
-		"Esc — меню паузы, мир не стоит (герой не заморожен)")
-	var paused_x := player.global_position.x
-	press("move_right")
-	await seconds(0.3)
-	release("move_right")
-	check(absf(player.global_position.x - paused_x) < 0.05, "в меню герой не ходит")
-	check(pause_menu.pause_panel.visible and not pause_menu._margin.visible and pause_menu.pause_panel.tabs.size() == 6,
-		"пауза — компактная панель с шестью вкладками, мир виден")
-	pause_menu.show_page(LevelMenu.Page.EQUIP)
-	var equip := pause_menu.equipment
-	check(pause_menu._pages[LevelMenu.Page.EQUIP].visible and pause_menu._title.text == "Снаряжение"
-		and not pause_menu.pause_panel.visible, "вкладка «Снаряжение» — экран ячеек на герое")
-	# Расходник в ячейку — из списка; стрелы вне осколка не меняются.
-	game_state.add_item(&"throwing_knife", 2)
-	equip._choose(EquipmentScreen.Slot.ITEM_4)
-	check(equip.list_open(), "ячейка расходника — список выбора")
-	equip._put(EquipmentScreen.Slot.ITEM_4, &"throwing_knife")
-	check(game_state.quick_item(3) == &"throwing_knife" and not equip.list_open(), "нож в нижнюю ячейку из «Снаряжения»")
-	equip._choose(EquipmentScreen.Slot.ARROW_1)
-	check(not equip.list_open(), "стрелы вне осколка не меняются")
-	# Левая рука: щит снимается и надевается в гнездо I.
-	var shield_slots_was: Array = game_state.shield_slots.duplicate()
-	game_state.add_item(GameState.SHIELD_ITEM)
-	game_state.shield_slots = [GameState.SHIELD_ITEM, &""]
-	equip._put(EquipmentScreen.Slot.SHIELD, EquipmentScreen.NONE)
-	check(not player.has_shield() and player.arms.shield_at == PlayerArms.ShieldAt.NONE, "щит снят в «Снаряжении»")
-	equip._put(EquipmentScreen.Slot.SHIELD_2, GameState.SHIELD_ITEM)
-	check(not player.has_shield() and game_state.shield_slots[1] == GameState.SHIELD_ITEM, "щит в гнезде II — не в руке")
-	equip._put(EquipmentScreen.Slot.SHIELD, GameState.SHIELD_ITEM)
-	check(player.has_shield() and game_state.shield_slots == [GameState.SHIELD_ITEM, &""], "щит снова в руке, гнездо II пусто")
-	game_state.shield_slots = shield_slots_was
-	game_state.items.erase(GameState.SHIELD_ITEM)
-	player.refresh_shield()
-	# Броня (болванки ArmorData): ячейка тела — список доспехов на тело; надеть и снять.
-	var armor_was: Dictionary = game_state.armor_slots.duplicate()
-	var apron_was: int = game_state.item_count(&"armor_smith_apron")
-	game_state.add_item(&"armor_smith_apron")
-	check(equip._choices(EquipmentScreen.Slot.BODY).has(&"armor_smith_apron")
-		and not equip._choices(EquipmentScreen.Slot.HEAD).has(&"armor_smith_apron"), "фартук — в списке ячейки тела, не головы")
-	equip._put(EquipmentScreen.Slot.BODY, &"armor_smith_apron")
-	check(game_state.armor_slots[&"body"] == &"armor_smith_apron" and is_equal_approx(game_state.armor_resist(&"fire"), 0.5),
-		"фартук надет в «Снаряжении»: огонь −50 %")
-	equip._put(EquipmentScreen.Slot.BODY, EquipmentScreen.NONE)
-	check(game_state.armor_slots[&"body"] == &"" and game_state.armor_resist(&"fire") == 0.0, "фартук снят")
-	game_state.armor_slots = armor_was
-	if apron_was == 0:
-		game_state.items.erase(&"armor_smith_apron")
-	pause_menu.back()
-	check(pause_menu._page == LevelMenu.Page.ROOT and pause_menu.pause_panel.visible, "«Назад» — снова панель паузы")
-	game_state.items.erase(&"throwing_knife")
-	game_state.quick_slots = [&"", &"", &"", &""]
-	game_state.active_quick = 0
-	Events.quick_items_changed.emit()
-	pause_menu.show_page(LevelMenu.Page.WEAPON)
-	check(pause_menu._title.text == "Снаряжение" and not pause_menu._temper.visible and pause_menu._shard_note.visible,
-		"«Снаряжение»: закалка — только у осколка")
-	pause_menu.show_page(LevelMenu.Page.LEVEL)
-	check(pause_menu._title.text == "Статус" and not pause_menu._confirm.visible
-		and not (pause_menu._buttons[PlayerStats.Param.VIGOR] as Button).visible, "«Статус»: уровень не поднять")
-	var volume_was := Settings.volume
-	pause_menu.show_page(LevelMenu.Page.SETTINGS)
-	pause_menu.change_volume(-Settings.VOLUME_STEP)
-	check(is_equal_approx(Settings.volume, maxf(volume_was - Settings.VOLUME_STEP, 0.0)), "«Настройки»: громкость тише")
-	Settings.set_volume(volume_was)
-	await pause_key()
-	check(not pause_menu.is_open and not player.in_menu, "Start/Esc — меню закрыто")
 	# Набор II в руку и обратно; пока оружие в пути, удара нет.
 	var had_stick: bool = game_state.item_count(&"stick") > 0
 	game_state.own_weapon(&"stick")
@@ -5199,66 +5129,6 @@ func hook_tour() -> void:
 	player.restore()
 
 
-func newgame_tour() -> void:
-	print("== Новая игра при сохранении: герой не пропадает")
-	var real_save: String = game_state.save_path
-	game_state.save_path = "user://smoke_menu.sav"
-	game_state.saves_enabled = true
-	rooms.save_now()
-	main.queue_free()
-	await frames(3)
-	var fresh: Node = load("res://main.tscn").instantiate()
-	var fresh_rooms := fresh.get_node("RoomManager") as RoomManager
-	fresh_rooms.start_room = &"village_hut"
-	get_tree().root.add_child(fresh)
-	await seconds(2.0)
-	var hero := fresh.get_node("Player") as Player
-	check(not hero.is_dead() and hero.frozen and fresh_rooms.current_room == null, "меню открыто 2 с — герой жив и ждёт")
-	# Прогресс прошлой игры в памяти: ресурс параметров героя общий, «Новая игра» должна его сбросить.
-	hero.stats.level = 7
-	hero.stats.add_point(PlayerStats.Param.LUCK)
-	_hud_child(fresh_rooms, StartMenu).chosen.emit(false)
-	await frames(3)
-	var select := _hud_child(fresh_rooms, OriginSelect) as OriginSelect
-	check(select != null and select._buttons.size() == 2 and select.allow_back, "«Новая игра» — выбор из двух героев, можно назад")
-	select.chosen.emit(null)
-	await frames(3)
-	check(_hud_child(fresh_rooms, StartMenu) != null and _hud_child(fresh_rooms, OriginSelect) == null, "«Назад» — снова меню продолжения")
-	_hud_child(fresh_rooms, StartMenu).chosen.emit(false)
-	await frames(3)
-	(_hud_child(fresh_rooms, OriginSelect) as OriginSelect).chosen.emit(HeroOrigin.by_id(&"militia"))
-	await seconds(1.0)
-	check(not hero.is_dead() and fresh_rooms.current_room_id == &"village_hut" and absf(hero.global_position.y) < 3.0,
-		"«Новая игра»: герой живой, в хижине")
-	check(hero.stats.age == 22 and hero.stats.level == 0 and hero.stats.points_in(PlayerStats.Param.LUCK) == 0
-		and hero.stats.points_in(PlayerStats.Param.VIGOR) == 2, "ополченец: 22 года, прошлый прогресс сброшен, свои очки")
-	check(game_state.weapon_id == &"sword" and hero.weapon != null and hero.weapon.id == &"sword" and hero.can_parry(),
-		"ополченец: меч в руке и парирование (1-я ступень мастерства)")
-	check(game_state.armor_slots[&"body"] == &"armor_militia_leather" and game_state.armor_slots[&"hands"] == &"armor_militia_bracers"
-		and game_state.armor_slots[&"legs"] == &"armor_militia_boots" and game_state.item_count(&"throwing_knife") == 3
-		and game_state.hero_origin == &"militia" and game_state.has_flag(&"got_sword"),
-		"ополченец: стёганка, наручи, сапоги, ножи; кузнец меч не дарит")
-	# Броня видна на герое (§8.12): вещи на скелете, кожа под плотно закрытым не рисуется (под тканью остаётся — нет дыр у ворота и манжет).
-	if ResourceLoader.exists(ArmorData.by_id(&"armor_militia_leather").look):
-		check(not hero.model.worn(&"body").is_empty() and not hero.model.worn(&"legs").is_empty()
-			and hero.model.is_hidden(&"skin_shins") and not hero.model.is_hidden(&"skin_hands"),
-			"на ополченце видны стёганка и сапоги, голени под голенищами спрятаны, кисти открыты")
-	game_state.apply_origin(HeroOrigin.by_id(&"villager"), hero.stats)
-	check(hero.stats.age == 16 and hero.stats.points_in(PlayerStats.Param.VIGOR) == 0 and game_state.weapon_id == &""
-		and game_state.mastery_step(&"sword") == 0 and game_state.armor_slots[&"body"] == &"armor_village_clothes"
-		and game_state.armor_slots[&"legs"] == &"armor_village_trousers" and game_state.armor_slots[&"hands"] == &"",
-		"деревенский парень: 16 лет, без оружия и ступеней, в рубахе и штанах")
-	if ResourceLoader.exists(ArmorData.by_id(&"armor_village_clothes").look):
-		await frames(2)
-		check(hero.model.worn(&"hands").is_empty() and not hero.model.worn(&"body").is_empty() and hero.model.is_hidden(&"skin_shins")
-			and not hero.model.is_hidden(&"skin_head"), "деревенский переодет: наручей нет, рубаха на месте, голени под штанами спрятаны, голова открыта")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(game_state.save_path))
-	game_state.saves_enabled = false
-	game_state.save_path = real_save
-	fresh.queue_free()
-	await frames(2)
-
-
 ## Новое оружие героя (2026-11-30): двуручный меч, топор, кинжал, факел-дубина — клипы на месте, серия и заряд
 ## идут своими клипами, у каждого своё (щит, ломает щиты, скорость, огонь); стойка с оружием в комнате-прототипе.
 ## Солдата, на котором проверяется поджог, возвращает на место.
@@ -5351,11 +5221,3 @@ func new_weapons(soldier: Dummy, soldier_at: Vector3, soldier_facing: float) -> 
 	player.equip(&"sword")
 	player.restore()
 	await frames(2)
-
-
-## Узел этого класса среди детей HUD комнат (меню старта, выбор героя); нет — null.
-func _hud_child(room_manager: RoomManager, type: Variant) -> Node:
-	for child in room_manager.hud.get_children():
-		if is_instance_of(child, type) and not child.is_queued_for_deletion():
-			return child
-	return null

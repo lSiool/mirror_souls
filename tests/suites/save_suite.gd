@@ -117,10 +117,9 @@ func body() -> void:
 	menu.note = GameState.load_note
 	rooms.hud.add_child(menu)
 	await frames(2)
-	var buttons := menu.find_children("", "Button", true, false)
-	var labels := menu.find_children("", "Label", true, false)
-	check(buttons.size() == 1 and (buttons[0] as Button).text == "Новая игра", "в меню только «Новая игра»")
-	check(labels.size() == 1 and (labels[0] as Label).text == GameState.load_note, "и строка о сохранении")
+	var texts := menu.buttons.map(func(button: Button) -> String: return button.text)
+	check(texts[0] == "Новая игра" and not texts.has("Продолжить"), "«Продолжить» нет, первая — «Новая игра»")
+	check((menu.find_child("Info", true, false) as Label).text == GameState.load_note, "и строка о сохранении")
 	menu.queue_free()
 
 	print("== Копия перед новой игрой")
@@ -131,6 +130,7 @@ func body() -> void:
 	print("== Комнаты из сохранения больше нет")
 	GameState.set_flag(&"shard_chapel_yard")
 	player.stats.level = 6
+	var player_age := player.stats.current_age
 	rooms.save_now()
 	var data: Dictionary = SaveStore.read(FILE, GameState.SAVE_VERSION).data
 	data["extra"]["room"] = &"room_that_was_renamed"
@@ -146,6 +146,8 @@ func body() -> void:
 		if child is StartMenu:
 			menu_now = child
 	check(menu_now != null and menu_now.can_resume, "с годным сохранением меню предлагает продолжить")
+	check(menu_now != null and menu_now.buttons[0].text == "Продолжить" and int(menu_now.info.get("age", 0)) == int(player_age),
+		"и говорит, что в нём: %s" % [menu_now.info if menu_now else {}])
 	if menu_now:
 		menu_now.chosen.emit(true)
 	await seconds(1.0)

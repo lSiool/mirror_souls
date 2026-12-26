@@ -74,10 +74,16 @@ var spell_slots := [&"", &"", &"", &"", &""]
 var active_spell := 0
 ## Сохранять ли на диск (тесты отключают) и куда.
 var saves_enabled := true
+## Места сохранения (§8.5): пять персонажей, как в Dark Souls. save_path — файл первого, у остальных рядом
+## save_2.sav … save_5.sav; slot — кем играем сейчас.
+const SLOTS := 5
 var save_path := "user://save.sav"
+var slot := 1
 ## Чем кончилось последнее чтение сохранения (probe_save / load_game) и что сказать игроку.
 var load_status := SaveStore.Status.NONE
 var load_note := ""
+## Что в сохранении — для главного меню (_info_of); пусто — читать нечего.
+var save_info := {}
 var checkpoint_room: StringName
 var checkpoint_reality: StringName = &"normal"
 ## Путь к узлу точки возрождения относительно корня комнаты.
@@ -170,7 +176,7 @@ func apply_origin(origin: HeroOrigin, stats: PlayerStats) -> void:
 
 
 func has_save() -> bool:
-	return SaveStore.exists(save_path)
+	return SaveStore.exists(slot_path())
 
 
 ## Записать мир; extra — то, что знает менеджер: где стоит герой и его параметры.
@@ -183,16 +189,88 @@ func save_game(extra: Dictionary) -> void:
 		data[key] = get(key)
 	data["version"] = SAVE_VERSION
 	data["extra"] = extra
-	SaveStore.write(save_path, data, SAVE_VERSION)
+	SaveStore.write(slot_path(), data, SAVE_VERSION)
 
 
 ## Посмотреть на сохранение до меню: читается ли оно. Испорченный файл здесь же откладывается,
 ## прежняя копия встаёт на его место. Итог — в load_status и load_note (их показывает StartMenu).
 func probe_save() -> SaveStore.Status:
-	var found := SaveStore.read(save_path, SAVE_VERSION, _migrate)
+	var found := SaveStore.read(slot_path(), SAVE_VERSION, _migrate)
 	load_status = found.status
 	load_note = found.note
+	save_info = _info_of(found.data)
 	return load_status
+
+
+## Главное из сохранения, чтобы узнать персонажа, не загружая игру.
+func _info_of(data: Dictionary) -> Dictionary:
+	if data.is_empty():
+		return {}
+	var extra: Dictionary = data.get("extra", {})
+	var stats: Dictionary = extra.get("stats", {})
+	var level := int(stats.get("level", 0))
+	return {"room": extra.get("room", &""), "seconds": data.get("play_seconds", 0.0), "level": level,
+		"age": float(stats.get("age", 0.0)) + mini(level, PlayerStats.AGING_LEVELS) * PlayerStats.YEARS_PER_LEVEL,
+		"origin": data.get("hero_origin", &""), "weapon": data.get("weapon_id", &""), "points": stats.get("points", {}),
+		"echoes": data.get("echoes", 0)}
+
+
+# ---------------------------------------------------------------- Места сохранения
+
+## Файл места; без номера — того, кем играем.
+func slot_path(number := 0) -> String:
+	number = slot if number == 0 else number
+	return save_path if number == 1 else "%s_%d.%s" % [save_path.get_basename(), number, save_path.get_extension()]
+
+
+## Что лежит на месте: сведения о персонаже и status, note, at (когда играли). Только смотрит — файлы не трогает:
+## испорченный отложит probe_save, когда место выберут.
+func slot_info(number: int) -> Dictionary:
+	var found := SaveStore.read(slot_path(number), SAVE_VERSION, _migrate, false)
+	var info := _info_of(found.data)
+	info.merge({"slot": number, "status": found.status, "note": found.note, "at": found.at})
+	return info
+
+
+func slots_info() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for number in range(1, SLOTS + 1):
+		result.append(slot_info(number))
+	return result
+
+
+static func slot_readable(info: Dictionary) -> bool:
+	return info["status"] == SaveStore.Status.OK or info["status"] == SaveStore.Status.RESTORED
+
+
+## Встать на место, где играли последним, и посмотреть на него (probe_save). Читать нечего — на то, что не читается:
+## его пометку увидит игрок.
+func pick_last_slot() -> void:
+	var last := 0
+	var last_at := ""
+	var failed := 0
+	for info in slots_info():
+		if slot_readable(info) and (last == 0 or info["at"] > last_at):
+			last = info["slot"]
+			last_at = info["at"]
+		elif info["status"] == SaveStore.Status.FAILED and failed == 0:
+			failed = info["slot"]
+	slot = last if last > 0 else maxi(failed, 1)
+	probe_save()
+
+
+## Первое пустое место; все заняты — 0.
+func free_slot() -> int:
+	for number in range(1, SLOTS + 1):
+		if not SaveStore.exists(slot_path(number)):
+			return number
+	return 0
+
+
+## Удалить персонажа. Копия остаётся рядом файлом <имя>_backup_deleted_<время>.sav.
+func delete_slot(number: int) -> void:
+	SaveStore.backup(slot_path(number), "deleted")
+	SaveStore.remove(slot_path(number))
 
 
 ## Можно ли продолжить игру: сохранение есть и читается.
@@ -202,7 +280,7 @@ func can_resume() -> bool:
 
 ## Прочитать мир. Возвращает extra из сохранения; пусто — читать нечего (почему — load_status).
 func load_game() -> Dictionary:
-	var found := SaveStore.read(save_path, SAVE_VERSION, _migrate)
+	var found := SaveStore.read(slot_path(), SAVE_VERSION, _migrate)
 	# Испорченный файл отложен (и копия поднята) раньше, в probe_save: ту пометку не затираем.
 	var restored: bool = found.status == SaveStore.Status.OK and load_status == SaveStore.Status.RESTORED
 	var set_aside: bool = found.status == SaveStore.Status.NONE and load_status == SaveStore.Status.FAILED
@@ -211,12 +289,13 @@ func load_game() -> Dictionary:
 		load_note = found.note
 	if not can_resume():
 		if load_status == SaveStore.Status.FAILED:
-			push_warning("Сохранение не прочитано: %s (%s)" % [save_path, load_note])
+			push_warning("Сохранение не прочитано: %s (%s)" % [slot_path(), load_note])
 		return {}
 	var data: Dictionary = found.data
+	# Чего в сохранении нет — как в начале игры: иначе осталось бы от персонажа, за которого играли только что.
 	for key: String in SAVED_FIELDS:
-		if data.has(key):
-			set(key, data[key])
+		var value: Variant = data.get(key, _defaults[key])
+		set(key, value.duplicate(true) if value is Array or value is Dictionary else value)
 	Events.echoes_changed.emit(echoes)
 	Events.quick_items_changed.emit()
 	Events.arrows_changed.emit()
@@ -226,7 +305,7 @@ func load_game() -> Dictionary:
 
 ## Копия сохранения перед тем, как его затрёт новая игра. Возвращает путь копии (пусто — нечего копировать).
 func backup_save(reason: String) -> String:
-	return SaveStore.backup(save_path, reason) if saves_enabled else ""
+	return SaveStore.backup(slot_path(), reason) if saves_enabled else ""
 
 
 ## Перевод данных сохранения с версии from на from + 1 (зовёт SaveStore). Новое поле в

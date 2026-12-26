@@ -104,17 +104,18 @@ var _back: Button
 var _leave: Button
 ## Подпись у осколка, которой в паузе нет.
 var _flavor: Label
-var _volume_label: Label
-var _volume_down: Button
-var _volume_up: Button
 ## Под наборами оружия в паузе: что меняется только у осколка.
 var _shard_note: Label
 ## Пауза — компактная панель слева вверху (§8.12, 2026-11-09); страницы — на весь экран.
 var pause_panel: PausePanel
 var equipment: EquipmentScreen
+## Настройки — тот же экран, что в главном меню: поверх мира, без своей страницы.
+var settings: SettingsScreen
 ## Карта мира (§8.13). Открыта сразу (клавиша карты, F4) — «Назад» закрывает меню, а не ведёт к списку.
 var world_map: WorldMapView
 var _direct := false
+## Кнопку «назад» геймпада нажали уже в меню: закрывает она отпусканием.
+var _pad_back := false
 var _map_dev := false
 var _margin: MarginContainer
 var _status: Label
@@ -220,7 +221,7 @@ func _ready() -> void:
 	_build_facets(_page_box(pages, Page.FACETS))
 	_build_weapon(_page_box(pages, Page.WEAPON))
 	_build_items(_page_box(pages, Page.ITEMS))
-	_build_settings(_page_box(pages, Page.SETTINGS))
+	_page_box(pages, Page.SETTINGS)
 	equipment = EquipmentScreen.new()
 	_page_box(pages, Page.EQUIP).add_child(equipment)
 	equipment.setup(self)
@@ -244,6 +245,14 @@ func _ready() -> void:
 	pause_panel.page_chosen.connect(show_page)
 	pause_panel.exit_to_title.connect(leave_to_title)
 	pause_panel.resume.connect(close)
+	settings = SettingsScreen.new()
+	add_child(settings)
+	settings.closed.connect(func() -> void:
+		if is_open and _page == Page.SETTINGS:
+			back())
+	Events.input_hints_changed.connect(func() -> void:
+		if is_open:
+			_refresh_hint())
 	_build_dialog()
 
 
@@ -292,36 +301,6 @@ func leave_to_title() -> void:
 
 
 # ---------------------------------------------------------------- Настройки
-
-func _build_settings(page: VBoxContainer) -> void:
-	_section(page, "Звук")
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 14)
-	page.add_child(line)
-	var name_label := _label(line, "Громкость", 25, TEXT)
-	name_label.custom_minimum_size.x = 260
-	_volume_down = _small_button(line, "−")
-	_volume_down.pressed.connect(func() -> void: change_volume(-Settings.VOLUME_STEP))
-	_volume_label = _label(line, "", 27, TEXT)
-	_volume_label.custom_minimum_size.x = 80
-	_volume_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_volume_up = _small_button(line, "+")
-	_volume_up.pressed.connect(func() -> void: change_volume(Settings.VOLUME_STEP))
-	page.add_child(_spacer(10))
-	_label(page, "Остальные настройки — позже.", 19, MUTED)
-
-
-func change_volume(step: float) -> void:
-	Settings.set_volume(Settings.volume + step)
-	Sfx.play_ui(&"glass_glint", -12.0)
-	_refresh()
-
-
-func _refresh_settings() -> void:
-	_volume_label.text = "%d" % roundi(Settings.volume * 10.0)
-	_volume_down.disabled = Settings.volume <= 0.0
-	_volume_up.disabled = Settings.volume >= 1.0
-
 
 ## Закрыть меню и вернуться к осколку, с которого герой перенёсся сюда.
 func go_back() -> void:
@@ -1241,7 +1220,9 @@ func close() -> void:
 	# Неподтверждённые очки пропадают: ничего не потрачено.
 	_pending.clear()
 	_dialog.visible = false
+	_pad_back = false
 	is_open = false
+	settings.close()
 	visible = false
 	if is_instance_valid(reflection):
 		reflection.dismiss()
@@ -1257,7 +1238,15 @@ func close() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_open:
 		return
-	if event.is_action_pressed("ui_cancel"):
+	if event is InputEventJoypadButton and event.is_action("ui_cancel"):
+		# B на геймпаде — ещё и перекат: меню закрывается, когда кнопку отпустили, иначе герой кувыркнётся.
+		get_viewport().set_input_as_handled()
+		if event.is_pressed():
+			_pad_back = true
+		elif _pad_back:
+			_pad_back = false
+			back()
+	elif event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		back()
 	elif event.is_action_pressed("pause") and not at_shard:
@@ -1270,6 +1259,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func back() -> void:
 	if _dialog.visible:
 		answer(false)
+	elif _page == Page.SETTINGS and settings.visible:
+		settings.close()
 	elif _page == Page.EQUIP and equipment.list_open():
 		equipment.close_list()
 	elif _page == Page.ROOT and not at_shard and pause_panel.exit_open():
@@ -1312,20 +1303,22 @@ func _refresh() -> void:
 	# Пауза — только компактная панель: мир виден целиком.
 	var compact := not at_shard and _page == Page.ROOT
 	pause_panel.visible = compact
-	_margin.visible = not compact
-	_backdrop.visible = not compact
+	var own_page := not compact and _page != Page.SETTINGS
+	if _page != Page.SETTINGS:
+		settings.visible = false
+	_margin.visible = own_page
+	_backdrop.visible = own_page
 	_backdrop.anchor_right = 0.62
-	_veil.visible = _page != Page.ROOT
+	_veil.visible = own_page and _page != Page.ROOT
 	_confirm.visible = _page == Page.LEVEL and at_shard
 	var room := get_tree().get_first_node_in_group(&"room") as Room
 	if at_shard:
 		_caption.text = "Осколок Главного Зеркала" if _page == Page.ROOT else "Осколок · %s" % _place_name(room)
 		_title.text = _place_name(room) if _page == Page.ROOT else PAGE_TITLES[_page]
-		_hint.text = "[E] выбрать    [Esc] %s" % ("отойти" if _page == Page.ROOT else "назад")
 	else:
 		_caption.text = "Мир не ждёт · %s" % _place_name(room)
 		_title.text = "Пауза" if _page == Page.ROOT else PAUSE_TITLES.get(_page, PAGE_TITLES[_page])
-		_hint.text = "[E] выбрать    [Esc] %s" % ("вернуться" if _page == Page.ROOT else "назад")
+	_refresh_hint()
 	_hub.visible = hub_available and at_shard
 	_hub.disabled = _animating
 	_back.visible = return_place != "" and at_shard
@@ -1344,8 +1337,11 @@ func _refresh() -> void:
 		Page.FACETS: _refresh_facets()
 		Page.WEAPON: _refresh_weapon()
 		Page.ITEMS: _refresh_items()
-		Page.SETTINGS: _refresh_settings()
 		Page.EQUIP: equipment.refresh(_player)
+
+
+func _refresh_hint() -> void:
+	_hint.text = KeyBindings.menu_line("выбрать", "назад" if _page != Page.ROOT else ("отойти" if at_shard else "вернуться"))
 
 
 func _place_name(room: Room) -> String:
@@ -1366,7 +1362,7 @@ func _focus_first() -> void:
 		Page.MAP:
 			world_map.focus()
 		Page.SETTINGS:
-			_volume_up.grab_focus() if not _volume_up.disabled else _volume_down.grab_focus()
+			settings.open()
 		Page.LEVEL:
 			if not _confirm.disabled:
 				_confirm.grab_focus()
