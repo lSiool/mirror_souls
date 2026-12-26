@@ -61,6 +61,9 @@ jobs:
       - name: Разбор скриптов, проверки, наборы
         run: python3 tools/run_tests.py --jobs 2 --logs test-logs
 
+      - name: Интерфейс
+        run: python3 tools/run_tests.py --ui --jobs 2 --logs test-logs
+
       - name: Логи
         if: failure()
         uses: actions/upload-artifact@v4

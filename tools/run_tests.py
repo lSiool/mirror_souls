@@ -5,6 +5,7 @@
 остальные. Из корня проекта:
 
     python tools/run_tests.py                 всё быстрое: разбор скриптов, проверки, наборы
+    python tools/run_tests.py --ui            только интерфейс: меню, настройки, места сохранения
     python tools/run_tests.py --only save     один набор (можно несколько: --only save tokens)
     python tools/run_tests.py --part forest   одна часть сквозного теста: место игры (можно несколько)
     python tools/run_tests.py --changed       части мест, чьи комнаты изменены, и наборы, где они есть
@@ -12,6 +13,7 @@
     python tools/run_tests.py --jobs 4        наборы в несколько процессов
     python tools/run_tests.py --list          что есть
 
+Интерфейс (tests/suites/ui/) идёт отдельно: без --ui его не гоняют ни быстрый запуск, ни --legacy.
 Godot ищется так: --godot, переменная GODOT, обычные места (Windows автора, /opt/godot в облаке), PATH.
 Логи — в папке --logs (по умолчанию <temp>/oskolki_tests). Код выхода 0 — всё прошло.
 Только стандартная библиотека.
@@ -58,11 +60,10 @@ def find_godot(given):
     sys.exit("Не найден Godot: укажите --godot или переменную GODOT")
 
 
-def suites():
-    names = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "tests", "suites", "*_suite.gd"))):
-        names.append(os.path.basename(path)[: -len("_suite.gd")])
-    return names
+def suites(folder=""):
+    """Наборы: имя → файл. Игра — tests/suites, интерфейс — suites("ui")."""
+    found = sorted(glob.glob(os.path.join(ROOT, "tests", "suites", folder, "*_suite.gd")))
+    return {os.path.basename(path)[: -len("_suite.gd")]: path for path in found}
 
 
 def parts():
@@ -76,13 +77,15 @@ def parts():
 
 
 def changed_rooms():
-    """Комнаты, изменённые с последнего пуша, и задетые файлы вне комнат, от которых зависят правила игры."""
+    """Комнаты, изменённые с последнего пуша, задетые файлы вне комнат, от которых зависят правила игры, и задет ли интерфейс."""
     def git(*args):
         return subprocess.run(["git", "-C", ROOT] + list(args), capture_output=True, text=True, encoding="utf-8").stdout.splitlines()
     files = set(git("diff", "--name-only", "@{upstream}")) | set(git("ls-files", "--others", "--exclude-standard"))
     rooms = {os.path.basename(f)[:-5] for f in files if f.startswith("world/rooms/") and f.endswith(".tscn")}
     rules = sorted(f for f in files if f.endswith((".gd", ".tres")) and f.startswith(("actors/", "combat/", "systems/", "data/")))
-    return rooms, rules
+    screens = any(f.startswith(("ui/", "assets/ui/", "systems/save/", "systems/settings", "systems/key_bindings", "tests/suites/ui/"))
+                  for f in files)
+    return rooms, rules, screens
 
 
 def checks():
@@ -132,6 +135,7 @@ def show(result):
 def main():
     parser = argparse.ArgumentParser(description="Тесты «Осколков»: разбор скриптов, проверки, наборы")
     parser.add_argument("--only", nargs="+", metavar="ИМЯ", help="только эти наборы (без проверок-сцен)")
+    parser.add_argument("--ui", action="store_true", help="только интерфейс: tests/suites/ui")
     parser.add_argument("--part", nargs="+", metavar="МЕСТО", default=[], help="только эти части сквозного теста")
     parser.add_argument("--changed", action="store_true", help="только то, где есть изменённые комнаты")
     parser.add_argument("--legacy", action="store_true", help="ещё и все части сквозного теста")
@@ -141,25 +145,27 @@ def main():
     parser.add_argument("--list", action="store_true", help="показать наборы и выйти")
     args = parser.parse_args()
 
-    known = suites()
+    game, screens = suites(), suites("ui")
+    known = {**game, **screens}
     places = parts()
     if args.list:
         print("проверки: " + ", ".join(checks()))
-        print("наборы:   " + ", ".join(known))
+        print("наборы:   " + ", ".join(game))
+        print("интерфейс: " + ", ".join(screens))
         print("части:    " + ", ".join(places))
         return 0
-    wanted = args.only or ([] if args.part else known)
+    wanted = args.only or ([] if args.part else list(screens if args.ui else game))
     tours = list(places) if args.legacy else args.part
     if args.changed:
-        rooms, rules = changed_rooms()
+        rooms, rules, screens_met = changed_rooms()
         if rules:
             print("Задеты правила игры (%s…) — нужен --legacy." % ", ".join(rules[:3]))
         met = lambda text: any('&"%s"' % room in text for room in rooms)
         tours = [name for name, text in places.items() if met(text)]
         wanted = []
-        for name in known:
-            with open(os.path.join(ROOT, "tests", "suites", name + "_suite.gd"), encoding="utf-8") as file:
-                if met(file.read()):
+        for name, path in known.items():
+            with open(path, encoding="utf-8") as file:
+                if met(file.read()) or (screens_met and name in screens):
                     wanted.append(name)
         print("Комнаты: %s → %s" % (", ".join(sorted(rooms)) or "нет", ", ".join(wanted + tours) or "ничего"))
     lost = [name for name in tours if name not in places]
