@@ -10,6 +10,7 @@ const DIM := Color(0.5, 0.48, 0.45)
 const STRIP := Color(0.50, 0.17, 0.05, 0.34)
 const STRIP_LINE := Color(1.0, 0.62, 0.32, 0.85)
 const ART := "res://assets/ui/menu/%s.png"
+const FRAME := Rect2(150, 12, 1300, 831)
 
 static var _fonts := {}
 static var _strip_texture: GradientTexture2D
@@ -84,6 +85,41 @@ static func strip(parent: Node) -> Control:
 		elif part[0] == Control.PRESET_BOTTOM_WIDE:
 			line.offset_top = -1.5
 	return box
+
+
+## Окно в кованой раме (§8.12): затемнение, тлеющая рама, заголовок-картинка и линия под ним.
+static func frame(parent: Node, title: String) -> void:
+	var shade := ColorRect.new()
+	shade.color = Color(0.0, 0.0, 0.0, 0.55)
+	parent.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	image(parent, "panel", FRAME.position, FRAME.size)
+	var ember := image(parent, "panel_ember", FRAME.position, FRAME.size)
+	var smoulder := ShaderMaterial.new()
+	smoulder.shader = preload("res://effects/ui/smoulder.gdshader")
+	smoulder.set_shader_parameter(&"noise", smoke_noise())
+	ember.material = smoulder
+	image(parent, title, Vector2(540, 62), Vector2(520, 112))
+	image(parent, "divider", Vector2(470, 160), Vector2(660, 42))
+
+
+## Строка пояснения внизу окна и ряд подсказок под рамой.
+static func frame_note(parent: Node) -> Label:
+	var note := label(parent, "", 21, EMBER, 0.94)
+	note.position = Vector2(230, 710)
+	note.size = Vector2(1140, 34)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return note
+
+
+static func frame_hints(parent: Node) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.position = Vector2(0, 848)
+	row.size = Vector2(1600, 34)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+	return row
 
 
 static func key_cap(parent: Node, text: String) -> Label:

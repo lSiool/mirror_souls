@@ -7,7 +7,6 @@ extends Control
 
 signal closed
 
-const PANEL := Rect2(150, 12, 1300, 831)
 const LIST := Rect2(228, 284, 1150, 418)
 const TAB_X := 286.0
 const TAB_STEP := 270.0
@@ -50,18 +49,7 @@ var _reset_asked := false
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
-	var shade := ColorRect.new()
-	shade.color = Color(0.0, 0.0, 0.0, 0.55)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(shade)
-	MenuKit.image(self, "panel", PANEL.position, PANEL.size)
-	var ember := MenuKit.image(self, "panel_ember", PANEL.position, PANEL.size)
-	var smoulder := ShaderMaterial.new()
-	smoulder.shader = preload("res://effects/ui/smoulder.gdshader")
-	smoulder.set_shader_parameter(&"noise", MenuKit.smoke_noise())
-	ember.material = smoulder
-	MenuKit.image(self, "title_settings", Vector2(540, 62), Vector2(520, 112))
-	MenuKit.image(self, "divider", Vector2(470, 160), Vector2(660, 42))
+	MenuKit.frame(self, "title_settings")
 	var line := ColorRect.new()
 	line.color = Color(0.45, 0.36, 0.24, 0.35)
 	line.position = Vector2(250, 260)
@@ -78,16 +66,8 @@ func _ready() -> void:
 	_build_screen(_list(Section.SCREEN))
 	_build_controls(_list(Section.CONTROLS))
 	_build_game(_list(Section.GAME))
-	note = MenuKit.label(self, "", 21, MenuKit.EMBER, 0.94)
-	note.position = Vector2(230, 710)
-	note.size = Vector2(1140, 34)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hints = HBoxContainer.new()
-	_hints.position = Vector2(0, 848)
-	_hints.size = Vector2(1600, 34)
-	_hints.alignment = BoxContainer.ALIGNMENT_CENTER
-	_hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_hints)
+	note = MenuKit.frame_note(self)
+	_hints = MenuKit.frame_hints(self)
 	_sparks = MenuKit.burst()
 	add_child(_sparks)
 	Events.input_hints_changed.connect(_refresh_hints)

@@ -61,6 +61,8 @@ func _ready() -> void:
 	rooms.hud.fade.color.a = 1.0
 	var start := StartMenu.new()
 	start.info = {"room": &"chapel_yard", "age": 17.25, "seconds": 11520.0}
+	_fake_slots(player.stats)
+	start.slots = GameState.slots_info()
 	rooms.hud.add_child(start)
 	await _wait(0.3)
 	await _shot("start")
@@ -68,6 +70,13 @@ func _ready() -> void:
 	await _wait(0.3)
 	await _shot("start_settings")
 	start.settings.close()
+	start.open_slots(false)
+	await _wait(0.3)
+	await _shot("slots")
+	start.slots_screen.delete()
+	await _wait(0.1)
+	await _shot("slots_delete")
+	start.slots_screen.close()
 	start.open_credits()
 	start.credits.list.position.y = -330.0
 	await _wait(0.2)
@@ -79,6 +88,8 @@ func _ready() -> void:
 	await _wait(0.8)
 	await _shot("origin")
 	origin.queue_free()
+	for number in range(1, GameState.SLOTS + 1):
+		SaveStore.remove(GameState.slot_path(number))
 	print("snapshots: ", ProjectSettings.globalize_path(OUT))
 	get_tree().quit()
 
@@ -90,3 +101,23 @@ func _wait(time: float) -> void:
 func _shot(file: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/menu_%s.png" % [OUT, file])
+
+
+## Три персонажа для экрана «Загрузить» — в своих файлах, не в сохранении автора.
+func _fake_slots(stats: PlayerStats) -> void:
+	GameState.save_path = "user://ui_snapshot_save.sav"
+	GameState.saves_enabled = true
+	const HEROES := [[1, &"militia", 14, &"greatsword", &"chapel_yard", 41520.0, {PlayerStats.Param.STRENGTH: 7, PlayerStats.Param.VIGOR: 5}, 12480],
+		[2, &"villager", 9, &"staff", &"swamp", 18900.0, {PlayerStats.Param.MEMORY: 4, PlayerStats.Param.INTELLIGENCE: 5}, 860],
+		[4, &"villager", 2, &"dagger", &"village_square", 2640.0, {PlayerStats.Param.DEXTERITY: 2}, 95]]
+	for hero: Array in HEROES:
+		GameState.slot = hero[0]
+		GameState.apply_origin(HeroOrigin.by_id(hero[1]), stats)
+		GameState.weapon_id = hero[3]
+		GameState.play_seconds = hero[5]
+		GameState.echoes = hero[7]
+		stats.level = hero[2]
+		stats.points = (hero[6] as Dictionary).duplicate()
+		GameState.save_game({"room": hero[4], "position": Vector3.ZERO, "stats": stats.to_dict()})
+	GameState.saves_enabled = false
+	GameState.slot = 1

@@ -5,7 +5,7 @@
   водоразделом, правая половина — зеркало левой: справа на картинке рама сливается с фоном. Надписи убраны;
 - divider.png, tabline.png, knob.png — детали с картинки автора (№ 2);
 - *_mask.png — буквы белым по чёрному: mirror_souls (формы букв — mirror_souls.svg), oskolki — запасной русский
-  логотип, settings_title — заголовок «Настройки».
+  логотип, settings_title и load_title — заголовки «Настройки» и «Загрузить» (Constantia, снимок страницы).
 Пишет assets/ui/menu/*.png и art/ui_source/menu/oskolki_logo.png (в игру пока не идёт).
 Повторный запуск даёт те же файлы. Нужны PIL, numpy и scipy — они есть в питоне ComfyUI:
 "$MS_AI_ROOT/ComfyUI_windows_portable/python_embeded/python.exe" tools/ui/build_menu_art.py
@@ -216,4 +216,5 @@ if __name__ == "__main__":
     build_parts()
     old_silver("mirror_souls_mask.png", OUT / "logo_mirror_souls.png", 1032)
     old_silver("settings_title_mask.png", OUT / "title_settings.png", 1040, 1.45)
+    old_silver("load_title_mask.png", OUT / "title_load.png", 1040, 1.45)
     old_silver("oskolki_mask.png", SOURCE / "oskolki_logo.png", 1240)

@@ -115,13 +115,15 @@ func _ready() -> void:
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var resume := false
-	# Сохранение проверяется до меню: испорченное откладывается, игроку говорится, что с ним (§8.9).
-	GameState.probe_save()
 	while true:
+		# Сохранение проверяется до меню: испорченное откладывается, игроку говорится, что с ним (§8.9).
+		# «Продолжить» — персонаж, которым играли последним; кого и куда ещё — решает меню (GameState.slot).
+		GameState.pick_last_slot()
 		var menu := StartMenu.new()
 		menu.can_resume = GameState.can_resume()
 		menu.note = GameState.load_note
 		menu.info = GameState.save_info
+		menu.slots = GameState.slots_info()
 		hud.add_child(menu)
 		resume = await menu.chosen
 		menu.queue_free()
