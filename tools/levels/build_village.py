@@ -681,9 +681,9 @@ ch.box(d, "WorkLampHook", (6.75, 3.35, FRONT + 0.2), (0.03, 0.5, 0.03), "iron")
 ch.box(d, "WorkLamp", (6.75, 3.0, FRONT + 0.2), (0.16, 0.26, 0.16), "window")
 ch.light(d, "WorkLampLight", (6.8, 2.6, -0.7), (1.0, 0.62, 0.32), 1.5, 4.5)
 ch.light(d, "TableLight", (10.4, 2.7, -1.6), (1.0, 0.62, 0.32), 1.3, 4.5)
-# Зеркало правды (§8.14): старое, в чёрной железной раме, на стене к жилой части. Стекольщик глядит в него боком к камере.
-ch.box(d, "TruthMirrorFrame", (5.82, 1.62, -4.35), (0.8, 1.3, 0.08), "iron", rot=(0, 1.05, 0))
-ch.box(d, "TruthMirror", (5.863, 1.62, -4.325), (0.62, 1.1, 0.03), "moonpane", rot=(0, 1.05, 0))
+# Зеркало правды (§8.14): кованый складень в рост человека, в углу у жилой части. Стекольщик глядит в него боком к камере.
+ch.ext["truth_mirror"] = ("Script", "res://world/common/truth_mirror.gd")
+ch.node("TruthMirror", 'type="Node3D"', d, [f"position = Vector3(6.35, {FLOOR}, -4.75)", "rotation = Vector3(0, 0.7, 0)", 'script = ExtResource("truth_mirror")'])
 # Выжившие у костра: часовня стала убежищем
 ch.box(d, "CampWood", (18.5, 0.15, -1.7), (1.4, 0.3, 0.9), "wood_dark")
 ch.box(d, "CampFlame", (18.5, 0.6, -1.7), (0.6, 0.7, 0.3), "fire")

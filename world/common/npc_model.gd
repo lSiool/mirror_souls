@@ -19,7 +19,7 @@ const LOOKS := {
 		## Игровое время, с: первый уход, как часто и на сколько (автор, 2026-12-25: примерно 15 минут).
 		first = 1200.0, every = 3600.0, away = 900.0,
 		## Места по кругу, первое — главное. at — от Npc (x, z); yaw — куда лицом; turn — насколько поворачивается к герою;
-		## acts — свои клипы (CLIPS), times — сколько дел подряд, rest — сколько секунд стоит между ними.
+		## wakes — группа, которой достаётся stir(), когда он пришёл; acts — свои клипы (CLIPS), times — сколько дел подряд, rest — сколько секунд стоит между ними.
 		spots = [
 			## Сидит у горелки на краю стола и лепит фигурку.
 			{at = Vector2(0.0, -2.5), yaw = 1.2, turn = 0.6, sits = true, idle = &"Sitting_Idle", talk = &"Sitting_Talking",
@@ -28,7 +28,7 @@ const LOOKS := {
 			{at = Vector2(-2.8, -1.98), yaw = 0.25, turn = 1.1, idle = &"Idle", talk = &"Idle_Talking",
 				acts = [&"wipe_light", &"wipe_check"], times = [2, 4], rest = [0.0, 1.5]},
 			## Смотрит в зеркало правды (§8.14).
-			{at = Vector2(-3.27, -3.91), yaw = -2.092, turn = 2.6, idle = &"Idle", talk = &"Idle_Talking",
+			{at = Vector2(-2.965, -4.115), yaw = -2.442, turn = 2.6, wakes = &"truth_mirror", idle = &"Idle", talk = &"Idle_Talking",
 				acts = [&"mirror_goggles", &"mirror_touch"], times = [1, 2], rest = [1.0, 2.5]},
 		],
 		clips = "res://assets/characters/glassblower/clips/%s.glb",
@@ -281,6 +281,8 @@ func _process(delta: float) -> void:
 			if _hold <= 0.0:
 				state = State.HERE
 				_rest()
+				if spot.has("wakes"):
+					get_tree().call_group(spot.wakes, &"stir")
 		State.HOME:
 			if not is_away(look, GameState.play_seconds):
 				_set_home(false)

@@ -95,3 +95,17 @@ func body() -> void:
 	check(await until(NpcModel.State.HERE, 20.0), "дошёл до табурета и сел")
 	await frames(2)
 	check(man().enabled and man().model.position.distance_to(man().model.place(man().model.spot)) < 0.1, "с ним снова можно говорить")
+
+	print("-- Зеркало правды")
+	var mirror := get_tree().get_first_node_in_group(TruthMirror.GROUP) as TruthMirror
+	check(mirror != null and mirror._glass != null, "складень стоит в мастерской")
+	check(not mirror._stir, "пока к нему не подошли — обычное зеркало")
+	model = man().model
+	model._take_spot(2)
+	model._get_up(true)
+	check(await until(NpcModel.State.RETURNING) and await until(NpcModel.State.HERE, 20.0), "стекольщик подошёл к зеркалу")
+	check(mirror._stir != null and mirror._stir.is_running(), "зеркало откликнулось")
+	await seconds(TruthMirror.DELAY.y + 2.2)
+	check(mirror._material.get_shader_parameter("beyond") > 0.0, "за стеклом мгла")
+	await seconds(5.0)
+	check(is_zero_approx(mirror._material.get_shader_parameter("beyond")), "и снова обычное зеркало")
