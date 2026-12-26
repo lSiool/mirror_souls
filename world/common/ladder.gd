@@ -12,7 +12,9 @@ extends Area3D
 const LAYER_PLAYER := 1 << 1
 ## Просвет и первая перекладина, м. Те же числа — в tools/props/ladder и tools/characters/video2rig/hero_ladder.
 const RUNG := 0.4
-const FIRST_RUNG := 0.2
+const FIRST_RUNG := 0.4
+## Клипы сняты на лестнице с первой перекладиной в 0,2: на столько выше стоит герой у той же ступени.
+const START := FIRST_RUNG - 0.2
 ## Стойки от оси и плоскость лестницы: перед героем, а он — в REACH от неё.
 const RAIL_X := 0.29
 const DEPTH := -0.45
@@ -21,7 +23,7 @@ const REACH := 0.4
 const OVER_RISE := 1.2
 const EDGE := 0.46
 ## На этой высоте от низа (и через каждую RUNG) все четыре конечности стоят на перекладинах: так герой ловится в прыжке.
-const HANG := 0.23
+const HANG := START + 0.23
 const MODEL := "res://assets/props/ladder/prop_ladder_%s.glb"
 ## Материал по комнатам; остальные — деревенская, на верёвках.
 const ROOM_SKINS := {
@@ -81,7 +83,8 @@ func body_at(y: float) -> Vector3:
 
 ## С какой высоты от низа он перелезает через край: на ней ноги стоят на перекладинах, как в клипе.
 func over_from() -> float:
-	return maxf(snappedf(height - OVER_RISE, RUNG), 0.0)
+	# Посередине между двумя ступенями — с верхней: 0,01 решает за погрешность дробей.
+	return START + maxf(snappedf(height - OVER_RISE - START + 0.01, RUNG), 0.0)
 
 
 ## Ближайшая снизу высота, на которой можно повиснуть; ниже первой — −INF. Не выше места, откуда перелезают через край.
@@ -120,19 +123,34 @@ func _rebuild() -> void:
 	_build()
 
 
-## Кусок на перекладину: внизу Bottom и Last, вверху Top, между ними по кругу Mid5…Mid0.
+## Последняя перекладина и концы стоек — от низа.
+func last_rung() -> float:
+	return FIRST_RUNG + RUNG * (rungs() - 1)
+
+
+func rail_end() -> float:
+	return last_rung() + RUNG
+
+
+## Кусок на перекладину — по кругу Mid5…Mid0. Начало и конец — один и тот же кусок голых стоек (End): наверху он перевёрнут.
 func _build() -> void:
 	var room := owner.scene_file_path.get_file().get_basename() if owner else ""
 	var look: StringName = skin if skin != &"" else ROOM_SKINS.get(StringName(room), &"village")
 	var source := (load(MODEL % look) as PackedScene).instantiate()
 	var count := rungs()
 	for i in count:
-		var piece := "Top" if i == count - 1 else "Bottom" if i == 0 else "Last" if i == 1 else "Mid%d" % posmod(count - 2 - i, 6)
-		var mesh := MeshInstance3D.new()
-		mesh.mesh = (source.find_child(piece, true, false) as MeshInstance3D).mesh
-		mesh.position = Vector3(0.0, FIRST_RUNG + RUNG * i, DEPTH)
-		add_child(mesh)
+		_piece(source, "Mid%d" % posmod(count - 1 - i, 6), FIRST_RUNG + RUNG * i)
+	_piece(source, "End", FIRST_RUNG - RUNG * 0.5)
+	_piece(source, "End", last_rung() + RUNG * 0.5).rotation.z = PI
 	source.free()
+
+
+func _piece(source: Node, piece: String, y: float) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = (source.find_child(piece, true, false) as MeshInstance3D).mesh
+	mesh.position = Vector3(0.0, y, DEPTH)
+	add_child(mesh)
+	return mesh
 
 
 func _on_body_entered(body: Node3D) -> void:

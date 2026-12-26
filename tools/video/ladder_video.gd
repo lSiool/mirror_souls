@@ -1,6 +1,6 @@
 extends Node
 ## Видео лестницы в комнате игры: подъём, спуск, съезд по стойкам и переходы между ними; внизу кадра — что нажато.
-## room=… — комната (forest_wall), down — без подъёма, drop — только спрыгивания внизу, over — только верх, ladder=… — имя узла (первая), far — обычная камера игры, а не крупная.
+## room=… — комната (forest_wall), down — без подъёма, drop — только спрыгивания внизу, over — только верх, mount — только вход снизу, ladder=… — имя узла (первая), far — обычная камера игры, а не крупная.
 ##
 ##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/ladder_video.tscn -- room=forest_wall
 
@@ -54,6 +54,32 @@ func _ready() -> void:
 		await _wait(0.4)
 		await _hold(["jump"], 0.12)
 		await _hold(["move_up"], 1.2)
+		get_tree().quit()
+		return
+	if "mount" in args:
+		# Только вход снизу: с разбега, постояв вплотную, в прыжке с места и в прыжке с разбега.
+		var side := "move_right" if ladder.exit_dir > 0.0 else "move_left"
+		var run_up := Vector3(-ladder.exit_dir * 2.6, 0.1, 0.0)
+		for jump: bool in [false, true]:
+			_player.teleport(ladder.global_position + run_up)
+			await _wait(0.4)
+			Input.action_press(side)
+			while absf(_player.global_position.x - ladder.global_position.x) > (0.9 if jump else 0.3):
+				await get_tree().physics_frame
+			Input.action_release(side)
+			if jump:
+				Input.action_press("jump")
+				await _wait(0.08)
+				Input.action_release("jump")
+			await _hold(["move_up"], 1.7)
+			_player.teleport(ladder.global_position + run_up)
+			await _wait(0.3)
+			_player.teleport(ladder.global_position + Vector3(0.0, 0.1, 0.0))
+			await _wait(1.0)
+			if jump:
+				await _hold(["jump"], 0.12)
+			await _hold(["move_up"], 1.9)
+			await _wait(0.3)
 		get_tree().quit()
 		return
 	if "drop" in args:

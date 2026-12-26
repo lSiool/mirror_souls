@@ -90,6 +90,13 @@ const LADDER_OVER_TIME := 1.2
 const LADDER_OVER_AHEAD := 1.28
 const LADDER_OVER_FREE := 0.8
 const LADDER_OVER_GRIP := 0.38
+## Берётся за лестницу: клип Ladder_Mount с ходу, Ladder_Mount_Calm — если стоял у неё вплотную не меньше LADDER_CALM_AFTER.
+## Пойманная в прыжке — конец клипа с ходу: с доли LADDER_CATCH_AT, руки уже держат, тело подтягивается.
+const LADDER_MOUNT_TIME := 0.5
+const LADDER_CALM_TIME := 0.95
+const LADDER_CALM_AFTER := 0.4
+const LADDER_CALM_NEAR := 0.45
+const LADDER_CATCH_AT := 0.55
 const LADDER_HOP := 1.7
 const LADDER_LAND_TIME := 1.05
 ## Блок щитом дешевле блока оружием (§6.2).
@@ -290,6 +297,13 @@ var _catching := false
 ## Перелезает через край: доля пути 0…1 (−1 — нет), вверх или обратно, на лестницу.
 var ladder_over := -1.0
 var _over_up := true
+## Берётся за лестницу: доля клипа 0…1 (−1 — нет); calm — спокойно.
+var ladder_mount := -1.0
+var ladder_mount_calm := false
+## Ноги у чётной ступени: клип начинается с другой ноги.
+var ladder_mount_other := false
+var _mount_low := 0.0
+var _stood := 0.0
 var _over_ladder: Ladder
 var _over_edge := 0.0
 var _over_slip := 0.0
@@ -654,6 +668,7 @@ func _set_state(new_state: State) -> void:
 		ladder_drop = 0.0
 	if new_state != State.LADDER:
 		ladder_over = -1.0
+		ladder_mount = -1.0
 	_catching = false
 	if state == State.SLIDE:
 		_since_slide = 0.0
@@ -712,6 +727,7 @@ func _move_state(delta: float) -> void:
 	if absf(velocity.x) > stats.move_speed and signf(velocity.x) == signf(target):
 		accel = stats.momentum_decay
 	velocity.x = move_toward(velocity.x, target, accel * delta)
+	_stood = _stood + delta if on_floor and absf(velocity.x) < 0.1 else 0.0
 	if ladder_drop > 0.0:
 		_ladder_drop_step(x, on_floor, delta)
 	if _catching and _catch_ladder(on_floor, delta):
@@ -758,7 +774,8 @@ func _move_state(delta: float) -> void:
 		# Выше верха лестницы за неё не хватаются: над настилом, под которым стоит лестница,
 		# «вниз» в прыжке — это удар вниз, а не лазание (тайник часовни, 2026-11-11).
 		if on_floor:
-			_set_state(State.LADDER)
+			var near := absf(global_position.x - ladder.global_position.x) < LADDER_CALM_NEAR
+			_start_ladder_mount(global_position.y, 0.0, _stood > LADDER_CALM_AFTER and near and ladder.hurry <= 1.0)
 		else:
 			_catching = true
 	elif on_floor and Input.is_action_just_pressed("move_down") and _ladder_below() != null:
@@ -1771,6 +1788,11 @@ func _ladder_state(_delta: float) -> void:
 	if ladder == null:
 		_set_state(State.MOVE)
 		return
+	if ladder_mount >= 0.0:
+		if _jump_buffer <= 0.0:
+			_ladder_mount_step(_delta)
+			return
+		ladder_mount = -1.0
 	var v := Input.get_axis("move_down", "move_up")
 	var step := v * stats.mod(&"climb_speed", stats.ladder_speed) * ladder.hurry
 	var above := global_position.y - ladder.global_position.y
@@ -1856,14 +1878,42 @@ func _catch_ladder(on_floor: bool, delta: float) -> bool:
 	global_position.x = move_toward(global_position.x, ladder.global_position.x, 5.0 * delta)
 	if velocity.y > 0.0:
 		return false
-	var rung := ladder.hang_below(global_position.y)
-	if is_inf(rung) or global_position.y + velocity.y * delta > rung:
+	# Повиснув, просаживается и подтягивается к своей ступени: ловится чуть ниже неё.
+	var sag := Ladder.HANG * (1.0 - _mount_rise(LADDER_CATCH_AT))
+	var rung := ladder.hang_below(global_position.y + sag)
+	if is_inf(rung) or global_position.y + sag + velocity.y * delta > rung:
 		return false
 	_catching = false
-	global_position.y = rung
-	velocity = Vector3.ZERO
-	_set_state(State.LADDER)
+	_start_ladder_mount(rung - Ladder.HANG, LADDER_CATCH_AT, false)
 	return true
+
+
+## low — высота ног, с которой клип начинается (у пола — пол), from — с какой доли клипа.
+func _start_ladder_mount(low: float, from: float, calm: bool) -> void:
+	_set_state(State.LADDER)
+	ladder_mount = from
+	ladder_mount_calm = calm
+	ladder_mount_other = posmod(roundi((low - ladder.global_position.y) / Ladder.RUNG), 2) == 1
+	_mount_low = low
+	velocity = Vector3.ZERO
+	global_position.y = low + Ladder.HANG * _mount_rise(from)
+
+
+## Подъём героя по доле клипа; та же кривая вычтена из клипа (once_clip.py, rise).
+func _mount_rise(p: float) -> float:
+	return smoothstep(0.25, 1.0, p)
+
+
+func _ladder_mount_step(delta: float) -> void:
+	if ladder.side() != 0.0:
+		facing = ladder.side()
+	ladder_mount += delta * ladder.hurry / (LADDER_CALM_TIME if ladder_mount_calm else LADDER_MOUNT_TIME)
+	global_position.x = move_toward(global_position.x, ladder.global_position.x, 6.0 * delta)
+	# Скоростью, а не местом: стоящего без скорости move_and_slide прижимает обратно к полу.
+	var to := _mount_low + Ladder.HANG * _mount_rise(minf(ladder_mount, 1.0))
+	velocity = Vector3(0.0, maxf(to - global_position.y, 0.0) / delta, 0.0)
+	if ladder_mount >= 1.0:
+		ladder_mount = -1.0
 
 
 ## Отпустил лестницу у пола: спрыгивает на месте, спиной от неё.
@@ -2573,6 +2623,10 @@ func respawn(at: Vector3, guard := true) -> void:
 
 
 func teleport(at: Vector3) -> void:
+	# Перенесли посреди входа или схода — лестница не тянет обратно.
+	if state == State.LADDER:
+		_set_state(State.MOVE)
+	_catching = false
 	global_position = Vector3(at.x, at.y, 0.0)
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
