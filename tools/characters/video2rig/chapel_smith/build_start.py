@@ -1,7 +1,8 @@
 r"""Кузнец часовни для video2rig: модель игры в позе первого кадра, предметы кузни — в руках.
-  "$MS_BLENDER" -b --factory-startup --python build_start.py -- <chapel_smith.glb> <forge|helmet|knee|stump> <out.blend> [rig]
+  "$MS_BLENDER" -b --factory-startup --python build_start.py -- <chapel_smith.glb> <forge|helmet|knee|stump|grind> <out.blend> [rig]
 forge — стоит у наковальни, молот и клещи с раскалённой заготовкой; helmet — сидит, шлем на верстаке, молот сверху;
-knee, stump — правит шлем на колене или на низком чурбаке: удар сверху вниз, локоть у тела.
+knee, stump — правит шлем на колене или на низком чурбаке: удар сверху вниз, локоть у тела;
+grind — точит меч: круг между колен, правая нога на педали, меч плашмя на камне. Табурет — как в игре (0,49 м).
 Вместо чурбака и верстака — тонкие стойки той же высоты: иначе не видно ног. rig — для читателя: риг живой, фартук сидящего — ключом
 формы seat, клещи с заготовкой — один предмет Tongs. Потом export_rig.py -- --props Hammer,Tongs (сидя — Hammer,Helmet).
 Потом: blender/render_start.py -- --out <проект>/start --side right --margin 1.45 (молот в правой руке — вид справа)."""
@@ -43,6 +44,22 @@ def legs(angles):
         aim(s + 'UpLeg', s + 'Leg', (k * up[0], *up[1:]))
         aim(s + 'Leg', s + 'Foot', (k * low[0], *low[1:]))
         aim(s + 'Foot', s + 'ToeBase', (k * foot[0], *foot[1:]))
+
+
+def step(side, ankle, knee, toe):
+    """Нога: лодыжка — в точку, колено смотрит вдоль knee, носок — вдоль toe."""
+    sp.update()
+    a, b, c = (bone(side + n).head.copy() for n in ('UpLeg', 'Leg', 'Foot'))
+    up, low = (b - a).length, (c - b).length
+    way = Vector(ankle) - a
+    d = min(way.length, (up + low) * 0.995)
+    way.normalize()
+    out_way = (Vector(knee) - way * Vector(knee).dot(way)).normalized()
+    k = (up * up + d * d - low * low) / (2 * d)
+    joint = a + way * k + out_way * math.sqrt(max(up * up - k * k, 0))
+    aim(side + 'UpLeg', side + 'Leg', joint - a)
+    aim(side + 'Leg', side + 'Foot', a + way * d - joint)
+    aim(side + 'Foot', side + 'ToeBase', toe)
 
 
 def hammer(at, shaft, face, held):
@@ -93,15 +110,41 @@ else:
     sp.lift(0, 0.12)
     st = model('Stool', str(PROPS / 'stool/prop_stool.glb'), 1, Matrix())
     zs = [v.co.z for v in st.data.vertices]
-    top = bone('Hips').head.z - 0.10
+    top = 0.49 if scene == 'grind' else bone('Hips').head.z - 0.10
     print('таз', round(bone('Hips').head.z, 3), 'сиденье', round(top, 3), 'в игре', SEAT)
-    st.data.transform(Matrix.Translation((0, bone('Hips').head.y + 0.02, 0)) @ Matrix.Scale(top / (max(zs) - min(zs)), 4)
+    st.data.transform(Matrix.Translation((0, bone('Hips').head.y + (0.08 if scene == 'grind' else 0.02), 0)) @ Matrix.Scale(top / (max(zs) - min(zs)), 4)
                       @ Matrix.Translation((0, 0, -min(zs))))
     rotate('Spine', (1, 0, 0), math.radians(8))
     rotate('Spine1', (0, 0, 1), math.radians(12))
     rotate('Head', (0, 0, 1), math.radians(14))
     rotate('Head', (1, 0, 0), math.radians(16))
-    if scene == 'helmet':
+    if scene == 'grind':
+        rotate('Spine', (1, 0, 0), math.radians(24))
+        rotate('Spine1', (0, 0, 1), math.radians(-7))       # корпус прямо к кругу
+        rotate('Head', (0, 0, 1), math.radians(-12))
+        rotate('Head', (1, 0, 0), math.radians(-6))
+        wheel = Vector((0.0, -0.68, 0.644))
+        place = Matrix.Translation((-0.07, wheel.y, 0)) @ Matrix.Rotation(math.radians(-90), 4, 'Z')
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=SMITHY % 'grindstone')
+        for o in set(bpy.data.objects) - before:
+            o.matrix_world = place @ o.matrix_world
+        bpy.context.view_layer.update()
+        step('Right', (-0.36, -0.40, 0.15), (-0.55, -1, 0.3), (-0.10, -1, -0.42))
+        step('Left', (0.40, -0.40, 0.135), (0.55, -1, 0.3), (0.25, -1, -0.45))
+        a = math.radians(52)                                # где меч касается круга: градусов над горизонтом, со стороны кузнеца
+        out_way, along = Vector((0, math.cos(a), math.sin(a))), Vector((0, -math.sin(a), math.cos(a)))
+        tip = Vector((0.98, -0.10, 0.10)).normalized()      # меч: остриё — к левой руке
+        flat = (out_way - tip * out_way.dot(tip)).normalized()
+        long = 0.95
+        middle = wheel + out_way * (0.26 + 0.012 * long) - tip * 0.10 * long
+        model('Sword', SMITHY % 'sword', long, Matrix.Translation(middle) @ Matrix((-tip, flat, (-tip).cross(flat))).transposed().to_4x4())
+        hold('Right', middle + Vector((0, -0.055, -0.02)), 0.335 * long, tip, (0.0, -0.80, -0.55), (-0.9, 0.5, -0.5))
+        spot = middle + tip * 0.37 * long + flat * 0.02
+        reach('Left', spot - along * 0.095 + flat * 0.055, (0.9, 0.5, -0.5))
+        _, _, n = hand('Left', along, -flat)
+        curl('Left', n, (20, 18, 12))
+    elif scene == 'helmet':
         x, y = HELMET_X, bone('Hips').head.y - 0.60
         stand(y, TABLE, 0.13, x)
         scale = 0.37
@@ -141,9 +184,10 @@ else:
         shaft = Vector((0.78, -0.52, 0))
         shaft = shaft - out_way * shaft.dot(out_way)
         held = 0.28
-    face = spot + out_way * (0.181 * HAMMER + 0.004)
-    at, u = hold('Right', face, HAMMER * (0.9 - held), shaft, (0.5, 0.35, -0.75), (-0.9, 0.5, -0.7) if scene == 'helmet' else (-0.30, 0.6, -1.0))
-    hammer(at, u, out_way, held)
+    if scene != 'grind':
+        face = spot + out_way * (0.181 * HAMMER + 0.004)
+        at, u = hold('Right', face, HAMMER * (0.9 - held), shaft, (0.5, 0.35, -0.75), (-0.9, 0.5, -0.7) if scene == 'helmet' else (-0.30, 0.6, -1.0))
+        hammer(at, u, out_way, held)
     if not RIG:
         sp.drape(rest, (0.40, 1.00), 0.36, (0.84, 0.96), front=-0.02, belly=0.07)
 if RIG and scene == 'forge':

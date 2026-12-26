@@ -1,12 +1,14 @@
 r"""Предметы кузнеца в руках: молот, клещи с заготовкой, шлем — твёрдо в кисти, а в конце удара — ровно там, где стоят в начале клипа.
 
-  "$MS_BLENDER" -b <сцена с движением.blend> --python hold_tools.py -- <проект>/rig/rig.json <выход.blend> [near=0.06,0.18] [heat=<heat.npy>] [cut=<кадров>] [feet]
+  "$MS_BLENDER" -b <сцена с движением.blend> --python hold_tools.py -- <проект>/rig/rig.json <выход.blend> [near=0.06,0.18] [heat=<heat.npy>] [path=<path.npy>] [cut=<кадров>] [feet]
 
 Сцена — *_rig.blend после close_ends.py и import_motion.py (24 к/с); место предметов в первом кадре — в их свойстве start (`START` ниже). Что делает:
 1. предмет привязан к кисти по стартовой позе; куда смотрит рукоять, поправляет прочитанный предмет — кисть по ролику видна хуже;
 2. стартовая поза клипа — это касание (молот на заготовке или у шлема, заготовка на наковальне, шлем на столе), поэтому
    предмет, подошедший к своему началу ближе near, доводится точно до него: чтение ошибается на сантиметры, а удар должен попадать.
    heat — замер раскалённой заготовки (heat.py): клещи идут по ней, молот бьёт в неё, где бы она ни лежала;
+   path — путь молота по точкам ролика (hammer_path.py): вместо прочитанного предмета, у которого концы путаются;
+   на замахе молот держится не ближе CLEAR от головы и волос;
 3. feet — стоит на месте: стопы как в стартовой позе, ноги сгибаются под тазом.
    near — с какого расстояния стоит точно и с какого начинает доводиться, м; сдвиг берёт на себя рука, локоть — в своей плоскости.
 """
@@ -33,6 +35,10 @@ HEAT = next((np.load(x[5:]) for x in a if x.startswith('heat=')), None)
 CUT = next((int(x[4:]) for x in a if x.startswith('cut=')), None)    # то же число, что у close_ends.py
 if CUT and HEAT is not None:
     HEAT = HEAT[:CUT]
+PATH = next((np.load(x[5:]) for x in a if x.startswith('path=')), None)
+if CUT and PATH is not None:
+    PATH = PATH[:CUT]
+CLEAR = 0.20
 PX = 2.3085767 / 640                            # метров в пикселе ролика (start/cameras.json, ortho_width)
 BAR = Vector((0.16, -0.58, 0.959)), Vector((-0.14, -0.58, 0.959))    # заготовка в первом кадре: у губок и свободный конец
 LEAVE = (0.86, 0.6, 0.32, 0.12)
@@ -97,6 +103,28 @@ for n, o in tools.items():
     info[n].update(axis=m0.to_3x3().inverted() @ ax, tip=m0.inverted() @ c)
 arm.animation_data.action = act
 arm.animation_data.action_slot = act.slots[0]
+
+
+def strikes(tip):
+    """Кадры ударов: боёк летел вниз и встал."""
+    v = np.diff(tip[:, 2])
+    return [k for k in range(2, len(tip) - 2) if min(v[k - 1], v[k - 2]) < -0.10 and v[k] > -0.03 and v[k - 1] < v[k] - 0.05]
+
+
+def smooth_between(x, marks, sigma):
+    """Сгладить, не размывая удары: каждый кусок между ними — отдельно, концы кусков на месте."""
+    x = np.array(x, float)
+    edges = [0, *marks, len(x) - 1]
+    out = x.copy()
+    for p, q in zip(edges, edges[1:]):
+        n = q - p + 1
+        if n < 4:
+            continue
+        seg = x[p:q + 1]
+        pad = min(12, n - 1)
+        big = np.concatenate([2 * seg[0] - seg[pad:0:-1], seg, 2 * seg[-1] - seg[-2:-2 - pad:-1]])
+        out[p:q + 1] = smooth(big, sigma)[pad:pad + n]
+    return out
 
 
 def set_limb(side, target, f, names=('Arm', 'ForeArm', 'Hand'), bend=None):
@@ -169,6 +197,21 @@ if HEAT is not None:
     bar = home + (bar - home) * ease(k)[:, None]
     bar = smooth(bar, 1.0)
 
+# локоть — как в движении, но без дрожи чтения
+elbow = {}
+for s in ('Left', 'Right'):
+    p = []
+    for f in FR:
+        sc.frame_set(f)
+        p.append((bone(s + 'ForeArm').head - (bone(s + 'Arm').head + bone(s + 'Hand').head) / 2).normalized())
+    elbow[s] = [Vector(v) for v in smooth(p, 2.0)]
+
+skull = None
+if PATH is not None:
+    body = max((o for o in bpy.data.objects if o.type == 'MESH' and o.find_armature() == arm or o.parent == arm and o.type == 'MESH'), key=lambda o: len(o.data.vertices))
+    group = body.vertex_groups['mixamorig_Head'].index
+    skull = [v.index for v in body.data.vertices if any(g.group == group and g.weight > 0.6 for g in v.groups)][::6]
+
 for n, o in tools.items():
     side, m0 = HELD[n], m0s[n]
     hand = []
@@ -191,6 +234,42 @@ for n, o in tools.items():
     fix = smooth(fix, 1.5)
     ramp = np.clip(np.minimum(np.arange(T) / 8, (T - 1 - np.arange(T)) / 12), 0, 1)
     fix *= ease(ramp)[:, None]
+    led = None
+    if PATH is not None and n == 'Hammer':     # кисть и направление — по ролику; крен — кратчайший поворот от начала
+        q0, off_inv = m0.to_quaternion(), off[n].inverted()
+        way0 = Vector(PATH[0, 3:])
+        spots = np.concatenate([PATH, np.repeat(PATH[-1:], max(T - len(PATH), 0), 0)])[:T]
+        spots[:, :3] += np.array((m0 @ off_inv).translation) - spots[0, :3]
+        back = ease(np.clip((T - 1 - np.arange(T)) / 14, 0, 1))[:, None]
+        spots = spots[0] + (spots - spots[0]) * back
+        marks = strikes(spots[:, :3] + spots[:, 3:] * 0.43)
+        spots = smooth_between(spots, marks, 1.1)
+        print('Hammer: удары, кадры', marks)
+
+        def place(p, d):
+            q = way0.rotation_difference(Vector(d)) @ q0
+            m = Matrix.LocRotScale(Vector(), q, m0.to_scale())
+            m.translation = Vector(p) - (m @ off_inv).translation
+            return m
+        led = [place(p[:3], p[3:]) for p in spots]
+        # не ближе CLEAR к голове: сколько не хватает — вправо и вперёд, плавно
+        lack = np.zeros(T)
+        from mathutils.kdtree import KDTree
+        probe = [v.co for v in o.data.vertices][::40]
+        for k, f in enumerate(FR):
+            sc.frame_set(f)
+            ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            tree = KDTree(len(skull))
+            for i in skull:
+                tree.insert(ev.matrix_world @ ev.data.vertices[i].co, i)
+            tree.balance()
+            lack[k] = max(0, CLEAR - min(tree.find(led[k] @ v)[2] for v in probe))
+        wide = np.array([lack[max(k - 4, 0):k + 5].max() for k in range(T)])
+        push = smooth(wide[:, None], 2.0)[:, 0]
+        for k in marks:
+            push[k:k + 9] *= ease(np.clip((np.arange(len(push[k:k + 9])) - 4) / 5, 0, 1))    # к удару — на место
+        print(f'Hammer: ближе {CLEAR} м к голове — кадров {(lack > 0).sum()}, отведён до {push.max() * 100:.0f} см')
+        led = [place(p[:3] + np.array((-0.9, -0.45, 0.0)) * push[k], p[3:]) for k, p in enumerate(spots)]
     # 2. притяжение к началу; у молота место касания едет вместе с заготовкой
     dist, goal, home = [], [], []
     for k in range(T):
@@ -198,7 +277,7 @@ for n, o in tools.items():
         turn = Matrix.Rotation(v.length, 4, v.normalized()) if v.length > 1e-6 else Matrix()
         p = hand[k].translation
         h = Matrix.Translation(p) @ turn @ Matrix.Translation(-p) @ hand[k]
-        m = h @ off[n]
+        m = led[k] if led else h @ off[n]
         there = m0
         if bar is not None and n == 'Hammer':
             spot = [Vector(b[:3]).lerp(Vector(b[3:]), HIT) for b in (bar[k], bar[0])]
@@ -236,7 +315,7 @@ for n, o in tools.items():
         m = m @ Matrix.Diagonal((*m0.to_scale(), 1))
         m.translation = tip - m.to_3x3() @ info[n]['tip']
         sc.frame_set(f)
-        short = max(short, set_limb(side, m @ off[n].inverted(), f))
+        short = max(short, set_limb(side, m @ off[n].inverted(), f, bend=elbow[side][k]))
     runs = [(i, j) for i, j in zip(np.flatnonzero(np.diff(np.r_[0, w > 0.98]) == 1), np.flatnonzero(np.diff(np.r_[w > 0.98, 0]) == -1))]
     print(f'{n}: поправка кисти, град., обычно {np.median(sizes):.0f}, до {max(sizes):.0f}; касания, кадры {[(int(i), int(j)) for i, j in runs]}; '
           f'дальше всего {max(dist):.2f} м; не дотянулся, см {short * 100:.1f}')
