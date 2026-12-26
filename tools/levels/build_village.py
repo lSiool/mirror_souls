@@ -646,8 +646,9 @@ SX, SFLOOR = -23.9, 0.12                    # середина дома с на�
 # вполоборота к герою; верстак в глубине. На обоих сидячих местах — свой табурет.
 SMITH = (SX + 3.1, -4.43)                   # за наковальней, лицом к герою
 STUMP = (SX + 1.35, -3.45)                  # чурбак, на нём шлем
+BENCH = (SX + 4.2, -6.34)                   # кузнец за верстаком: шлем — слева от него, у заднего края стола
 STONE, STONE_YAW = (SX + 4.95, -3.5), 55    # точило у правого столба, градусы от камеры
-GRIND, GRIND_YAW = (SX + 4.42, -3.9), 35    # кузнец за точилом, ближе к середине навеса (автор); вполоборота к герою
+GRIND, GRIND_YAW = (SX + 3.1 + 1.333, -3.947), 55    # кузнец за точилом, ближе к середине навеса (автор): к камню — ровно как в съёмке (build_start.py)
 SMITH_SEAT, SEAT_BACK = 0.49, 0.21          # высота табурета (выше — таз тонет в сиденье); насколько он позади точки кузнеца
 ch.smithy(d, "SmithHouse", "house", (SX, -0.06, -5.7), 12.5)
 ch.smithy(d, "SmithForge", "forge", (SX - 0.42, SFLOOR, -5.76), 3.5, (-20, 0, 0))
@@ -656,9 +657,9 @@ ch.smithy(d, "AnvilBlock", "block", (SMITH[0], SFLOOR, -3.85), 0.783)
 ch.smithy(d, "Anvil", "anvil", (SMITH[0], 0.632, -3.85), 1.0)
 ch.smithy(d, "SmithTable", "table", (SX + 4.75, SFLOOR, -5.5), 1.58, (84, 0, 0))
 ch.smithy(d, "HelmetBlock", "block", (STUMP[0], SFLOOR, STUMP[1]), 0.3, tall=2.54)
-ch.smithy(d, "SmithHelmet", "helmet", (STUMP[0], SFLOOR + 0.5, STUMP[1]), 0.37, (-12, 0, 0))
+# Шлемы и молоты у чурбака и на верстаке ставит сам кузнец (NpcModel.LOOKS.tools): он их берёт
 ch.prop(d, "StumpStool", "stool", (STUMP[0] - 0.06, SFLOOR, STUMP[1] - 0.5 - SEAT_BACK), SMITH_SEAT, rot=0.0)
-ch.smithy(d, "SmithHammer", "hammer", (SX + 4.35, 1.01, -5.45), 0.55, (35, 90, 0), mid=True)
+ch.prop(d, "BenchStool", "stool", (BENCH[0], SFLOOR, BENCH[1] - SEAT_BACK), SMITH_SEAT, rot=0.0)
 ch.smithy(d, "SmithSword", "sword", (SX + 4.95, 1.0, -5.4), 0.95, (6, 0, 0))
 # Точило — модель автора из Tripo (tools/props/smith/build_grindstone.py); крутит Grindstone
 ch.smithy(d, "Grindstone", "grindstone", (STONE[0], SFLOOR, STONE[1]), 1.0, (STONE_YAW - 90, 0, 0))
@@ -666,6 +667,9 @@ ch.ext["grindstone_turn"] = ("Script", "res://world/common/grindstone.gd")
 ch.nodes[-1] += '\nscript = ExtResource("grindstone_turn")'
 ch.prop(d, "StoneStool", "stool", (GRIND[0] - SEAT_BACK * math.sin(math.radians(GRIND_YAW)), SFLOOR, GRIND[1] - SEAT_BACK * math.cos(math.radians(GRIND_YAW))),
         SMITH_SEAT, rot=math.radians(GRIND_YAW))
+# Свеча на верстаке (автор, 2026-12-27): у верстака темнее, чем у горна
+ch.node("BenchCandle", 'type="Node3D"', d, [f"position = Vector3({SX + 4.95:.2f}, 0.98, -5.75)", 'script = ExtResource("table_candle")'])
+ch.ext["table_candle"] = ("Script", "res://world/common/table_candle.gd")
 # Инструменты — на втором столбе за верстаком, повёрнуты к кузнецу
 ch.smithy(d, "ToolBeam", "toolbeam", (SX + 5.25, 1.62, -6.0), 1.36, (-42, 0, 0), mid=True)
 # Бочка с оружием — его товар, не ломается; у неё лавка (SmithCounter)

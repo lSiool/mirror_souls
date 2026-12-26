@@ -1,7 +1,7 @@
 class_name Grindstone
 extends Node3D
 ## Точило кузнеца (assets/props/smith/prop_smith_grindstone.glb, tools/props/smith/build_grindstone.py): колесо с кривошипом,
-## тяга и педаль связаны — задан поворот колеса, остальное встаёт само. Крутит тот, кто за ним работает.
+## тяга и педаль связаны — задан поворот колеса, остальное встаёт само. Крутит тот, кто за ним работает (NpcModel, по группе grindstone).
 
 ## Поворот колеса, рад: 0 — палец кривошипа внизу, педаль нажата.
 @export var turn := 0.0:
@@ -21,6 +21,7 @@ var _arm := 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"grindstone")
 	_wheel = get_node(^"Wheel")
 	_rod = get_node(^"Rod")
 	_treadle = get_node(^"Treadle")

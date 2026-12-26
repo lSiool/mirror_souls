@@ -1,9 +1,9 @@
 r"""Занятие жителя (стекольщик, кузнец) -> клип для игры: кости и предметы в руках (узлы <Имя>Grip), отдельно — сами предметы.
 
-  "$MS_BLENDER" -b <сцена с движением.blend> --python game_clips.py -- <проект>/rig/rig.json <клип.glb> <Имя> [предметы.glb] [x,y]
+  "$MS_BLENDER" -b <сцена с движением.blend> --python game_clips.py -- <проект>/rig/rig.json <клип.glb> <Имя> [предметы.glb] [x,y] [Hammer=HelmetHammer]
 
 Сцена: для склянки — после hold_flask.py, у кузнеца — после hold_tools.py, для остальных — после import_motion.py (24 к/с). x,y — сдвиг всей фигуры по полу
-(таз сидящего — над табуретом игры). Предметы.glb — сетки с началом в точке хвата, как у узлов Grip.
+(таз сидящего — над табуретом игры). Меч точила (FREE) идёт своей дорожкой, поворот колеса — узел TurnGrip. Имя=Новое — узел хвата под другим именем: у места свой молот. Предметы.glb — сетки с началом в точке хвата, как у узлов Grip.
 """
 import json
 import sys
@@ -15,11 +15,13 @@ a = sys.argv[sys.argv.index('--') + 1:]
 rig, out, name = a[:3]
 props = next((x for x in a[3:] if x.endswith('.glb')), None)
 shift = Vector([float(x) for x in next((x for x in a[3:] if ',' in x), '0,0').split(',')] + [0])
+NEW = dict(x.split('=') for x in a[3:] if '=' in x)
 SETS = {'Flask': ('LeftHand', ('Flask', 'FlaskNeck', 'FlaskLip')),
         'Rod': ('LeftHand', ('Rod', 'FigureBody', 'FigureHead', 'FigureTail', 'FigureHot')),
         'Tweezers': ('RightHand', ('Tweezers0', 'Tweezers1')),
-        'Hammer': ('RightHand', ('Hammer',)), 'Tongs': ('LeftHand', ('Tongs',)), 'Helmet': ('LeftHand', ('Helmet',))}
-HAVE = {'Hammer': ('smith/prop_smith_hammer.glb', 0.55), 'Helmet': ('smith/prop_smith_helmet.glb', 0.37)}    # сетка уже есть в игре: печатается, где она относительно узла Grip
+        'Hammer': ('RightHand', ('Hammer',)), 'Tongs': ('LeftHand', ('Tongs',)), 'Helmet': ('LeftHand', ('Helmet',)), 'Sword': ('RightHand', ('Sword',))}
+FREE = ('Sword',)                               # проворачивается в кулаке: дорожка — по самому предмету, а не по кисти
+HAVE = {'Hammer': ('smith/prop_smith_hammer.glb', 0.55), 'Helmet': ('smith/prop_smith_helmet.glb', 0.37), 'Sword': ('smith/prop_smith_sword.glb', 0.95)}    # сетка уже есть в игре: печатается, где она относительно узла Grip
 sc = bpy.context.scene
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 body = max((o for o in bpy.data.objects if o.type == 'MESH' and o.find_armature()), key=lambda o: len(o.data.vertices))
@@ -36,7 +38,7 @@ move = Matrix.Translation(shift - Vector((0, 0, floor)))
 print('пол', round(floor, 3), 'таз', [round(x, 3) for x in move @ (arm.matrix_world @ bone('Hips').head)])
 grips = []
 for key, (hand, parts) in SETS.items():
-    if parts[0] not in bpy.data.objects:
+    if any(p not in bpy.data.objects for p in parts):   # Rod есть и у точила
         continue
     h0 = arm.matrix_world @ bone(hand).matrix
     # точка хвата в стартовой позе; предметы сцены стоят по ней (у склянки — привязаны к кисти в той же позе)
@@ -89,15 +91,26 @@ if props:
 
 empties = []
 for key, *_ in grips:
-    e = bpy.data.objects.new(key + 'Grip', None)
+    e = bpy.data.objects.new(NEW.get(key, key) + 'Grip', None)
     sc.collection.objects.link(e)
     e.rotation_mode = 'QUATERNION'
     empties.append(e)
+# точило (grind_hold.py): поворот колеса — в x узла TurnGrip, его берёт Grindstone.turn
+wheel = next((o for o in bpy.data.objects if 'turn' in o), None)
+if wheel:
+    spin = bpy.data.objects.new('TurnGrip', None)
+    sc.collection.objects.link(spin)
 hips = bone('Hips')
 rows = []
 for f in range(f0, f1 + 1):
     sc.frame_set(f)
-    rows.append((hips.matrix.copy(), [arm.matrix_world @ bone(h).matrix @ off for _, h, off, *_ in grips]))
+    rows.append((hips.matrix.copy(), [obs[0].matrix_world @ mats[0].inverted() @ t0 if key in FREE else arm.matrix_world @ bone(h).matrix @ off
+                                      for key, h, off, t0, obs, mats in grips]))
+    if wheel:
+        spin.location = (wheel['turn'], 0, 0)
+        spin.keyframe_insert('location', frame=f)
+if wheel:
+    empties.append(spin)
 last = [None] * len(grips)
 for f, (h, gs) in zip(range(f0, f1 + 1), rows):
     sc.frame_set(f)

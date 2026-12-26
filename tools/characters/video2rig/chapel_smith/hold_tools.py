@@ -1,6 +1,6 @@
 r"""Предметы кузнеца в руках: молот, клещи с заготовкой, шлем — твёрдо в кисти, а в конце удара — ровно там, где стоят в начале клипа.
 
-  "$MS_BLENDER" -b <сцена с движением.blend> --python hold_tools.py -- <проект>/rig/rig.json <выход.blend> [near=0.06,0.18] [heat=<heat.npy>] [path=<path.npy>] [cut=<кадров>] [slow=25-31+2] [show=-42,-15,18] [hand] [feet]
+  "$MS_BLENDER" -b <сцена с движением.blend> --python hold_tools.py -- <проект>/rig/rig.json <выход.blend> [near=0.06,0.18] [heat=<heat.npy>] [path=<path.npy>] [cut=<кадров>] [slow=25-31+2] [show=-42,-15,18] [lean=40,48,78,86:-10,20,25] [hand] [feet]
 
 Сцена — *_rig.blend после close_ends.py и import_motion.py (24 к/с); место предметов в первом кадре — в их свойстве start (`START` ниже). Что делает:
 1. предмет привязан к кисти по стартовой позе; куда смотрит рукоять, поправляет прочитанный предмет — кисть по ролику видна хуже;
@@ -11,6 +11,7 @@ r"""Предметы кузнеца в руках: молот, клещи с з�
    на замахе молот держится не ближе CLEAR от головы и волос;
    hand — молот целиком идёт за прочитанной кистью, как у Безмолвного Кузнеца: без пути и без поправки направления;
    show — шлем в поднятой руке повёрнут на столько градусов вокруг Z, X, Y: чтение видит у него одну точку, поворот взят с ролика глазами;
+   lean — шлем на чурбаке наклонён рукой: кадры «начал, наклонил, повёл назад, вернул» и градусы вокруг Z, X, Y;
    slow — отрезок клипа растянуть на столько кадров (автор: рука опускалась слишком резко);
 3. feet — стоит на месте: стопы как в стартовой позе, ноги сгибаются под тазом.
    near — с какого расстояния стоит точно и с какого начинает доводиться, м; сдвиг берёт на себя рука, локоть — в своей плоскости.
@@ -43,6 +44,8 @@ if CUT and PATH is not None:
     PATH = PATH[:CUT]
 CLEAR = 0.20
 SHOW = [float(x) for x in next((x[5:] for x in a if x.startswith('show=')), '').split(',') if x]
+LEAN = next((x[5:].split(':') for x in a if x.startswith('lean=')), None)
+LEAN = [[float(y) for y in x.split(',')] for x in LEAN] if LEAN else None
 PX = 2.3085767 / 640                            # метров в пикселе ролика (start/cameras.json, ortho_width)
 BAR = Vector((0.16, -0.58, 0.959)), Vector((-0.14, -0.58, 0.959))    # заготовка в первом кадре: у губок и свободный конец
 LEAVE = (0.86, 0.6, 0.32, 0.12)
@@ -163,6 +166,23 @@ def set_limb(side, target, f, names=('Arm', 'ForeArm', 'Hand'), bend=None):
         pb.rotation_mode = 'QUATERNION'
         pb.keyframe_insert('rotation_quaternion', frame=f)
     return short
+
+
+def lean_shoulder(side, target, f, most=math.radians(28)):
+    """Рука коротка — плечо подаётся за ней: иначе кисть не достаёт и тянет предмет за собой в воздух."""
+    sh, up, fo, ha = (bone(side + n) for n in ('Shoulder', 'Arm', 'ForeArm', 'Hand'))
+    goal = arm.matrix_world.inverted() @ target.translation
+    reach = ((fo.head - up.head).length + (ha.head - fo.head).length) * 0.985
+    s, u = sh.head.copy(), up.head - sh.head
+    axis = u.cross(goal - s).normalized()
+    turn = next((x for x in np.linspace(0, most, 57) if (goal - s - Matrix.Rotation(x, 3, axis) @ u).length <= reach), most)
+    m = (Matrix.Rotation(turn, 3, axis) @ sh.matrix.to_3x3()).to_4x4()
+    m.translation = s
+    sh.matrix = m
+    upd()
+    sh.rotation_mode = 'QUATERNION'
+    sh.keyframe_insert('rotation_quaternion', frame=f)
+    return math.degrees(turn)
 
 
 if 'feet' in a:
@@ -288,6 +308,20 @@ for n, o in tools.items():
             m = (q.to_matrix() @ h0.to_3x3()).to_4x4()
             m.translation = hand[k].translation
             led.append(m @ off[n])
+    if n == 'Helmet' and LEAN:
+        (p0, p1, p2, p3), deg3 = LEAN
+        low = min((m0 @ v.co for v in o.data.vertices), key=lambda v: v.z).z
+        base = sum((m0 @ v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)
+        base.z = low
+        led = []
+        for k in range(T):
+            t = ease(float(np.interp(k, (p0, p1, p2, p3), (0, 1, 1, 0))))
+            q = Quaternion()
+            for axis, deg in zip(((0, 0, 1), (1, 0, 0), (0, 1, 0)), deg3):
+                q = q @ Quaternion(axis, math.radians(deg) * t)
+            m = Matrix.Translation(base) @ q.to_matrix().to_4x4() @ Matrix.Translation(-base) @ m0
+            m.translation.z += low - min((m @ v.co).z for v in o.data.vertices)      # стоит на чурбаке ребром, а не в нём
+            led.append(m)
     # 2. притяжение к началу; у молота место касания едет вместе с заготовкой
     dist, goal, home = [], [], []
     for k in range(T):
@@ -317,6 +351,8 @@ for n, o in tools.items():
         goal.append(m)
     w = np.array([1 - ease(min(max((d - NEAR[0]) / (NEAR[1] - NEAR[0]), 0), 1)) for d in dist])
     w = np.maximum(w, 1 - ease(ramp))
+    if n == 'Helmet' and LEAN:
+        w[:] = 0
     lift = np.zeros(T)
     if n == 'Hammer':                          # после удара отходит за LEAVE кадров, а не прыгает; уходит вниз — сперва над железом
         hit = w > 0.98
@@ -325,7 +361,7 @@ for n, o in tools.items():
                 if k > j and hit[k - j - 1] and not hit[k - j:k + 1].any() and part > w[k]:
                     lift[k] = 0.10 * (1 - part) if (goal[k] @ info[n]['tip']).z < (home[k] @ info[n]['tip']).z else 0
                     w[k] = part
-    short = 0
+    short, leans = 0, []
     for k, f in enumerate(FR):
         m = goal[k].to_quaternion().slerp(home[k].to_quaternion(), w[k]).to_matrix().to_4x4()
         tip = (goal[k] @ info[n]['tip']).lerp(home[k] @ info[n]['tip'], w[k])
@@ -333,10 +369,14 @@ for n, o in tools.items():
         m = m @ Matrix.Diagonal((*m0.to_scale(), 1))
         m.translation = tip - m.to_3x3() @ info[n]['tip']
         sc.frame_set(f)
+        if n == 'Helmet' and LEAN:
+            leans.append(lean_shoulder(side, m @ off[n].inverted(), f))
         short = max(short, set_limb(side, m @ off[n].inverted(), f, bend=elbow[side][k]))
     runs = [(i, j) for i, j in zip(np.flatnonzero(np.diff(np.r_[0, w > 0.98]) == 1), np.flatnonzero(np.diff(np.r_[w > 0.98, 0]) == -1))]
     print(f'{n}: поправка кисти, град., обычно {np.median(sizes):.0f}, до {max(sizes):.0f}; касания, кадры {[(int(i), int(j)) for i, j in runs]}; '
           f'дальше всего {max(dist):.2f} м; не дотянулся, см {short * 100:.1f}')
+    if leans:
+        print('   плечо подаётся, град.:', ' '.join(f'{x:.0f}' for x in leans[::4]))
     if rolls:
         print('   клещи вокруг заготовки, град.:', ' '.join(f'{math.degrees(x):.0f}' for x in rolls[::4]))
     print('   расстояние:', ' '.join(f'{d * 100:.0f}' for d in dist))
