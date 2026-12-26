@@ -51,11 +51,10 @@ func body() -> void:
 		spreading[0] = true
 	palm.skeleton_updated.connect(measure)
 	await seconds(3.0)
-	smith._acts_left = 0
+	smith._acts_left = 1
 	smith._hold = 0.0
-	await frames(2)
-	check(smith.act in smith.spot.acts, "место одно — дела идут по кругу, без передышки")
 	await seconds(1.0)
+	check(smith.act in smith.spot.acts, "дела идут подряд, без передышки")
 	palm.skeleton_updated.disconnect(measure)
 	var play: float = (spreading[1] as AABB).size.length()
 	print("   молот в кисти гуляет, см: %.2f" % (play * 100.0))
@@ -63,6 +62,24 @@ func body() -> void:
 	smith.talk(man(), 1.0)
 	await seconds(0.7)
 	check(smith.act == &"" and hammer.position.distance_to(smith.look.tools[&"Hammer"].rest.origin) < 0.02, "говорит — молот лежит на наковальне")
+	smith._talk = 0.0
+	smith._stay = 0.0
+	smith._acts_left = 0
+	smith._hold = 0.0
+	await frames(2)
+	check(smith.state != NpcModel.State.HERE and smith.spot.has("side"), "отковал — идёт к чурбаку со шлемом")
+	var left := 15.0
+	while not smith.is_here() and left > 0.0:
+		await frames(1)
+		left -= 1.0 / 60.0
+	check(smith.is_here() and smith.position.distance_to(smith.place(smith.spot)) < 0.1, "дошёл и сел")
+	var helmet: Node3D = smith._tools[&"Helmet"]
+	var stood := helmet.position
+	await until_act(smith)
+	check(smith.act == &"helmet_fix", "правит шлем")
+	await seconds(0.7)
+	check(helmet.position.distance_to(stood) < 0.02, "взялся за шлем — шлем не прыгнул")
+	check(smith._held[&"HelmetHammer"] == 1.0 and hammer.position.distance_to(smith.look.tools[&"Hammer"].rest.origin) < 0.02, "бьёт вторым молотом, первый — на наковальне")
 	var stone := room_node("Decor/Grindstone") as Grindstone
 	var worst := 0.0
 	var low := INF

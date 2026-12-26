@@ -168,6 +168,23 @@ def set_limb(side, target, f, names=('Arm', 'ForeArm', 'Hand'), bend=None):
     return short
 
 
+def lean_shoulder(side, target, f, most=math.radians(28)):
+    """Рука коротка — плечо подаётся за ней: иначе кисть не достаёт и тянет предмет за собой в воздух."""
+    sh, up, fo, ha = (bone(side + n) for n in ('Shoulder', 'Arm', 'ForeArm', 'Hand'))
+    goal = arm.matrix_world.inverted() @ target.translation
+    reach = ((fo.head - up.head).length + (ha.head - fo.head).length) * 0.985
+    s, u = sh.head.copy(), up.head - sh.head
+    axis = u.cross(goal - s).normalized()
+    turn = next((x for x in np.linspace(0, most, 57) if (goal - s - Matrix.Rotation(x, 3, axis) @ u).length <= reach), most)
+    m = (Matrix.Rotation(turn, 3, axis) @ sh.matrix.to_3x3()).to_4x4()
+    m.translation = s
+    sh.matrix = m
+    upd()
+    sh.rotation_mode = 'QUATERNION'
+    sh.keyframe_insert('rotation_quaternion', frame=f)
+    return math.degrees(turn)
+
+
 if 'feet' in a:
     arm.animation_data.action = None
     for n, m in start.items():
@@ -344,7 +361,7 @@ for n, o in tools.items():
                 if k > j and hit[k - j - 1] and not hit[k - j:k + 1].any() and part > w[k]:
                     lift[k] = 0.10 * (1 - part) if (goal[k] @ info[n]['tip']).z < (home[k] @ info[n]['tip']).z else 0
                     w[k] = part
-    short = 0
+    short, leans = 0, []
     for k, f in enumerate(FR):
         m = goal[k].to_quaternion().slerp(home[k].to_quaternion(), w[k]).to_matrix().to_4x4()
         tip = (goal[k] @ info[n]['tip']).lerp(home[k] @ info[n]['tip'], w[k])
@@ -352,10 +369,14 @@ for n, o in tools.items():
         m = m @ Matrix.Diagonal((*m0.to_scale(), 1))
         m.translation = tip - m.to_3x3() @ info[n]['tip']
         sc.frame_set(f)
+        if n == 'Helmet' and LEAN:
+            leans.append(lean_shoulder(side, m @ off[n].inverted(), f))
         short = max(short, set_limb(side, m @ off[n].inverted(), f, bend=elbow[side][k]))
     runs = [(i, j) for i, j in zip(np.flatnonzero(np.diff(np.r_[0, w > 0.98]) == 1), np.flatnonzero(np.diff(np.r_[w > 0.98, 0]) == -1))]
     print(f'{n}: поправка кисти, град., обычно {np.median(sizes):.0f}, до {max(sizes):.0f}; касания, кадры {[(int(i), int(j)) for i, j in runs]}; '
           f'дальше всего {max(dist):.2f} м; не дотянулся, см {short * 100:.1f}')
+    if leans:
+        print('   плечо подаётся, град.:', ' '.join(f'{x:.0f}' for x in leans[::4]))
     if rolls:
         print('   клещи вокруг заготовки, град.:', ' '.join(f'{math.degrees(x):.0f}' for x in rolls[::4]))
     print('   расстояние:', ' '.join(f'{d * 100:.0f}' for d in dist))

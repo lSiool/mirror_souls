@@ -1,9 +1,9 @@
 r"""Занятие жителя (стекольщик, кузнец) -> клип для игры: кости и предметы в руках (узлы <Имя>Grip), отдельно — сами предметы.
 
-  "$MS_BLENDER" -b <сцена с движением.blend> --python game_clips.py -- <проект>/rig/rig.json <клип.glb> <Имя> [предметы.glb] [x,y]
+  "$MS_BLENDER" -b <сцена с движением.blend> --python game_clips.py -- <проект>/rig/rig.json <клип.glb> <Имя> [предметы.glb] [x,y] [Hammer=HelmetHammer]
 
 Сцена: для склянки — после hold_flask.py, у кузнеца — после hold_tools.py, для остальных — после import_motion.py (24 к/с). x,y — сдвиг всей фигуры по полу
-(таз сидящего — над табуретом игры). Предметы.glb — сетки с началом в точке хвата, как у узлов Grip.
+(таз сидящего — над табуретом игры). Имя=Новое — узел хвата под другим именем: у места свой молот. Предметы.glb — сетки с началом в точке хвата, как у узлов Grip.
 """
 import json
 import sys
@@ -15,6 +15,7 @@ a = sys.argv[sys.argv.index('--') + 1:]
 rig, out, name = a[:3]
 props = next((x for x in a[3:] if x.endswith('.glb')), None)
 shift = Vector([float(x) for x in next((x for x in a[3:] if ',' in x), '0,0').split(',')] + [0])
+NEW = dict(x.split('=') for x in a[3:] if '=' in x)
 SETS = {'Flask': ('LeftHand', ('Flask', 'FlaskNeck', 'FlaskLip')),
         'Rod': ('LeftHand', ('Rod', 'FigureBody', 'FigureHead', 'FigureTail', 'FigureHot')),
         'Tweezers': ('RightHand', ('Tweezers0', 'Tweezers1')),
@@ -89,7 +90,7 @@ if props:
 
 empties = []
 for key, *_ in grips:
-    e = bpy.data.objects.new(key + 'Grip', None)
+    e = bpy.data.objects.new(NEW.get(key, key) + 'Grip', None)
     sc.collection.objects.link(e)
     e.rotation_mode = 'QUATERNION'
     empties.append(e)

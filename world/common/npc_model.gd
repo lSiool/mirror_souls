@@ -41,17 +41,23 @@ const LOOKS := {
 		## Горелка на краю стола: стоит всегда, там, где её держит клип «фигурка» (от главного места).
 		burner = Vector3(0.0, 0.78, 0.157),
 	},
-	## Кузнец часовни: куёт у наковальни и осматривает заготовку; остальные дела снимаются (docs/characters/npcs/chapel_smith.md).
+	## Кузнец часовни: куёт у наковальни, правит шлем на чурбаке у горна; остальные дела снимаются (docs/characters/npcs/chapel_smith.md).
 	&"chapel_smith": {
 		scene = "res://assets/characters/chapel_smith/chapel_smith.glb",
 		height = 1.8,
 		walk = &"Walk",
 		pace = 1.1,
+		sit = &"Sitting_Enter", stand = &"Sitting_Exit",
+		## Проход за наковальней.
+		aisle = -4.43,
 		shine = {"cloth": 0.12, "leather": 0.3, "skin": 0.3, "hair": 0.15},
 		spots = [
 			## at — под наковальню: клипы сняты в 0,58 м от неё.
 			{at = Vector2(0.0, -4.43), yaw = 0.0, turn = 0.9, idle = &"Idle", talk = &"Idle_Talking",
 				acts = [&"forge_hammer", &"forge_hammer", &"forge_look"], times = [6, 9], rest = [0.0, 0.0]},
+			## Сидит у горна и правит шлем на чурбаке (STUMP в build_village.py); side — откуда заходит: сзади табурет.
+			{at = Vector2(-1.81, -3.95), side = Vector2(-1.0, -3.95), yaw = 0.0, turn = 0.5, sits = true, idle = &"Sitting_Idle", talk = &"Sitting_Talking",
+				acts = [&"helmet_fix"], times = [4, 6], rest = [0.0, 0.0]},
 		],
 		clips = "res://assets/characters/chapel_smith/clips/%s.glb",
 		## Говорит — молот и клещи с заготовкой лежат на наковальне. fit — где готовая модель относительно хвата (video2rig/game_clips.py).
@@ -61,6 +67,13 @@ const LOOKS := {
 				fit = Transform3D(Vector3(0.1641, 0.5056, 0.1411), Vector3(0.3260, -0.2140, 0.3878), Vector3(0.4114, -0.0321, -0.3636), Vector3(-0.0384, 0.0248, -0.0459)),
 				rest = Transform3D(Vector3(0.5928, 0.7481, 0.2984), Vector3(-0.3891, -0.0584, 0.9193), Vector3(0.7051, -0.6611, 0.2565), Vector3(-0.3752, 1.1088, -3.8495))},
 			&"Tongs": {hand = &"LeftHand", scene = "res://assets/props/smith/prop_smith_tongs.glb", rest = Transform3D(Vector3(-0.2814, 0.7881, 0.5475), Vector3(-0.2088, 0.5066, -0.8365), Vector3(-0.9366, -0.3498, 0.0220), Vector3(0.1891, 1.1626, -3.8619))},
+			## Второй молот — у чурбака, прислонён; шлем стоит там же, где в первом кадре клипа.
+			&"HelmetHammer": {hand = &"RightHand", scene = "res://assets/props/smith/prop_smith_hammer.glb",
+				fit = Transform3D(Vector3(-0.1059, 0.5396, 0.0100), Vector3(0.3537, 0.0617, 0.4167), Vector3(0.4077, 0.0867, -0.3589), Vector3(-0.0414, -0.0077, -0.0492)),
+				rest = Transform3D(Vector3(0.2657, -0.8577, -0.4400), Vector3(0.6764, -0.1593, 0.7191), Vector3(-0.6868, -0.4887, 0.5379), Vector3(-1.9788, 0.3257, -3.2778))},
+			&"Helmet": {scene = "res://assets/props/smith/prop_smith_helmet.glb",
+				fit = Transform3D(Vector3(0.3584, 0.0504, 0.0769), Vector3(-0.0515, 0.3664, 0.0000), Vector3(-0.0762, -0.0107, 0.3619), Vector3(-0.0026, -0.0046, 0.0121)),
+				rest = Transform3D(Basis.IDENTITY, Vector3(-1.7699, 0.7847, -3.4621))},
 		},
 	},
 }
@@ -93,6 +106,8 @@ var spot: Dictionary
 var act := &""
 
 var _spot_index := 0
+## Прежнее место: с него он уходит, пока идёт на новое.
+var _last_spot := {}
 var _acts_left := 0
 var _next_act := 0
 ## Дела: клип → {body — кости, grips — имя предмета → движение, rag — кадры тряпки}.
@@ -467,6 +482,7 @@ func _next() -> void:
 
 
 func _take_spot(index: int) -> void:
+	_last_spot = spot
 	_spot_index = index % look.spots.size()
 	spot = look.spots[_spot_index]
 	_acts_left = randi_range(spot.times[0], spot.times[1])
@@ -567,11 +583,23 @@ func _way_home() -> Array[Vector3]:
 	return [Vector3(from.x, from.y, aisle), Vector3(turn, from.y, aisle), Vector3(at.x, from.y, at.z)]
 
 
-## С прежнего места на новое — тоже по проходу.
+## С прежнего места на новое — тоже по проходу; у места со стороной захода (side) — через неё.
 func _way_to_spot() -> Array[Vector3]:
 	var to := place(spot)
 	var aisle: float = look.get("aisle", to.z)
-	return [Vector3(position.x, position.y, aisle), Vector3(to.x, position.y, aisle), to]
+	var way: Array[Vector3] = []
+	var out := position
+	if _last_spot.has("side"):
+		out = Vector3(_last_spot.side.x, position.y, _last_spot.side.y)
+		way.append(out)
+	way.append(Vector3(out.x, position.y, aisle))
+	if spot.has("side"):
+		var side := Vector3(spot.side.x, position.y, spot.side.y)
+		way.append_array([Vector3(side.x, position.y, aisle), side])
+	else:
+		way.append(Vector3(to.x, position.y, aisle))
+	way.append(to)
+	return way
 
 
 func _set_home(inside: bool) -> void:

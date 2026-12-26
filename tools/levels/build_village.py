@@ -656,7 +656,7 @@ ch.smithy(d, "AnvilBlock", "block", (SMITH[0], SFLOOR, -3.85), 0.783)
 ch.smithy(d, "Anvil", "anvil", (SMITH[0], 0.632, -3.85), 1.0)
 ch.smithy(d, "SmithTable", "table", (SX + 4.75, SFLOOR, -5.5), 1.58, (84, 0, 0))
 ch.smithy(d, "HelmetBlock", "block", (STUMP[0], SFLOOR, STUMP[1]), 0.3, tall=2.54)
-ch.smithy(d, "SmithHelmet", "helmet", (STUMP[0], SFLOOR + 0.5, STUMP[1]), 0.37, (-12, 0, 0))
+# Шлем и молот у чурбака ставит сам кузнец (NpcModel.LOOKS.tools): он их берёт
 ch.prop(d, "StumpStool", "stool", (STUMP[0] - 0.06, SFLOOR, STUMP[1] - 0.5 - SEAT_BACK), SMITH_SEAT, rot=0.0)
 ch.smithy(d, "SmithHammer", "hammer", (SX + 4.35, 1.01, -5.45), 0.55, (35, 90, 0), mid=True)
 ch.smithy(d, "SmithSword", "sword", (SX + 4.95, 1.0, -5.4), 0.95, (6, 0, 0))

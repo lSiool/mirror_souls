@@ -1,4 +1,4 @@
-[gd_scene load_steps=104 format=3]
+[gd_scene load_steps=103 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -51,8 +51,6 @@
 [ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_anvil.glb" id="smith_anvil"]
 
 [ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_table.glb" id="smith_table"]
-
-[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_helmet.glb" id="smith_helmet"]
 
 [ext_resource type="PackedScene" path="res://assets/props/stool/prop_stool.glb" id="stool"]
 
@@ -958,9 +956,6 @@ transform = Transform3D(0.1652, 0.0000, 1.5713, 0.0000, 1.5800, 0.0000, -1.5713,
 
 [node name="HelmetBlock" parent="Decor" instance=ExtResource("smith_block")]
 transform = Transform3D(0.3000, 0.0000, 0.0000, 0.0000, 0.7620, 0.0000, 0.0000, 0.0000, 0.3000, -22.550, 0.371, -3.451)
-
-[node name="SmithHelmet" parent="Decor" instance=ExtResource("smith_helmet")]
-transform = Transform3D(0.3619, 0.0000, -0.0769, 0.0000, 0.3700, 0.0000, 0.0769, 0.0000, 0.3619, -22.550, 0.782, -3.450)
 
 [node name="StumpStool" parent="Decor" instance=ExtResource("stool")]
 transform = Transform3D(0.6685, 0, 0, 0, 0.6685, 0, 0, 0, 0.6685, -22.610, 0.365, -4.160)
