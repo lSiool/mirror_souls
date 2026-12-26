@@ -104,6 +104,12 @@ func _card(origin: HeroOrigin) -> Control:
 	return panel
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if allow_back and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		chosen.emit(null)
+
+
 ## Фигура героя этого происхождения: возраст, оружие в руке, живая стойка.
 func _pose(figure: HeroFigure, origin: HeroOrigin) -> void:
 	figure.show_age(origin.age, origin.build)

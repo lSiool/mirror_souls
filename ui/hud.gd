@@ -55,9 +55,22 @@ const QUICK_EMPTY_ALPHA := 0.32
 const QUICK_CHOSEN := Color(1.25, 1.12, 0.85)
 const QUICK_OTHER := Color(0.72, 0.72, 0.75)
 
+## Строки с клавишами внизу экрана: действия, что они делают и чем соединить (сами клавиши — из раскладки игрока).
+const CONTROLS := [
+	[[&"move_left", &"move_right"], "бег"], [[&"jump"], "прыжок"], [[&"roll"], "перекат"], [[&"attack"], "удар"],
+	[[&"move_down", &"attack"], "удар вниз в воздухе", " + "], [[&"block"], "блок, перед ударом — парирование"],
+	[[&"shoot"], "лук, держать — натянуть"], [[&"heal"], "зелье"], [[&"quick_1", &"quick_2", &"quick_3", &"quick_4"], "расходник"],
+	[[&"quick_use"], "бросить, держать — дальше"], [[&"weapon_swap"], "сменить оружие"], [[&"arrow_swap"], "стрелы"],
+	[[&"spell_swap"], "заклинание"], [[&"move_up"], "лезть по стеклянной стене"],
+	[[&"move_down", &"jump"], "провалиться на скате с трещинами", " + "], [[&"interact"], "взаимодействие"],
+]
+const LINE_SIZE := 16
+
 @export var player_path: NodePath
 
 var _player: Player
+var _prompt := ""
+var _gameplay_shown := true
 var _echoes_shown := 0
 var boss_bar: ProgressBar
 var _boss_box: Control
@@ -122,6 +135,7 @@ func _ready() -> void:
 	_player.flasks_changed.connect(_on_flasks_changed)
 	Events.reality_changed.connect(_on_reality_changed)
 	Events.interact_prompt_changed.connect(_on_prompt_changed)
+	Events.input_hints_changed.connect(_refresh_input_hints)
 	Events.player_died.connect(_on_player_died)
 	popup = ItemPopup.new()
 	add_child(popup)
@@ -154,6 +168,7 @@ func _ready() -> void:
 		_metal.append(get_node(path))
 	_refresh_age()
 	_refresh_effects()
+	_refresh_input_hints()
 
 
 func _process(delta: float) -> void:
@@ -494,6 +509,8 @@ func _refresh_quick() -> void:
 func show_gameplay(on: bool) -> void:
 	for path in ["TopLeft", "TopRight", "WeaponPanel", "QuickCross", "Controls"]:
 		(get_node(path) as CanvasItem).visible = on
+	_gameplay_shown = on
+	_refresh_input_hints()
 
 
 ## 1240 → «1 240».
@@ -693,7 +710,25 @@ func _on_reality_changed(reality: StringName) -> void:
 
 
 func _on_prompt_changed(text: String) -> void:
-	prompt_label.text = "[E]  %s" % text if text != "" else ""
+	_prompt = text
+	prompt_label.text = "[%s]  %s" % [KeyBindings.hint(&"interact"), text] if text != "" else ""
+
+
+## Клавиши и размер надписей — из настроек игрока (§8.12).
+func _refresh_input_hints() -> void:
+	_on_prompt_changed(_prompt)
+	for label: Label in [prompt_label, _say_label, _notice_label]:
+		label.add_theme_font_size_override("font_size", Settings.text_size(LINE_SIZE))
+	var controls := $Controls as Label
+	controls.visible = _gameplay_shown and Settings.value(&"hints")
+	var parts := PackedStringArray()
+	for part: Array in CONTROLS:
+		var keys := PackedStringArray()
+		for action: StringName in part[0]:
+			keys.append(KeyBindings.keys_hint(action) if part[0].size() == 1 else KeyBindings.hint(action))
+		parts.append("%s — %s" % [(part[2] if part.size() > 2 else "/").join(keys), part[1]])
+	parts.append("%s — меню" % ("Start" if KeyBindings.pad else "Esc"))
+	controls.text = " · ".join(parts)
 
 
 ## Надпись — когда тело уже упало; под ней — приглушённый стеклянный тон.

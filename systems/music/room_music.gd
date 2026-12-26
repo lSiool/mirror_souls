@@ -170,6 +170,7 @@ func _start(id: StringName, loop_from: float, fade := FADE_OUT) -> void:
 	stream.loop = true
 	stream.loop_offset = loop_from
 	_player = AudioStreamPlayer.new()
+	_player.bus = AudioBuses.MUSIC
 	_player.stream = stream
 	add_child(_player)
 

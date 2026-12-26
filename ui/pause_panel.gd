@@ -23,6 +23,7 @@ var _place: Label
 var _tab_name: Label
 var _exit_box: VBoxContainer
 var _to_title: Button
+var _hint: Label
 
 
 func setup(menu: LevelMenu) -> void:
@@ -62,7 +63,9 @@ func setup(menu: LevelMenu) -> void:
 	_to_title.pressed.connect(func() -> void: exit_to_title.emit())
 	var back := menu._menu_button(_exit_box, "Вернуться в игру", 22)
 	back.pressed.connect(func() -> void: resume.emit())
-	menu._label(column, "[E] выбрать    [Esc] вернуться", 15, LevelMenu.MUTED)
+	_hint = menu._label(column, "", 15, LevelMenu.MUTED)
+	Events.input_hints_changed.connect(_refresh_hint)
+	_refresh_hint()
 
 
 func open(place: String) -> void:
@@ -70,6 +73,10 @@ func open(place: String) -> void:
 	_exit_box.visible = false
 	tabs[0].grab_focus()
 	_show_name(TABS[0][1])
+
+
+func _refresh_hint() -> void:
+	_hint.text = KeyBindings.menu_line("выбрать", "вернуться")
 
 
 ## Раскрыт ли «Выход» — «Назад» сперва сворачивает его.

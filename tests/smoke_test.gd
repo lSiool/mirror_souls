@@ -3033,7 +3033,8 @@ func combat_tour() -> void:
 		and not (pause_menu._buttons[PlayerStats.Param.VIGOR] as Button).visible, "«Статус»: уровень не поднять")
 	var volume_was := Settings.volume
 	pause_menu.show_page(LevelMenu.Page.SETTINGS)
-	pause_menu.change_volume(-Settings.VOLUME_STEP)
+	check(pause_menu.settings.visible and not pause_menu.pause_panel.visible, "«Настройки» — свой экран поверх мира")
+	(pause_menu.settings.rows()[0] as SettingsScreen.ValueRow).step(-1)
 	check(is_equal_approx(Settings.volume, maxf(volume_was - Settings.VOLUME_STEP, 0.0)), "«Настройки»: громкость тише")
 	Settings.set_volume(volume_was)
 	await pause_key()

@@ -2,6 +2,8 @@ extends Node
 ## Глобальная шина событий: системы общаются сигналами, не зная друг о друге.
 
 signal camera_shake_requested(strength: float, duration: float)
+## Подсказки клавиш устарели: сменили клавиатуру на геймпад, переназначили клавишу, поменяли размер текста.
+signal input_hints_changed
 signal mirror_used(portal: MirrorPortal)
 ## Герой открыл дверь в другую комнату.
 signal door_used(door: RoomDoor)

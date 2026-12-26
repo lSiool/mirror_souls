@@ -1,5 +1,5 @@
 extends Node
-## Снимки меню (§8.12) в настоящей комнате: стартовое меню, выбор героя, пауза, настройки, снаряжение,
+## Снимки меню (§8.12) в настоящей комнате: главное меню, титры, выбор героя, пауза, разделы настроек, снаряжение,
 ## меню осколка. Сохранение автора не трогает (saves_enabled = false). Нужен рендер — без --headless:
 ## timeout 180 "/c/Program Files/Godot/Godot.exe" --path . res://tools/ui/menu_snapshot.tscn -- room=chapel_yard
 ## Картинки — в user://ui_snapshots/menu_*.png.
@@ -42,7 +42,10 @@ func _ready() -> void:
 	await _shot("pause")
 	rooms.level_menu.show_page(LevelMenu.Page.SETTINGS)
 	await _wait(0.4)
-	await _shot("settings")
+	for part: SettingsScreen.Section in SettingsScreen.Section.values():
+		rooms.level_menu.settings.show_section(part)
+		await _wait(0.3)
+		await _shot("settings_%s" % (SettingsScreen.Section.find_key(part) as String).to_lower())
 	rooms.level_menu.show_page(LevelMenu.Page.EQUIP)
 	await _wait(0.6)
 	await _shot("equip")
@@ -57,9 +60,18 @@ func _ready() -> void:
 	rooms.hud.show_gameplay(false)
 	rooms.hud.fade.color.a = 1.0
 	var start := StartMenu.new()
+	start.info = {"room": &"chapel_yard", "age": 17.25, "seconds": 11520.0}
 	rooms.hud.add_child(start)
 	await _wait(0.3)
 	await _shot("start")
+	start.open_settings()
+	await _wait(0.3)
+	await _shot("start_settings")
+	start.settings.close()
+	start.open_credits()
+	start.credits.list.position.y = -330.0
+	await _wait(0.2)
+	await _shot("credits")
 	start.queue_free()
 	var origin := OriginSelect.new()
 	origin.allow_back = true

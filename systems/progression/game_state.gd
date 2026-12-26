@@ -78,6 +78,8 @@ var save_path := "user://save.sav"
 ## Чем кончилось последнее чтение сохранения (probe_save / load_game) и что сказать игроку.
 var load_status := SaveStore.Status.NONE
 var load_note := ""
+## Что в сохранении — для строки главного меню: {"room", "age", "seconds"}; пусто — читать нечего.
+var save_info := {}
 var checkpoint_room: StringName
 var checkpoint_reality: StringName = &"normal"
 ## Путь к узлу точки возрождения относительно корня комнаты.
@@ -192,6 +194,11 @@ func probe_save() -> SaveStore.Status:
 	var found := SaveStore.read(save_path, SAVE_VERSION, _migrate)
 	load_status = found.status
 	load_note = found.note
+	var data: Dictionary = found.data
+	var extra: Dictionary = data.get("extra", {})
+	var stats: Dictionary = extra.get("stats", {})
+	save_info = {} if data.is_empty() else {"room": extra.get("room", &""), "seconds": data.get("play_seconds", 0.0),
+		"age": float(stats.get("age", 0.0)) + mini(int(stats.get("level", 0)), PlayerStats.AGING_LEVELS) * PlayerStats.YEARS_PER_LEVEL}
 	return load_status
 
 

@@ -23,6 +23,7 @@ var _shown_at := -1
 var _icon: TextureRect
 var _name: Label
 var _count: Label
+var _ok: Label
 
 
 ## Это нажатие «взаимодействия» закрыло окно (или закроет): герою его не отдавать.
@@ -72,6 +73,7 @@ func _ready() -> void:
 	_count.add_theme_color_override("font_color", Color(0.73, 0.69, 0.65))
 	row.add_child(_count)
 	var ok := Label.new()
+	_ok = ok
 	ok.text = "[E]  ОК"
 	ok.position = Vector2(0, 222)
 	ok.size = Vector2(FRAME_SIZE.x, 30)
@@ -105,6 +107,7 @@ func _next() -> void:
 	_name.text = ItemCatalog.display_name(shown)
 	var count := GameState.item_count(shown)
 	_count.text = str(count) if count > 1 else ""
+	_ok.text = "[%s]  ОК" % KeyBindings.hint(&"interact")
 	_left = SHOW_TIME
 	_shown_at = Engine.get_physics_frames()
 	visible = true

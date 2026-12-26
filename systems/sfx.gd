@@ -77,6 +77,10 @@ const EVENTS := {
 	&"smith_hand": "enemy",
 }
 
+## Голоса людей и зверей — на своей шине: у них отдельная громкость (§8.12 «Настройки»).
+const VOICES: Array[StringName] = [&"player_jump_voice", &"player_hurt", &"player_fall_hurt", &"enemy_hurt_voice",
+	&"enemy_death_voice", &"distant_howl", &"beast_notice", &"beast_roar", &"villager_call"]
+
 ## Слои, которые звучат не каждый раз: [вероятность, пауза после звучания (с), сколько раз подряд
 ## можно промолчать]. Голос на каждом ударе быстро надоедает. Голос прыжка выбирает сам герой
 ## (только прыжок с усилием, Player.jump_is_effort) — здесь лишь пауза, чтобы не частил.
@@ -100,10 +104,12 @@ var _ui_player: AudioStreamPlayer
 
 
 func _ready() -> void:
+	AudioBuses.ensure()
 	for event: StringName in EVENTS:
 		_banks[event] = _load_bank(ROOT, event)
 		_next[event] = 0
 	_ui_player = AudioStreamPlayer.new()
+	_ui_player.bus = AudioBuses.UI
 	add_child(_ui_player)
 	for i in POOL_SIZE:
 		var player := AudioStreamPlayer3D.new()
@@ -133,6 +139,7 @@ func play(event: StringName, at: Vector3, volume_db := 0.0, from := 0.0) -> Audi
 	if stream == null:
 		return null
 	var player := _free_player()
+	player.bus = AudioBuses.VOICE if event in VOICES else AudioBuses.WORLD
 	player.stream = stream
 	player.global_position = at
 	player.volume_db = volume_db
@@ -165,12 +172,14 @@ func _sometimes(event: StringName) -> bool:
 	return true
 
 
-## Звук без места в мире — поверх всего (надпись «ТЫ ПОГИБ»).
-func play_ui(event: StringName, volume_db := 0.0) -> void:
+## Звук без места в мире — поверх всего (надпись «ТЫ ПОГИБ»). bus — чья громкость: в настройках ползунок даёт
+## послушать именно свою.
+func play_ui(event: StringName, volume_db := 0.0, bus := AudioBuses.UI) -> void:
 	var stream := _take(event)
 	if stream == null:
 		return
 	_ui_player.stream = stream
+	_ui_player.bus = bus
 	_ui_player.volume_db = volume_db
 	_ui_player.play()
 
