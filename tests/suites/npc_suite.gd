@@ -39,6 +39,19 @@ func body() -> void:
 	smith._hold = 0.0
 	await frames(3)
 	check(smith.is_here() and smith.anim.is_playing(), "своих дел ещё нет — стоит и дышит")
+	var stone := room_node("Decor/Grindstone") as Grindstone
+	var worst := 0.0
+	var low := INF
+	var high := -INF
+	for i in 24:                               # полный оборот: тяга не отрывается от педали, педаль качается, а не крутится
+		stone.turn = TAU * i / 24.0
+		var foot := stone._rod.position - stone._rod.basis.y * stone._rod_length
+		var end := stone._treadle.position + stone._treadle.basis.x * stone._arm
+		worst = maxf(worst, Vector2(foot.x - end.x, foot.y - end.y).length())
+		low = minf(low, stone._treadle.rotation.z)
+		high = maxf(high, stone._treadle.rotation.z)
+	stone.turn = 0.0
+	check(worst < 0.002 and high - low > 0.2 and high - low < 0.8, "точило крутится, педаль ходит вместе с ним")
 
 	print("-- Стекольщик во дворе")
 	var data: Dictionary = NpcModel.LOOKS[&"glassblower"]

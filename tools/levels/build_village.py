@@ -51,6 +51,7 @@ SMITHY = {
     "helmet": ((0.0, -0.437, 0.0), 0.871, 1.0), "hammer": ((0.0, -0.5, 0.0), 1.0, 0.362), "toolbeam": ((0.0005, -0.349, 0.0005), 0.699, 1.001),
     "barrel": ((0.0, -0.5, 0.0), 0.78, 0.75), "short": ((0.0, -0.499, 0.0), 0.998, 0.22), "long": ((0.0, -0.5, 0.0), 1.0, 0.218),
     "spear": ((0.0, -1.311, 0.0), 1.811, 0.204), "shield": ((0.0, -0.501, 0.0), 1.001, 1.0), "sword": ((0.0005, -0.119, 0.0), 0.239, 0.999),
+    "grindstone": ((0.0, 0.0, 0.0), 0.904, 1.0),
 }
 
 # Дома-модели: поворот, при котором фронтон смотрит в камеру (огонь крыши рассчитан на фронтон, FireSpot.roof),
@@ -96,9 +97,9 @@ class Scene:
         org = ", ".join(f"{v:.3f}" for v in origin)
         self.nodes.append(f'[node name="{name}" parent="{parent}" instance=ExtResource("{key}")]\ntransform = Transform3D({vals}, {org})')
 
-    def smithy(self, parent, name, key, at, scale, turn=(0, 0, 0), mid=False):
+    def smithy(self, parent, name, key, at, scale, turn=(0, 0, 0), mid=False, tall=1.0):
         """Предмет кузни (SMITHY) серединой низа (mid — серединой) в точку at. turn — рыскание, наклон, крен в градусах: оружие
-        в бочке и щит у неё стоят наклонно, одного поворота по Y (prop) мало."""
+        в бочке и щит у неё стоят наклонно, одного поворота по Y (prop) мало. tall — вытянуть по высоте."""
         (cx, y0, cz), h0, _w = SMITHY[key]
         self.ext[f"smith_{key}"] = ("PackedScene", f"res://assets/props/smith/prop_smith_{key}.glb")
         (ca, sa), (cb, sb), (cc, sc) = ((math.cos(math.radians(a)), math.sin(math.radians(a))) for a in turn)
@@ -107,7 +108,7 @@ class Scene:
         def mul(a, b):
             return [[sum(a[i][n] * b[n][j] for n in range(3)) for j in range(3)] for i in range(3)]
 
-        rows = [[v * scale for v in row] for row in mul(mul(ry, rx), rz)]
+        rows = [[v * scale * (tall if j == 1 else 1.0) for j, v in enumerate(row)] for row in mul(mul(ry, rx), rz)]
         local = (cx, y0 + (h0 / 2 if mid else 0), cz)
         origin = [at[i] - sum(rows[i][j] * local[j] for j in range(3)) for i in range(3)]
         vals = ", ".join(f"{v + 0.0:.4f}" for row in rows for v in row)
@@ -641,16 +642,30 @@ ch.dead_tree(d, "EdgeTreeR", 30.0, -1.6, 9.0)
 # Кузня (автор, 2026-12-26): свой дом, вправо от него открытый навес без задней стены — чтобы вытягивало жар. Дом — модель автора
 # из Tripo (tools/props/smith/trim_house.py). Горн почти боком задвинут в стену: труба дома читается его продолжением.
 SX, SFLOOR = -23.9, 0.12                    # середина дома с навесом, пол под навесом
-SMITH = (SX + 3.35, -4.75)                  # кузнец: за наковальней, лицом к герою
+# Места кузнеца (автор, 2026-12-27): слева у горна — чурбак со шлемом, у левого столба — наковальня, справа — точило
+# вполоборота к герою; верстак в глубине. На обоих сидячих местах — свой табурет.
+SMITH = (SX + 3.1, -4.75)                   # за наковальней, лицом к герою
+STUMP = (SX + 1.35, -3.45)                  # чурбак, на нём шлем
+STONE, STONE_YAW = (SX + 4.95, -3.5), 55    # точило у правого столба, градусы от камеры
+GRIND, GRIND_YAW = (SX + 4.42, -3.9), 35    # кузнец за точилом, ближе к середине навеса (автор); вполоборота к герою
+SMITH_SEAT, SEAT_BACK = 0.49, 0.21          # высота табурета (выше — таз тонет в сиденье); насколько он позади точки кузнеца
 ch.smithy(d, "SmithHouse", "house", (SX, -0.06, -5.7), 12.5)
 ch.smithy(d, "SmithForge", "forge", (SX - 0.42, SFLOOR, -5.76), 3.5, (-20, 0, 0))
-ch.smithy(d, "SmithTrough", "trough", (SX + 1.45, SFLOOR, -4.3), 1.0, (6, 0, 0))
-ch.smithy(d, "AnvilBlock", "block", (SX + 3.35, SFLOOR, -3.85), 0.783)
-ch.smithy(d, "Anvil", "anvil", (SX + 3.35, 0.632, -3.85), 1.0)
-ch.smithy(d, "SmithTable", "table", (SX + 4.75, SFLOOR, -5.0), 1.58, (78, 0, 0))
-ch.smithy(d, "SmithHelmet", "helmet", (SX + 4.35, 0.97, -4.95), 0.413, (-22, 0, 0))
-ch.smithy(d, "SmithHammer", "hammer", (SX + 4.95, 1.01, -5.2), 0.55, (35, 90, 0), mid=True)
-ch.smithy(d, "SmithSword", "sword", (SX + 4.95, 1.0, -4.72), 0.95, (6, 0, 0))
+ch.smithy(d, "SmithTrough", "trough", (SX + 1.95, SFLOOR, -5.55), 1.0, (84, 0, 0))
+ch.smithy(d, "AnvilBlock", "block", (SMITH[0], SFLOOR, -3.85), 0.783)
+ch.smithy(d, "Anvil", "anvil", (SMITH[0], 0.632, -3.85), 1.0)
+ch.smithy(d, "SmithTable", "table", (SX + 4.75, SFLOOR, -5.5), 1.58, (84, 0, 0))
+ch.smithy(d, "HelmetBlock", "block", (STUMP[0], SFLOOR, STUMP[1]), 0.3, tall=2.54)
+ch.smithy(d, "SmithHelmet", "helmet", (STUMP[0], SFLOOR + 0.5, STUMP[1]), 0.37, (-12, 0, 0))
+ch.prop(d, "StumpStool", "stool", (STUMP[0] - 0.06, SFLOOR, STUMP[1] - 0.5 - SEAT_BACK), SMITH_SEAT, rot=0.0)
+ch.smithy(d, "SmithHammer", "hammer", (SX + 4.35, 1.01, -5.45), 0.55, (35, 90, 0), mid=True)
+ch.smithy(d, "SmithSword", "sword", (SX + 4.95, 1.0, -5.4), 0.95, (6, 0, 0))
+# Точило — модель автора из Tripo (tools/props/smith/build_grindstone.py); крутит Grindstone
+ch.smithy(d, "Grindstone", "grindstone", (STONE[0], SFLOOR, STONE[1]), 1.0, (STONE_YAW - 90, 0, 0))
+ch.ext["grindstone_turn"] = ("Script", "res://world/common/grindstone.gd")
+ch.nodes[-1] += '\nscript = ExtResource("grindstone_turn")'
+ch.prop(d, "StoneStool", "stool", (GRIND[0] - SEAT_BACK * math.sin(math.radians(GRIND_YAW)), SFLOOR, GRIND[1] - SEAT_BACK * math.cos(math.radians(GRIND_YAW))),
+        SMITH_SEAT, rot=math.radians(GRIND_YAW))
 # Инструменты — на втором столбе за верстаком, повёрнуты к кузнецу
 ch.smithy(d, "ToolBeam", "toolbeam", (SX + 5.25, 1.62, -6.0), 1.36, (-42, 0, 0), mid=True)
 # Бочка с оружием — его товар, не ломается; у неё лавка (SmithCounter)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=102 format=3]
+[gd_scene load_steps=104 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -54,9 +54,15 @@
 
 [ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_helmet.glb" id="smith_helmet"]
 
+[ext_resource type="PackedScene" path="res://assets/props/stool/prop_stool.glb" id="stool"]
+
 [ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_hammer.glb" id="smith_hammer"]
 
 [ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_sword.glb" id="smith_sword"]
+
+[ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_grindstone.glb" id="smith_grindstone"]
+
+[ext_resource type="Script" path="res://world/common/grindstone.gd" id="grindstone_turn"]
 
 [ext_resource type="PackedScene" path="res://assets/props/smith/prop_smith_toolbeam.glb" id="smith_toolbeam"]
 
@@ -81,8 +87,6 @@
 [ext_resource type="PackedScene" path="res://assets/props/flasks/prop_flasks.glb" id="flasks"]
 
 [ext_resource type="PackedScene" path="res://assets/props/glass_table/prop_glass_table.glb" id="glass_table"]
-
-[ext_resource type="PackedScene" path="res://assets/props/stool/prop_stool.glb" id="stool"]
 
 [ext_resource type="PackedScene" path="res://assets/props/alembic/prop_alembic.glb" id="alembic"]
 
@@ -941,25 +945,38 @@ transform = Transform3D(12.5000, 0.0000, 0.0000, 0.0000, 12.5000, 0.0000, 0.0000
 transform = Transform3D(3.2889, 0.0000, -1.1971, 0.0000, 3.5000, 0.0000, 1.1971, 0.0000, 3.2889, -24.315, 1.870, -5.758)
 
 [node name="SmithTrough" parent="Decor" instance=ExtResource("smith_trough")]
-transform = Transform3D(0.9945, 0.0000, 0.1045, 0.0000, 1.0000, 0.0000, -0.1045, 0.0000, 0.9945, -22.450, 0.377, -4.299)
+transform = Transform3D(0.1045, 0.0000, 0.9945, 0.0000, 1.0000, 0.0000, -0.9945, 0.0000, 0.1045, -21.949, 0.377, -5.549)
 
 [node name="AnvilBlock" parent="Decor" instance=ExtResource("smith_block")]
-transform = Transform3D(0.7830, 0.0000, 0.0000, 0.0000, 0.7830, 0.0000, 0.0000, 0.0000, 0.7830, -20.549, 0.378, -3.852)
+transform = Transform3D(0.7830, 0.0000, 0.0000, 0.0000, 0.7830, 0.0000, 0.0000, 0.0000, 0.7830, -20.799, 0.378, -3.852)
 
 [node name="Anvil" parent="Decor" instance=ExtResource("smith_anvil")]
-transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -20.550, 0.848, -3.850)
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -20.800, 0.848, -3.850)
 
 [node name="SmithTable" parent="Decor" instance=ExtResource("smith_table")]
-transform = Transform3D(0.3285, 0.0000, 1.5455, 0.0000, 1.5800, 0.0000, -1.5455, 0.0000, 0.3285, -19.151, 0.551, -5.000)
+transform = Transform3D(0.1652, 0.0000, 1.5713, 0.0000, 1.5800, 0.0000, -1.5713, 0.0000, 0.1652, -19.151, 0.551, -5.500)
+
+[node name="HelmetBlock" parent="Decor" instance=ExtResource("smith_block")]
+transform = Transform3D(0.3000, 0.0000, 0.0000, 0.0000, 0.7620, 0.0000, 0.0000, 0.0000, 0.3000, -22.550, 0.371, -3.451)
 
 [node name="SmithHelmet" parent="Decor" instance=ExtResource("smith_helmet")]
-transform = Transform3D(0.3829, 0.0000, -0.1547, 0.0000, 0.4130, 0.0000, 0.1547, 0.0000, 0.3829, -19.550, 1.150, -4.950)
+transform = Transform3D(0.3619, 0.0000, -0.0769, 0.0000, 0.3700, 0.0000, 0.0769, 0.0000, 0.3619, -22.550, 0.782, -3.450)
+
+[node name="StumpStool" parent="Decor" instance=ExtResource("stool")]
+transform = Transform3D(0.6685, 0, 0, 0, 0.6685, 0, 0, 0, 0.6685, -22.610, 0.365, -4.160)
 
 [node name="SmithHammer" parent="Decor" instance=ExtResource("smith_hammer")]
-transform = Transform3D(0.4505, 0.3155, 0.0000, 0.0000, 0.0000, -0.5500, -0.3155, 0.4505, 0.0000, -18.950, 1.010, -5.200)
+transform = Transform3D(0.4505, 0.3155, 0.0000, 0.0000, 0.0000, -0.5500, -0.3155, 0.4505, 0.0000, -19.550, 1.010, -5.450)
 
 [node name="SmithSword" parent="Decor" instance=ExtResource("smith_sword")]
-transform = Transform3D(0.9448, 0.0000, 0.0993, 0.0000, 0.9500, 0.0000, -0.0993, 0.0000, 0.9448, -18.950, 1.113, -4.720)
+transform = Transform3D(0.9448, 0.0000, 0.0993, 0.0000, 0.9500, 0.0000, -0.0993, 0.0000, 0.9448, -18.950, 1.113, -5.400)
+
+[node name="Grindstone" parent="Decor" instance=ExtResource("smith_grindstone")]
+transform = Transform3D(0.8192, 0.0000, -0.5736, 0.0000, 1.0000, 0.0000, 0.5736, 0.0000, 0.8192, -18.950, 0.120, -3.500)
+script = ExtResource("grindstone_turn")
+
+[node name="StoneStool" parent="Decor" instance=ExtResource("stool")]
+transform = Transform3D(0.5476, 0, 0.3834, 0, 0.6685, 0, -0.3834, 0, 0.5476, -19.600, 0.365, -4.072)
 
 [node name="ToolBeam" parent="Decor" instance=ExtResource("smith_toolbeam")]
 transform = Transform3D(1.0107, 0.0000, -0.9100, 0.0000, 1.3600, 0.0000, 0.9100, 0.0000, 1.0107, -18.650, 1.619, -6.001)
@@ -1472,7 +1489,7 @@ target_spawn = NodePath("Spawns/FromChapel")
 open_prompt = "К кладбищу и в лес"
 
 [node name="Smith" type="Area3D" parent="Objects"]
-position = Vector3(-20.549999999999997, 0, 0)
+position = Vector3(-20.799999999999997, 0, 0)
 script = ExtResource("npc")
 npc_name = "Кузнец"
 lines = PackedStringArray("Многих нет. Кого не нашли среди живых, не нашли и среди мёртвых.", "Отстроимся. Сперва кровля, потом кузня. Железо огню не по зубам.", "За лесом, за болотом, была деревня моего приятеля. Мы вместе ковали.", "Несколько лет назад её вырезали. Говорят, он сам. Не верю. Не хочу верить.", "Травницу никто не видел с той ночи. Если она в лесу — найди её.")
@@ -1603,7 +1620,7 @@ size = Vector3(2.4, 0.1, 0.8)
 material = SubResource("Mat_wood")
 
 [node name="HammerSound" type="Node3D" parent="Decor/Scaffold"]
-position = Vector3(-20.549999999999997, 1, 0)
+position = Vector3(-20.799999999999997, 1, 0)
 script = ExtResource("room_sound")
 sound = &"hammer"
 volume_db = -4.0
