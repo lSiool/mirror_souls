@@ -32,6 +32,7 @@ func until_act(model: NpcModel) -> void:
 
 func body() -> void:
 	print("-- Кузнец у наковальни")
+	man().model.set_process(false)             # ждёт своей очереди: за время кузнеца сам ушёл бы на другое место
 	var smith := (room_node("Objects/Smith") as Npc).model
 	check(smith != null and smith.is_here(), "у кузнеца живой облик")
 	var anvil := (room_node("Decor/Anvil") as Node3D).global_position
@@ -148,6 +149,7 @@ func body() -> void:
 	check(worst < 0.002 and high - low > 0.2 and high - low < 0.8, "точило крутится, педаль ходит вместе с ним")
 
 	print("-- Стекольщик во дворе")
+	man().model.set_process(true)
 	var data: Dictionary = NpcModel.LOOKS[&"glassblower"]
 	GameState.play_seconds = 0.0
 	check(man().model != null, "у стекольщика живой облик, а не капсула")

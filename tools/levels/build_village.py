@@ -667,9 +667,9 @@ ch.ext["grindstone_turn"] = ("Script", "res://world/common/grindstone.gd")
 ch.nodes[-1] += '\nscript = ExtResource("grindstone_turn")'
 ch.prop(d, "StoneStool", "stool", (GRIND[0] - SEAT_BACK * math.sin(math.radians(GRIND_YAW)), SFLOOR, GRIND[1] - SEAT_BACK * math.cos(math.radians(GRIND_YAW))),
         SMITH_SEAT, rot=math.radians(GRIND_YAW))
-# Свеча на верстаке (автор, 2026-12-27): у верстака темнее, чем у горна
-ch.node("BenchCandle", 'type="Node3D"', d, [f"position = Vector3({SX + 4.95:.2f}, 0.98, -5.75)", 'script = ExtResource("table_candle")'])
-ch.ext["table_candle"] = ("Script", "res://world/common/table_candle.gd")
+# Фонарь на правом столбе навеса (автор, 2026-12-27; свечу на верстаке закрывал меч): светит на верстак и точило. Крюк — наружу: внутри лампа терялась на фоне инструментов
+ch.node("SmithLantern", 'type="Node3D"', d, [f"position = Vector3({SX + 5.9:.2f}, 2.3, -3.4)", "light_energy = 2.2", "light_range = 6.0", 'script = ExtResource("wall_lantern")'])
+ch.ext["wall_lantern"] = ("Script", "res://world/common/wall_lantern.gd")
 # Инструменты — на втором столбе за верстаком, повёрнуты к кузнецу
 ch.smithy(d, "ToolBeam", "toolbeam", (SX + 5.25, 1.62, -6.0), 1.36, (-42, 0, 0), mid=True)
 # Бочка с оружием — его товар, не ломается; у неё лавка (SmithCounter)
