@@ -4,8 +4,9 @@
     python tools/ui/menu_scene/build_cloth.py        нужен numpy; из корня проекта
 
 Точки ткани (сетка cols × rows) связаны нитями и диагоналями, на них дуют порывы ветра, тело — капсулы по костям
-(bones.json, пишет menu_scene.gd с аргументом bones). Последние кадры плавно переходят в первые: ход по кругу.
-Файл .cloth: int32 кадров, cols, rows, затем half-float RGBA — место точки в сцене, строка на кадр.
+(bones.json, пишет build_menu_scene.gd с аргументом bones). Последние кадры плавно переходят в первые: ход по кругу.
+Файл .cloth: int32 кадров, cols, rows, затем half-float RGBA — место точки в сцене, строка на кадр; кадров 15 в секунду
+(капюшон — 3), между ними шейдер ведёт кривую. В игру их кладёт build_menu_scene.gd (bake).
 """
 import json
 import os
@@ -63,6 +64,13 @@ def push_out(p, capsules):
             p[deep] += d[deep] / np.maximum(dist[deep], 1e-6)[:, None] * (r - dist[deep])[:, None]
 
 
+def save(name, frames, cols, rows):
+    data = np.ones((len(frames), cols * rows, 4), np.float16)
+    data[:, :, :3] = frames
+    with open(os.path.join(HERE, name + ".cloth"), "wb") as out:
+        out.write(struct.pack("<iii", len(frames), cols, rows)); out.write(data.tobytes())
+
+
 def simulate(name, start, rest, cols, rows, pinned, wind, power, drag, capsules, floor=None, seed=1.0, sewn=0):
     p, old = start.copy(), start.copy()
     groups = links(cols, rows, rest, start, sewn)
@@ -104,10 +112,7 @@ def simulate(name, start, rest, cols, rows, pinned, wind, power, drag, capsules,
     frames = frames[:LOOP]
     a, b, long, _ = [np.concatenate(k) for k in zip(*[(g[0], g[1], g[2], np.zeros(len(g[0]))) for g in groups if g[3] == 1.0])]
     stretch = np.percentile(np.linalg.norm(frames[:, a] - frames[:, b], axis=2) / long, 99.9)
-    data = np.ones((LOOP, cols * rows, 4), np.float16)
-    data[:, :, :3] = frames
-    with open(os.path.join(HERE, name + ".cloth"), "wb") as out:
-        out.write(struct.pack("<iii", LOOP, cols, rows)); out.write(data.tobytes())
+    save(name, frames[::2], cols, rows)
     print("%s: %d кадров, %d точек, растяжение до %.2f, x %.2f…%.2f, y %.2f…%.2f, скачок кадра %.3f м" % (
         name, LOOP, cols * rows, stretch, frames[..., 0].min(), frames[..., 0].max(), frames[..., 1].min(), frames[..., 1].max(),
         np.linalg.norm(np.roll(frames, -1, 0) - frames, axis=2).max()))
@@ -151,7 +156,7 @@ def cloak():
 def banner():
     cols, rows, width, length = 30, 58, 0.98, 1.62
     base = np.array([2.98, 0.0, 0.35])
-    # перекладина повёрнута к камере (BANNER_TURN в menu_scene.gd): ветер дует в полотно, а не вдоль
+    # перекладина повёрнута к камере (BANNER_TURN в build_menu_scene.gd): ветер дует в полотно, а не вдоль
     along = np.array([-np.cos(0.5), 0.0, np.sin(0.5)])
     s, v = np.meshgrid(np.linspace(0, 1, cols), np.linspace(0, 1, rows))
     start = base + [0, 2.98, 0] + (0.075 + s * width)[:, :, None] * along - (v * length)[:, :, None] * np.array([0, 1.0, 0]) + 0.02 * np.sin(s * 26)[:, :, None] * np.array([0.5, 0, 0.88])
@@ -198,10 +203,7 @@ def hood():
         wave = 0.006 * np.sin(5 * t + a[None, :] * 2 + v[:, None] * 6) + 0.004 * np.sin(9 * t - v[:, None] * 11 + a[None, :])
         loose = np.clip((v - 0.60) / 0.4, 0, 1)[:, None] + 0.25
         frames[f] = base + out * (wave * loose)[:, :, None] + np.array([-0.012, 0.0, 0.0]) * (loose * (0.5 + 0.5 * np.sin(3 * t)))[:, :, None]
-    data = np.ones((LOOP, cols * rows, 4), np.float16)
-    data[:, :, :3] = frames.reshape(LOOP, -1, 3)
-    with open(os.path.join(HERE, "hood.cloth"), "wb") as file:
-        file.write(struct.pack("<iii", LOOP, cols, rows)); file.write(data.tobytes())
+    save("hood", frames[::10].reshape(LOOP // 10, -1, 3), cols, rows)
     print("hood: %d точек" % (cols * rows))
 
 

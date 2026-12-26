@@ -3,7 +3,7 @@ render_mode cull_disabled, depth_draw_opaque, diffuse_burley, alpha_to_coverage;
 // Ткань из посчитанной заранее симуляции (build_cloth.py): точка — столбец, кадр — строка. Ход — по кругу.
 uniform sampler2D frames : filter_nearest, repeat_disable;
 uniform ivec2 grid = ivec2(40, 52);
-uniform float fps = 30.0;
+uniform float fps = 15.0;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 color : source_color = vec3(0.1, 0.085, 0.08);
 uniform vec3 trim : source_color = vec3(0.1, 0.085, 0.08);
@@ -19,20 +19,22 @@ vec3 at(ivec2 cell, int row) {
 	return texelFetch(frames, ivec2(cell.y * grid.x + cell.x, row), 0).xyz;
 }
 
-vec3 moment(ivec2 cell, int a, int b, float k) {
-	return mix(at(cell, a), at(cell, b), k);
+// Между кадрами — кривая Катмулла — Рома: кадров вдвое меньше, а рывков нет.
+vec3 moment(ivec2 cell, ivec4 rows, vec4 w) {
+	return at(cell, rows.x) * w.x + at(cell, rows.y) * w.y + at(cell, rows.z) * w.z + at(cell, rows.w) * w.w;
 }
 
 void vertex() {
 	ivec2 cell = ivec2(round(UV2 * vec2(grid - 1)));
 	int count = textureSize(frames, 0).y;
 	float f = mod(TIME * fps, float(count));
-	int a = int(f);
-	int b = (a + 1) % count;
+	int now = int(f);
+	ivec4 rows = ivec4((now + count - 1) % count, now, (now + 1) % count, (now + 2) % count);
 	float k = fract(f);
-	VERTEX = moment(cell, a, b, k);
-	vec3 u = moment(cell + ivec2(1, 0), a, b, k) - moment(cell - ivec2(1, 0), a, b, k);
-	vec3 v = moment(cell + ivec2(0, 1), a, b, k) - moment(cell - ivec2(0, 1), a, b, k);
+	vec4 w = 0.5 * vec4(-k + 2.0 * k * k - k * k * k, 2.0 - 5.0 * k * k + 3.0 * k * k * k, k + 4.0 * k * k - 3.0 * k * k * k, -k * k + k * k * k);
+	VERTEX = moment(cell, rows, w);
+	vec3 u = moment(cell + ivec2(1, 0), rows, w) - moment(cell - ivec2(1, 0), rows, w);
+	vec3 v = moment(cell + ivec2(0, 1), rows, w) - moment(cell - ivec2(0, 1), rows, w);
 	NORMAL = normalize(cross(v, u) + vec3(0.0, 1e-6, 0.0));
 	TANGENT = normalize(u);
 	BINORMAL = normalize(v);

@@ -1,15 +1,16 @@
 extends Node3D
-## ЧЕРНОВИК фона главного меню (§8.12): герой на обрыве над своей деревней, вдали — замок конца игры. Настоящая сцена:
-## глубину даёт расстояние. В игру не подключена — сначала композицию выбирает автор.
-## Снимок и ролик (нужен рендер):
-## timeout 60 "/c/Program Files/Godot/Godot.exe" --path . res://tools/ui/menu_scene/menu_scene.tscn -- shot=имя [menu]
-## … --write-movie out.avi --fixed-fps 30 --path . res://tools/ui/menu_scene/menu_scene.tscn -- seconds=10 menu
-## bones — записать точки скелета для build_cloth.py (плащ, знамя).
+## Сборщик фона главного меню (§8.12): герой на обрыве над своей деревней, вдали — замок конца игры. Строит неподвижный
+## мир и запекает его в assets/ui/menu_scene/ — игра (MenuScene) только загружает готовое. После правки чисел — bake.
+## Ткань считает build_cloth.py (точки скелета для неё пишет bones); порядок: bones → build_cloth.py → bake.
+## timeout 90 "/c/Program Files/Godot/Godot.exe" --path . res://tools/ui/menu_scene/build_menu_scene.tscn -- bake
+## Посмотреть, снять кадр или ролик — show_menu_scene.tscn.
 
 const HERE := "res://tools/ui/menu_scene/"
-const EYE := Vector3(0.0, 1.72, 6.0)
-const TILT := -0.023
-const FOV := 38.0
+const SHADERS := "res://effects/ui/menu_scene/"
+const OUT := "res://assets/ui/menu_scene/"
+## Модели, у которых пока могут стоять простые формы вместо них.
+const CASTLE_MODEL := "res://assets/props/mirror_castle/prop_mirror_castle.glb"
+const CHAPEL_MODEL := "res://assets/props/chapel/prop_chapel.glb"
 const MOON := Vector3(0.262, 0.165, -1.0)
 const CASTLE := Vector3(142.0, 16.0, -620.0)
 const POLE := Vector3(2.98, 0.0, 0.35)
@@ -23,50 +24,77 @@ const HOUSES := {
 }
 
 var hero: HeroModel
-var camera: Camera3D
 var _noise := FastNoiseLite.new()
 var _rng := RandomNumberGenerator.new()
-var _soft: NoiseTexture2D
+var _soft: Texture2D
+var _bumps: Texture2D
 var _rock: ShaderMaterial
-var _time := 0.0
+var _world: Node3D
 
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("bones"):
+		_hero()
+		await get_tree().create_timer(0.5).timeout
+		_save_bones()
+		return
 	_rng.seed = 7
 	_noise.seed = 11
 	_noise.fractal_octaves = 5
-	_soft = _texture(0.012, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
-	await _soft.changed
+	_world = Node3D.new()
+	_world.name = &"MenuWorld"
+	add_child(_world)
+	_soft = await _bake_noise("noise", _texture(0.012, FastNoiseLite.TYPE_SIMPLEX_SMOOTH))
+	_bumps = await _bake_noise("rock_normal", _texture(0.011, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, true, true))
 	_materials()
 	_sky()
 	_cliff()
-	var near := get_child_count()
+	var near := _world.get_child_count()
 	_valley()
 	_village()
 	_castle()
 	_far_marks()
-	# Даль — своим слоем: просвет светит на неё слабее, иначе лес и крыши будто в снегу.
-	for i in range(near, get_child_count()):
-		for node in [get_child(i)] + get_child(i).find_children("*", "GeometryInstance3D", true, false):
-			if node is GeometryInstance3D:
-				(node as GeometryInstance3D).layers = 2
+	# Даль — своим слоем: просвет светит на неё слабее, иначе лес и крыши будто в снегу. Слой ставит MenuScene.
+	for i in range(near, _world.get_child_count()):
+		_world.get_child(i).add_to_group(&"menu_far", true)
 	_mist()
-	_hero()
 	_banner()
 	_near()
 	_birds()
-	_camera()
-	_command()
+	for file: String in ["cloak", "hood", "banner"]:
+		_bake_cloth(file)
+	_own(_world)
+	var packed := PackedScene.new()
+	packed.pack(_world)
+	var error := ResourceSaver.save(packed, OUT + "menu_world.scn", ResourceSaver.FLAG_COMPRESS)
+	print("СЦЕНА %s, узлов %d" % ["записана" if error == OK else "НЕ ЗАПИСАНА: %d" % error, _world.find_children("*", "", true, false).size()])
+	get_tree().quit(error)
 
 
-func _process(delta: float) -> void:
-	_time += delta
-	# Камера дышит: сдвиг в сантиметры, но ближнее едет относительно дальнего — видна глубина.
-	if camera:
-		camera.position = EYE + Vector3(sin(_time * 0.23) * 0.10, sin(_time * 0.31) * 0.03, sin(_time * 0.17) * 0.06)
-		camera.rotation = Vector3(TILT, -sin(_time * 0.23) * 0.004, 0.0)
-	for wheel in get_tree().get_nodes_in_group(&"menu_sails"):
-		(wheel as Node3D).rotate_object_local(Vector3.FORWARD, delta * 0.22)
+## Хозяин — корень сцены: без него узел в файл не попадёт. Внутрь моделей не лезем, они остаются ссылками.
+func _own(node: Node) -> void:
+	for child in node.get_children():
+		child.owner = _world
+		if child.scene_file_path == "":
+			_own(child)
+
+
+## Шум — готовой картинкой: NoiseTexture2D считала бы его при каждом запуске.
+func _bake_noise(file: String, from: NoiseTexture2D) -> Texture2D:
+	await from.changed
+	var made := ImageTexture.create_from_image(from.get_image())
+	ResourceSaver.save(made, OUT + file + ".res", ResourceSaver.FLAG_COMPRESS)
+	made.take_over_path(OUT + file + ".res")
+	return made
+
+
+## Кадры ткани — текстурой, размер сетки — в meta: саму сетку MenuScene собирает по нему.
+func _bake_cloth(file: String) -> void:
+	var bytes := FileAccess.get_file_as_bytes(HERE + file + ".cloth")
+	var image := Image.create_from_data(bytes.decode_s32(4) * bytes.decode_s32(8), bytes.decode_s32(0), false, Image.FORMAT_RGBAH, bytes.slice(12))
+	var made := ImageTexture.create_from_image(image)
+	made.set_meta(&"grid", Vector2i(bytes.decode_s32(4), bytes.decode_s32(8)))
+	ResourceSaver.save(made, OUT + file + ".res", ResourceSaver.FLAG_COMPRESS)
 
 
 # ---------------------------------------------------------------- Материалы
@@ -92,14 +120,14 @@ func _texture(frequency: float, type: int, normal := false, ridged := false) -> 
 
 func _shader(file: String) -> ShaderMaterial:
 	var made := ShaderMaterial.new()
-	made.shader = load(HERE + file)
+	made.shader = load(SHADERS + file)
 	return made
 
 
 func _materials() -> void:
 	_rock = _shader("rock.gdshader")
 	_rock.set_shader_parameter(&"grain", _soft)
-	_rock.set_shader_parameter(&"bumps", _texture(0.011, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, true, true))
+	_rock.set_shader_parameter(&"bumps", _bumps)
 
 
 func _plain(color: Color, rough := 0.9) -> StandardMaterial3D:
@@ -117,7 +145,7 @@ func _glow(color: Color, power: float) -> StandardMaterial3D:
 	return made
 
 
-func _mesh(mesh: Mesh, material: Material, at: Vector3, parent: Node3D = self) -> MeshInstance3D:
+func _mesh(mesh: Mesh, material: Material, at: Vector3, parent: Node3D = _world) -> MeshInstance3D:
 	var made := MeshInstance3D.new()
 	made.mesh = mesh
 	made.material_override = material
@@ -162,14 +190,14 @@ func _sky() -> void:
 	env.adjustment_saturation = 0.96
 	var world := WorldEnvironment.new()
 	world.environment = env
-	add_child(world)
+	_world.add_child(world)
 	# Свет из просвета: сзади-справа, обводит героя, камни и знамя.
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.86, 0.87, 1.0)
 	moon.light_energy = 1.5
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 60.0
-	add_child(moon)
+	_world.add_child(moon)
 	moon.light_cull_mask = 1
 	moon.look_at_from_position(Vector3(0.75, 0.62, -1.0), Vector3.ZERO)
 	var far := DirectionalLight3D.new()
@@ -177,13 +205,13 @@ func _sky() -> void:
 	far.light_energy = 0.42
 	far.light_specular = 0.0
 	far.light_cull_mask = 2
-	add_child(far)
+	_world.add_child(far)
 	far.look_at_from_position(Vector3(0.75, 0.75, -1.0), Vector3.ZERO)
 	# Слабый холодный отсвет от камеры: спина героя не чёрная дыра.
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color(0.5, 0.56, 0.78)
 	fill.light_energy = 0.34
-	add_child(fill)
+	_world.add_child(fill)
 	fill.look_at_from_position(Vector3(-0.7, 0.7, 1.0), Vector3.ZERO)
 
 
@@ -294,7 +322,7 @@ func _land(x: float, z: float) -> float:
 func _valley() -> void:
 	var soil := _shader("rock.gdshader")
 	soil.set_shader_parameter(&"grain", _soft)
-	soil.set_shader_parameter(&"bumps", _rock.get_shader_parameter(&"bumps"))
+	soil.set_shader_parameter(&"bumps", _bumps)
 	soil.set_shader_parameter(&"tile", 0.02)
 	soil.set_shader_parameter(&"depth", 0.7)
 	soil.set_shader_parameter(&"shine", 0.02)
@@ -352,7 +380,7 @@ func _firs() -> void:
 	look.cull_mode = BaseMaterial3D.CULL_DISABLED
 	look.metallic_specular = 0.05
 	made.material_override = look
-	add_child(made)
+	_world.add_child(made)
 
 
 # ---------------------------------------------------------------- Деревня
@@ -379,7 +407,7 @@ func _lamp(at: Vector3, reach: float, power: float) -> void:
 	lamp.light_energy = power
 	lamp.omni_range = reach
 	lamp.position = at
-	add_child(lamp)
+	_world.add_child(lamp)
 
 
 func _house(kind: StringName, at: Vector3, height: float, turn: float, warm: Material) -> void:
@@ -387,7 +415,7 @@ func _house(kind: StringName, at: Vector3, height: float, turn: float, warm: Mat
 	var model := (load(about[0]) as PackedScene).instantiate() as Node3D
 	var k: float = height / about[3]
 	var root := Node3D.new()
-	add_child(root)
+	_world.add_child(root)
 	root.position = at
 	root.rotation.y = about[1] + turn
 	root.scale = Vector3.ONE * k
@@ -418,10 +446,12 @@ func _house(kind: StringName, at: Vector3, height: float, turn: float, warm: Mat
 
 ## Часовня: модели ещё нет — простые формы по концепту chapel_glassworks.
 func _chapel(at: Vector3, warm: Material) -> void:
+	if _model(CHAPEL_MODEL, at, 24.0, -0.35):
+		return
 	var stone := _plain(Color(0.13, 0.125, 0.135))
 	var slate := _plain(Color(0.04, 0.04, 0.05), 0.95)
 	var root := Node3D.new()
-	add_child(root)
+	_world.add_child(root)
 	root.position = at
 	root.rotation.y = -0.35
 	var nave := BoxMesh.new()
@@ -456,6 +486,26 @@ func _chapel(at: Vector3, warm: Material) -> void:
 	_lamp(at + Vector3(1.0, 2.2, 5.4), 12.0, 3.4)
 
 
+## Готовая модель вместо простых форм; нет файла — false. height — высота в сцене, низ — на at.
+func _model(path: String, at: Vector3, height: float, turn: float) -> bool:
+	if not ResourceLoader.exists(path):
+		return false
+	place(_world, (load(path) as PackedScene).instantiate() as Node3D, at, height, turn)
+	return true
+
+
+static func place(world: Node3D, model: Node3D, at: Vector3, height: float, turn: float) -> void:
+	world.add_child(model)
+	var box := AABB()
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var part := (node as MeshInstance3D).global_transform * (node as MeshInstance3D).get_aabb()
+		box = part if box.size == Vector3.ZERO else box.merge(part)
+	var k := height / box.size.y
+	model.scale = Vector3.ONE * k
+	model.rotation.y = turn
+	model.position = at - Vector3.UP * box.position.y * k
+
+
 func _cone(radius: float, height: float, sides: int) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -473,13 +523,16 @@ func _cone(radius: float, height: float, sides: int) -> ArrayMesh:
 
 ## Замок: шпили — огромные осколки (LOCATIONS.md §3.6): без окон, один холодный свет в самом высоком.
 func _castle() -> void:
+	if _model(CASTLE_MODEL, CASTLE, 190.0, -0.25):
+		return
 	var glass := _shader("shard.gdshader")
 	glass.set_shader_parameter(&"power", 0.02)
 	glass.set_shader_parameter(&"metal", 0.0)
 	glass.set_shader_parameter(&"rough", 0.6)
 	glass.set_shader_parameter(&"body", Color(0.05, 0.055, 0.085))
 	var root := Node3D.new()
-	add_child(root)
+	root.name = &"Castle"
+	_world.add_child(root)
 	root.position = CASTLE
 	root.rotation.y = -0.25
 	root.scale = Vector3.ONE * 1.12
@@ -536,59 +589,159 @@ func _castle() -> void:
 
 # ---------------------------------------------------------------- Приметы вдали: копёр копей, мельница Полей
 
+## Балка между двумя точками; чуть кривая — рубили топором.
+func _beam(from: Vector3, to: Vector3, thick: float, wood: Material, parent: Node3D) -> void:
+	var box := BoxMesh.new()
+	box.size = Vector3(thick, thick * _rng.randf_range(0.85, 1.15), from.distance_to(to))
+	var made := _mesh(box, wood, (from + to) * 0.5, parent)
+	var along := (to - from).normalized()
+	made.basis = Basis.looking_at(along, Vector3.RIGHT if absf(along.y) > 0.95 else Vector3.UP).rotated(along, _rng.randf_range(-0.06, 0.06))
+
+
 func _far_marks() -> void:
-	var wood := _plain(Color(0.04, 0.036, 0.036))
-	var beam := func(from: Vector3, to: Vector3, thick: float, parent: Node3D) -> void:
+	var wood := _plain(Color(0.15, 0.125, 0.115))
+	var dark := _plain(Color(0.10, 0.09, 0.09))
+	var warm := _glow(Color(1.0, 0.5, 0.18), 7.0)
+	_headframe(wood, dark, warm)
+	_mill(wood, dark, warm)
+
+
+## Копёр Железных копей — по концепту mines_yard: две рамы, колесо внутри, клеть на цепях, навес наверху.
+func _headframe(wood: Material, dark: Material, warm: Material) -> void:
+	var root := Node3D.new()
+	_world.add_child(root)
+	root.position = Vector3(-31.0, _land(-31.0, -196.0) - 0.6, -196.0)
+	root.rotation.y = 0.42
+	var wide := func(y: float) -> float: return lerpf(7.6, 3.9, y / 25.0)
+	for z: float in [-2.6, 2.6]:
+		for x: float in [-1.0, 1.0]:
+			_beam(Vector3(x * wide.call(0.0), 0, z * 1.35), Vector3(x * wide.call(25.0), 25, z), 0.85, wood, root)
+			_beam(Vector3(x * 4.4, 0, z * 1.35), Vector3(x * wide.call(12.0) * 0.98, 12, z * 1.15), 0.6, wood, root)
+			# раскосы крест-накрест
+			for y: float in [1.5, 6.5, 13.5, 19.0]:
+				var up: float = minf(y + 5.0, 25.0)
+				_beam(Vector3(x * wide.call(y), y, z * 1.2), Vector3(x * wide.call(up) * 0.45, up, z * 1.1), 0.34, wood, root)
+		for y: float in [6.5, 12.0, 13.2, 23.4, 25.0]:
+			var w: float = wide.call(y) + (1.2 if y > 11.0 else 0.4)
+			_beam(Vector3(-w, y, z * 1.12), Vector3(w, y, z * 1.12), 0.6, wood, root)
+	for y: float in [6.5, 12.0, 25.0]:
+		for x: float in [-1.0, 1.0]:
+			_beam(Vector3(x * wide.call(y), y, -4.0), Vector3(x * wide.call(y), y, 4.0), 0.5, wood, root)
+	# настил и хлам наверху
+	for i in 9:
+		_beam(Vector3(-4.8 + i * 1.2, 25.5, -3.8), Vector3(-4.8 + i * 1.2, 25.5, 3.8), 0.75, dark, root)
+	for crate: Array in [[-3.0, 1.5, 1.6], [-1.6, -0.8, 1.0], [3.4, 0.6, 1.1]]:
 		var box := BoxMesh.new()
-		box.size = Vector3(thick, thick, from.distance_to(to))
-		var made := _mesh(box, wood, (from + to) * 0.5, parent)
-		made.look_at_from_position(parent.to_global((from + to) * 0.5), parent.to_global(to), Vector3.RIGHT)
-	# Копёр Железных копей
-	var mine := Node3D.new()
-	add_child(mine)
-	mine.position = Vector3(-31.0, _land(-31.0, -196.0) - 0.5, -196.0)
-	mine.rotation.y = 0.5
-	for x: float in [-1.0, 1.0]:
+		box.size = Vector3(crate[2], crate[2] * 0.8, crate[2])
+		_mesh(box, dark, Vector3(crate[0], 25.9 + float(crate[2]) * 0.4, crate[1]), root)
+	_beam(Vector3(1.4, 25.6, 0), Vector3(1.6, 29.0, 0), 0.22, dark, root)
+	# колесо крутится еле-еле
+	var wheel := Node3D.new()
+	root.add_child(wheel)
+	wheel.position = Vector3(0, 18.4, 0)
+	wheel.add_to_group(&"menu_sails", true)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 3.55
+	ring.outer_radius = 4.15
+	ring.rings = 40
+	_mesh(ring, dark, Vector3.ZERO, wheel).rotation.x = PI * 0.5
+	for i in 8:
+		var a := PI * i / 8.0
+		_beam(Vector3(cos(a), sin(a), 0) * 3.8, -Vector3(cos(a), sin(a), 0) * 3.8, 0.2, dark, wheel)
+	var hub := CylinderMesh.new()
+	hub.top_radius = 0.75
+	hub.bottom_radius = 0.75
+	hub.height = 6.2
+	_mesh(hub, dark, Vector3.ZERO, wheel).rotation.x = PI * 0.5
+	# клеть на двух цепях
+	for x: float in [-0.9, 0.9]:
+		_beam(Vector3(x, 14.4, 0), Vector3(x, 5.2, 0), 0.13, dark, root)
+	for y: float in [2.6, 3.4, 5.2]:
 		for z: float in [-1.0, 1.0]:
-			beam.call(Vector3(x * 6.0, 0, z * 4.0), Vector3(x * 2.0, 24, z * 1.6), 0.8, mine)
-	for y: float in [6.0, 12.0, 18.0]:
-		var w := lerpf(6.0, 2.0, y / 24.0)
-		beam.call(Vector3(-w, y, 3.0), Vector3(w, y, 3.0), 0.55, mine)
-		beam.call(Vector3(-w, y - 6.0, 3.4), Vector3(w * 0.8, y, 3.0), 0.4, mine)
-	var wheel := TorusMesh.new()
-	wheel.inner_radius = 2.5
-	wheel.outer_radius = 3.0
-	_mesh(wheel, wood, Vector3(0, 26, 0), mine).rotation = Vector3(PI * 0.5, 0, 0)
-	_mesh(BoxMesh.new(), _glow(Color(1.0, 0.5, 0.18), 8.0), Vector3(0, 4.0, 4.6), mine).scale = Vector3(0.7, 0.9, 0.7)
-	# Мельница Полей: крылья идут медленно
-	var mill := Node3D.new()
-	add_child(mill)
-	mill.position = Vector3(119.0, _land(119.0, -205.0) - 0.5, -205.0)
-	mill.scale = Vector3.ONE * 1.25
-	mill.rotation.y = -0.65
-	var body := CylinderMesh.new()
-	body.top_radius = 3.0
-	body.bottom_radius = 5.0
-	body.height = 15.0
-	body.radial_segments = 8
-	_mesh(body, wood, Vector3(0, 7.5, 0), mill)
-	_mesh(_cone(4.0, 5.0, 8), wood, Vector3(0, 15, 0), mill)
+			_beam(Vector3(-1.4, y, z), Vector3(1.4, y, z), 0.3, wood, root)
+	for x: float in [-1.4, 1.4]:
+		for z: float in [-1.0, 1.0]:
+			_beam(Vector3(x, 2.5, z), Vector3(x, 5.3, z), 0.26, wood, root)
+	# фонарь на столбе и барак с окном
+	_beam(Vector3(-9.0, 0, 5.0), Vector3(-9.0, 4.2, 5.0), 0.25, dark, root)
+	_mesh(BoxMesh.new(), warm, Vector3(-9.0, 4.4, 5.0), root).scale = Vector3(0.55, 0.8, 0.55)
+	_lamp(root.to_global(Vector3(-8.2, 4.4, 6.0)), 13.0, 3.0)
+	var shed := BoxMesh.new()
+	shed.size = Vector3(9, 4.4, 5)
+	_mesh(shed, wood, Vector3(15.0, 2.2, -3.0), root)
+	var roof := PrismMesh.new()
+	roof.size = Vector3(5.8, 2.4, 10.2)
+	_mesh(roof, dark, Vector3(15.0, 5.5, -3.0), root).rotation.y = PI * 0.5
+	_mesh(QuadMesh.new(), warm, Vector3(13.6, 2.5, -0.46), root).scale = Vector3(1.0, 1.2, 1.0)
+
+
+## Мельница Полей: сруб на восемь граней, балкон, крылья с рваной парусиной.
+func _mill(wood: Material, dark: Material, warm: Material) -> void:
+	var root := Node3D.new()
+	_world.add_child(root)
+	root.position = Vector3(119.0, _land(119.0, -205.0) - 0.8, -205.0)
+	root.rotation.y = -0.62
+	root.scale = Vector3.ONE * 1.25
+	# венцы досок: каждый чуть уже и чуть сбит
+	for i in 15:
+		var ring := CylinderMesh.new()
+		ring.bottom_radius = lerpf(5.0, 3.0, i / 15.0) + 0.12
+		ring.top_radius = lerpf(5.0, 3.0, (i + 1) / 15.0) - 0.05
+		ring.height = 1.06
+		ring.radial_segments = 8
+		ring.rings = 1
+		_mesh(ring, wood, Vector3(_rng.randf_range(-0.04, 0.04), i + 0.5, 0), root).rotation.y = PI / 8.0 + _rng.randf_range(-0.012, 0.012)
+	for i in 4:
+		_mesh(_cone(4.1 - i * 0.85, 2.5, 8), dark, Vector3(0, 14.7 + i * 1.15, 0), root).rotation.y = PI / 8.0
+	# балкон
+	var deck := CylinderMesh.new()
+	deck.top_radius = 6.2
+	deck.bottom_radius = 6.2
+	deck.height = 0.3
+	deck.radial_segments = 8
+	_mesh(deck, dark, Vector3(0, 5.6, 0), root).rotation.y = PI / 8.0
+	for i in 16:
+		var a := TAU * i / 16.0
+		var foot := Vector3(cos(a), 0, sin(a))
+		_beam(foot * 6.0 + Vector3.UP * 5.7, foot * 6.0 + Vector3.UP * 7.0, 0.16, wood, root)
+		var next := Vector3(cos(a + TAU / 16.0), 0, sin(a + TAU / 16.0))
+		_beam(foot * 6.0 + Vector3.UP * 6.9, next * 6.0 + Vector3.UP * 6.9, 0.14, wood, root)
+		if i % 2 == 0:
+			_beam(foot * 4.5 + Vector3.UP * 3.2, foot * 6.0 + Vector3.UP * 5.5, 0.2, wood, root)
+	for window: Array in [[0.55, 9.2, 0.75, 1.1], [-0.7, 2.0, 1.1, 1.9]]:
+		var pane := _mesh(QuadMesh.new(), warm, Vector3(sin(window[0]), 0, cos(window[0])) * (lerpf(5.0, 3.0, float(window[1]) / 15.0) + 0.2) + Vector3.UP * window[1], root)
+		pane.scale = Vector3(window[2], window[3], 1.0)
+		pane.rotation.y = window[0]
+	_lamp(root.to_global(Vector3(-3.6, 2.4, 6.0)), 12.0, 2.4)
+	var shaft := Node3D.new()
+	root.add_child(shaft)
+	shaft.position = Vector3(0, 15.6, 0)
+	_beam(Vector3(0, 0, 0), Vector3(0, 0.4, 5.2), 0.6, dark, shaft)
 	var sails := Node3D.new()
-	mill.add_child(sails)
-	sails.position = Vector3(0, 15.4, 4.4)
-	sails.add_to_group(&"menu_sails")
+	shaft.add_child(sails)
+	sails.position = Vector3(0, 0.4, 5.0)
+	sails.add_to_group(&"menu_sails", true)
+	var linen := _plain(Color(0.36, 0.33, 0.30))
+	linen.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for i in 4:
 		var arm := Node3D.new()
 		sails.add_child(arm)
 		arm.rotation.z = TAU * i / 4.0 + 0.4
-		var pole := BoxMesh.new()
-		pole.size = Vector3(0.35, 12.0, 0.3)
-		_mesh(pole, wood, Vector3(0, 6.0, 0), arm)
-		for r in 7:
-			var slat := BoxMesh.new()
-			slat.size = Vector3(1.9, 0.18, 0.15)
-			_mesh(slat, wood, Vector3(0.95, 3.0 + r * 1.35, 0), arm)
-	_mesh(BoxMesh.new(), _glow(Color(1.0, 0.5, 0.18), 6.0), Vector3(1.2, 6.0, 4.0), mill).scale = Vector3(0.8, 1.0, 0.6)
+		_beam(Vector3.ZERO, Vector3(0, 12.6, 0), 0.34, dark, arm)
+		_beam(Vector3(2.1, 2.6, 0), Vector3(2.1, 12.2, 0), 0.13, dark, arm)
+		for r in 11:
+			if _rng.randf() > 0.12:
+				_beam(Vector3(-0.35, 2.6 + r * 0.96, 0), Vector3(2.1 + _rng.randf_range(-0.25, 0.1), 2.6 + r * 0.96, 0), 0.11, dark, arm)
+			# парусина уцелела клочьями
+			if r < 10 and _rng.randf() > 0.42:
+				var tool := SurfaceTool.new()
+				tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+				var y := 2.6 + r * 0.96
+				var cut := _rng.randf_range(0.3, 1.0)
+				for p: Vector3 in [Vector3(0.1, y, 0.05), Vector3(0.1, y + 0.96, 0.05), Vector3(2.0, y + 0.96 * cut, 0.05), Vector3(0.1, y, 0.05), Vector3(2.0, y + 0.96 * cut, 0.05), Vector3(2.0 * cut, y, 0.05)]:
+					tool.add_vertex(p)
+				tool.generate_normals()
+				_mesh(tool.commit(), linen, Vector3.ZERO, arm)
 
 
 # ---------------------------------------------------------------- Туман и дым
@@ -652,7 +805,7 @@ func _smoke(at: Vector3) -> void:
 	look.albedo_texture = _dot()
 	puff.material = look
 	smoke.draw_pass_1 = puff
-	add_child(smoke)
+	_world.add_child(smoke)
 
 
 func _dot() -> GradientTexture2D:
@@ -669,25 +822,9 @@ func _dot() -> GradientTexture2D:
 
 # ---------------------------------------------------------------- Герой, плащ, знамя
 
+## Герой нужен только ради точек скелета: в игре его ставит MenuScene.
 func _hero() -> void:
-	var turn := Node3D.new()
-	add_child(turn)
-	turn.position = Vector3(0.0, _ground(0.0, 0.0), 0.0)
-	turn.rotation.y = PI * 0.5 - 0.22
-	hero = HeroModel.new()
-	hero.hero_body = true
-	turn.add_child(hero)
-	hero.dress({&"body": &"armor_militia_leather", &"hands": &"armor_militia_bracers", &"legs": &"armor_militia_boots"})
-	hero.show_age(24.0)
-	var sword := WeaponData.by_id(&"sword")
-	if sword and sword.model:
-		var blade := sword.model.instantiate() as Node3D
-		blade.transform = sword.model_transform
-		hero.hand.add_child(blade)
-	hero.play(&"Idle", 0.7)
-	var wool := {&"color": Color(0.375, 0.325, 0.30), &"trim": Color(0.375, 0.325, 0.30), &"torn": 0.04, &"weave": Vector2(230, 150), &"through": Color(0.03, 0.025, 0.025)}
-	_cloth("hood", wool)
-	_cloth("cloak", {&"color": Color(0.355, 0.30, 0.275), &"trim": Color(0.40, 0.34, 0.30), &"torn": 0.11, &"torn_side": 0.03, &"weave": Vector2(170, 210), &"through": Color(0.05, 0.035, 0.035)})
+	hero = MenuScene.make_hero(self)
 
 
 func _banner() -> void:
@@ -695,7 +832,7 @@ func _banner() -> void:
 	var iron := _plain(Color(0.09, 0.09, 0.1), 0.45)
 	iron.metallic = 0.8
 	var root := Node3D.new()
-	add_child(root)
+	_world.add_child(root)
 	root.position = POLE
 	root.rotation = Vector3(0.0, BANNER_TURN, 0.0)
 	var pole := CylinderMesh.new()
@@ -710,61 +847,20 @@ func _banner() -> void:
 	arm.height = 1.24
 	_mesh(arm, wood, Vector3(-0.5, 3.0, 0), root).rotation.z = PI * 0.5
 	_mesh(_cone(0.03, 0.14, 4), iron, Vector3(-1.11, 3.0, 0), root).rotation.z = PI * 0.5
-	_cloth("banner", {&"color": Color(0.40, 0.07, 0.062), &"trim": Color(0.56, 0.46, 0.33), &"torn": 0.30, &"torn_side": 0.12, &"weave": Vector2(120, 210), &"through": Color(0.30, 0.035, 0.028), &"emblem": 1.0})
-
-
-func _cloth(file: String, look: Dictionary) -> void:
-	var path := HERE + file + ".cloth"
-	if not FileAccess.file_exists(path):
-		return
-	var bytes := FileAccess.get_file_as_bytes(path)
-	var frames := bytes.decode_s32(0)
-	var cols := bytes.decode_s32(4)
-	var rows := bytes.decode_s32(8)
-	var image := Image.create_from_data(cols * rows, frames, false, Image.FORMAT_RGBAH, bytes.slice(12))
-	var points := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	var index := PackedInt32Array()
-	for j in rows:
-		for i in cols:
-			points.append(Vector3.ZERO)
-			uvs.append(Vector2(float(i) / (cols - 1), float(j) / (rows - 1)))
-			if i < cols - 1 and j < rows - 1:
-				var a := j * cols + i
-				index.append_array([a, a + 1, a + cols, a + 1, a + cols + 1, a + cols])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	var normals := PackedVector3Array()
-	normals.resize(points.size())
-	normals.fill(Vector3.BACK)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_TEX_UV2] = uvs
-	arrays[Mesh.ARRAY_INDEX] = index
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.custom_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 6, 8))
-	var material := _shader("cloth.gdshader")
-	material.set_shader_parameter(&"frames", ImageTexture.create_from_image(image))
-	material.set_shader_parameter(&"grid", Vector2i(cols, rows))
-	material.set_shader_parameter(&"grain", _soft)
-	for key: StringName in look:
-		material.set_shader_parameter(key, look[key])
-	_mesh(mesh, material, Vector3.ZERO)
 
 
 # ---------------------------------------------------------------- У ног
 
 func _near() -> void:
-	# Осколки в камне: редкие, мелкие, в каждом — чужой рассвет.
-	var glass := _shader("shard.gdshader")
-	glass.set_shader_parameter(&"power", 1.25)
-	glass.set_shader_parameter(&"edge", 0.22)
-	for spot: Array in [[1.62, 1.15, 0.30], [1.78, 1.05, 0.19], [1.50, 1.28, 0.13], [2.35, 0.2, 0.22], [2.46, 0.1, 0.34], [0.72, 0.35, 0.10], [-0.95, 1.3, 0.12], [-1.1, 1.22, 0.2],
-			[0.55, -0.85, 0.16], [-0.6, -0.95, 0.13], [2.0, 1.9, 0.12], [-2.0, 0.5, 0.22], [-2.15, 0.42, 0.13]]:
+	# Осколки в земле: редкие, в каждом — чужой рассвет. Место, размер, поворот к камере, наклон.
+	var glass := _shader("glass.gdshader")
+	glass.set_shader_parameter(&"noise", _soft)
+	glass.set_shader_parameter(&"power", 0.8)
+	for spot: Array in [[1.66, 1.12, 0.30, 0.5, 0.32], [1.86, 1.02, 0.17, -0.5, -0.35], [1.50, 1.30, 0.11, 0.9, 0.6], [2.32, 0.20, 0.30, -0.35, -0.22], [2.52, 0.12, 0.20, 0.6, 0.42], [2.18, 0.34, 0.12, 0.2, -0.6],
+			[0.74, 0.35, 0.11, -0.6, 0.5], [0.58, -0.82, 0.17, 0.3, -0.25], [-0.62, -0.90, 0.14, -0.7, 0.4]]:
 		var size: float = spot[2]
-		var shard := _mesh(_shard(size), glass, Vector3(spot[0], _ground(spot[0], spot[1]) - size * 0.12, spot[1]))
-		shard.rotation = Vector3(_rng.randf_range(-0.5, 0.5), _rng.randf() * TAU, _rng.randf_range(-0.6, 0.6))
+		var shard := _mesh(_shard(size), glass, Vector3(spot[0], _ground(spot[0], spot[1]) + size * 0.28, spot[1]))
+		shard.rotation = Vector3(-0.28 + _rng.randf_range(-0.15, 0.15), spot[3], spot[4])
 	# Сухая трава по краю
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -792,28 +888,38 @@ func _near() -> void:
 	var made := MultiMeshInstance3D.new()
 	made.multimesh = many
 	made.material_override = _shader("grass.gdshader")
-	add_child(made)
+	_world.add_child(made)
 
 
-## Осколок: плоский неровный клин.
+## Осколок: плоское битое стекло — грань, узкая фаска по краю (UV.x = 1), скол толщины.
 func _shard(size: float) -> ArrayMesh:
 	var rim: Array[Vector2] = []
 	var count := _rng.randi_range(4, 6)
 	for i in count:
-		var a := TAU * i / count + _rng.randf_range(-0.25, 0.25)
-		rim.append(Vector2(cos(a) * _rng.randf_range(0.14, 0.32), sin(a) * _rng.randf_range(0.45, 1.0)) * size)
+		var a := TAU * (i + _rng.randf_range(-0.28, 0.28)) / count + PI * 0.5
+		rim.append(Vector2(cos(a) * _rng.randf_range(0.22, 0.42), sin(a) * _rng.randf_range(0.55, 1.0)) * size)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var thick := size * 0.07
-	for i in count:
-		var a := rim[i]
-		var b := rim[(i + 1) % count]
-		for s: float in [1.0, -1.0]:
-			var tri := [Vector3(0, 0, thick * 1.6 * s), Vector3(b.x, b.y, thick * 0.4 * s), Vector3(a.x, a.y, thick * 0.4 * s)]
+	tool.set_smooth_group(-1)
+	var thick := 0.006 + size * 0.018
+	var bevel := 0.003 + size * 0.017
+	var inner: Array[Vector2] = []
+	for p in rim:
+		inner.append(p - p.normalized() * bevel * 1.6)
+	for s: float in [1.0, -1.0]:
+		for i in count:
+			var j := (i + 1) % count
+			var face := [Vector3(0, 0, thick * s), Vector3(inner[j].x, inner[j].y, thick * s), Vector3(inner[i].x, inner[i].y, thick * s)]
+			var slope := [Vector3(inner[i].x, inner[i].y, thick * s), Vector3(inner[j].x, inner[j].y, thick * s), Vector3(rim[j].x, rim[j].y, 0.0),
+				Vector3(inner[i].x, inner[i].y, thick * s), Vector3(rim[j].x, rim[j].y, 0.0), Vector3(rim[i].x, rim[i].y, 0.0)]
 			if s < 0.0:
-				tri.reverse()
-			for p: Vector3 in tri:
-				tool.set_uv(Vector2(0.0 if p.x == 0.0 and p.y == 0.0 else 1.0, 0.0))
+				face.reverse()
+				slope.reverse()
+			for p: Vector3 in face:
+				tool.set_uv(Vector2.ZERO)
+				tool.add_vertex(p)
+			for p: Vector3 in slope:
+				tool.set_uv(Vector2.RIGHT)
 				tool.add_vertex(p)
 	tool.generate_normals()
 	return tool.commit()
@@ -826,9 +932,7 @@ func _birds() -> void:
 		for p: Vector3 in [Vector3(0, 0, -0.16), Vector3(0, 0, 0.18), Vector3(s * 0.62, 0, 0.02)]:
 			tool.set_uv(Vector2(absf(p.x), 0))
 			tool.add_vertex(p)
-	var look := ShaderMaterial.new()
-	look.shader = Shader.new()
-	look.shader.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled;\nvarying float id;\nvoid vertex() {\n\tfloat n = float(INSTANCE_ID);\n\tfloat t = TIME * 0.11 + n * 0.13 + sin(n * 7.0) * 0.3;\n\tfloat flap = sin(TIME * (7.0 + sin(n * 3.0)) + n * 2.0) * smoothstep(-0.5, 0.4, sin(TIME * 0.6 + n * 1.7));\n\tvec3 p = VERTEX * 1.5;\n\tp.y += abs(VERTEX.x) * flap * 1.2;\n\tfloat a = t;\n\tp.xz = mat2(vec2(cos(a), -sin(a)), vec2(sin(a), cos(a))) * p.xz;\n\tfloat r = 13.0 + 5.0 * sin(n * 2.4);\n\tVERTEX = p + vec3(cos(a) * r * 1.8, sin(n * 5.0) * 3.5 + sin(t * 3.0) * 1.2, sin(a) * r);\n}\nvoid fragment() { ALBEDO = vec3(0.012, 0.013, 0.02); }\n"
+	var look := _shader("birds.gdshader")
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.mesh = tool.commit()
@@ -840,73 +944,7 @@ func _birds() -> void:
 	made.multimesh = many
 	made.material_override = look
 	made.position = Vector3(12.0, 9.0, -100.0)
-	add_child(made)
-
-
-# ---------------------------------------------------------------- Камера и команды
-
-func _camera() -> void:
-	camera = Camera3D.new()
-	camera.fov = FOV
-	camera.far = 2200.0
-	camera.near = 0.1
-	camera.position = EYE
-	camera.rotation.x = TILT
-	add_child(camera)
-	# Тень под строками меню и по краям кадра.
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	var veil := ColorRect.new()
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var look := ShaderMaterial.new()
-	look.shader = Shader.new()
-	look.shader.code = "shader_type canvas_item;\nvoid fragment() {\n\tfloat left = smoothstep(0.46, 0.0, UV.x) * 0.72;\n\tvec2 c = (UV - vec2(0.56, 0.47)) * vec2(1.0, 0.95);\n\tfloat rim = smoothstep(0.38, 0.82, length(c)) * 0.75;\n\tCOLOR = vec4(0.006, 0.007, 0.014, 1.0 - (1.0 - left) * (1.0 - rim));\n}\n"
-	veil.material = look
-	layer.add_child(veil)
-
-
-func _command() -> void:
-	var args := {}
-	for arg in OS.get_cmdline_user_args():
-		args[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
-	if args.has("bones"):
-		await get_tree().create_timer(0.5).timeout
-		_save_bones()
-		return
-	if args.has("menu"):
-		_overlay()
-	if args.has("shot"):
-		var port := get_viewport().get_viewport_rid()
-		RenderingServer.viewport_set_measure_render_time(port, true)
-		await get_tree().create_timer(3.0).timeout
-		await RenderingServer.frame_post_draw
-		print("ВИДЕОКАРТА %.1f мс на кадр" % RenderingServer.viewport_get_measured_render_time_gpu(port))
-		DirAccess.make_dir_recursive_absolute("user://menu_scene")
-		get_viewport().get_texture().get_image().save_png("user://menu_scene/%s.png" % args["shot"])
-		print("СНИМОК ", ProjectSettings.globalize_path("user://menu_scene/%s.png" % args["shot"]), " кадров/с ", Engine.get_frames_per_second())
-		get_tree().quit()
-	elif args.has("seconds"):
-		print("ПЕРВЫЙ КАДР ", Engine.get_frames_drawn())
-		await get_tree().create_timer(float(args["seconds"])).timeout
-		get_tree().quit()
-
-
-## Меню поверх сцены: настоящее, только без своего чёрного фона.
-func _overlay() -> void:
-	GameState.saves_enabled = false
-	var layer := CanvasLayer.new()
-	layer.layer = 2
-	add_child(layer)
-	var menu := StartMenu.new()
-	menu.info = {"room": &"chapel_yard", "age": 17.25, "seconds": 11520.0}
-	menu.slots = [{"slot": 1, "status": SaveStore.Status.OK}]
-	layer.add_child(menu)
-	(menu.get_child(0) as MenuBackdrop).visible = false
-	for sparks: GPUParticles2D in [MenuKit.embers(70, 0.13, 62.0, 1.2, 13.0, Vector2(1000, 260)), MenuKit.embers(26, 0.2, 110.0, 2.4, 8.5, Vector2(1000, 260))]:
-		sparks.position = Vector2(700, 1000)
-		menu.add_child(sparks)
-		menu.move_child(sparks, 0)
+	_world.add_child(made)
 
 
 func _save_bones() -> void:
@@ -916,7 +954,7 @@ func _save_bones() -> void:
 			"RightLowerArm", "LeftHand", "RightHand", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot"]:
 		var at := (skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(name))).origin
 		bones[name] = [at.x, at.y, at.z]
-	var file := FileAccess.open("res://tools/ui/menu_scene/bones.json", FileAccess.WRITE)
+	var file := FileAccess.open(HERE + "bones.json", FileAccess.WRITE)
 	file.store_string(JSON.stringify(bones, "\t"))
 	file.close()
 	print("КОСТИ ", bones)

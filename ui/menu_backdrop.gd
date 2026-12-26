@@ -1,11 +1,20 @@
 class_name MenuBackdrop
 extends TextureRect
-## Фон главного меню (§8.12): пока чёрный, живут только искры. Картину даст выбор автора — она встанет в _build()
-## под искры. Рисуется в своём SubViewport с HDR: иначе свечение искр не работает, у игры 2D без HDR.
+## Фон главного меню (§8.12): 3D-сцена MenuScene и искры поверх. Сцена большая — грузится в потоке: меню открывается
+## сразу на чёрном, с искрами, и сцена проступает, когда готова. Искры рисуются в своём SubViewport с HDR: иначе их
+## свечение не работает, у игры 2D без HDR.
+
+## Сцена на экране целиком.
+signal shown
 
 const SCREEN := Vector2i(1600, 900)
+const FADE := 1.6
 
+var scene: MenuScene
 var _port: SubViewport
+var _stage: SubViewport
+var _picture: TextureRect
+var _waiting := PackedStringArray()
 
 
 func _ready() -> void:
@@ -26,13 +35,66 @@ func _ready() -> void:
 	material = look
 	get_window().size_changed.connect(_fit)
 	_fit()
+	set_process(false)
+	# Без экрана (тесты) рисовать нечего.
+	if DisplayServer.get_name() != "headless":
+		_waiting = MenuScene.files()
+		for file in _waiting:
+			ResourceLoader.load_threaded_request(file, "", true)
+		set_process(true)
 
 
-## Кадр — в точках экрана, а не в 1600 × 900: искры тонкие, растянутыми они мылятся.
+func _process(_delta: float) -> void:
+	if _stage:
+		# Графику меняют тут же, в настройках поверх меню.
+		var root := get_tree().root
+		if _stage.msaa_3d != root.msaa_3d or _stage.scaling_3d_scale != root.scaling_3d_scale:
+			_fit()
+		return
+	for file in _waiting:
+		if ResourceLoader.load_threaded_get_status(file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+	_raise()
+
+
+## Всё загружено: поставить сцену и вывести её из темноты.
+func _raise() -> void:
+	var kept: Array[Resource] = []
+	for file in _waiting:
+		kept.append(ResourceLoader.load_threaded_get(file))
+	if kept.has(null):
+		push_warning("Фон меню не загрузился — остаётся чёрный")
+		set_process(false)
+		return
+	_stage = SubViewport.new()
+	_stage.own_world_3d = true
+	_stage.use_debanding = true
+	_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_stage)
+	_fit()
+	scene = MenuScene.new()
+	_stage.add_child(scene)
+	_picture.texture = _stage.get_texture()
+	# Первые кадры собирают шейдеры и дёргаются — их не видно.
+	for i in 4:
+		await get_tree().process_frame
+	var tween := create_tween()
+	tween.tween_property(_picture, "modulate:a", 1.0, FADE).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(shown.emit)
+
+
+## Кадр — в точках экрана, а не в 1600 × 900: искры тонкие, растянутыми они мылятся. Сглаживание и доля разрешения
+## у сцены — те же, что у игры в настройках графики.
 func _fit() -> void:
 	var window := Vector2(get_window().size)
 	var scale_to := clampf(minf(window.x / SCREEN.x, window.y / SCREEN.y), 0.5, 2.4)
 	_port.size = Vector2i(Vector2(SCREEN) * scale_to)
+	if _stage:
+		var root := get_tree().root
+		_stage.size = _port.size
+		_stage.msaa_3d = root.msaa_3d
+		_stage.scaling_3d_mode = root.scaling_3d_mode
+		_stage.scaling_3d_scale = root.scaling_3d_scale
 
 
 func _build() -> void:
@@ -40,6 +102,11 @@ func _build() -> void:
 	black.color = Color.BLACK
 	black.size = SCREEN
 	_port.add_child(black)
+	_picture = TextureRect.new()
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.size = SCREEN
+	_picture.modulate.a = 0.0
+	_port.add_child(_picture)
 	var light := Environment.new()
 	light.background_mode = Environment.BG_CANVAS
 	light.glow_enabled = true
@@ -54,7 +121,7 @@ func _build() -> void:
 	world.environment = light
 	_port.add_child(world)
 	for layer: GPUParticles2D in [
-			MenuKit.embers(260, 0.12, 62.0, 1.3, 13.0, Vector2(1000, 260)),   # дальние, мелкие
-			MenuKit.embers(120, 0.21, 118.0, 3.4, 8.5, Vector2(1000, 260))]:  # ближние
+			MenuKit.embers(110, 0.12, 62.0, 1.2, 13.0, Vector2(1000, 260)),   # дальние, мелкие
+			MenuKit.embers(40, 0.2, 114.0, 2.8, 8.5, Vector2(1000, 260))]:  # ближние
 		layer.position = Vector2(700, 1000)
 		_port.add_child(layer)
