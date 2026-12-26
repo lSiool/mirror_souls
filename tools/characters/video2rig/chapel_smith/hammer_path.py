@@ -73,5 +73,11 @@ if still:                                       # молот лежит непо
     p, q = (int(x) for x in span.split('-'))
     v = np.array([float(x) for x in way3.split(',')])
     out[p:q + 1] = v / np.linalg.norm(v)
+move = next((x[5:] for x in sys.argv if x.startswith('move=')), None)
+if move:                                        # на этих кадрах кисть отведена, м: тело модели толще, чем в ролике, и рукоять уходила в живот
+    span, by = move.split(':')
+    p, q = (int(x) for x in span.split('-'))
+    w = np.clip(np.minimum((np.arange(T) - p + 8) / 8, (q + 8 - np.arange(T)) / 8), 0, 1)
+    palm = palm + (w * w * (3 - 2 * w))[:, None] * np.array([float(x) for x in by.split(',')])
 print(f'длина от кисти {length:.2f} м; заполнено кадров {(~sure).sum()}: {np.flatnonzero(~sure).tolist()}')
 np.save(sys.argv[2], np.concatenate([palm, out], 1))

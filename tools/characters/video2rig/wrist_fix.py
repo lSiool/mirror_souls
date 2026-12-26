@@ -1,11 +1,13 @@
 r"""Запястья в пределах человека: предмет остаётся на своём пути, а хват, поворот кисти вокруг рукояти и локоть подбираются.
 
-  "$MS_BLENDER" -b <сцена>_held.blend --python wrist_fix.py -- <выход.blend> [Hammer=<крен>,<наклон>] [Tongs=<крен>,<наклон>] [free] [scan]
+  "$MS_BLENDER" -b <сцена>_held.blend --python wrist_fix.py -- <выход.blend> [Hammer=<крен>,<наклон>] [Tongs=<крен>,<наклон>] [free] [arm] [scan]
 
 Сцена — после hold_tools.py: предметы жёстко в кистях (CHILD_OF). Кисть там повёрнута так, как стоит предмет, и запястье выворачивает.
 Что можно менять, не трогая сам удар:
 - хват, один на весь клип и общий для всех клипов персонажа: крен — кисть повёрнута вокруг рукояти, наклон — рукоять наискось в кулаке, град.;
   scan — напечатать, какой хват во сколько обходится;
+- arm — рука (плечо, локоть, запястье) остаётся там, где в ролике, а молот сдвигается вместе с кулаком: для клипов, где молот не бьёт в точку
+  (без него запястье уезжало от ролика на 9 см, локоть — на 13, и рука ломалась заново: осмотр шлема, 2026-12-27);
 - на каждом кадре: крен молота вместе с кистью вокруг рукояти (в касании — ноль), клещей — вокруг заготовки, и локоть по кругу вокруг линии плечо — кисть.
 Путь по кадрам ищется целиком (Витерби), поэтому рука не прыгает между равными позами. Поворот предплечья делится между ним и кистью.
 """
@@ -50,6 +52,9 @@ def smooth(x, sigma, loop=False):
 FREE = 'free' in a                              # касание без удара (молот лишь прислонён): крен свободен и в нём
 
 
+ARM = 'arm' in a
+
+
 def solve(name, crl, tilt, save=None):
     o, side = bpy.data.objects[name], HELD[name]
     s = 1 if side == 'Right' else -1
@@ -79,6 +84,8 @@ def solve(name, crl, tilt, save=None):
         hand = Q @ H @ G.T
         at = pivot + (Q @ (pw - pivot))
         wrist = at - np.einsum('nij,j->ni', hand, Lp)
+        if ARM and name == 'Hammer':
+            wrist = np.repeat(hp[None], N, 0)
         d = wrist - sh
         n = np.linalg.norm(d, axis=1)
         l1, l2 = D['len']
@@ -150,7 +157,7 @@ def solve(name, crl, tilt, save=None):
         axis, pivot = (H @ Ld, pw) if name != 'Tongs' else D['bar'][k]
         Q = turn(axis, rr[k])
         hand = Q @ H @ G.T
-        wrist = pivot + Q @ (pw - pivot) - hand @ Lp
+        wrist = hp if ARM and name == 'Hammer' else pivot + Q @ (pw - pivot) - hand @ Lp
         d = wrist - sh
         n = min(np.linalg.norm(d), sum(D['len']) * 0.995)
         u = norm(d)
@@ -317,8 +324,8 @@ if 'scan' in a:
     for name in data:
         if name == 'Helmet':
             continue
-        for tilt in (0, 12, 24) if name == 'Hammer' else (-24, -12, 0, 12, 24):
-            print('SCAN', name, tilt, ' '.join(f'{c}:{solve(name, c, tilt):.0f}' for c in range(-180, 180, 30)))
+        for tilt in (0, 12, 24, 36) if name == 'Hammer' else (-24, -12, 0, 12, 24):
+            print('SCAN', name, tilt, ' '.join(f'{c}:{solve(name, c, tilt):.0f}' for c in range(-180, 180, 30 if not ARM else 20)))
     sys.exit()
 for name in data:
     solve(name, *GRIP.get(name, (0, 0)), save=True)
