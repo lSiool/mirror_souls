@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bw2aa8c6066n2"
-path="res://.godot/imported/prop_smith_lantern_Image_0.webp-cae490ba555e4193d4c8b0cd8502ef01.ctex"
+uid="uid://dx10emktdqel0"
+path="res://.godot/imported/prop_lantern_square_lantern_glass.webp-e877e7894549b4734f438b8561c98cae.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b0a891d13543a61171cb6ef64028d5df"
+"md5": "78809cf49804ffe704ca991d0d5ed213"
 }
 
 [deps]
 
-source_file="res://assets/props/smith/prop_smith_lantern_Image_0.webp"
-dest_files=["res://.godot/imported/prop_smith_lantern_Image_0.webp-cae490ba555e4193d4c8b0cd8502ef01.ctex"]
+source_file="res://assets/props/smith/prop_lantern_square_lantern_glass.webp"
+dest_files=["res://.godot/imported/prop_lantern_square_lantern_glass.webp-e877e7894549b4734f438b8561c98cae.ctex"]
 
 [params]
 

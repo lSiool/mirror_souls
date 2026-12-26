@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b50aoghnsahlb"
-path="res://.godot/imported/prop_smith_lantern_Image_1.webp-7b196e134703df735c39dd08bec5fb22.ctex"
+uid="uid://cssrk30o5umk7"
+path="res://.godot/imported/prop_lantern_round_normal.webp-1bbb671aa6a5733b112aeb378d395c01.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b3e2bd8f50a56f8ee754b498fa03ab35"
+"md5": "c7a4a387e2dfc3af7f2a574125f3929d"
 }
 
 [deps]
 
-source_file="res://assets/props/smith/prop_smith_lantern_Image_1.webp"
-dest_files=["res://.godot/imported/prop_smith_lantern_Image_1.webp-7b196e134703df735c39dd08bec5fb22.ctex"]
+source_file="res://assets/props/smith/prop_lantern_round_normal.webp"
+dest_files=["res://.godot/imported/prop_lantern_round_normal.webp-1bbb671aa6a5733b112aeb378d395c01.ctex"]
 
 [params]
 

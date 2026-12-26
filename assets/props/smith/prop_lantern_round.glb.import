@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dxdbfx7031pgh"
-path="res://.godot/imported/prop_smith_lantern.glb-1a66108caccd10b0719490f6cd094312.scn"
+uid="uid://05ll3s8nddb5"
+path="res://.godot/imported/prop_lantern_round.glb-e8591a13cebf5d47514c96cb41481b2e.scn"
 
 [deps]
 
-source_file="res://assets/props/smith/prop_smith_lantern.glb"
-dest_files=["res://.godot/imported/prop_smith_lantern.glb-1a66108caccd10b0719490f6cd094312.scn"]
+source_file="res://assets/props/smith/prop_lantern_round.glb"
+dest_files=["res://.godot/imported/prop_lantern_round.glb-e8591a13cebf5d47514c96cb41481b2e.scn"]
 
 [params]
 

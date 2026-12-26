@@ -668,7 +668,9 @@ ch.nodes[-1] += '\nscript = ExtResource("grindstone_turn")'
 ch.prop(d, "StoneStool", "stool", (GRIND[0] - SEAT_BACK * math.sin(math.radians(GRIND_YAW)), SFLOOR, GRIND[1] - SEAT_BACK * math.cos(math.radians(GRIND_YAW))),
         SMITH_SEAT, rot=math.radians(GRIND_YAW))
 # Фонарь на правом столбе навеса (автор, 2026-12-27; свечу на верстаке закрывал меч): светит на верстак и точило. Крюк — наружу: внутри лампа терялась на фоне инструментов
-ch.node("SmithLantern", 'type="Node3D"', d, [f"position = Vector3({SX + 5.9:.2f}, 2.3, -3.4)", "light_energy = 2.2", "light_range = 6.0", 'script = ExtResource("wall_lantern")'])
+ch.node("SmithLantern", 'type="Node3D"', d, ['script = ExtResource("wall_lantern")', f"position = Vector3({SX + 5.9:.2f}, 2.3, -3.4)", "light_energy = 2.2", "light_range = 6.0"])
+# Круглая — на среднем столбе, крюком к горну (rotation 180°): там светит и горн, поэтому слабее
+ch.node("SmithLanternRound", 'type="Node3D"', d, ['script = ExtResource("wall_lantern")', f"position = Vector3({SX + 2.2:.2f}, 2.3, -3.4)", "rotation = Vector3(0, 3.14159, 0)", "kind = 1", "light_energy = 1.2", "light_range = 4.5"])
 ch.ext["wall_lantern"] = ("Script", "res://world/common/wall_lantern.gd")
 # Инструменты — на втором столбе за верстаком, повёрнуты к кузнецу
 ch.smithy(d, "ToolBeam", "toolbeam", (SX + 5.25, 1.62, -6.0), 1.36, (-42, 0, 0), mid=True)
