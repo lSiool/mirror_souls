@@ -6,7 +6,9 @@
 
     python tools/run_tests.py                 всё быстрое: разбор скриптов, проверки, наборы
     python tools/run_tests.py --only save     один набор (можно несколько: --only save tokens)
-    python tools/run_tests.py --legacy        ещё и сквозной смоук-тест (около 16 минут)
+    python tools/run_tests.py --part forest   одна часть сквозного теста: место игры (можно несколько)
+    python tools/run_tests.py --changed       части мест, чьи комнаты изменены, и наборы, где они есть
+    python tools/run_tests.py --legacy        всё быстрое и все части сквозного теста
     python tools/run_tests.py --jobs 4        наборы в несколько процессов
     python tools/run_tests.py --list          что есть
 
@@ -39,7 +41,8 @@ CHECKS = {
     "scripts": ("res://tools/check_scripts.tscn", r"^SCRIPTS: OK", 180),
     "enemies": ("res://tools/check_enemies.tscn", r"^ENEMIES: OK", 180),
 }
-LEGACY = ("res://tests/smoke_test.tscn", r"^RESULT: PASS", 1700)
+SMOKE = os.path.join(ROOT, "tests", "smoke_test.gd")
+PART_LIMIT = 900
 SUITE_LIMIT = 420  # сторож самого набора (time_limit) срабатывает раньше; это — на зависший процесс
 BAD_LINE = re.compile(r"FAIL|SCRIPT ERROR|ERROR скрипт|TIMEOUT|BROKEN|Parse Error")
 
@@ -60,6 +63,26 @@ def suites():
     for path in sorted(glob.glob(os.path.join(ROOT, "tests", "suites", "*_suite.gd"))):
         names.append(os.path.basename(path)[: -len("_suite.gd")])
     return names
+
+
+def parts():
+    """Части сквозного теста: имя → его текст (PARTS и функции <имя>_tour в tests/smoke_test.gd)."""
+    with open(SMOKE, encoding="utf-8") as file:
+        text = file.read()
+    table = text[text.index("const PARTS"):]
+    names = re.findall(r'&"(\w+)":', table[: table.index("}")])
+    bodies = dict(re.findall(r"^func (\w+)_tour\(\) -> void:\n(.*?)(?=^func |\Z)", text, re.S | re.M))
+    return {name: bodies[name] for name in names}
+
+
+def changed_rooms():
+    """Комнаты, изменённые с последнего пуша, и задетые файлы вне комнат, от которых зависят правила игры."""
+    def git(*args):
+        return subprocess.run(["git", "-C", ROOT] + list(args), capture_output=True, text=True, encoding="utf-8").stdout.splitlines()
+    files = set(git("diff", "--name-only", "@{upstream}")) | set(git("ls-files", "--others", "--exclude-standard"))
+    rooms = {os.path.basename(f)[:-5] for f in files if f.startswith("world/rooms/") and f.endswith(".tscn")}
+    rules = sorted(f for f in files if f.endswith((".gd", ".tres")) and f.startswith(("actors/", "combat/", "systems/", "data/")))
+    return rooms, rules
 
 
 def checks():
@@ -109,7 +132,9 @@ def show(result):
 def main():
     parser = argparse.ArgumentParser(description="Тесты «Осколков»: разбор скриптов, проверки, наборы")
     parser.add_argument("--only", nargs="+", metavar="ИМЯ", help="только эти наборы (без проверок-сцен)")
-    parser.add_argument("--legacy", action="store_true", help="ещё и сквозной смоук-тест")
+    parser.add_argument("--part", nargs="+", metavar="МЕСТО", default=[], help="только эти части сквозного теста")
+    parser.add_argument("--changed", action="store_true", help="только то, где есть изменённые комнаты")
+    parser.add_argument("--legacy", action="store_true", help="ещё и все части сквозного теста")
     parser.add_argument("--jobs", type=int, default=1, help="сколько наборов гонять сразу")
     parser.add_argument("--godot", help="путь к Godot")
     parser.add_argument("--logs", default=os.path.join(tempfile.gettempdir(), "oskolki_tests"))
@@ -117,11 +142,29 @@ def main():
     args = parser.parse_args()
 
     known = suites()
+    places = parts()
     if args.list:
         print("проверки: " + ", ".join(checks()))
         print("наборы:   " + ", ".join(known))
+        print("части:    " + ", ".join(places))
         return 0
-    wanted = args.only or known
+    wanted = args.only or ([] if args.part else known)
+    tours = list(places) if args.legacy else args.part
+    if args.changed:
+        rooms, rules = changed_rooms()
+        if rules:
+            print("Задеты правила игры (%s…) — нужен --legacy." % ", ".join(rules[:3]))
+        met = lambda text: any('&"%s"' % room in text for room in rooms)
+        tours = [name for name, text in places.items() if met(text)]
+        wanted = []
+        for name in known:
+            with open(os.path.join(ROOT, "tests", "suites", name + "_suite.gd"), encoding="utf-8") as file:
+                if met(file.read()):
+                    wanted.append(name)
+        print("Комнаты: %s → %s" % (", ".join(sorted(rooms)) or "нет", ", ".join(wanted + tours) or "ничего"))
+    lost = [name for name in tours if name not in places]
+    if lost:
+        sys.exit("Нет частей: %s. Есть: %s" % (", ".join(lost), ", ".join(places)))
     missing = [name for name in wanted if name not in known]
     if missing:
         sys.exit("Нет наборов: %s. Есть: %s" % (", ".join(missing), ", ".join(known)))
@@ -131,7 +174,7 @@ def main():
     results = []
 
     # Разбор скриптов — первым и отдельно: с ошибкой разбора наборы только зря ждут своего сторожа.
-    if not args.only:
+    if not args.only and not args.part:
         for name in checks():
             scene, good, limit = CHECKS[name]
             results.append(run_one(godot, args.logs, "check:" + name, scene, good, limit))
@@ -142,8 +185,7 @@ def main():
 
     jobs = [("suite:" + name, "res://tests/run_suite.tscn", r"^RESULT: PASS", SUITE_LIMIT, ("suite=" + name,))
             for name in wanted]
-    if args.legacy:
-        jobs.append(("legacy:smoke",) + LEGACY + ((),))
+    jobs += [("part:" + name, "res://tests/smoke_test.tscn", r"^RESULT: PASS", PART_LIMIT, ("part=" + name,)) for name in tours]
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
         futures = [pool.submit(run_one, godot, args.logs, *job) for job in jobs]
         for future in concurrent.futures.as_completed(futures):

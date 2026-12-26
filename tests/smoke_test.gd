@@ -1490,7 +1490,66 @@ func setup() -> void:
 	await seconds(0.5)
 
 
+## Части сквозного теста по местам: имя → что проходит. Одна часть — `-- part=forest` (tools/run_tests.py --part forest);
+## без аргумента — все подряд, одной игрой. Часть начинается с чистого героя замка-прототипа (setup).
+const PARTS := {
+	&"combat": "замок-прототип: движение, бой, оружие, лук, зеркало, галерея",
+	&"village": "деревня, площадь, двор и часовня",
+	&"forest": "лес от кладбища до Безмолвного Кузнеца и возвращение",
+	&"ladders": "лестницы всех комнат",
+	&"run": "забег: горящая деревня",
+	&"reflection": "забег: нестабильное отражение",
+	&"map": "карта мира",
+	&"hook": "крюк на цепи",
+	&"fields": "поля, мельница, амбар",
+	&"pass": "перевал и пепельные пики",
+	&"crypts": "крипты",
+	&"mines": "шахты и колесо",
+	&"inferno": "Пекло",
+	&"traps": "ловушки",
+	&"newgame": "новая игра при сохранении",
+}
+
+
+## Что герой приносит с прошлых мест: часть, запущенная одна, начинается с этого.
+func carry_over(part: StringName) -> void:
+	match part:
+		&"forest":
+			for flag: StringName in [&"shard_village_square", &"shard_chapel_yard"]:
+				game_state.set_flag(flag)
+		&"map":
+			for room: StringName in [&"village_street", &"cursed_village"]:
+				game_state.visited_rooms[room] = true
+		&"crypts":
+			game_state.set_flag(&"crypt_key")
+			game_state.add_item(&"crypt_key")
+
+
 func suite() -> void:
+	var only := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("part="):
+			only = arg.trim_prefix("part=")
+	if only != "" and not PARTS.has(StringName(only)):
+		print("RESULT: ERROR (нет части %s)" % only)
+		get_tree().quit(2)
+		return
+	if only != "":
+		carry_over(StringName(only))
+	for part: StringName in PARTS:
+		if only == "" or part == StringName(only):
+			var began := Time.get_ticks_msec()
+			await call("%s_tour" % part)
+			print("== Часть %s: %.0f с" % [part, (Time.get_ticks_msec() - began) / 1000.0])
+
+	# Допуск — кадр твина: сцены Кузнеца поворачивают молот твином, кисть догоняет в следующем кадре.
+	check(weapon_gap < 0.02, "оружие врагов всегда в руке: разрыв кисти и рукояти %.3f м %s" % [weapon_gap, weapon_gap_who])
+
+	print("RESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
+	get_tree().quit(1 if failures else 0)
+
+
+func combat_tour() -> void:
 	print("== Звук: банки")
 	var chosen: Array[StringName] = [&"player_step_floor", &"player_land", &"player_roll", &"player_knee",
 		&"player_body_fall", &"death_sting", &"sword_block", &"sword_parry", &"critical_pierce",
@@ -3624,6 +3683,8 @@ func suite() -> void:
 	check(rooms.current_room_id == &"room_001", "из галереи — обратно в замок")
 	player.restore()
 
+
+func village_tour() -> void:
 	print("== Деревня: хижина")
 	player.restore()
 	game_state.flags.erase(&"intro_done")
@@ -3996,6 +4057,9 @@ func suite() -> void:
 	release("move_up")
 	await seconds(0.5)
 	check(player.global_position.y > 4.0, "из тайника вылез по лестнице (y=%.2f)" % player.global_position.y)
+
+
+func forest_tour() -> void:
 	await rooms.travel(&"chapel_yard", ^"Spawns/FromChapel")
 	await seconds(0.3)
 	await put(room_node("Objects/DoorToForest").global_position + Vector3(-0.5, 0.1, 0.0))
@@ -4541,7 +4605,7 @@ func suite() -> void:
 	check(game_state.item_count(&"flask_potency") == 1, "Травница сделала зелье крепче")
 	await rooms.travel(&"chapel", ^"Spawns/FromMirror")
 	await seconds(0.3)
-	mirror = room_node("Objects/MainMirror") as MainMirror
+	var mirror := room_node("Objects/MainMirror") as MainMirror
 	check(not mirror.is_locked() and mirror.lit_panes() == 5, "вернулся: Главное Зеркало открылось")
 	await put(mirror.global_position + Vector3(0.5, 0.1, 0.0))
 	await seconds(0.4)
@@ -4557,6 +4621,8 @@ func suite() -> void:
 	check(game_state.bow_id == &"bow_hunter", "в меню осколка можно взять другой лук")
 	game_state.set_flag(&"has_bow")
 
+
+func ladders_tour() -> void:
 	print("== Все лестницы проходимы")
 	player.hurtbox.invulnerable = true
 	for ladder_room: StringName in [&"village_house", &"chapel", &"cemetery_gate", &"forest_wall", &"fallen_giant", &"root_maze"]:
@@ -4612,6 +4678,8 @@ func suite() -> void:
 	release_all()
 	check(player.is_on_floor() and player.global_position.y < 0.5, "спустился по лестнице до пола (y=%.2f)" % player.global_position.y)
 
+
+func run_tour() -> void:
 	print("== Уровень-забег: горящая деревня (§8.11)")
 	var run_flags: Array[StringName] = [&"run_village_done", &"run_village_tower", &"run_village_road", &"run_village_brute", &"shard_run_exit"]
 	var kept_checkpoint := [game_state.checkpoint_room, game_state.checkpoint_reality, game_state.checkpoint_path]
@@ -4787,6 +4855,8 @@ func suite() -> void:
 	game_state.set_checkpoint(kept_checkpoint[0], kept_checkpoint[1], kept_checkpoint[2])
 	player.restore()
 
+
+func reflection_tour() -> void:
 	print("== Сюжетный забег: нестабильное отражение (§8.11)")
 	var refl_checkpoint := [game_state.checkpoint_room, game_state.checkpoint_reality, game_state.checkpoint_path]
 	var refl_items: Dictionary = game_state.items.duplicate()
@@ -4838,6 +4908,8 @@ func suite() -> void:
 	game_state.set_checkpoint(refl_checkpoint[0], refl_checkpoint[1], refl_checkpoint[2])
 	player.restore()
 
+
+func map_tour() -> void:
 	print("== Карта мира (§8.13)")
 	check(game_state.visited(&"village_street") and game_state.visited(&"cursed_village") and game_state.visited(rooms.current_room_id),
 		"пройденные комнаты отмечены для карты")
@@ -4910,6 +4982,11 @@ func suite() -> void:
 	dev_event.action = &"debug_map"
 	dev_event.pressed = true
 	Input.parse_input_event(dev_event)
+	# несколько физических кадров могут уместиться в один кадр ввода
+	for i in 60:
+		if map_menu.is_open:
+			break
+		await frames(1)
 	await frames(3)
 	check(map_menu.is_open and world_map.dev and world_map.shown_rooms().size() == WorldMap.ROOMS.size()
 		and world_map.shard_spots().size() == WorldMap.shards().size(), "F4 — тестовая карта: открыты все комнаты и осколки")
@@ -4924,6 +5001,8 @@ func suite() -> void:
 		and absf(player.global_position.x - dev_shard.global_position.x) < 3.0, "щелчок по осколку — перенос к нему")
 	game_state.set_checkpoint(dev_checkpoint[0], dev_checkpoint[1], dev_checkpoint[2])
 
+
+func hook_tour() -> void:
 	print("== Крюк на цепи (§5, §8.13)")
 	await rooms.travel(&"hook_range", ^"Spawns/PlayerStart")
 	player.restore()
@@ -4996,13 +5075,8 @@ func suite() -> void:
 	check(not player.has_hook(), "F5 ещё раз — крюк забран")
 	player.restore()
 
-	await fields_tour()
-	await pass_tour()
-	await crypts_tour()
-	await mines_tour()
-	await inferno_tour()
-	await traps_tour()
 
+func newgame_tour() -> void:
 	print("== Новая игра при сохранении: герой не пропадает")
 	var real_save: String = game_state.save_path
 	game_state.save_path = "user://smoke_menu.sav"
@@ -5060,12 +5134,6 @@ func suite() -> void:
 	game_state.save_path = real_save
 	fresh.queue_free()
 	await frames(2)
-
-	# Допуск — кадр твина: сцены Кузнеца поворачивают молот твином, кисть догоняет в следующем кадре.
-	check(weapon_gap < 0.02, "оружие врагов всегда в руке: разрыв кисти и рукояти %.3f м %s" % [weapon_gap, weapon_gap_who])
-
-	print("RESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
-	get_tree().quit(1 if failures else 0)
 
 
 ## Новое оружие героя (2026-11-30): двуручный меч, топор, кинжал, факел-дубина — клипы на месте, серия и заряд
