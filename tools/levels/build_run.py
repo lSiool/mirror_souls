@@ -17,7 +17,7 @@ scenery.EXT = {**scenery.EXT,
                "npc": ("Script", "res://world/common/npc.gd"), "bgscene": ("Script", "res://world/common/background_scene.gd"), "run": ("Script", "res://world/run/run_level.gd"),
                "collapsible": ("Script", "res://world/run/collapsible.gd")}
 scenery.MATS = {**scenery.MATS, "wood_burnt": (0.16, 0.1, 0.07)}
-from scenery import Scene  # noqa: E402
+from scenery import Scene, save_room  # noqa: E402
 
 G, D = "Geometry", "Decor"
 BURN = {"bg": (0.07, 0.022, 0.012), "amb": (0.62, 0.36, 0.26), "amb_e": 0.3, "fog": (0.26, 0.085, 0.035), "fog_d": 0.015}
@@ -45,6 +45,8 @@ PACE = ((0.0, 6.0),      # улица от дома
 REWARDS = (("run_village_tower", "fire_arrow", 10), ("run_village_tower", "throwing_knife", 5),
            ("run_village_road", "fire_flask", 1), ("run_village_brute", "tempered_glass", 1))
 # Крыши верхнего пути (x начала, x конца) — рушатся; между ними прыжки.
+# На лестницах герой спешит: обычным шагом (1,17 м/с) фронт огня съедал весь запас.
+HURRY = 1.6
 ROOFS = ((55.5, 66.0), (68.0, 76.0), (78.5, 86.0), (89.0, 98.0), (100.5, 104.0), (115.0, 126.0),
          (129.0, 138.0), (141.0, 146.0), (155.0, 166.0), (168.5, 178.0), (180.5, 192.0))
 # Наклон стеклянных скатов (рад) — как у ската комнаты-прототипа: 1 м вниз на 2 м вперёд.
@@ -54,7 +56,7 @@ MODE_FOREVER, MODE_RESTORES = 0, 1
 
 
 def save(scene, file):
-    Path(f"world/rooms/{file}.tscn").write_text(scene.text(), encoding="utf-8")
+    save_room(f"world/rooms/{file}.tscn", scene.text())
 
 
 def fire(s, name, pos, size=(1.6, 2.2, 0.6), energy=2.2, rng=8.0, roof=None):
@@ -138,8 +140,7 @@ def run_village():
         s.box(D, f"HoleEdge{i}", (x, 0.08, -1.2), (0.5, 0.16, 1.2), "char")
     s.light(D, "HoleGlow", (48.5, -2.0, 0.6), (0.45, 0.6, 0.85), 2.4, 9.0)
     s.box(D, "HoleSign", (46.2, 1.0, -1.9), (0.9, 0.5, 0.08), "moonpane", rot=(0, 0, -0.6))
-    s.ladder("RoofLadder", 55.0, 0.0, TOP, 1.0)
-    s.ladder_look("Roof", 55.0, 0.0, TOP)
+    s.ladder("RoofLadder", 55.5, 0.0, TOP, 1.0, hurry=HURRY)
     s.light(D, "LadderGlow", (55.0, 4.0, 0.8), (1.0, 0.8, 0.5), 2.2, 8.0)
     s.box(D, "LadderLantern", (54.3, 4.6, -0.9), (0.3, 0.45, 0.3), "lantern")
     burning_house(s, "PlazaHouse", 52.0, -6.0, 9.0, 4.6, 3.0)
@@ -170,8 +171,7 @@ def run_village():
     # Башенка с сундуком: её огонь виден с площади. Наверх — по лестнице; под помостом можно
     # пробежать мимо — это цена награды.
     piece(s, "TowerDeck", (174.5, TOP + TOWER - 0.2, 0), (7.0, 0.4, 3.0), color=(0.22, 0.17, 0.13))
-    s.ladder("TowerLadder", 170.5, TOP, TOWER, 1.0)
-    s.ladder_look("Tower", 170.5, TOP, TOWER)
+    s.ladder("TowerLadder", 171, TOP, TOWER, 1.0, hurry=HURRY)
     s.box(D, "TowerBack", (174.5, TOP + TOWER + 1.6, -1.8), (6.0, 3.2, 0.5), "stone")
     s.roof(D, "TowerRoof", (174.5, TOP + TOWER + 4.0, -1.4), (7.5, 1.8, 2.4), "thatch")
     s.light(D, "TowerGlow", (175.0, TOP + TOWER + 1.6, 0.6), (1.0, 0.8, 0.5), 2.6, 10.0)
@@ -208,8 +208,7 @@ def run_village():
     s.box(G, "CellarVault", (139.0, LOW + 3.3, 0), (20.0, 1.4, 4.4), "stone_dark", True)
     # Завал за погребом: через него — только по лестнице.
     s.box(G, "Rubble", (155.0, LOW + RUBBLE / 2, 0), (6.0, RUBBLE, 4.4), "char", True)
-    s.ladder("RubbleLadder", 151.5, LOW, RUBBLE, 1.0)
-    s.ladder_look("Rubble", 151.5, LOW, RUBBLE)
+    s.ladder("RubbleLadder", 152, LOW, RUBBLE, 1.0, wall=True, hurry=HURRY)
     for i, x in enumerate((129.0, 149.0)):
         s.box(D, f"CellarArch{i}", (x, LOW + 1.3, -1.9), (0.8, 2.6, 0.6), "stone")
     for i, x in enumerate((133.0, 136.0, 146.0)):
@@ -219,8 +218,7 @@ def run_village():
         fire(s, f"RavineFire{i}", (x, LOW, -1.8), (1.8, 2.0, 0.5), 2.0, 9.0)
     for i, x in enumerate((81.5, 109.0, 119.5)):
         s.light(D, f"PitGlow{i}", (x, LOW - 3.0, 0.0), (1.0, 0.4, 0.15), 2.0, 7.0)
-    s.ladder("RavineLadder", 199.5, LOW, -LOW, 1.0)
-    s.ladder_look("Ravine", 199.5, LOW, -LOW)
+    s.ladder("RavineLadder", 200, LOW, -LOW, 1.0, wall=True, hurry=HURRY)
 
     # --- 4. Схождение: площадь у ворот, последний мост, ворота.
     last = ((214.0, 218.5, MODE_FOREVER), (220.5, 224.5, MODE_FOREVER), (227.0, 232.0, MODE_RESTORES))

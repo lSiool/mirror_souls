@@ -282,50 +282,11 @@ rearm_time = 3.0
 effects = Array[NodePath]([NodePath("../Launcher0")])
 
 [node name="Ladder0" type="Area3D" parent="Objects"]
-position = Vector3(-8.6, 0.0, 0)
+position = Vector3(-8.51, 0.0, 0)
+rotation = Vector3(0, -1.5708, 0)
 script = ExtResource("ladder")
 height = 3.0
 exit_dir = 1.0
-
-[node name="Wall0RailA" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.9, 1.5, -0.4)
-size = Vector3(0.08, 3.0, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall0RailB" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.3, 1.5, -0.4)
-size = Vector3(0.08, 3.0, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall0Rung0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.6, 0.3, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall0Rung1" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.6, 0.75, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall0Rung2" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.6, 1.2, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall0Rung3" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.6, 1.65, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall0Rung4" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.6, 2.1, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall0Rung5" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.6, 2.55, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
 
 [node name="Sign0" type="Area3D" parent="Objects"]
 position = Vector3(-16.0, 0.0, 0)
@@ -359,50 +320,11 @@ rearm_time = 3.0
 effects = Array[NodePath]([NodePath("../Launcher1")])
 
 [node name="Ladder1" type="Area3D" parent="Objects"]
-position = Vector3(9.4, 0.0, 0)
+position = Vector3(9.49, 0.0, 0)
+rotation = Vector3(0, -1.5708, 0)
 script = ExtResource("ladder")
 height = 3.0
 exit_dir = 1.0
-
-[node name="Wall1RailA" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.1, 1.5, -0.4)
-size = Vector3(0.08, 3.0, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall1RailB" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.7, 1.5, -0.4)
-size = Vector3(0.08, 3.0, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall1Rung0" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.4, 0.3, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall1Rung1" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.4, 0.75, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall1Rung2" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.4, 1.2, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall1Rung3" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.4, 1.65, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall1Rung4" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.4, 2.1, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall1Rung5" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.4, 2.55, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
 
 [node name="Sign1" type="Area3D" parent="Objects"]
 position = Vector3(2.0, 0.0, 0)
@@ -436,50 +358,11 @@ rearm_time = 3.0
 effects = Array[NodePath]([NodePath("../Launcher2")])
 
 [node name="Ladder2" type="Area3D" parent="Objects"]
-position = Vector3(27.4, 0.0, 0)
+position = Vector3(27.49, 0.0, 0)
+rotation = Vector3(0, -1.5708, 0)
 script = ExtResource("ladder")
 height = 3.0
 exit_dir = 1.0
-
-[node name="Wall2RailA" type="CSGBox3D" parent="Decor"]
-position = Vector3(27.1, 1.5, -0.4)
-size = Vector3(0.08, 3.0, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall2RailB" type="CSGBox3D" parent="Decor"]
-position = Vector3(27.7, 1.5, -0.4)
-size = Vector3(0.08, 3.0, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall2Rung0" type="CSGBox3D" parent="Decor"]
-position = Vector3(27.4, 0.3, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall2Rung1" type="CSGBox3D" parent="Decor"]
-position = Vector3(27.4, 0.75, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall2Rung2" type="CSGBox3D" parent="Decor"]
-position = Vector3(27.4, 1.2, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall2Rung3" type="CSGBox3D" parent="Decor"]
-position = Vector3(27.4, 1.65, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall2Rung4" type="CSGBox3D" parent="Decor"]
-position = Vector3(27.4, 2.1, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall2Rung5" type="CSGBox3D" parent="Decor"]
-position = Vector3(27.4, 2.55, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
 
 [node name="Sign2" type="Area3D" parent="Objects"]
 position = Vector3(20.0, 0.0, 0)
@@ -513,50 +396,11 @@ rearm_time = 3.0
 effects = Array[NodePath]([NodePath("../Launcher3")])
 
 [node name="Ladder3" type="Area3D" parent="Objects"]
-position = Vector3(45.4, 0.0, 0)
+position = Vector3(45.49, 0.0, 0)
+rotation = Vector3(0, -1.5708, 0)
 script = ExtResource("ladder")
 height = 3.0
 exit_dir = 1.0
-
-[node name="Wall3RailA" type="CSGBox3D" parent="Decor"]
-position = Vector3(45.1, 1.5, -0.4)
-size = Vector3(0.08, 3.0, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall3RailB" type="CSGBox3D" parent="Decor"]
-position = Vector3(45.7, 1.5, -0.4)
-size = Vector3(0.08, 3.0, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall3Rung0" type="CSGBox3D" parent="Decor"]
-position = Vector3(45.4, 0.3, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall3Rung1" type="CSGBox3D" parent="Decor"]
-position = Vector3(45.4, 0.75, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall3Rung2" type="CSGBox3D" parent="Decor"]
-position = Vector3(45.4, 1.2, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall3Rung3" type="CSGBox3D" parent="Decor"]
-position = Vector3(45.4, 1.65, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall3Rung4" type="CSGBox3D" parent="Decor"]
-position = Vector3(45.4, 2.1, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="Wall3Rung5" type="CSGBox3D" parent="Decor"]
-position = Vector3(45.4, 2.55, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
 
 [node name="Sign3" type="Area3D" parent="Objects"]
 position = Vector3(38.0, 0.0, 0)

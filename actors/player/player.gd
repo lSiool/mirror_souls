@@ -71,12 +71,27 @@ const RAM_REACH := 0.55
 const RAM_COST := 8.0
 ## В прыжке таран держится, пока скорость не ниже этой доли обычного бега.
 const RAM_AIR_SPEED := 0.6
-## Наверху герой встаёт на край в стороне выхода, на столько от оси лестницы.
-const LADDER_STEP_OFF := 1.2
 ## Стоя наверху, лестницу внизу находит в пределах стольких метров по горизонтали.
 const LADDER_TOP_REACH := 1.1
 ## На столько ниже верха лестницы должны быть ноги, чтобы за неё схватиться.
 const LADDER_TOP_FREE := 0.3
+## Съезд по стойкам («вниз» и зажатый перекат): разгон и торможение, м/с².
+const LADDER_SLIDE_ACCEL := 16.0
+const LADDER_SLIDE_BRAKE := 26.0
+## Ниже этого над полом съезжать уже не начинает: ехать некуда, проще ступить.
+const LADDER_SLIDE_FROM := 1.7
+## На этой высоте отпускает лестницу и спрыгивает; падает не быстрее LADDER_DROP_SPEED.
+const LADDER_LET_GO := 0.8
+const LADDER_DROP_SPEED := 3.0
+## Прыжок ниже этой высоты без стороны — спрыгнуть на месте: отлетает от лестницы (LADDER_HOP, м/с), приседает, встаёт.
+const LADDER_DROP_FROM := 1.7
+## Через край наверху: время клипа Ladder_Over и сколько герой проходит вперёд; с LADDER_OVER_FREE доли можно уже бежать.
+const LADDER_OVER_TIME := 1.2
+const LADDER_OVER_AHEAD := 1.28
+const LADDER_OVER_FREE := 0.8
+const LADDER_OVER_GRIP := 0.38
+const LADDER_HOP := 1.7
+const LADDER_LAND_TIME := 1.05
 ## Блок щитом дешевле блока оружием (§6.2).
 const SHIELD_BLOCK_MULT := 0.6
 ## Вес щита и лука для веса снаряжения (§8.6).
@@ -249,6 +264,8 @@ var _counter_t := 0.0
 var _charge_ready := false
 ## Лестница, у которой стоит герой (её выставляет сама Ladder).
 var ladder: Ladder
+## Съезжает по стойкам, а не переступает (и пока тормозит).
+var ladder_sliding := false
 ## Лежит и спит: вступление в хижине.
 var lying := false
 ## Сидит (сцена): очнулся у осколка после гибели на уровне-забеге (§8.11).
@@ -263,6 +280,19 @@ var _sprint_spent := false
 ## Только что вылез наверх: «вверх» не хватает лестницу снова, пока его не отпустят (иначе
 ## зажатые «вверх» и «к лестнице» уносили обратно в проём — петля, 2026-11-12).
 var _ladder_up_wait := false
+## Спрыгнул с лестницы внизу: зажатое «вниз» не хватает её снова, пока он не на полу.
+var _ladder_let_go := false
+## Спрыгивает у пола лестницы: сколько ещё осталось до «встал» (отсчёт — с касания пола). Любое действие обрывает.
+var ladder_drop := 0.0
+var _drop_side := 0.0
+## Хватается за лестницу в воздухе: летит до ближайшей снизу перекладины и повисает на ней.
+var _catching := false
+## Перелезает через край: доля пути 0…1 (−1 — нет), вверх или обратно, на лестницу.
+var ladder_over := -1.0
+var _over_up := true
+var _over_ladder: Ladder
+var _over_edge := 0.0
+var _over_slip := 0.0
 ## Чего касается ладонь (кристалл осколка, пока открыто меню прокачки) — ведёт HeroModel.
 var touching: Node3D
 ## Сколько зон грязи сейчас под героем.
@@ -618,6 +648,13 @@ func _set_state(new_state: State) -> void:
 		if _draw_t < 1.0:
 			Sfx.stop(_draw_sound)
 		_draw_sound = null
+	if state == State.LADDER:
+		ladder_sliding = false
+	if new_state != State.MOVE:
+		ladder_drop = 0.0
+	if new_state != State.LADDER:
+		ladder_over = -1.0
+	_catching = false
 	if state == State.SLIDE:
 		_since_slide = 0.0
 	if state == State.ROLL:
@@ -675,6 +712,10 @@ func _move_state(delta: float) -> void:
 	if absf(velocity.x) > stats.move_speed and signf(velocity.x) == signf(target):
 		accel = stats.momentum_decay
 	velocity.x = move_toward(velocity.x, target, accel * delta)
+	if ladder_drop > 0.0:
+		_ladder_drop_step(x, on_floor, delta)
+	if _catching and _catch_ladder(on_floor, delta):
+		return
 	_apply_gravity(delta)
 	if ramming:
 		_ram_glass(delta)
@@ -713,16 +754,18 @@ func _move_state(delta: float) -> void:
 	elif on_floor and weapon and Input.is_action_pressed("block") and not sprinting:
 		_set_state(State.BLOCK)
 	elif ladder and global_position.y < ladder.top_y() - LADDER_TOP_FREE \
-			and ((Input.is_action_pressed("move_up") and not _ladder_up_wait) or (not on_floor and Input.is_action_pressed("move_down"))):
+			and ((Input.is_action_pressed("move_up") and not _ladder_up_wait) or (not on_floor and not _ladder_let_go and Input.is_action_pressed("move_down"))):
 		# Выше верха лестницы за неё не хватаются: над настилом, под которым стоит лестница,
 		# «вниз» в прыжке — это удар вниз, а не лазание (тайник часовни, 2026-11-11).
-		_set_state(State.LADDER)
+		if on_floor:
+			_set_state(State.LADDER)
+		else:
+			_catching = true
 	elif on_floor and Input.is_action_just_pressed("move_down") and _ladder_below() != null:
 		# Стоит наверху у проёма: «вниз» — встать над лестницей и спуститься по ней.
 		var below := _ladder_below()
 		ladder = below
-		teleport(Vector3(below.global_position.x, below.top_y() - LADDER_TOP_FREE - 0.25, 0.0))
-		_set_state(State.LADDER)
+		_start_ladder_over(below, false)
 	elif _wants_climb(x, on_floor):
 		_set_state(State.CLIMB)
 	elif not on_floor and x != 0.0:
@@ -1712,37 +1755,147 @@ func _ground_impact() -> void:
 
 
 ## Лестница: вверх-вниз без гравитации. Наверху — подтягивается на этаж; прыжок — соскочил.
+## «Вниз» с зажатым перекатом — съезд по стойкам. Отпустил перекат или «вниз», нажал «вверх» — тормозит
+## и дальше переступает; чем бы ни кончился съезд, поза перетекает сама (LadderLimbs).
 func _ladder_state(_delta: float) -> void:
 	if in_menu:
+		ladder_sliding = false
 		_menu_state(_delta)
+		return
+	if ladder_over >= 0.0 and _over_up and ladder_over < LADDER_OVER_GRIP and _jump_buffer > 0.0:
+		# Ещё не опёрся о край — прыжок отпускает лестницу, как и ниже по ней.
+		ladder_over = -1.0
+	if ladder_over >= 0.0:
+		_ladder_over_step(_delta)
 		return
 	if ladder == null:
 		_set_state(State.MOVE)
 		return
 	var v := Input.get_axis("move_down", "move_up")
-	velocity = Vector3(0.0, v * stats.mod(&"climb_speed", stats.climb_speed), 0.0)
+	var step := v * stats.mod(&"climb_speed", stats.ladder_speed) * ladder.hurry
+	var above := global_position.y - ladder.global_position.y
+	var wants_slide := v < 0.0 and Input.is_action_pressed("roll")
+	if wants_slide and (ladder_sliding or above > LADDER_SLIDE_FROM):
+		ladder_sliding = true
+		velocity = Vector3(0.0, move_toward(minf(velocity.y, 0.0), -stats.ladder_slide_speed, LADDER_SLIDE_ACCEL * _delta), 0.0)
+		if above <= LADDER_LET_GO:
+			_drop_off_ladder(maxf(velocity.y, -LADDER_DROP_SPEED))
+			return
+	elif ladder_sliding:
+		velocity = Vector3(0.0, move_toward(velocity.y, minf(step, 0.0), LADDER_SLIDE_BRAKE * _delta), 0.0)
+		ladder_sliding = velocity.y < minf(step, 0.0) - 0.01
+	else:
+		velocity = Vector3(0.0, step, 0.0)
 	global_position.x = move_toward(global_position.x, ladder.global_position.x, 6.0 * _delta)
-	if global_position.y >= ladder.top_y() - LADDER_TOP_FREE and v > 0.0:
-		# Наверху — выход на край, а не прыжок: ставим на пол рядом с проёмом.
-		var top := ladder.top_y()
-		facing = ladder.exit_dir
-		teleport(Vector3(ladder.global_position.x + ladder.exit_dir * LADDER_STEP_OFF, top + 0.05, 0.0))
-		velocity = Vector3(ladder.exit_dir * 1.5, 0.0, 0.0)
-		_ladder_up_wait = true
-		_set_state(State.MOVE)
-	elif _jump_buffer > 0.0:
+	if ladder.side() != 0.0:
+		facing = ladder.side()
+	if _jump_buffer > 0.0:
+		# Спрыгнул с любой высоты: зажатые «вверх» и «вниз» не хватают лестницу снова.
 		_jump_buffer = 0.0
+		_ladder_up_wait = true
+		_ladder_let_go = true
+		if above < LADDER_DROP_FROM and _input_x() == 0.0:
+			_drop_off_ladder(0.0)
+			return
 		velocity = Vector3(_input_x() * stats.move_speed, stats.jump_velocity * 0.7, 0.0)
 		_set_state(State.MOVE)
+	elif above >= ladder.over_from() and v > 0.0:
+		_start_ladder_over(ladder, true)
 	elif v < 0.0 and is_on_floor():
 		_set_state(State.MOVE)
+
+
+## Наверху — перелезть через край (up), с этажа на лестницу — то же движение назад.
+func _start_ladder_over(over: Ladder, up: bool) -> void:
+	_over_ladder = over
+	_over_up = up
+	_over_edge = over.edge_x()
+	ladder_sliding = false
+	velocity = Vector3.ZERO
+	var above := global_position.y - over.global_position.y - over.over_from()
+	ladder_over = clampf(above / Ladder.OVER_RISE, 0.0, 1.0) * 0.5 if up else 1.0
+	_over_slip = 0.0
+	_over_slip = global_position.x - _over_point(ladder_over).x
+	_set_state(State.LADDER)
+
+
+## Путь героя через край. Те же кривые вычтены из клипа (once_clip.py, path), поэтому тело идёт ровно за ним.
+func _over_point(p: float) -> Vector3:
+	var dir := _over_ladder.exit_dir
+	var foot := _over_ladder.global_position
+	var low := foot.y + _over_ladder.over_from()
+	var near := lerpf(foot.x, _over_edge - dir * Ladder.EDGE, smoothstep(0.0, 0.35, p))
+	return Vector3(near + dir * LADDER_OVER_AHEAD * smoothstep(0.4, 0.95, p),
+		lerpf(low, foot.y + _over_ladder.height + 0.02, smoothstep(0.0, 0.6, p)), 0.0)
+
+
+func _ladder_over_step(delta: float) -> void:
+	var was := ladder_over
+	ladder = _over_ladder
+	facing = ladder.exit_dir
+	velocity = Vector3.ZERO
+	ladder_over = clampf(was + (delta if _over_up else -delta) * ladder.hurry / LADDER_OVER_TIME, 0.0, 1.0)
+	_over_slip = move_toward(_over_slip, 0.0, 4.0 * delta)
+	global_position = _over_point(ladder_over) + Vector3(_over_slip, 0.0, 0.0)
+	var hasty := ladder_over > LADDER_OVER_FREE and (_input_x() != 0.0 or _jump_buffer > 0.0 or _roll_buffer > 0.0)
+	if _over_up and (ladder_over >= 1.0 or hasty):
+		_ladder_up_wait = true
+		if not ladder.overlaps_body(self):
+			ladder = null
+		_set_state(State.MOVE)
+	elif not _over_up and ladder_over <= 0.0:
+		ladder_over = -1.0
+
+
+## Летит к перекладине: вверх к ней не тянется, а в прыжке хватается, только когда уже падает. true — повис.
+func _catch_ladder(on_floor: bool, delta: float) -> bool:
+	if ladder == null or on_floor or not (Input.is_action_pressed("move_up") or Input.is_action_pressed("move_down")):
+		_catching = false
+		return false
+	velocity.x = 0.0
+	global_position.x = move_toward(global_position.x, ladder.global_position.x, 5.0 * delta)
+	if velocity.y > 0.0:
+		return false
+	var rung := ladder.hang_below(global_position.y)
+	if is_inf(rung) or global_position.y + velocity.y * delta > rung:
+		return false
+	_catching = false
+	global_position.y = rung
+	velocity = Vector3.ZERO
+	_set_state(State.LADDER)
+	return true
+
+
+## Отпустил лестницу у пола: спрыгивает на месте, спиной от неё.
+func _drop_off_ladder(fall: float) -> void:
+	_ladder_let_go = true
+	_ladder_up_wait = true
+	_drop_side = -ladder.side()
+	velocity = Vector3(_drop_side * LADDER_HOP, fall, 0.0)
+	_set_state(State.MOVE)
+	ladder_drop = LADDER_LAND_TIME
+
+
+func _ladder_drop_step(x: float, on_floor: bool, delta: float) -> void:
+	if x != 0.0 or Input.is_action_pressed("move_up") and on_floor:
+		ladder_drop = 0.0
+	elif on_floor:
+		velocity.x = 0.0
+		ladder_drop = maxf(ladder_drop - delta, 0.0)
+	else:
+		velocity.x = _drop_side * LADDER_HOP
 
 
 ## Лестница, на верху которой стоит герой: её проём рядом, верх — у ног.
 func _ladder_below() -> Ladder:
 	for node in get_tree().get_nodes_in_group(&"ladder"):
 		var each := node as Ladder
-		if absf(each.global_position.x - global_position.x) < LADDER_TOP_REACH and absf(each.top_y() - global_position.y) < 0.35:
+		if absf(each.top_y() - global_position.y) > 0.35:
+			continue
+		# Сойдя наверху, герой стоит в LADDER_OVER_AHEAD за краем: оттуда «вниз» тоже ведёт на лестницу.
+		var along := (global_position.x - each.global_position.x) * each.exit_dir
+		var end := (each.edge_x() - each.global_position.x) * each.exit_dir - Ladder.EDGE + LADDER_OVER_AHEAD
+		if along > -LADDER_TOP_REACH and along < end + 0.3:
 			return each
 	return null
 
@@ -2442,6 +2595,8 @@ func _track_fall() -> void:
 		return
 	var y := global_position.y
 	var grounded := is_on_floor()
+	if grounded:
+		_ladder_let_go = false
 	if grounded or state in [State.CLIMB, State.SLIDE, State.LEDGE_HANG, State.LEDGE_CLIMB, State.LADDER]:
 		if _airborne and grounded:
 			_land_from(_air_top - y)

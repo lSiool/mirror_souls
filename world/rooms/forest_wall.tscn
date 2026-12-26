@@ -1539,20 +1539,11 @@ size = Vector3(0.07, 7.0, 0.07)
 material = SubResource("Mat_moss")
 
 [node name="Vines" type="Area3D" parent="Objects"]
-position = Vector3(-24.0, 0.0, 0)
+position = Vector3(-24.01, 0.0, -0.8)
+rotation = Vector3(0, -1.5708, 0)
 script = ExtResource("ladder")
 height = 6.0
 exit_dir = 1.0
-
-[node name="VinesRailA" type="CSGBox3D" parent="Decor"]
-position = Vector3(-24.3, 3.0, -0.4)
-size = Vector3(0.08, 6.0, 0.08)
-material = SubResource("Mat_moss")
-
-[node name="VinesRailB" type="CSGBox3D" parent="Decor"]
-position = Vector3(-23.7, 3.0, -0.4)
-size = Vector3(0.08, 6.0, 0.08)
-material = SubResource("Mat_moss")
 
 [node name="Platform0" type="CSGBox3D" parent="Geometry"]
 position = Vector3(-20.0, 5.8, 0)
@@ -1625,90 +1616,11 @@ size = Vector3(8.4, 0.2, 3.0)
 material = SubResource("Mat_wood_dark")
 
 [node name="HunterLadder" type="Area3D" parent="Objects"]
-position = Vector3(16.0, 0.0, 0)
+position = Vector3(15.51, 0.0, -0.8)
+rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("ladder")
 height = 6.6
 exit_dir = -1.0
-
-[node name="HunterRailA" type="CSGBox3D" parent="Decor"]
-position = Vector3(15.7, 3.3, -0.4)
-size = Vector3(0.08, 6.6, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRailB" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.3, 3.3, -0.4)
-size = Vector3(0.08, 6.6, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung0" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 0.3, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung1" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 0.75, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung2" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 1.2, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung3" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 1.65, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung4" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 2.1, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung5" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 2.55, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung6" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 3.0, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung7" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 3.45, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung8" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 3.9, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung9" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 4.35, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung10" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 4.8, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung11" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 5.25, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung12" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 5.7, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HunterRung13" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 6.15, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
 
 [node name="CollapsedPlatform" type="CSGBox3D" parent="Decor"]
 position = Vector3(22.0, 2.5, -2.4)

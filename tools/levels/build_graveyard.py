@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from scenery import Scene, v3  # noqa: E402
+from scenery import Scene, v3, save_room  # noqa: E402
 import backdrop as bd  # noqa: E402
 
 G, D, O = "Geometry", "Decor", "Objects"
@@ -34,7 +34,7 @@ LOCULUS = (0.9, 0.5)
 
 
 def save(scene):
-    Path(f"world/rooms/{scene.room_id}.tscn").write_text(scene.text(), encoding="utf-8")
+    save_room(f"world/rooms/{scene.room_id}.tscn", scene.text())
 
 
 def new_room(name, room_id, left, right, env=DARK, sun_energy=0.0):
@@ -122,11 +122,6 @@ def coffin(s, parent, name, x, y, z, tilt=0.0, open_lid=False, collide=False):
         s.box(D, f"{name}Lid", (x + 0.4, y + 0.75, z - 0.35), (1.9, 0.08, 0.7), "wood", rot=(0.9, 0, 0.2))
 
 
-def ladder(s, name, x, y, h, exit_dir, mat="wood_dark"):
-    s.ladder(name, x, y, h, exit_dir)
-    s.ladder_look(name, x, y, h, mat)
-
-
 def platform(s, name, x0, x1, y, mat="wood", thick=0.5, posts=True):
     """Настил на балках в плоскости героя; posts — опоры до пола под ним не ставим (воздух под настилом)."""
     s.box(G, name, ((x0 + x1) / 2, y - thick / 2, 0), (x1 - x0, thick, 3.0), mat, True)
@@ -152,7 +147,7 @@ def catacombs():
     land(s, "FloorSlab", 8, 15, 0, -1.5)
     land(s, "FloorEast", 15, 36, 0, -8)
     land(s, "Dais", 12, 20, 1.0, 0)
-    ladder(s, "CryptLadder", 7.4, -4.5, 4.5, 1.0)
+    s.ladder("CryptLadder", 8, -4.5, 4.5, 1.0)
     # Потолки: высокий зал лестницы, низкий коридор, свод над саркофагами.
     s.box(G, "CeilingHall", (-25.5, 11.5, 0), (21.0, 4.0, 4.4), "stone_dark", True)
     s.box(G, "CeilingWest", (-2.5, 6.6, 0), (25.0, 4.0, 4.4), "stone_dark", True)
@@ -219,8 +214,8 @@ def ossuary():
     land(s, "TierA", -24, -2, 0, -1.5)
     land(s, "TierB", -10, 24, -7, -8.5)
     land(s, "Bottom", -24, 24, -14, -18)
-    ladder(s, "LadderA", -1.4, -7.0, 7.0, -1.0, "bone")
-    ladder(s, "LadderB", -10.6, -14.0, 7.0, 1.0, "bone")
+    s.ladder("LadderA", -2, -7.0, 7.0, -1.0)
+    s.ladder("LadderB", -10, -14.0, 7.0, 1.0)
     s.box(G, "Vault", (0.0, 10.0, 0), (48.0, 4.0, 4.4), "stone_dark", True)
     # Опоры ярусов — столбы из костей.
     for i, (x, y0, y1) in enumerate(((-16.0, -14.0, -1.5), (-6.0, -7.0, -1.5), (4.0, -14.0, -8.5), (14.0, -14.0, -8.5))):
@@ -288,7 +283,7 @@ def gravedigger_quarter():
         s.box(D, f"Grave{i}Shovel", (x + 1.4, 0.75, -0.9), (0.06, 1.5, 0.06), "wood", rot=(0, 0, -0.3))
     land(s, "MassGraveBottom", -8.0, -4.0, -6.0, -8, "earth_dark")
     bone_heap(s, "MassGraveBones", -6.0, -6.0, -0.6, w=3.4, h=0.9)
-    ladder(s, "MassGraveLadder", -7.4, -6.0, 6.0, -1.0)
+    s.ladder("MassGraveLadder", -8, -6.0, 6.0, -1.0, wall=True)
     s.box(G, "Ceiling", (0.0, 11.0, 0), (72.0, 4.0, 4.4), "stone_dark", True)
     back_wall(s, "Wall", -36, 36, -8, 9, "earth_dark")
     # Хибары могильщиков у стены, телеги, кресты.
@@ -305,7 +300,7 @@ def gravedigger_quarter():
         s.grave(D, f"OldCross{i}", x, -1.8, tilt=(i % 3 - 1) * 0.15, cross=i % 2 == 0)
     # Помост у шахты: ворот, по которому спускали гробы; лунный свет из шахты.
     platform(s, "Walkway", 12.0, 25.0, 4.5)
-    ladder(s, "WalkwayLadder", 11.4, 0.0, 4.5, 1.0)
+    s.ladder("WalkwayLadder", 12, 0.0, 4.5, 1.0)
     s.box(D, "Winch", (18.5, 5.3, -0.8), (1.6, 0.5, 0.5), "wood_dark")
     s.box(D, "WinchRope", (18.5, 7.6, -0.8), (0.05, 4.4, 0.05), "rope")
     coffin(s, D, "HoistCoffin", 18.0, 5.6, -0.6, tilt=0.1)
@@ -336,11 +331,11 @@ def bell_tower():
     tiers = ((1, -2.0, 12.0, 5.0), (2, -12.0, 6.0, 10.0), (3, -6.0, 12.0, 15.0), (4, -12.0, 6.0, 20.0), (5, -6.0, 12.0, 25.0))
     for n, x0, x1, y in tiers:
         platform(s, f"Tier{n}", x0, x1, y, "stone", posts=False)
-    ladder(s, "Ladder1", -2.6, 0.0, 5.0, 1.0)
-    ladder(s, "Ladder2", 6.6, 5.0, 5.0, -1.0)
-    ladder(s, "Ladder3", -6.6, 10.0, 5.0, 1.0)
-    ladder(s, "Ladder4", 6.6, 15.0, 5.0, -1.0)
-    ladder(s, "Ladder5", -6.6, 20.0, 5.0, 1.0)
+    s.ladder("Ladder1", -2, 0.0, 5.0, 1.0)
+    s.ladder("Ladder2", 6, 5.0, 5.0, -1.0)
+    s.ladder("Ladder3", -6, 10.0, 5.0, 1.0)
+    s.ladder("Ladder4", 6, 15.0, 5.0, -1.0)
+    s.ladder("Ladder5", -6, 20.0, 5.0, 1.0)
     s.box(G, "Roof", (0.0, 32.0, 0), (32.0, 4.0, 4.4), "stone_dark", True)
     s.roof(D, "Spire", (0.0, 36.0, -1.0), (26.0, 6.0, 3.0), "shingle")
     # Стены башни: низ — глухой камень (и земля вокруг), наверху — звонница с арками на ночное небо.

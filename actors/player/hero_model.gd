@@ -43,17 +43,23 @@ const LANTERN_HOLD := Vector3(0.3, 0.6, -0.1)
 ## Удар в воздухе (2026-11-09, по замечанию автора): вертикальный, снизу вверх, и только
 ## верхом тела — ноги держат позу прыжка. Клип без костей ног собирается на лету.
 const AIR_CLIP := &"Sword_Regular_A"
-## На сколько манекен на лестнице придвинут к ней (м, в мире).
-const LADDER_CLOSE := 0.22
-## Клип подъёма по лестнице (Mixamo «Climbing Ladder», 2026-11-15): один проход клипа — шаг на LADDER_STEP м.
-## Клип крутится по высоте героя, а не по времени: стоит — замер, быстрее лезет — быстрее перебирает.
-## Исходники Mixamo в git не идут (.gitignore): нет файла — лестница на процедурной позе LadderLimbs.
-const LADDER_FBX := "res://assets/characters/anims/mixamo/Climbing Ladder.fbx"
+## Лестница: подъём снят с ролика (автор, 2026-12-26) — один круг, две перекладины; крутится по высоте героя,
+## а не по времени, вниз — назад. Съезд — поза. Собраны tools/characters/video2rig/hero_ladder/climb_clip.py.
+const LADDER_CLIPS := "res://assets/characters/hero/clips/hero_ladder.glb"
 const LADDER_CLIP := &"Ladder_Climb"
-const LADDER_STEP := 0.478
-## В клипе ступни и кисти тянутся к лестнице дальше процедурной позы: манекен почти на оси лестницы,
-## иначе носки и колени уходят за перекладины (z = -0.45). Не ноль: _off_ladder отличает «на лестнице» по сдвигу.
-const LADDER_CLIP_CLOSE := 0.03
+const LADDER_SLIDE := &"Ladder_Slide"
+## Спрыгнул у пола: [клип, отпустил, коснулся пола, выпрямился] (once_clip.py, ролик h3_drop_a_s1).
+const LADDER_DROP := [&"Ladder_Drop", 0.12, 0.62, 2.25]
+const LADDER_DROP_CLIP := "res://assets/characters/hero/clips/hero_ladder_drop.glb"
+const LADDER_FALL_TIME := 0.25
+## Через край наверху (ролик h3_vault_b_s1); _M — с другой ноги. Доля клипа — доля пути героя (Player.ladder_over).
+const LADDER_OVER := [&"Ladder_Over", &"Ladder_Over_M"]
+const LADDER_OVER_CLIP := "res://assets/characters/hero/clips/hero_ladder_over.glb"
+const LADDER_OVER_MIX := 0.16
+## Поворот к лестнице и обратно, рад/с.
+const LADDER_TURN := 14.0
+## С какой скоростью модель подходит к лестнице, стоящей в глубине, м/с.
+const LADDER_STEP := 6.0
 ## Парирование (§6.1, 2026-11-11): клип, отрезок встречного взмаха [от, до] и до куда доигрывает
 ## удачное парирование. Щитом — выпад щита навстречу удару, оружием — отбив снизу вверх.
 ## Играет только верх тела: ноги стоят как стояли.
@@ -104,6 +110,11 @@ var _clip := &""
 var _clip_end := 0.0
 ## Руки и ноги на перекладинах (лестница, §3.3) — создаётся при первом подъёме.
 var _ladder: LadderLimbs
+var _ladder_mix := 0.0
+var _ladder_yaw := 0.0
+## Где модель была в прошлом кадре — в мире: сторона героя разворачивает родителя разом, а модель у лестницы — нет.
+var _seen_yaw := 0.0
+var _seen_off := Vector3.ZERO
 ## Сколько ещё играет взмах парирования — поза блока его не перебивает.
 var _parry_left := 0.0
 ## Свободная (левая) рука к точке — ладонь на кристалле осколка; создаётся при первом касании.
@@ -403,8 +414,10 @@ func update(player: Player) -> void:
 		return
 	if player.state == Player.State.LADDER and player.ladder:
 		_on_ladder(player)
+		_remember(player)
 		return
-	_off_ladder()
+	_off_ladder(player)
+	_remember(player)
 	_left_arm(player)
 	if _parry_left > 0.0:
 		_parry_left -= get_physics_process_delta_time()
@@ -414,7 +427,9 @@ func update(player: Player) -> void:
 	var vx := absf(player.velocity.x)
 	match player.state:
 		Player.State.MOVE:
-			if not player.is_on_floor():
+			if player.ladder_drop > 0.0:
+				_drop_from_ladder(player)
+			elif not player.is_on_floor():
 				if player.ramming:
 					play(_posed(&"Jump", RAM_POSE[0], RAM_POSE[1]))
 				else:
@@ -489,66 +504,93 @@ func update(player: Player) -> void:
 				hold(&"OverhandThrow", 0.45)
 
 
-## Лестница: лицом к ней, спиной к камере; основа — стойка, руки и ноги — на перекладинах (IK).
+## Лестница: лицом к ней, спиной к камере; тело — клип по высоте, ладони и стопы на перекладинах — LadderLimbs.
 func _on_ladder(player: Player) -> void:
+	var delta := get_physics_process_delta_time()
 	if _ladder == null:
+		_ladder_clips()
 		_ladder = LadderLimbs.new()
 		_ladder.name = &"LadderLimbs"
 		add_child(_ladder)
 		_ladder.rig(skeleton)
-	# Модель смотрит в +Z; к лестнице — это мировой -Z, при любом развороте героя.
-	var parent_yaw := (get_parent() as Node3D).global_rotation.y
-	rotation.y = PI - parent_yaw
-	position = (get_parent() as Node3D).global_basis.inverse() * Vector3(0.0, 0.0, -LADDER_CLOSE)
-	var sliding := player.velocity.y < -LadderLimbs.SLIDE_FROM
-	if _ladder_clip() and not sliding:
-		# Подъём и стоянка — клип по высоте; IK отпущен. Таз в клипе Mixamo развёрнут на 180° к покою манекена.
-		_ladder.release()
-		rotation.y = -parent_yaw
-		position = (get_parent() as Node3D).global_basis.inverse() * Vector3(0.0, 0.0, -LADDER_CLIP_CLOSE)
-		if _clip != LADDER_CLIP:
-			play(LADDER_CLIP, 0.0, 0.0)
-		var clip := anim.get_animation(LADDER_CLIP)
-		var climbed := (player.global_position.y - player.ladder.global_position.y) / (LADDER_STEP * scale.y / base_scale)
-		anim.seek(fposmod(climbed, 1.0) * clip.length, true)
+		_ladder.learn(anim, skeleton, LADDER_CLIP, LADDER_SLIDE, base_scale)
+		_clip = &""
+	global_rotation.y = _seen_yaw
+	global_position = player.global_position + _seen_off
+	if player.ladder_over >= 0.0:
+		_over_edge(player, delta)
 		return
-	hold(&"Idle", 0.0)
-	_ladder.climb(player.ladder, player.global_position, player.velocity.y, get_physics_process_delta_time())
+	# Модель смотрит в +Z, а лестница перед героем — в -Z её узла, при любом развороте обоих.
+	var parent := get_parent() as Node3D
+	_ladder_yaw = player.ladder.global_rotation.y
+	rotation.y = rotate_toward(rotation.y, PI + _ladder_yaw - parent.global_rotation.y, LADDER_TURN * delta)
+	var axis := player.ladder.body_at(player.global_position.y)
+	# Лестница бывает в глубине комнаты: шаг к ней, а не скачок. На самой лестнице модель уже там.
+	var off := Vector2(global_position.x - axis.x, global_position.z - axis.z).move_toward(Vector2.ZERO, LADDER_STEP * delta)
+	axis += Vector3(off.x, 0.0, off.y)
+	global_position = axis
+	# Подъём листает высота, но на нулевой скорости замер бы и переход из прежней позы: пока он идёт, клип играет.
+	var clip := LADDER_SLIDE if player.ladder_sliding else LADDER_CLIP
+	_ladder_mix = LadderLimbs.BLEND_TIME if clip != _clip else maxf(_ladder_mix - delta, 0.0)
+	play(clip, 1.0 if _ladder_mix > 0.0 or player.ladder_sliding else 0.0, LadderLimbs.BLEND_TIME)
+	if not player.ladder_sliding:
+		anim.seek(LadderLimbs.phase_at(player.ladder, axis.y) * anim.get_animation(LADDER_CLIP).length, true)
+	_ladder.climb(player.ladder, axis, absf(player.velocity.y) > 0.05, player.ladder_sliding, delta)
 
 
-## Клип лестницы в общую библиотеку (один раз): таз без подъёма и сдвига — высоту ведёт код героя.
-## false — исходника нет (облако, чистая копия репозитория).
-func _ladder_clip() -> bool:
+func _remember(player: Player) -> void:
+	_seen_yaw = global_rotation.y
+	_seen_off = global_position - player.global_position
+
+
+## Перелезает через край: тело — по доле пути, из глубины комнаты выходит на дорожку, у прямой лестницы — лицом к краю.
+func _over_edge(player: Player, delta: float) -> void:
+	var over := player.ladder
+	var p := player.ladder_over
+	_ladder.fade(delta)
+	var along := -PI * 0.5 * over.exit_dir
+	var turn := along if over.side() != 0.0 else lerp_angle(over.global_rotation.y, along, smoothstep(0.0, 0.3, p))
+	_ladder_yaw = turn
+	rotation.y = rotate_toward(rotation.y, PI + turn - (get_parent() as Node3D).global_rotation.y, LADDER_TURN * delta)
+	var axis := over.body_at(player.global_position.y)
+	var out := 1.0 - (smoothstep(0.45, 1.0, p) if over.side() != 0.0 else smoothstep(0.0, 0.35, p))
+	var to := player.global_position + Vector3(0.0, 0.0, axis.z * out)
+	global_position = to + (global_position - to).move_toward(Vector3.ZERO, LADDER_STEP * delta) * Vector3(0.0, 0.0, 1.0)
+	var clip: StringName = LADDER_OVER[posmod(roundi(over.over_from() / Ladder.RUNG), 2)]
+	play(clip, 1.0, LADDER_OVER_MIX)
+	anim.seek(p * (anim.get_animation(clip).length - 0.02), true)
+
+
+## Клипы лестницы — в общую библиотеку, один раз на игру.
+func _ladder_clips() -> void:
 	var lib := anim.get_animation_library(&"")
 	if lib.has_animation(LADDER_CLIP):
-		return true
-	if not ResourceLoader.exists(LADDER_FBX):
-		return false
-	var scene := (load(LADDER_FBX) as PackedScene).instantiate()
-	var from := scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	var clip := from.get_animation(from.get_animation_list()[-1]).duplicate(true) as Animation
-	scene.free()
-	var track := clip.find_track(NodePath("%GeneralSkeleton:Hips"), Animation.TYPE_POSITION_3D)
-	if track >= 0 and clip.track_get_key_count(track) > 1:
-		var count := clip.track_get_key_count(track)
-		var first: Vector3 = clip.track_get_key_value(track, 0)
-		var drift: Vector3 = clip.track_get_key_value(track, count - 1) - first
-		var rest := skeleton.get_bone_rest(skeleton.find_bone("Hips")).origin
-		for k in count:
-			var t := clip.track_get_key_time(track, k) / maxf(clip.length, 0.001)
-			var at: Vector3 = clip.track_get_key_value(track, k)
-			clip.track_set_key_value(track, k, rest + (at - first) - drift * t)
-	clip.loop_mode = Animation.LOOP_LINEAR
-	lib.add_animation(LADDER_CLIP, clip)
-	return true
+		return
+	for path: String in [LADDER_CLIPS, LADDER_DROP_CLIP, LADDER_OVER_CLIP]:
+		var scene := (load(path) as PackedScene).instantiate()
+		var from := scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		for clip in from.get_animation_list():
+			var copy := from.get_animation(clip).duplicate(true) as Animation
+			copy.loop_mode = Animation.LOOP_LINEAR if clip in [LADDER_CLIP, LADDER_SLIDE] else Animation.LOOP_NONE
+			lib.add_animation(clip, copy)
+		scene.free()
 
 
-func _off_ladder() -> void:
-	if _ladder == null or position == Vector3.ZERO:
+## Сошёл: модель возвращается из глубины комнаты на дорожку, а спрыгивая, до конца смотрит на лестницу.
+func _off_ladder(player: Player) -> void:
+	if _ladder == null or (position == Vector3.ZERO and rotation.y == PI * 0.5):
 		return
 	_ladder.release()
-	rotation.y = PI * 0.5
-	position = Vector3.ZERO
+	global_position = player.global_position + _seen_off.move_toward(Vector3.ZERO, LADDER_STEP * get_physics_process_delta_time())
+	rotation.y = PI + _ladder_yaw - (get_parent() as Node3D).global_rotation.y if player.ladder_drop > 0.0 else PI * 0.5
+
+
+func _drop_from_ladder(player: Player) -> void:
+	var fell := player.is_on_floor()
+	if _clip != LADDER_DROP[0]:
+		play_span(LADDER_DROP[0], LADDER_DROP[1], LADDER_DROP[2], LADDER_FALL_TIME)
+	if fell and _clip_end == LADDER_DROP[2]:
+		play_span(LADDER_DROP[0], LADDER_DROP[2], LADDER_DROP[3], Player.LADDER_LAND_TIME, 0.05)
 
 
 ## Левая рука: ладонь на кристалле осколка, иначе — фонарь перед собой (§8.13), иначе — по клипу.

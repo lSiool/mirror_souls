@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from scenery import Scene  # noqa: E402
+from scenery import Scene, save_room  # noqa: E402
 import backdrop as bd  # noqa: E402
 
 G, D = "Geometry", "Decor"
@@ -30,7 +30,7 @@ PATH_SWAMP = (0.06, 0.075, 0.06)
 
 
 def save(scene, file):
-    Path(f"world/rooms/{file}.tscn").write_text(scene.text(), encoding="utf-8")
+    save_room(f"world/rooms/{file}.tscn", scene.text())
 
 
 # ---------------------------------------------------------------- Кадр 1: вход на кладбище
@@ -72,7 +72,7 @@ def cemetery_gate():
     # Корень обнимает стену позади лестницы могильщика — лестницу он не закрывает.
     s.box(D, "RootClimbA", (-7.7, 2.2, -1.6), (1.1, 4.8, 1.0), "root", rot=(0, 0, 0.18))
     s.box(D, "RootClimbB", (-4.0, 5.0, -1.2), (7.0, 0.9, 1.0), "root", rot=(0, 0, -0.1))
-    s.ladder("RootClimb", -7.8, 0.0, 4.4, 1.0)
+    s.ladder("RootClimb", -7, 0.0, 4.4, 1.0)
     # Пост могильщика: толстый настил, гнилая доска над ямой с кольями, сундук за ней.
     s.box(G, "PostDeckA", (-3.4, 3.7, 0), (7.2, 1.4, 4), "wood", True)
     s.box(G, "PitFloor", (1.0, 3.05, 0), (1.6, 0.1, 4), "wood_dark", True)
@@ -190,15 +190,13 @@ def forest_wall():
         for j in range(3):
             s.box(D, f"Vine{i}_{j}", (x + 1.2 + j * 0.7, 10.0 - j * 1.3, -3.2), (0.07, 5.0 + j, 0.07), "moss")
     # Верхний маршрут: лианы, площадки охотников, лестница вниз.
-    s.ladder("Vines", -24.0, 0.0, 6.0, 1.0)
-    s.ladder_look("Vines", -24.0, 0.0, 6.0, "moss", rungs=False)
+    s.ladder("Vines", -23.5, 0.0, 6.0, 1.0)
     for i, (x, y, w) in enumerate(((-20.0, 6.0, 7.0), (-10.0, 6.6, 8.0), (1.0, 6.0, 8.0), (11.5, 6.6, 7.0))):
         s.box(G, f"Platform{i}", (x, y - 0.2, 0), (w, 0.4, 3.0), "wood", True)
         for side in (-1, 1):
             s.box(D, f"PlatformRope{i}_{side}", (x + side * (w / 2 - 0.3), y + 4.0, -0.6), (0.05, 8.0, 0.05), "rope")
     s.box(D, "WatchRoof", (1.0, 9.2, -0.4), (8.4, 0.2, 3.0), "wood_dark", rot=(0, 0, -0.06))
-    s.ladder("HunterLadder", 16.0, 0.0, 6.6, -1.0)
-    s.ladder_look("Hunter", 16.0, 0.0, 6.6)
+    s.ladder("HunterLadder", 15, 0.0, 6.6, -1.0)
     s.box(D, "CollapsedPlatform", (22.0, 2.5, -2.4), (6.0, 0.3, 2.4), "wood", rot=(0, 0, 0.5))
     s.box(D, "CollapsedLeg", (20.0, 1.2, -2.4), (0.25, 2.6, 0.25), "wood_dark", rot=(0, 0, -0.4))
     # Скелет разведчика, письмо, припасы.
@@ -304,7 +302,7 @@ def fallen_giant():
     for i, y in enumerate((-3.0, -9.0)):
         s.veil(D, f"RavineFog{i}", (1.0, y, 0.8 if i else -1.2), (34.0, 5.0), "fog_veil")
     # Верёвочная лестница свисает в трещину ствола — туда же, куда падают.
-    s.ladder("RavineLadder", 4.8, -14.0, 18.0, 1.0)
+    s.ladder("RavineLadder", 5.6, -14.0, 18.0, 1.0)
     s.enemy("RatA", "rat", (-12.0, -14.0, 0))
     s.enemy("RatB", "rat", (-8.0, -14.0, 0))
     s.enemy("RatC", "rat", (-4.0, -14.0, 0))
@@ -367,8 +365,8 @@ def root_maze():
     # Нижняя тропа: от стены до стены, один разрыв под подрубленным корнем — в бездну.
     tier("RootLowA", -18.0, -1.9, 3.0)
     tier("RootLowB", 1.9, 18.0, 3.0)
-    s.ladder("LowLadderA", -13.0, 3.0, 5.0, 1.0)
-    s.ladder("LowLadderB", 13.4, 3.0, 5.0, 1.0)
+    s.ladder("LowLadderA", -12.2, 3.0, 5.0, 1.0)
+    s.ladder("LowLadderB", 14.2, 3.0, 5.0, 1.0)
     # Тайник в расколотом корне на нижней тропе.
     s.box(D, "HollowBack", (5.5, 4.4, -1.9), (3.6, 3.0, 0.4), "char")
     s.box(D, "HollowArchL", (3.6, 4.4, -1.6), (0.6, 3.2, 0.8), "root", rot=(0, 0, 0.15))
@@ -379,7 +377,7 @@ def root_maze():
             ("flask_vessel",) + ("throwing_axe",) * 3 + ("tar_flask",) * 3 + ("fire_arrow",) * 5)
     s.candles(D, "CacheCandles", 4.2, 3.0, -1.5)
     # Верхний ярус 1: над туманом, прыжок через разрыв, припасы охотника.
-    s.ladder("UpLadderA", -8.0, 8.0, 5.0, 1.0)
+    s.ladder("UpLadderA", -7.2, 8.0, 5.0, 1.0)
     tier("RootHighA", -16.0, -8.8, 13.0)
     tier("RootHighB", -7.2, 5.0, 13.0)
     tier("RootHighC", 7.5, 14.0, 13.0)
@@ -387,7 +385,7 @@ def root_maze():
            'flag = &"root_supplies"', "echoes = 120", 'pickup_prompt = "Забрать припасы охотника"',
            "look_size = Vector3(0.6, 0.35, 0.45)", "look_color = Color(0.4, 0.3, 0.2, 1)"])
     # Верхний ярус 2: брошенный пост охотника, его лук.
-    s.ladder("UpLadderB", 12.6, 13.0, 5.0, -1.0)
+    s.ladder("UpLadderB", 11.8, 13.0, 5.0, -1.0)
     tier("RootTop", 4.0, 11.8, 18.0)
     s.box(D, "PostRail", (7.9, 18.9, -1.0), (7.6, 0.1, 0.1), "wood_dark")
     for i, x in enumerate((4.4, 7.9, 11.4)):
@@ -402,7 +400,7 @@ def root_maze():
            'item_id = &"bow_hunter"', 'flag = &"got_bow_hunter"', 'pickup_prompt = "Взять охотничий лук"',
            "look_size = Vector3(1.2, 0.08, 0.08)", "look_color = Color(0.5, 0.36, 0.2, 1)"])
     # Дно бездны: крысы у стены, смертельные колья, летуны под корнями, лестница наверх под разрывом.
-    s.ladder("AbyssLadder", -1.5, -10.0, 13.0, -1.0)
+    s.ladder("AbyssLadder", -1.9, -10.0, 13.0, -1.0)
     for i, x in enumerate((-16.0, -12.5, -9.0)):
         s.enemy(f"Rat{'ABC'[i]}", "rat", (x, -10.0, 0))
     s.instance("AbyssSpikes", "Objects", "spikes", ["position = Vector3(10.5, -10.0, 0)", "width = 3.0", "trap_damage = 25.0"])

@@ -216,70 +216,11 @@ size = Vector3(8, 1.0, 4.4)
 material = SubResource("Mat_stone_dark")
 
 [node name="CryptLadder" type="Area3D" parent="Objects"]
-position = Vector3(7.4, -4.5, 0)
+position = Vector3(7.49, -4.5, -0.8)
+rotation = Vector3(0, -1.5708, 0)
 script = ExtResource("ladder")
 height = 4.5
 exit_dir = 1.0
-
-[node name="CryptLadderRailA" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.1, -2.25, -0.4)
-size = Vector3(0.08, 4.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="CryptLadderRailB" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.7, -2.25, -0.4)
-size = Vector3(0.08, 4.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="CryptLadderRung0" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.4, -4.2, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CryptLadderRung1" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.4, -3.75, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CryptLadderRung2" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.4, -3.3, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CryptLadderRung3" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.4, -2.85, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CryptLadderRung4" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.4, -2.4, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CryptLadderRung5" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.4, -1.95, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CryptLadderRung6" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.4, -1.5, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CryptLadderRung7" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.4, -1.05, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CryptLadderRung8" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.4, -0.6, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CryptLadderRung9" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.4, -0.15, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
 
 [node name="CeilingHall" type="CSGBox3D" parent="Geometry"]
 position = Vector3(-25.5, 11.5, 0)

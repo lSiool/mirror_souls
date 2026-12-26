@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from scenery import Scene  # noqa: E402
+from scenery import Scene, save_room  # noqa: E402
 import backdrop as bd  # noqa: E402
 from build_mines import ramp  # noqa: E402
 
@@ -31,8 +31,7 @@ def trap_range():
         s.box(G, f"Wall{i}", (wall_x + 2.0, WALL_H / 2, 0), (4.0, WALL_H, 4.4), "stone", True)
         s.arrow_launcher(f"Launcher{i}", (wall_x, 0.0, 0.0), -1, kind)
         s.trap_plate(f"Plate{i}", (plate_x, 0.0, 0.0), [f"Launcher{i}"])
-        s.ladder(f"Ladder{i}", wall_x - 0.6, 0.0, WALL_H, 1.0)
-        s.ladder_look(f"Wall{i}", wall_x - 0.6, 0.0, WALL_H)
+        s.ladder(f"Ladder{i}", wall_x, 0.0, WALL_H, 1.0, wall=True)
         s.note(f"Sign{i}", plate_x - 3.0, 0.0, f"Отсек {i + 1}: {BAY_NAMES[kind]}", [
             "«Плита чуть выше пола и светлее камня. Наступишь — залп из щелей в стене.",
             "Перепрыгни, перекатись сквозь залп или спусти её издали: брось нож, выстрели, ударь.»"])
@@ -78,7 +77,7 @@ def trap_range():
     s.light(D, "BladeLight", (WIRE_X, 2.6, 1.2), (0.8, 0.8, 0.9), 0.8, 7.0)
     s.shard("MirrorShard", -26.0, 0.0)
     s.marker("PlayerStart", (-28.0, 0.1, 0))
-    Path("world/rooms/trap_range.tscn").write_text(s.text(), encoding="utf-8")
+    save_room("world/rooms/trap_range.tscn", s.text())
 
 
 trap_range()

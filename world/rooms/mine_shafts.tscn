@@ -209,70 +209,11 @@ size = Vector3(112, 2, 4.4)
 material = SubResource("Mat_stone_dark")
 
 [node name="LowerLadder" type="Area3D" parent="Objects"]
-position = Vector3(10.6, -9.0, 0)
+position = Vector3(10.51, -9.0, 0)
+rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("ladder")
 height = 4.5
 exit_dir = -1.0
-
-[node name="LowerRailA" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.3, -6.75, -0.4)
-size = Vector3(0.08, 4.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="LowerRailB" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.9, -6.75, -0.4)
-size = Vector3(0.08, 4.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="LowerRung0" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.6, -8.7, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="LowerRung1" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.6, -8.25, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="LowerRung2" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.6, -7.8, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="LowerRung3" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.6, -7.35, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="LowerRung4" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.6, -6.9, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="LowerRung5" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.6, -6.45, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="LowerRung6" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.6, -6.0, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="LowerRung7" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.6, -5.55, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="LowerRung8" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.6, -5.1, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="LowerRung9" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.6, -4.65, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
 
 [node name="HighLedge" type="CSGBox3D" parent="Geometry"]
 position = Vector3(-37.0, 4.5, 0)
@@ -281,75 +222,11 @@ size = Vector3(38, 1, 4.4)
 material = SubResource("Mat_stone_dark")
 
 [node name="HighLadder" type="Area3D" parent="Objects"]
-position = Vector3(-17.4, 0.0, 0)
+position = Vector3(-17.49, 0.0, -0.8)
+rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("ladder")
 height = 5.0
 exit_dir = -1.0
-
-[node name="HighRailA" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.7, 2.5, -0.4)
-size = Vector3(0.08, 5.0, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRailB" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.1, 2.5, -0.4)
-size = Vector3(0.08, 5.0, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRung0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.4, 0.3, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRung1" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.4, 0.75, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRung2" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.4, 1.2, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRung3" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.4, 1.65, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRung4" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.4, 2.1, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRung5" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.4, 2.55, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRung6" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.4, 3.0, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRung7" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.4, 3.45, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRung8" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.4, 3.9, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRung9" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.4, 4.35, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="HighRung10" type="CSGBox3D" parent="Decor"]
-position = Vector3(-17.4, 4.8, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
 
 [node name="Chute" type="CSGBox3D" parent="Geometry"]
 position = Vector3(-5.5, 4.75, 0)

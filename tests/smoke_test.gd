@@ -166,7 +166,7 @@ func climb_all_ladders(room_id: StringName) -> void:
 		var each := node as Ladder
 		await put(each.global_position + Vector3(0.0, 0.1, 0.0), each.exit_dir)
 		press("move_up")
-		await seconds(each.height / player.stats.climb_speed + 1.2)
+		await seconds(each.height / player.stats.ladder_speed + 1.2)
 		release("move_up")
 		await seconds(0.6)
 		check(player.is_on_floor() and player.global_position.y >= each.top_y() - 0.3,
@@ -301,7 +301,7 @@ func fields_tour() -> void:
 	await put(Vector3(gully_ladder.global_position.x + gully_ladder.exit_dir * 0.9, gully_ladder.top_y() + 0.05, 0.0), -gully_ladder.exit_dir)
 	await seconds(0.3)
 	press("move_down")
-	await seconds(gully_ladder.height / player.stats.climb_speed + 0.8)
+	await seconds(gully_ladder.height / player.stats.ladder_speed + 0.8)
 	release_all()
 	check(player.is_on_floor() and player.global_position.y < -6.0, "«вниз» у дыры — по лестнице на дно оврага (y=%.1f)" % player.global_position.y)
 	check(await walk_to(-41.0) and player.global_position.y < -6.0, "по дну оврага — в трубу под холмом (x=%.1f)" % player.global_position.x)
@@ -3816,7 +3816,7 @@ func village_tour() -> void:
 	press("move_up")
 	await seconds(0.2)
 	check(player.state == Player.State.LADDER, "лезет по лестнице")
-	await seconds(1.6)
+	await seconds((room_node("Objects/Ladder") as Ladder).height / player.stats.ladder_speed)
 	release("move_up")
 	await seconds(0.6)
 	check(player.global_position.y > 3.8 and player.is_on_floor(), "поднялся на чердак (y=%.2f)" % player.global_position.y)
@@ -4053,7 +4053,7 @@ func village_tour() -> void:
 	await put(room_node("Objects/StashLadder").global_position + Vector3(0.0, 0.1, 0.0))
 	await seconds(0.1)
 	press("move_up")
-	await seconds(2.0)
+	await seconds((room_node("Objects/StashLadder") as Ladder).height / player.stats.ladder_speed + 0.4)
 	release("move_up")
 	await seconds(0.5)
 	check(player.global_position.y > 4.0, "из тайника вылез по лестнице (y=%.2f)" % player.global_position.y)
@@ -4073,7 +4073,7 @@ func forest_tour() -> void:
 	player.restore()
 	await put(room_node("Objects/RootClimb").global_position + Vector3(0.0, 0.1, 0.0), 1.0)
 	press("move_up")
-	await seconds(2.2)
+	await seconds((room_node("Objects/RootClimb") as Ladder).height / player.stats.ladder_speed + 0.4)
 	release("move_up")
 	await seconds(0.5)
 	check(player.global_position.y > 4.0, "по корню — на пост могильщика (y=%.2f)" % player.global_position.y)
@@ -4147,7 +4147,7 @@ func forest_tour() -> void:
 	player.restore()
 	await put(room_node("Objects/Vines").global_position + Vector3(0.0, 0.1, 0.0), 1.0)
 	press("move_up")
-	await seconds(3.0)
+	await seconds((room_node("Objects/Vines") as Ladder).height / player.stats.ladder_speed + 0.4)
 	release("move_up")
 	await seconds(0.5)
 	check(player.global_position.y > 5.5, "по лианам — на верхний маршрут (y=%.2f)" % player.global_position.y)
@@ -4188,7 +4188,7 @@ func forest_tour() -> void:
 	player.hurtbox.invulnerable = true
 	await put(ravine_ladder.global_position + Vector3(0.0, 0.1, 0.0), 1.0)
 	press("move_up")
-	await seconds(ravine_ladder.height / player.stats.climb_speed + 1.2)
+	await seconds(ravine_ladder.height / player.stats.ladder_speed + 1.2)
 	release("move_up")
 	await seconds(0.6)
 	player.hurtbox.invulnerable = false
@@ -4247,10 +4247,13 @@ func forest_tour() -> void:
 	await seconds(0.4)
 	check(abyss_bat._awake or (room_node("Objects/AbyssBatB") as Bat)._awake, "внизу на героя бросаются летуны")
 	var abyss_ladder := room_node("Objects/AbyssLadder") as Ladder
+	# Подъём долгий, а проверяем лестницу: летуны бездны в это время стоят.
+	for foe in get_tree().get_nodes_in_group("enemy"):
+		foe.process_mode = Node.PROCESS_MODE_DISABLED
 	player.hurtbox.invulnerable = true
 	await put(abyss_ladder.global_position + Vector3(0.0, 0.1, 0.0), -1.0)
 	press("move_up")
-	await seconds(abyss_ladder.height / player.stats.climb_speed + 1.2)
+	await seconds(abyss_ladder.height / player.stats.ladder_speed + 1.2)
 	release("move_up")
 	await seconds(0.6)
 	player.hurtbox.invulnerable = false
@@ -4639,7 +4642,7 @@ func ladders_tour() -> void:
 			var each := node as Ladder
 			await put(each.global_position + Vector3(0.0, 0.1, 0.0), each.exit_dir)
 			press("move_up")
-			await seconds(each.height / player.stats.climb_speed + 1.2)
+			await seconds(each.height / player.stats.ladder_speed + 1.2)
 			release("move_up")
 			await seconds(0.6)
 			check(player.is_on_floor() and player.global_position.y >= each.top_y() - 0.3,
@@ -4658,7 +4661,7 @@ func ladders_tour() -> void:
 	press("move_right" if house_ladder.exit_dir < 0.0 else "move_left")
 	var grabs := 0
 	var was_on := false
-	for i in 60 * 5:
+	for i in int(60 * (house_ladder.height / player.stats.ladder_speed + 2.0)):
 		await frames(1)
 		var on := player.state == Player.State.LADDER
 		if on and not was_on:
@@ -4674,9 +4677,100 @@ func ladders_tour() -> void:
 	press("move_down")
 	await seconds(0.25)
 	check(player.state == Player.State.LADDER, "стоя наверху, «вниз» — на лестницу")
-	await seconds(house_ladder.height / player.stats.climb_speed + 0.6)
+	await seconds(house_ladder.height / player.stats.ladder_speed + 0.6)
 	release_all()
 	check(player.is_on_floor() and player.global_position.y < 0.5, "спустился по лестнице до пола (y=%.2f)" % player.global_position.y)
+	await ladder_slide_and_jumps(house_ladder)
+
+
+## Съезд по стойкам («вниз» + перекат), переход из него в обычный спуск и прыжки с лестницы.
+func ladder_slide_and_jumps(ladder: Ladder) -> void:
+	var foot := ladder.global_position
+	# Съезд до конца: быстрее шага, у пола отпускает сам, зажатые кнопки не хватают снова.
+	await hang(ladder, ladder.height - 0.6)
+	press("roll")
+	press("move_down")
+	var fastest := 0.0
+	var let_go := INF
+	for i in 60 * 3:
+		await frames(1)
+		fastest = maxf(fastest, -player.velocity.y)
+		if player.state != Player.State.LADDER:
+			let_go = minf(let_go, player.global_position.y - foot.y)
+	check(fastest > player.stats.ladder_speed * 3.0, "съезд быстрее шага (%.1f м/с)" % fastest)
+	check(let_go < INF and player.is_on_floor() and player.state != Player.State.LADDER, "у пола отпустил лестницу и встал")
+	release_all()
+	await seconds(0.3)
+	# Отпустил перекат посреди съезда: тормозит и дальше переступает, с лестницы не срывается.
+	await hang(ladder, ladder.height - 0.6)
+	press("roll")
+	press("move_down")
+	await seconds(0.25)
+	check(player.ladder_sliding, "съезжает по стойкам")
+	release("roll")
+	await seconds(0.3)
+	check(player.state == Player.State.LADDER and not player.ladder_sliding, "отпустил перекат — держится на лестнице")
+	check(absf(player.velocity.y + player.stats.ladder_speed) < 0.1, "и спускается шагом (%.2f м/с)" % player.velocity.y)
+	release_all()
+	# Прыжок с любой высоты, даже с зажатым «вверх»: снова не хватает, пока не коснётся пола.
+	for part: float in [0.25, 0.85]:
+		await hang(ladder, ladder.height * part)
+		press("move_up")
+		await frames(4)
+		press("jump")
+		var again := 0
+		for i in 60:
+			await frames(1)
+			if i > 1 and player.state == Player.State.LADDER:
+				again += 1
+			if i > 3 and player.is_on_floor():
+				break
+		check(again == 0, "спрыгнул с высоты %.1f м и не схватился снова" % (ladder.height * part))
+		release_all()
+		await seconds(0.4)
+	# В воздухе ловится за ближайшую перекладину снизу: вверх к лестнице не подтягивает.
+	await put(foot + Vector3(0.0, 0.1, 0.0))
+	press("jump")
+	await frames(5)
+	press("move_up")
+	var before := 0.0
+	var peak := 0.0
+	for i in 90:
+		before = player.global_position.y
+		await frames(1)
+		peak = maxf(peak, before)
+		if player.state == Player.State.LADDER:
+			break
+	var caught := player.global_position.y - foot.y
+	release_all()
+	check(player.state == Player.State.LADDER and before - foot.y >= caught - 0.05 and peak - foot.y > caught,
+		"в прыжке долетел до ступени снизу и повис (взлёт %.2f м, повис на %.2f м)" % [peak - foot.y, caught])
+	check(absf(fposmod(caught - Ladder.HANG + 0.05, Ladder.RUNG) - 0.05) < 0.06, "руки и ноги — на перекладинах")
+	# Наверху перелезает через край и встаёт на этаж, «вниз» оттуда же возвращает на лестницу.
+	await hang(ladder, ladder.over_from() - 0.2)
+	press("move_up")
+	await seconds(Player.LADDER_OVER_TIME + 0.6)
+	release_all()
+	await frames(3)
+	var past := (player.global_position.x - ladder.edge_x()) * ladder.exit_dir
+	check(player.is_on_floor() and absf(player.global_position.y - ladder.top_y()) < 0.1 and past > 0.3,
+		"перелез через край и стоит на этаже (%.2f м за краем)" % past)
+	await tap("move_down")
+	await seconds(Player.LADDER_OVER_TIME + 0.3)
+	check(player.state == Player.State.LADDER and player.ladder_over < 0.0, "«вниз» с этажа — слез обратно на лестницу")
+	await put(foot + Vector3(0.0, 0.1, 0.0))
+
+
+## Повиснуть на лестнице на высоте above от её низа.
+func hang(ladder: Ladder, above: float) -> void:
+	await put(ladder.global_position + Vector3(0.0, 0.1, 0.0))
+	press("move_up")
+	await frames(6)
+	release("move_up")
+	player.global_position.y = ladder.global_position.y + above
+	player.velocity = Vector3.ZERO
+	await frames(3)
+	check(player.state == Player.State.LADDER, "висит на лестнице на высоте %.1f м" % above)
 
 
 func run_tour() -> void:

@@ -164,6 +164,9 @@ const MEMORY_SLOT_STEPS: Array[int] = [10, 20, 35, 50]
 @export var slide_steer := 10.0
 @export var max_slide_speed := 15.0
 @export var climb_speed := 3.6
+## Лестница: шаг в 2,2 раза быстрее снятого (автор, 2026-12-26); съезд по стойкам.
+@export var ladder_speed := 1.17
+@export var ladder_slide_speed := 5.5
 @export var climb_slip := 0.6
 @export var wall_jump_push := 6.5
 @export var mantle_velocity := 7.0

@@ -395,105 +395,11 @@ size = Vector3(3.0, 0.3, 2.2)
 material = SubResource("Mat_char")
 
 [node name="TowerLadder" type="Area3D" parent="Objects"]
-position = Vector3(6.6, 4.0, 0)
+position = Vector3(6.51, 4.0, -0.8)
+rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("ladder")
 height = 8.0
 exit_dir = -1.0
-
-[node name="TowerRailA" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.3, 8.0, -0.4)
-size = Vector3(0.08, 8.0, 0.08)
-material = SubResource("Mat_char")
-
-[node name="TowerRailB" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.9, 8.0, -0.4)
-size = Vector3(0.08, 8.0, 0.08)
-material = SubResource("Mat_char")
-
-[node name="TowerRung0" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 4.3, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung1" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 4.75, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung2" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 5.2, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung3" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 5.65, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung4" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 6.1, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung5" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 6.55, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung6" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 7.0, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung7" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 7.45, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung8" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 7.9, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung9" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 8.35, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung10" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 8.8, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung11" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 9.25, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung12" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 9.7, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung13" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 10.15, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung14" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 10.6, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung15" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 11.05, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
-
-[node name="TowerRung16" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.6, 11.5, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_char")
 
 [node name="WatchLog" type="Area3D" parent="Objects"]
 position = Vector3(1.5, 12.0, 0)

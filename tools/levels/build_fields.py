@@ -13,7 +13,7 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from scenery import Scene, v3  # noqa: E402
+from scenery import Scene, v3, save_room  # noqa: E402
 import backdrop as bd  # noqa: E402
 
 G, D, O = "Geometry", "Decor", "Objects"
@@ -40,7 +40,7 @@ TALE = "scarecrow_tale"
 
 
 def save(scene):
-    Path(f"world/rooms/{scene.room_id}.tscn").write_text(scene.text(), encoding="utf-8")
+    save_room(f"world/rooms/{scene.room_id}.tscn", scene.text())
 
 
 def new_room(name, room_id, left, right, env, sun_color, sun_energy):
@@ -289,8 +289,7 @@ def rye_field():
         for j, z in enumerate((-1.0, 1.0)):
             s.box(D, f"BridgePost{i}{j}", (x, -3.3, z), (0.2, 6.4, 0.2), "wood_dark")
     s.box(D, "BridgeRail", (-26.8, 0.9, -1.15), (6.4, 0.08, 0.08), "wood_dark")
-    s.ladder("GullyLadder", -22.6, -6.5, 6.5, 1.0)
-    s.ladder_look("Gully", -22.6, -6.5, 6.5)
+    s.ladder("GullyLadder", -22, -6.5, 6.5, 1.0, wall=True)
     s.box(D, "HatchLid", (-22.9, 0.7, -1.3), (1.4, 0.1, 1.2), "wood", rot=(0.0, 0.0, 1.2))
     s.box(D, "CulvertLintel", (-30.3, -2.5, 0), (0.8, 1.0, 4.6), "stone")
     for i, z in enumerate((-2.0, 2.0)):
@@ -426,10 +425,8 @@ def mill():
     land(s, "Upper", 4, 62, 6, -1.5)
     land(s, "Valley", -62, 62, -6.5, -10, "mud")
     land(s, "Shelf", -6, 4, 0, -0.6, "stone_dark")
-    s.ladder("ShelfLadder", 3.4, 0, 6.0, 1.0)
-    s.ladder_look("Shelf", 3.4, 0, 6.0)
-    s.ladder("ValleyLadder", -6.6, -6.5, 6.5, 1.0)
-    s.ladder_look("Valley", -6.6, -6.5, 6.5)
+    s.ladder("ShelfLadder", 4, 0, 6.0, 1.0, wall=True)
+    s.ladder("ValleyLadder", -6, -6.5, 6.5, 1.0)
     # Лицо холма — не ровная плита: подпорная стена из бута с контрфорсами, ряды кладки, травяной край
     # сверху, свисающие корни, валуны у подножия; под холмом — арка прохода к огородам.
     s.box(D, "HillFace", (18.0, 2.25, 2.24), (28.0, 7.5, 0.06), "earth_dark")
@@ -470,8 +467,7 @@ def mill():
     s.box(D, "BalconyRail", (mx, 14.9, -1.15), (12.0, 0.08, 0.08), "wood_dark")
     for i, x in enumerate((mx - 5.8, mx + 5.8)):
         s.box(D, f"BalconyBracket{i}", (x, 12.6, -1.6), (0.18, 2.6, 0.18), "wood_dark", rot=(0.5, 0, 0))
-    s.ladder("BalconyLadder", 24.6, 6.0, 8.0, -1.0)
-    s.ladder_look("Balcony", 24.6, 6.0, 8.0)
+    s.ladder("BalconyLadder", 24, 6.0, 8.0, -1.0)
     s.note("PassSign", 13.5, 14.0, "Дорожный столб", [
         "«На перевал — по мосту к скале, дальше по старой дороге».",
         "Ниже кто-то нацарапал: «Моста нет. Цепи остались»."])
@@ -591,8 +587,7 @@ def vegetable_patch():
     land(s, "CellarFloor", 18, 60, -4.5, -8, "stone_dark")
     land(s, "Bed1", -12, 10, 1.2, 0, "mud")
     land(s, "Bed2", -6, 4, 2.4, 1.2, "mud")
-    s.ladder("CellarLadder", 18.7, -4.5, 4.5, -1.0)
-    s.ladder_look("Cellar", 18.7, -4.5, 4.5)
+    s.ladder("CellarLadder", 18, -4.5, 4.5, -1.0, wall=True)
     s.box(D, "CellarLid", (18.0, 0.65, -1.2), (1.4, 0.1, 1.2), "wood", rot=(0.0, 0.0, -1.2))
     s.box(D, "CellarBack", (24.5, -2.75, -2.4), (13.0, 3.5, 0.3), "stone_dark")
     for i, y in enumerate((-3.6, -2.3)):
@@ -659,8 +654,7 @@ def threshing_barn():
         s.box(D, f"Post{i}", (x, 4.5, -2.1), (0.4, 9.0, 0.4), "wood_dark")
     # Сеновал, балки и полка под крышей.
     s.box(G, "Loft", (-11.5, 4.0, 0), (13.0, 0.4, 2.4), "wood", True)
-    s.ladder("LoftLadder", -4.4, 0.0, 4.2, -1.0)
-    s.ladder_look("Loft", -4.4, 0.0, 4.2)
+    s.ladder("LoftLadder", -5, 0.0, 4.2, -1.0)
     s.box(G, "Beam1", (-0.8, 4.82, 0), (2.4, 0.35, 0.5), "wood_dark", True)
     s.box(G, "Beam2", (4.8, 5.42, 0), (2.4, 0.35, 0.5), "wood_dark", True)
     s.box(G, "Shelf", (13.5, 5.0, 0), (9.0, 0.4, 2.4), "wood", True)

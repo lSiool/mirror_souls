@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from scenery import Scene  # noqa: E402
+from scenery import Scene, save_room  # noqa: E402
 import backdrop as bd  # noqa: E402
 
 G, D = "Geometry", "Decor"
@@ -24,8 +24,7 @@ def hook_range():
     # 1. Пропасть: кольцо «притянуть» над ней. Сорвался — дно с лестницей наверх.
     s.box(G, "PitFloor", (-9.5, -6.0, 0), (9.0, 4.0, 4.4), "mud", True)
     s.box(G, "PitWall", (-9.5, -2.0, -2.4), (9.0, 4.0, 0.4), "stone_dark")
-    s.ladder("PitLadder", -5.6, -4.0, 4.0, 1.0)
-    s.ladder_look("Pit", -5.6, -4.0, 4.0)
+    s.ladder("PitLadder", -5, -4.0, 4.0, 1.0, wall=True)
     s.hook_point("RingPull", (-9.0, 5.6, 0.0), PULL)
     s.box(D, "PullBeam", (-9.0, 6.6, -0.5), (10.0, 0.35, 0.35), "wood_dark")
     for i, x in enumerate((-14.2, -3.8)):
@@ -36,8 +35,7 @@ def hook_range():
     s.hook_point("RingWall", (7.7, 6.3, 0.0), WALL)
     # 3. Качели: кольцо на балке над пролётом; внизу безопасный пол и лестница обратно на стену.
     s.box(G, "SwingFloor", (27.0, -2.0, 0), (14.0, 4.0, 4.4), "mud", True)
-    s.ladder("SwingLadder", 20.6, 0.0, 6.0, -1.0)
-    s.ladder_look("Swing", 20.6, 0.0, 6.0)
+    s.ladder("SwingLadder", 20, 0.0, 6.0, -1.0, wall=True)
     s.hook_point("RingSwing", (27.0, 12.4, 0.0), SWING)
     s.box(D, "SwingBeam", (27.0, 13.3, -0.6), (16.0, 0.4, 0.4), "wood_dark")
     for i, x in enumerate((19.6, 34.4)):
@@ -65,7 +63,7 @@ def hook_range():
         "«H или перекат в прыжке у кольца — бросить крюк.",
         "Над пропастью — притянет и бросит дальше. На кромке стены — перебросит наверх.",
         "На балке — качели: держи кнопку, отпусти на взлёте.»"])
-    Path("world/rooms/hook_range.tscn").write_text(s.text(), encoding="utf-8")
+    save_room("world/rooms/hook_range.tscn", s.text())
 
 
 hook_range()

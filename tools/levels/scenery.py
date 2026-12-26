@@ -3,6 +3,8 @@
 Используется генераторами в tools/levels/. Сцены пишутся целиком; запускать из корня проекта.
 """
 import math
+import re
+from pathlib import Path
 
 MATS = {
     "mud": (0.2, 0.17, 0.15), "stone": (0.27, 0.27, 0.29), "stone_dark": (0.15, 0.15, 0.17),
@@ -67,6 +69,36 @@ EXT = {
 
 def v3(p):
     return f"Vector3({round(p[0], 4)}, {round(p[1], 4)}, {round(p[2], 4)})"
+
+
+# Ladder.DEPTH (плоскость лестницы от её узла) и зазор до края этажа; насколько за дорожкой, если под этажом проход.
+LADDER_DEPTH, LADDER_GAP, LADDER_BACK = 0.45, 0.06, -0.8
+
+
+def save_room(path, text):
+    """Записать комнату. Лестницу, которую повернули или сдвинули в Godot (он пишет transform, генератор — position),
+    оставить как поставили."""
+    path = Path(path)
+    node = re.compile(r'\[node name="([^"]+)"[^\n]*\n(?:[^\[\n][^\n]*\n?)*')
+    placed = {}
+    for found in node.finditer(path.read_text(encoding="utf-8") if path.exists() else ""):
+        moved = re.search(r"^transform = .*$", found[0], re.M)
+        if moved and 'ExtResource("ladder")' in found[0]:
+            placed[found[1]] = moved[0]
+
+    def keep(found):
+        if found[1] not in placed or 'ExtResource("ladder")' not in found[0]:
+            return found[0]
+        print(f"{path.stem}/{found[1]}: положение из редактора")
+        bare = re.sub(r"^rotation = .*\n", "", found[0], flags=re.M)
+        return re.sub(r"^position = .*$", lambda _: placed[found[1]], bare, flags=re.M)
+
+    path.write_text(node.sub(keep, text), encoding="utf-8")
+
+
+def ladder_props(edge, y, height, exit_dir, wall=False, hurry=1.0):
+    return [f"position = Vector3({round(edge - exit_dir * (LADDER_DEPTH + LADDER_GAP), 3)}, {y}, {0 if wall else LADDER_BACK})",
+            f"rotation = Vector3(0, {-1.5708 * exit_dir}, 0)", 'script = ExtResource("ladder")', f"height = {height}", f"exit_dir = {exit_dir}"] + ([f"hurry = {hurry}"] if hurry != 1.0 else [])
 
 
 class Scene:
@@ -278,15 +310,10 @@ class Scene:
             props.append(f'timeline = &"{timeline}"')
         self.node(name, 'type="Node3D"', "Objects", props)
 
-    def ladder(self, name, x, y, height, exit_dir):
-        self.node(name, 'type="Area3D"', "Objects", [f"position = Vector3({x}, {y}, 0)", 'script = ExtResource("ladder")', f"height = {height}", f"exit_dir = {exit_dir}"])
-
-    def ladder_look(self, name, x, y, height, mat="wood_dark", rungs=True):
-        self.box("Decor", f"{name}RailA", (x - 0.3, y + height / 2, -0.4), (0.08, height, 0.08), mat)
-        self.box("Decor", f"{name}RailB", (x + 0.3, y + height / 2, -0.4), (0.08, height, 0.08), mat)
-        if rungs:
-            for i in range(int(height / 0.45)):
-                self.box("Decor", f"{name}Rung{i}", (x, y + 0.3 + i * 0.45, -0.4), (0.6, 0.06, 0.06), mat)
+    def ladder(self, name, edge, y, height, exit_dir, wall=False, hurry=1.0):
+        """Лестница боком к зрителю, прислонена к краю этажа (edge — x края, exit_dir — в какую сторону этаж).
+        Под этажом можно пройти — она стоит за дорожкой; wall — под краем сплошная стена, тогда посередине. hurry — во сколько раз быстрее лезет."""
+        self.node(name, 'type="Area3D"', "Objects", ladder_props(edge, y, height, exit_dir, wall, hurry))
 
     def hook_point(self, name, pos, kind=0):
         """Кольцо для крюка на цепи (HookPoint): 0 — притянуть, 1 — раскачать, 2 — на кромке стены."""

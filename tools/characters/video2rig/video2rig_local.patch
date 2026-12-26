@@ -1,3 +1,50 @@
+diff --git a/blender/render_poses.py b/blender/render_poses.py
+index 0a04a5b..28d0ea8 100644
+--- a/blender/render_poses.py
++++ b/blender/render_poses.py
+@@ -184,7 +184,10 @@ def main():
+         arm.animation_data.action = None              # the poses below, not a stored animation
+     for pb in arm.pose.bones:
+         pb.rotation_mode = 'QUATERNION'
+-    objs = [o for o in scene.objects if o.type == 'MESH' and o.visible_get()]
++    # scenery the clip has behind or before the creature (a ladder): 'Scenery*' meshes, one copy per slot, slid up
++    # and down at random and left out of a quarter of the pictures, so the reader learns to look past it
++    scenery = [o for o in scene.objects if o.type == 'MESH' and o.name.startswith('Scenery')]
++    objs = [o for o in scene.objects if o.type == 'MESH' and o.visible_get() and o not in scenery]
+     lo, hi = bounds(objs)                             # the start pose: the floor under it, as render_start.py
+     meshes = [o for o in objs if o.parent == arm or any(m.type == 'ARMATURE' and m.object == arm for m in o.modifiers)]
+     props = [scene.objects[n] for n in prop_names]
+@@ -220,6 +223,17 @@ def main():
+         os.makedirs(os.path.join(out, rec['name']), exist_ok=True)
+         views.append(dict(cam=camera(rec), rec=rec, size=(w, h), clip_size=(cw, ch), wide=wide, x0=x0, shift=shift,
+                           right=Vector(rec['right']), fwd=Vector(rec['forward'])))
++    stage = []
++    for c in range(K if scenery else 0):
++        row = []
++        for o in scenery:
++            sc = o.copy()
++            scene.collection.objects.link(sc)
++            row.append((sc, o.matrix_world.copy()))
++        stage.append(row)
++    for o in scenery:
++        o.hide_render = True
++    dice = np.random.default_rng(5)
+     order = list(range(len(quats)))
+     if a.limit:
+         order = order[:a.limit]
+@@ -269,7 +283,12 @@ def main():
+             for j, pb in enumerate(ar.pose.bones):
+                 heads[k, j], tails[k, j] = pb.head, pb.tail
+             slot_of[k] = (b, c)
++        slide, shown = dice.uniform(-.5, .5, K), dice.random(K) > .25
+         for v in views:
++            for c, row in enumerate(stage):
++                for sc, m0 in row:
++                    sc.hide_render = c >= len(batch) or not shown[c]
++                    sc.matrix_world = Matrix.Translation(v['right'] * v['shift'][c] + v['fwd'] * (2.5 * (c % 2)) + Vector((0, 0, slide[c]))) @ m0
+             for c, (ar, ms) in enumerate(crowd):
+                 move = Matrix.Translation(v['right'] * v['shift'][c] + v['fwd'] * (2.5 * (c % 2)))
+                 ar.matrix_world = move @ base[c][0]
 diff --git a/video2rig/creature.py b/video2rig/creature.py
 index f144937..0e15f8c 100644
 --- a/video2rig/creature.py

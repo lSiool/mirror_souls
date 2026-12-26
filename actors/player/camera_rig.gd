@@ -40,6 +40,9 @@ func _process(delta: float) -> void:
 		return
 	var player := _target as Player
 	var facing := player.facing if player else 1.0
+	# На боковой лестнице — со стороны спины: иначе героя закрывает стена, к которой он прижат, и не видно перекладин.
+	if player and player.state == Player.State.LADDER and player.ladder and player.ladder.side() != 0.0:
+		facing = -player.ladder.side()
 	_look = lerpf(_look, facing * look_ahead, 1.0 - exp(-2.5 * delta))
 	global_position = global_position.lerp(_focus(), 1.0 - exp(-follow_speed * delta))
 

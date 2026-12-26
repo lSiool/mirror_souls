@@ -412,70 +412,11 @@ size = Vector3(10, 1.2, 4.4)
 material = SubResource("Mat_mud")
 
 [node name="CellarLadder" type="Area3D" parent="Objects"]
-position = Vector3(18.7, -4.5, 0)
+position = Vector3(18.51, -4.5, 0)
+rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("ladder")
 height = 4.5
 exit_dir = -1.0
-
-[node name="CellarRailA" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.4, -2.25, -0.4)
-size = Vector3(0.08, 4.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="CellarRailB" type="CSGBox3D" parent="Decor"]
-position = Vector3(19.0, -2.25, -0.4)
-size = Vector3(0.08, 4.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="CellarRung0" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.7, -4.2, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CellarRung1" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.7, -3.75, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CellarRung2" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.7, -3.3, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CellarRung3" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.7, -2.85, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CellarRung4" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.7, -2.4, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CellarRung5" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.7, -1.95, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CellarRung6" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.7, -1.5, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CellarRung7" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.7, -1.05, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CellarRung8" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.7, -0.6, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
-
-[node name="CellarRung9" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.7, -0.15, -0.4)
-size = Vector3(0.6, 0.06, 0.06)
-material = SubResource("Mat_wood_dark")
 
 [node name="CellarLid" type="CSGBox3D" parent="Decor"]
 position = Vector3(18.0, 0.65, -1.2)

@@ -7,6 +7,7 @@ import zlib
 from pathlib import Path
 
 import backdrop as bd
+from scenery import ladder_props, save_room
 
 MATS = {
     "mud": (0.2, 0.17, 0.15), "stone": (0.27, 0.27, 0.29), "stone_dark": (0.15, 0.15, 0.17),
@@ -480,7 +481,7 @@ ho.box(g, "Ceiling", (0, 9, 0), (26, 1, 4), "wood_dark", True)
 # Чердачный пол с проёмом под лестницу
 ho.box(g, "AtticFloor", (-2.7, ATTIC - 0.25, 0), (18.6, 0.5, 4), "wood", True)
 ho.box(g, "AtticFloorRight", (10.2, ATTIC - 0.25, 0), (3.6, 0.5, 4), "wood", True)
-ho.node("Ladder", 'type="Area3D"', "Objects", ["position = Vector3(7.5, 0, 0)", 'script = ExtResource("ladder")', f"height = {ATTIC}", "exit_dir = -1.0"])
+ho.node("Ladder", 'type="Area3D"', "Objects", ladder_props(6.6, 0, ATTIC, -1.0))
 # Низ: камень, арки, клетка, фонарь, бочки
 ho.box(d, "BackLow", (0, 1.8, -2.2), (25, 3.6, 0.4), "stone")
 ho.box(d, "BackHigh", (0, 6.4, -2.2), (25, 5.2, 0.4), "wood_dark")
@@ -829,7 +830,7 @@ for i, x in enumerate((-3.0, 3.0)):
     ci.box(d, f"Candle{i}", (x, 1.55, -1.5), (0.14, 0.3, 0.14), "fire")
     ci.light(d, f"CandleLight{i}", (x, 1.9, -0.6), (1.0, 0.65, 0.35), 1.2, 5.0)
 # Балкон справа: лестница, стена тайника, гнилой пол над ним
-ci.node("Ladder", 'type="Area3D"', "Objects", ["position = Vector3(6.2, 0, 0)", 'script = ExtResource("ladder")', f"height = {BAL}", "exit_dir = 1.0"])
+ci.node("Ladder", 'type="Area3D"', "Objects", ladder_props(7.1, 0, BAL, 1.0))
 ci.box(g, "BalconyA", (8.3, BAL - 0.25, 0), (2.4, 0.5, 4), "wood", True)
 ci.box(g, "BalconyB", (12.75, BAL - 0.25, 0), (2.5, 0.5, 4), "wood", True)
 ci.box(g, "StashWall", (8.4, (BAL - 0.5) / 2, 0), (0.4, BAL - 0.5, 4), "stone", True)
@@ -841,7 +842,7 @@ for i in range(8):
 ci.box(d, "BalconyRailTop", (10.5, BAL + 1.0, -1.5), (6.8, 0.08, 0.08), "wood_dark")
 ci.used.add("rotten")
 ci.nodes.append(f'[node name="StashFloor" parent="Objects" instance=ExtResource("glass")]\nposition = Vector3(10.5, {BAL - 0.15}, 0)\nsize = Vector3(2, 0.3, 4)\nlook = SubResource("Mat_rotten")')
-ci.node("StashLadder", 'type="Area3D"', "Objects", ["position = Vector3(10.5, 0, 0)", 'script = ExtResource("ladder")', f"height = {BAL}", "exit_dir = 1.0"])
+ci.node("StashLadder", 'type="Area3D"', "Objects", ladder_props(11.5, 0, BAL, 1.0))
 ci.nodes.append('[node name="StashChest" parent="Objects" instance=ExtResource("chest")]\nposition = Vector3(12.6, 0, -1.2)\nreward = 150\nitems = Array[StringName]([&"tempered_glass", &"fire_flask", &"fire_flask", &"holy_flask", &"holy_flask"])\nflag_id = &"chapel_stash"')
 ci.box(d, "StashCrate", (9.4, 0.4, -1.4), (0.9, 0.8, 0.9), "wood")
 ci.light(d, "StashLight", (12.0, 2.4, -0.4), (1.0, 0.6, 0.3), 0.8, 5.0)
@@ -868,7 +869,7 @@ ch.breakable("BarrelCamp", pos=(21.3, 0.0, 0), echoes=10, **BARREL)
 
 for scene, file in ((hut, "village_hut"), (st, "village_street"), (ho, "village_house"), (sq, "village_square"),
                     (ch, "chapel_yard"), (ci, "chapel")):
-    Path(f"world/rooms/{file}.tscn").write_text(scene.text(), encoding="utf-8")
+    save_room(f"world/rooms/{file}.tscn", scene.text())
 
 
 # ---------------------------------------------------------------- Враги

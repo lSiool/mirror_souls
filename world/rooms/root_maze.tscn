@@ -1192,13 +1192,15 @@ size = Vector3(16.1, 0.8, 2.6)
 material = SubResource("Mat_root")
 
 [node name="LowLadderA" type="Area3D" parent="Objects"]
-position = Vector3(-13.0, 3.0, 0)
+position = Vector3(-12.71, 3.0, -0.8)
+rotation = Vector3(0, -1.5708, 0)
 script = ExtResource("ladder")
 height = 5.0
 exit_dir = 1.0
 
 [node name="LowLadderB" type="Area3D" parent="Objects"]
-position = Vector3(13.4, 3.0, 0)
+position = Vector3(13.69, 3.0, -0.8)
+rotation = Vector3(0, -1.5708, 0)
 script = ExtResource("ladder")
 height = 5.0
 exit_dir = 1.0
@@ -1253,7 +1255,8 @@ light_energy = 0.9
 omni_range = 4.0
 
 [node name="UpLadderA" type="Area3D" parent="Objects"]
-position = Vector3(-8.0, 8.0, 0)
+position = Vector3(-7.71, 8.0, -0.8)
+rotation = Vector3(0, -1.5708, 0)
 script = ExtResource("ladder")
 height = 5.0
 exit_dir = 1.0
@@ -1286,7 +1289,8 @@ look_size = Vector3(0.6, 0.35, 0.45)
 look_color = Color(0.4, 0.3, 0.2, 1)
 
 [node name="UpLadderB" type="Area3D" parent="Objects"]
-position = Vector3(12.6, 13.0, 0)
+position = Vector3(12.31, 13.0, -0.8)
+rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("ladder")
 height = 5.0
 exit_dir = -1.0
@@ -1349,7 +1353,8 @@ look_size = Vector3(1.2, 0.08, 0.08)
 look_color = Color(0.5, 0.36, 0.2, 1)
 
 [node name="AbyssLadder" type="Area3D" parent="Objects"]
-position = Vector3(-1.5, -10.0, 0)
+position = Vector3(-1.39, -10.0, -0.8)
+rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("ladder")
 height = 13.0
 exit_dir = -1.0

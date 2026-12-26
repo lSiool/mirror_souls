@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from scenery import Scene, v3  # noqa: E402
+from scenery import Scene, v3, save_room  # noqa: E402
 import backdrop as bd  # noqa: E402
 import build_graveyard as bg  # noqa: E402
 
@@ -38,7 +38,7 @@ ADIT = "mine_adit_open"
 
 
 def save(scene):
-    Path(f"world/rooms/{scene.room_id}.tscn").write_text(scene.text(), encoding="utf-8")
+    save_room(f"world/rooms/{scene.room_id}.tscn", scene.text())
 
 
 def new_room(name, room_id, left, right, env, sun_energy=0.0):
@@ -209,12 +209,10 @@ def mine_shafts():
     land(s, "Ledge", -1, 10, -4.5, -14)
     land(s, "Lower", 10, 56, -9, -14)
     land(s, "Ceiling", -56, 56, 14, 12)
-    s.ladder("LowerLadder", 10.6, -9.0, 4.5, -1.0)
-    s.ladder_look("Lower", 10.6, -9.0, 4.5)
+    s.ladder("LowerLadder", 10, -9.0, 4.5, -1.0, wall=True)
     # Наверху: уступ на западе (лестница с галереи), рудоспуск на лесах за пропастью — сундук; кольцо «притянуть».
     land(s, "HighLedge", -56, -18, 5, 4)
-    s.ladder("HighLadder", -17.4, 0.0, 5.0, -1.0)
-    s.ladder_look("High", -17.4, 0.0, 5.0)
+    s.ladder("HighLadder", -18, 0.0, 5.0, -1.0)
     bg.platform(s, "Chute", -9, -2, 5.0)
     s.hook_point("RingPull", (-13.0, 10.6, 0.0), PULL)
     s.box(D, "RingBeam", (-13.0, 11.6, -0.6), (12.0, 0.35, 0.35), "wood_dark")
@@ -283,8 +281,7 @@ def pump_wheel():
     s.node("Sump", 'type="Area3D"', O, [f"position = {v3((0.0, -7.0, 0.0))}", 'script = ExtResource("mud")',
                                         "size = Vector3(18.4, 1.4, 4.4)", "look_color = Color(0.03, 0.045, 0.05, 1)"])
     s.box(D, "SumpWater", (0.0, -5.62, 0.0), (18.6, 0.05, 4.4), "water")
-    s.ladder("SumpLadder", -8.7, -7.0, 3.5, -1.0)
-    s.ladder_look("Sump", -8.7, -7.0, 3.5)
+    s.ladder("SumpLadder", -9.3, -7.0, 3.5, -1.0, wall=True)
     # Жёлоб сверху льёт воду в черпаки, вода стекает в зумпф.
     s.box(D, "Launder", (-6.0, 11.6, -1.9), (10.0, 0.5, 1.0), "wood_dark", rot=(0, 0, -0.06))
     s.veil(D, "LaunderSpill", (-1.0, 9.0, -1.6), (1.2, 5.0), "spill")

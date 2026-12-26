@@ -44,9 +44,16 @@ assets/characters/anims/ork/
 # (docs/LICENSES.md) — только локально; без них Кузнец бьёт позой под молотом.
 assets/characters/silent_smith/clips/
 
+# Клипы лестницы героя: та же лицензия — только локально; без них он на лестнице в готовой позе (HeroModel._ladder_clips).
+assets/characters/hero/clips/
+
 # Звуки с роликов MiniMax H3 (удар Кузнеца сверху): та же лицензия — только локально; без них звучат запасные
 # из audio/sfx (Sfx.LOCAL).
 audio/sfx_local/
 
 # Free Animation Pack (CGTrader, animasterstudio, Royalty Free no AI): исходные FBX не выкладывать.
 assets/characters/anims/idle_pack/
+
+# Огонь с роликов MiniMax H3 (низкое пламя, пожар, костерок): та же лицензия — только локально; без них горят
+# bed и torch (Flame.SHEETS).
+effects/fire/sheets/local/

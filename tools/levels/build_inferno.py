@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from scenery import Scene, v3  # noqa: E402
+from scenery import Scene, v3, save_room  # noqa: E402
 import backdrop as bd  # noqa: E402
 import build_graveyard as bg  # noqa: E402
 from build_mines import land, ramp  # noqa: E402
@@ -30,7 +30,7 @@ SHORTCUT = "inferno_shortcut"
 
 
 def save(scene):
-    Path(f"world/rooms/{scene.room_id}.tscn").write_text(scene.text(), encoding="utf-8")
+    save_room(f"world/rooms/{scene.room_id}.tscn", scene.text())
 
 
 def new_room(name, room_id, left, right):
@@ -305,8 +305,7 @@ def obsidian_steps():
     land(s, "Lower", -6, 10, -5, -8, "basalt")
     land(s, "Terrace", 10, 58, 4, -8, "basalt")
     land(s, "Ceiling", -58, 58, 16, 14, "basalt")
-    s.ladder("TerraceLadder", 9.4, -5.0, 9.0, 1.0)
-    s.ladder_look("Terrace", 9.4, -5.0, 9.0, mat="iron")
+    s.ladder("TerraceLadder", 10, -5.0, 9.0, 1.0, wall=True)
     lava(s, "Moat", 2.0, -5.6, 16.0, z=-8.4, depth=8.0, glow=1.4)
     # Ворот старой клети: опускает клеть под провал — путь наверх.
     s.node("CageWinch", 'type="Area3D"', O, [f"position = {v3((14.0, 4.0, 0.0))}", 'script = ExtResource("lever")', f'flag = &"{SHORTCUT}"',
