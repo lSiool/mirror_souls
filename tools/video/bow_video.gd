@@ -1,14 +1,16 @@
 extends Node
 ## Видео ходьбы с натянутым луком: стоит, вперёд, стоит, назад, прицел вверх и вниз на ходу; внизу кадра — что нажато.
 ##
-##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/bow_video.tscn -- room=chapel_yard at=-6,0.1 [act=step] [far] [box=0.35]
+##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/bow_video.tscn -- room=chapel_yard at=-6,0.1 [act=step|block] [far] [box=0.35]
 ## act=step — низкие выступы: мостки болота шагом с луком, бегом, кувырком и в блоке. far — обычная камера игры, box — свои мостки такой высоты.
+## act=block — блок мечом и бруском: встал, пошёл вперёд и назад, опустил, частые нажатия, с бега, парирование (враг не нужен), удар из блока, кулак крупно.
 
 var _player: Player
 var _cam: Camera3D
 var _keys: Label
 var _prev := {}
 var _far := false
+var _near := false
 
 
 func _ready() -> void:
@@ -43,6 +45,12 @@ func _ready() -> void:
 		await _steps(float(args.get("box", "0")))
 		get_tree().quit()
 		return
+	if args.get("act") == "block":
+		for weapon: StringName in [&"sword", &"stick"]:
+			_player.equip(weapon)
+			await _block("меч" if weapon == &"sword" else "брусок")
+		get_tree().quit()
+		return
 	Input.action_press("shoot")
 	await _act("тетива натянута, стоит", "", 1.0)
 	await _act("вперёд", "move_right", 2.2)
@@ -55,6 +63,58 @@ func _ready() -> void:
 	Input.action_release("shoot")
 	await _act("выстрел", "", 0.7)
 	get_tree().quit()
+
+
+func _block(weapon: String) -> void:
+	_player.facing = 1.0
+	var home := _player.global_position
+	await _act("%s: стоит" % weapon, "", 0.7)
+	Input.action_press("block")
+	await _act("%s: блок" % weapon, "", 1.0)
+	for i in 2:
+		Input.action_release("block")
+		await _act("%s: опустил" % weapon, "", 0.8)
+		Input.action_press("block")
+		await _act("%s: блок" % weapon, "", 0.7)
+	for i in 3:
+		Input.action_release("block")
+		await _act("%s: часто жмёт блок" % weapon, "", 0.2)
+		Input.action_press("block")
+		await _act("%s: часто жмёт блок" % weapon, "", 0.2)
+	await _wait(0.4)
+	await _act("%s: блок, вправо" % weapon, "move_right", 1.6)
+	await _act("%s: блок" % weapon, "", 0.5)
+	await _act("%s: блок, влево" % weapon, "move_left", 1.6)
+	Input.action_release("block")
+	Input.action_press("move_right")
+	await _act("%s: бежит" % weapon, "", 0.4)
+	Input.action_press("block")
+	await _act("%s: блок на ходу" % weapon, "", 0.9)
+	Input.action_release("move_right")
+	Input.action_release("block")
+	await _act("%s: опустил" % weapon, "", 0.8)
+	_player.teleport(home)
+	for i in 2:
+		Input.action_press("block")
+		await _act("%s: удар врага отбит (парирование)" % weapon, "", 0.12)
+		_player.model.parry_hit(false)
+		await _wait(0.6)
+		Input.action_release("block")
+		await _wait(0.6)
+	await _act("%s: удар" % weapon, "attack", 0.1)
+	await _wait(0.6)
+	Input.action_press("block")
+	await _act("%s: снова блок" % weapon, "", 0.8)
+	Input.action_release("block")
+	await _act("%s: повернулся" % weapon, "move_left", 0.3)
+	Input.action_press("block")
+	await _act("%s: блок, лицом влево" % weapon, "", 1.0)
+	_cam.fov = 7.0
+	_near = true
+	await _act("%s: кулак" % weapon, "", 1.2)
+	_near = false
+	_cam.fov = 32.0
+	Input.action_release("block")
 
 
 func _steps(box: float) -> void:
@@ -117,6 +177,8 @@ func _process(_delta: float) -> void:
 	_cam.make_current()
 	_player.aim_source = Player.Aim.STICK      # чужое движение мыши прицел не перехватит
 	_cam.global_position = _player.global_position + Vector3(0.0, 0.95, 5.2)
+	if _near:
+		_cam.global_position = _player.model.hand.global_position + Vector3(0.0, 0.05, 5.2)
 	_slip()
 
 

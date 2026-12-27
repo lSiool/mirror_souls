@@ -539,7 +539,7 @@ func _tick(delta: float) -> void:
 		if Input.is_action_just_pressed("block") and can_parry() and not sprinting:
 			_parry_t = stats.parry_window
 			if state in [State.MOVE, State.BLOCK]:
-				model.parry(shield_in_hand(), stats.parry_window)
+				model.parry(shield_in_hand(), stats.parry_window, weapon)
 		if Input.is_action_just_pressed("shoot"):
 			_shoot_buffer = stats.input_buffer
 		if Input.is_action_just_pressed("heal"):

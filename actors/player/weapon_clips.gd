@@ -93,6 +93,11 @@ static func prepare(anim: AnimationPlayer, weapon: WeaponData) -> Array[StringNa
 	return unknown
 
 
+## Блок, общий на тип оружия: одна поза на все одноручные мечи и брусок (автор, 2026-12-27) — клинок вверх, наискосок к телу.
+## Собрана tools/characters/video2rig/hero_block/build_start.py под крепление HeroModel.GRIP_*. Файл — HeroModel.GUARD_CLIPS.
+const TYPE_BLOCKS := {&"sword": [&"Sword_Guard", 0.0]}
+
+
 ## Все клипы оружия: удары всех слотов (с follow_up) и стойки.
 static func names_of(weapon: WeaponData) -> Array[StringName]:
 	var out: Array[StringName] = []
@@ -186,9 +191,11 @@ static func idle(weapon: WeaponData, fallback: StringName) -> StringName:
 	return weapon.idle_anim if weapon and weapon.idle_anim != &"" else fallback
 
 
-## Блок: [клип, кадр].
+## Блок: [клип, кадр]. Свой у оружия, потом общий на тип, иначе как было.
 static func block(weapon: WeaponData, fallback: Array) -> Array:
-	return [weapon.block_anim, weapon.block_at] if weapon and weapon.block_anim != &"" else fallback
+	if weapon and weapon.block_anim != &"":
+		return [weapon.block_anim, weapon.block_at]
+	return TYPE_BLOCKS.get(weapon.type, fallback) if weapon else fallback
 
 
 ## Поза заряда: [клип, кадр].
