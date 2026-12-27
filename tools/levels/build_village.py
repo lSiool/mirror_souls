@@ -660,7 +660,6 @@ ch.smithy(d, "HelmetBlock", "block", (STUMP[0], SFLOOR, STUMP[1]), 0.3, tall=2.5
 # Шлемы и молоты у чурбака и на верстаке ставит сам кузнец (NpcModel.LOOKS.tools): он их берёт
 ch.prop(d, "StumpStool", "stool", (STUMP[0] - 0.06, SFLOOR, STUMP[1] - 0.5 - SEAT_BACK), SMITH_SEAT, rot=0.0)
 ch.prop(d, "BenchStool", "stool", (BENCH[0], SFLOOR, BENCH[1] - SEAT_BACK), SMITH_SEAT, rot=0.0)
-ch.smithy(d, "SmithSword", "sword", (SX + 4.95, 1.0, -5.4), 0.95, (6, 0, 0))
 # Точило — модель автора из Tripo (tools/props/smith/build_grindstone.py); крутит Grindstone
 ch.smithy(d, "Grindstone", "grindstone", (STONE[0], SFLOOR, STONE[1]), 1.0, (STONE_YAW - 90, 0, 0))
 ch.ext["grindstone_turn"] = ("Script", "res://world/common/grindstone.gd")

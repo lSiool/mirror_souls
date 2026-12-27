@@ -1,7 +1,8 @@
 extends Node
 ## Видео жителя за делом, в его комнате: крупно, потом разговор с героем, потом обычной камерой игры.
 ## room=… — комната, npc=… — имя узла в Objects, seconds=… — сколько снимать дело, talk — ещё и разговор, far — и общий план; turn=… — сдвиг крупной камеры вбок, м;
-## spot=1 — сначала перейти на другое место (номер в LOOKS.spots): снимается и дорога, и дело; look — камера сразу смотрит на это место.
+## spot=1 — сначала перейти на другое место (номер в LOOKS.spots): снимается и дорога, и дело; look — камера сразу смотрит на это место;
+## once — одно дело: взял инструмент, поработал, положил.
 ##
 ##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/npc_video.tscn -- room=chapel_yard npc=Smith
 
@@ -30,6 +31,8 @@ func _ready() -> void:
 	cam.global_position = aim + Vector3(float(args.get("turn", 0.0)), 0.5, 5.2)
 	cam.look_at(aim)
 	cam.make_current()
+	npc.model._rest()                          # за секунду ожидания он уже успел взяться за инструмент
+	npc.model.hands = NpcModel.Hands.EMPTY
 	if "spot" in args:
 		npc.model._take_spot(int(args.spot))
 		npc.model._get_up(false)
@@ -41,6 +44,8 @@ func _ready() -> void:
 		player.teleport(npc.global_position + Vector3(side.x - 3.4, 0.1, 0.0))
 	# дело — с начала, а не с середины передышки
 	npc.model._hold = 0.0
+	if "once" in args:
+		npc.model._acts_left = 1
 	print("NPC START frame ", Engine.get_frames_drawn())
 	await _wait(float(args.get("seconds", 10.0)))
 	if "talk" in args:

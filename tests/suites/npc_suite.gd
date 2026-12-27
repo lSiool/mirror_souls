@@ -30,6 +30,29 @@ func until_act(model: NpcModel) -> void:
 		left -= 1.0 / 60.0
 
 
+## Взял инструмент и занялся делом.
+func until_works(model: NpcModel) -> void:
+	var left := 8.0
+	while model.hands != NpcModel.Hands.FULL and left > 0.0:
+		await frames(1)
+		left -= 1.0 / 60.0
+	await frames(2)
+
+
+## Дела кончились: кладёт инструмент и уходит с места.
+func until_leaves(model: NpcModel) -> void:
+	model._acts_left = 0
+	model._hold = 0.0
+	var left := 8.0
+	while model.is_here() and left > 0.0:
+		await frames(1)
+		left -= 1.0 / 60.0
+
+
+func lies(model: NpcModel, id: StringName) -> bool:
+	return (model._tools[id] as Node3D).position.distance_to(model._rests[id].origin) < 0.001
+
+
 func body() -> void:
 	print("-- Кузнец у наковальни")
 	man().model.set_process(false)             # ждёт своей очереди: за время кузнеца сам ушёл бы на другое место
@@ -38,11 +61,21 @@ func body() -> void:
 	var anvil := (room_node("Decor/Anvil") as Node3D).global_position
 	check(absf(smith.global_position.x - anvil.x) < 0.2 and smith.global_position.z < anvil.z - 0.5, "стоит за наковальней")
 	check(smith._acts.values().all(func(a: Dictionary) -> bool: return not a.is_empty()), "клипы ковки на месте")
+	smith._rest()                              # пока ждали, он уже успел взяться за дело
+	smith.hands = NpcModel.Hands.EMPTY
 	smith._hold = 0.0
-	await frames(3)
+	await seconds(0.5)
+	check(smith.act == &"forge_take" and lies(smith, &"Hammer") and lies(smith, &"Tongs"), "тянется к молоту и клещам — они лежат")
+	var hammer: Node3D = smith._tools[&"Hammer"]
+	var leap := 0.0
+	var was := hammer.position
+	while smith.hands == NpcModel.Hands.TAKING:
+		await frames(1)
+		leap = maxf(leap, hammer.position.distance_to(was))
+		was = hammer.position
+	check(leap < 0.06 and not lies(smith, &"Hammer"), "взял молот — тот не прыгнул в руку (шаг %.1f см)" % (leap * 100.0))
 	check(smith.act == &"forge_hammer", "куёт")
 	await seconds(0.6)
-	var hammer: Node3D = smith._tools[&"Hammer"]
 	var palm := smith.anim.get_parent().find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var spreading := [false, AABB()]
 	var measure := func() -> void:                 # как молот лежит в кисти — в тот миг, когда скелет готов к кадру
@@ -61,13 +94,12 @@ func body() -> void:
 	print("   молот в кисти гуляет, см: %.2f" % (play * 100.0))
 	check(play < 0.005, "молот жёстко в правой кисти: и в ударе, и на стыке клипов")
 	smith.talk(man(), 1.0)
-	await seconds(0.7)
-	check(smith.act == &"" and hammer.position.distance_to(smith.look.tools[&"Hammer"].rest.origin) < 0.02, "говорит — молот лежит на наковальне")
+	check(smith.hands == NpcModel.Hands.PUTTING, "заговорили — кладёт молот, а не роняет")
+	await seconds(2.0)
+	check(smith.act == &"" and lies(smith, &"Hammer"), "говорит — молот лежит на наковальне")
 	smith._talk = 0.0
 	smith._stay = 0.0
-	smith._acts_left = 0
-	smith._hold = 0.0
-	await frames(2)
+	await until_leaves(smith)
 	check(smith.state != NpcModel.State.HERE and smith.spot.has("side"), "отковал — идёт к чурбаку со шлемом")
 	var left := 15.0
 	while not smith.is_here() and left > 0.0:
@@ -76,14 +108,13 @@ func body() -> void:
 	check(smith.is_here() and smith.position.distance_to(smith.place(smith.spot)) < 0.1, "дошёл и сел")
 	var helmet: Node3D = smith._tools[&"Helmet"]
 	var stood := helmet.position
-	await until_act(smith)
+	await until_works(smith)
 	check(smith.act == &"helmet_fix", "правит шлем")
 	await seconds(0.7)
 	check(helmet.position.distance_to(stood) < 0.02, "взялся за шлем — шлем не прыгнул")
-	check(smith._held[&"HelmetHammer"] == 1.0 and hammer.position.distance_to(smith.look.tools[&"Hammer"].rest.origin) < 0.02, "бьёт вторым молотом, первый — на наковальне")
-	smith._acts_left = 0
-	smith._hold = 0.0
-	await frames(2)
+	check(smith._held[&"HelmetHammer"] == 1.0 and lies(smith, &"Hammer"), "бьёт вторым молотом, первый — на наковальне")
+	await until_leaves(smith)
+	check(lies(smith, &"HelmetHammer") and lies(smith, &"BenchHammer"), "уходит с пустыми руками")
 	left = 20.0
 	while not smith.is_here() and left > 0.0:
 		await frames(1)
@@ -91,15 +122,14 @@ func body() -> void:
 	check(smith.is_here() and smith.position.distance_to(smith.place(smith.look.spots[2])) < 0.1, "от чурбака идёт за верстак и садится")
 	helmet = smith._tools[&"BenchHelmet"]
 	stood = helmet.position
-	await until_act(smith)
+	await until_works(smith)
 	await seconds(0.7)
 	check(smith.act == &"helmet_look" and helmet.position.distance_to(stood) < 0.01, "осматривает шлем на верстаке")
 	smith.anim.seek(60.0 / 24.0)
 	await frames(3)
 	check(helmet.position.y > stood.y + 0.1, "поднимает его к глазам")
-	smith._acts_left = 0
-	smith._hold = 0.0
-	await frames(2)
+	await until_leaves(smith)
+	check(lies(smith, &"HelmetHammer") and lies(smith, &"BenchHammer"), "уходит с пустыми руками")
 	left = 20.0
 	while not smith.is_here() and left > 0.0:
 		await frames(1)
@@ -107,6 +137,8 @@ func body() -> void:
 	check(smith.is_here() and smith.position.distance_to(smith.place(smith.look.spots[3])) < 0.1, "от верстака идёт к точилу и садится")
 	var stone := room_node("Decor/Grindstone") as Grindstone
 	var sword: Node3D = smith._tools[&"Sword"]
+	smith._hold = 0.0
+	await until_works(smith)
 	var foot_bone := smith._skeleton.find_bone(&"RightFoot")
 	for clip: StringName in [&"sword_grind", &"sword_check"]:
 		smith._acts_left = 1
@@ -129,9 +161,9 @@ func body() -> void:
 		check(stone.turn > from + 6.0, "камень крутится, пока он точит")
 		check(gaps.max() - gaps.min() < 0.05, "нога ходит вместе с педалью (расхождение %.1f см)" % ((gaps.max() - gaps.min()) * 100.0))
 		check(near < 0.4 and far > near + 0.05, "меч то на камне, то у глаз")
-	smith.talk(man(), 2.0)
-	await seconds(1.6)
-	check(smith.anim.current_animation == &"Grind_Talking" and sword.position.distance_to(smith.look.tools[&"Sword"].rest.origin) < 0.02, "говорит — меч прислонён к точилу")
+	smith.talk(man(), 0.5)
+	await seconds(2.2)
+	check(smith.anim.current_animation == &"Grind_Idle" and lies(smith, &"Sword"), "положил меч на точило")
 	check(absf(stone.turn - roundf(stone.turn / TAU) * TAU) < 0.05, "и камень встал педалью вниз")
 	smith._talk = 0.0
 	smith.set_process(false)
