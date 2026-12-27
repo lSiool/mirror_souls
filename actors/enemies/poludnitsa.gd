@@ -112,7 +112,7 @@ func _rise() -> void:
 	phase = Phase.RISING
 	velocity = Vector3.ZERO
 	facing = signf(_player.global_position.x - global_position.x) if _player else facing
-	visual.rotation.y = 0.0 if facing > 0.0 else PI
+	body_turn.snap(facing)
 	visual.visible = true
 	collision_layer = 4
 	collision_mask = 3

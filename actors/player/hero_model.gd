@@ -24,6 +24,10 @@ const BLEND := 0.12
 ## Скорость бега, под которую снят цикл Jog_Fwd, и шага — под Walk.
 const JOG_SPEED := 4.0
 const WALK_SPEED := 1.6
+## Настоящая скорость ног в Walk (замер стоп, tools/video/bow_video): под неё подогнан шаг с луком, чтобы стопы не скользили.
+const AIM_PACE := 0.93
+## Встал в прицел, пошёл, остановился с натянутым луком.
+const AIM_BLEND := 0.18
 ## Удары серии без своего клипа — по номеру стадии.
 const COMBO_ANIMS: Array[StringName] = [&"Sword_Regular_B", &"Sword_Regular_A", &"Sword_Regular_B"]
 ## Меч в кулаке: поворот и сдвиг от кости кисти (подобраны по снимкам tools/characters/hero_snapshot.gd).
@@ -43,6 +47,16 @@ const LANTERN_HOLD := Vector3(0.3, 0.6, -0.1)
 ## Удар в воздухе (2026-11-09, по замечанию автора): вертикальный, снизу вверх, и только
 ## верхом тела — ноги держат позу прыжка. Клип без костей ног собирается на лету.
 const AIR_CLIP := &"Sword_Regular_A"
+## Блок одноручным мечом (WeaponClips.TYPE_BLOCKS).
+const GUARD_CLIPS := ["res://assets/characters/hero/clips/hero_sword_guard.glb",
+	"res://assets/characters/hero/clips/hero_sword_guard_up.glb", "res://assets/characters/hero/clips/hero_sword_guard_down.glb"]
+## Поза блока → переход в неё и обратно в стойку (ролики h3to_raise_a_s2 и h3to_lower_a_s2, выбор автора 2026-12-27), с.
+const GUARD_MOVES := {&"Sword_Guard": [&"Sword_Guard_Up", &"Sword_Guard_Down"]}
+const GUARD_UP_TIME := 0.3
+const GUARD_DOWN_TIME := 0.45
+## Подъём на ходу: темп ног шага с блоком (скорость блока / AIM_PACE).
+const GUARD_WALK_PACE := 1.5
+const GUARD_BLEND := 0.06
 ## Лестница: подъём снят с ролика (автор, 2026-12-26) — один круг, две перекладины; крутится по высоте героя,
 ## а не по времени, вниз — назад. Съезд — поза. Собраны tools/characters/video2rig/hero_ladder/climb_clip.py.
 const LADDER_CLIPS := "res://assets/characters/hero/clips/hero_ladder.glb"
@@ -115,6 +129,7 @@ var _clip := &""
 var _clip_end := 0.0
 ## Руки и ноги на перекладинах (лестница, §3.3) — создаётся при первом подъёме.
 var _ladder: LadderLimbs
+var _feet: StepFeet
 var _pose_fade: PoseFade
 var _on_rungs := false
 var _ladder_mix := 0.0
@@ -124,6 +139,11 @@ var _seen_yaw := 0.0
 var _seen_off := Vector3.ZERO
 ## Сколько ещё играет взмах парирования — поза блока его не перебивает.
 var _parry_left := 0.0
+## Блок со своим переходом: поднял ли оружие, сколько ещё поднимать и опускать; парирование — тем же подъёмом.
+var _guarding := false
+var _guard_left := 0.0
+var _lower_left := 0.0
+var _parry_guard := false
 ## Свободная (левая) рука к точке — ладонь на кристалле осколка; создаётся при первом касании.
 var _touch_ik: TwoBoneIK3D
 var _touch_target: Node3D
@@ -307,7 +327,12 @@ static func _merge_extra(lib: AnimationLibrary) -> void:
 		return
 	var extra := EXTRA.instantiate()
 	var from := (extra.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation_library(&"")
-	for library: AnimationLibrary in [from, DAGGER_CAPTURES]:
+	var libraries: Array[AnimationLibrary] = [from, DAGGER_CAPTURES]
+	for path: String in GUARD_CLIPS:
+		var guard := (load(path) as PackedScene).instantiate()
+		libraries.append((guard.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation_library(&""))
+		guard.free()
+	for library in libraries:
 		for clip in library.get_animation_list():
 			if not lib.has_animation(clip):
 				lib.add_animation(clip, library.get_animation(clip))
@@ -429,9 +454,17 @@ func update(player: Player) -> void:
 	if _parry_left > 0.0:
 		_parry_left -= get_physics_process_delta_time()
 		if player.state in [Player.State.MOVE, Player.State.BLOCK]:
+			if _parry_guard:
+				_guard(player, absf(player.velocity.x))
 			return
 		_parry_left = 0.0
 	var vx := absf(player.velocity.x)
+	if player.state == Player.State.MOVE:
+		if _lower(player, vx):
+			return
+	elif player.state != Player.State.BLOCK:
+		_guarding = false
+		_lower_left = 0.0
 	match player.state:
 		Player.State.MOVE:
 			if player.ladder_drop > 0.0:
@@ -479,10 +512,9 @@ func update(player: Player) -> void:
 		Player.State.BLOCK:
 			if player.shield_in_hand():
 				# Щит выставлен вперёд на вытянутой руке.
-				hold(&"Shield_OneShot", 0.5)
+				_hold_walking(player, &"Shield_OneShot", 0.5, vx)
 			else:
-				var guard := WeaponClips.block(player.weapon, [&"Sword_Block", 0.35])
-				hold(guard[0], guard[1])
+				_guard(player, vx)
 		Player.State.DEAD:
 			if _clip != &"Death01":
 				play_span(&"Death01", 0.0, 0.0, 1.6, 0.1)
@@ -497,7 +529,8 @@ func update(player: Player) -> void:
 		Player.State.BOW:
 			# Поза прицела: вверх, прямо, вниз.
 			var aim := player._aim_angle()
-			hold(&"Pistol_Aim_Up" if aim > 0.4 else (&"Pistol_Aim_Down" if aim < -0.4 else &"Pistol_Aim_Neutral"), 0.0)
+			var pose := &"Pistol_Aim_Up" if aim > 0.4 else (&"Pistol_Aim_Down" if aim < -0.4 else &"Pistol_Aim_Neutral")
+			_hold_walking(player, pose, 0.0, vx)
 		Player.State.CHARGE:
 			var pose := WeaponClips.charge(player.weapon, [&"Sword_Dash", 0.25])
 			hold(pose[0], pose[1])
@@ -670,7 +703,11 @@ func _left_ik() -> void:
 
 
 ## Нажат блок, герой умеет парировать: встречный взмах на окно парирования.
-func parry(shield: bool, window: float) -> void:
+func parry(shield: bool, window: float, weapon: WeaponData) -> void:
+	_parry_guard = not shield and GUARD_MOVES.has(WeaponClips.block(weapon, [&""])[0])
+	if _parry_guard:
+		_parry_left = window
+		return
 	var move: Array = PARRY_SHIELD if shield else PARRY_BLADE
 	play_span(_upper(move[0]), move[1], move[2], window, 0.04)
 	_parry_left = window
@@ -678,13 +715,133 @@ func parry(shield: bool, window: float) -> void:
 
 ## Удар отбит: взмах доигрывает до конца — враг раскрыт.
 func parry_hit(shield: bool) -> void:
+	if _parry_guard:
+		# Отбив — резкий конец того же подъёма: клинок встречает удар.
+		_parry_guard = false
+		_guarding = true
+		_guard_left = 0.0
+		var up: StringName = GUARD_MOVES[&"Sword_Guard"][0]
+		play_span(up, anim.get_animation(up).length * 0.5, 0.0, PARRY_HIT_TIME * 0.6, 0.03)
+		_parry_left = PARRY_HIT_TIME
+		return
 	var move: Array = PARRY_SHIELD if shield else PARRY_BLADE
 	play_span(_upper(move[0]), move[2], move[3], PARRY_HIT_TIME, 0.02)
 	_parry_left = PARRY_HIT_TIME
 
 
+## Низкий выступ: стопы — каждая на своей опоре, модель поднимается между ними (StepFeet).
+func step(player: Player, stepped: float, delta: float) -> void:
+	if _feet == null:
+		_feet = StepFeet.new()
+		_feet.name = &"StepFeet"
+		_feet.model = self
+		skeleton.add_child(_feet)
+	_feet.update(player, stepped, delta)
+	position.y = _feet.offset
+
+
+## Блок оружием. Со своим переходом (GUARD_MOVES) — сперва подъём: стоя — весь клип с шагом, на ходу — руками, ноги идут.
+func _guard(player: Player, vx: float) -> void:
+	var guard := WeaponClips.block(player.weapon, [&"Sword_Block", 0.35])
+	if not GUARD_MOVES.has(guard[0]):
+		_hold_walking(player, guard[0], guard[1], vx)
+		return
+	if not _guarding:
+		# Опускал, но передумал — поднимает с того же места.
+		_guarding = true
+		_guard_left = GUARD_UP_TIME * (1.0 - _lower_left / GUARD_DOWN_TIME)
+		_lower_left = 0.0
+		_clip = &""
+	_guard_left -= get_physics_process_delta_time()
+	if _guard_left <= 0.0:
+		_hold_walking(player, guard[0], guard[1], vx)
+		return
+	var up: StringName = GUARD_MOVES[guard[0]][0]
+	var walking := vx >= 0.3 and player.is_on_floor()
+	var clip := _walking_move(&"Walk", up, GUARD_UP_TIME, GUARD_WALK_PACE) if walking else up
+	if _clip == clip:
+		return
+	var done := 1.0 - _guard_left / GUARD_UP_TIME
+	if walking:
+		play(clip, GUARD_WALK_PACE, GUARD_BLEND)
+		anim.seek(done * GUARD_UP_TIME * GUARD_WALK_PACE)
+	else:
+		play_span(clip, done * anim.get_animation(clip).length, 0.0, _guard_left, GUARD_BLEND)
+
+
+## Отпустил блок: опускает оружие в стойку, пока стоит или останавливается; пошёл дальше — обычный переход.
+func _lower(player: Player, vx: float) -> bool:
+	if _guarding:
+		_guarding = false
+		_lower_left = GUARD_DOWN_TIME * (1.0 - maxf(_guard_left, 0.0) / GUARD_UP_TIME)
+		_clip = &""
+	if _lower_left <= 0.0:
+		return false
+	var guard := WeaponClips.block(player.weapon, [&""])
+	var going := vx >= 0.3 and Input.get_axis("move_left", "move_right") != 0.0
+	if going or vx > WALK_SPEED * 1.3 or not player.is_on_floor() or not player.arms.armed or not GUARD_MOVES.has(guard[0]):
+		_lower_left = 0.0
+		return false
+	var down: StringName = GUARD_MOVES[guard[0]][1]
+	if _clip != down:
+		play_span(down, (1.0 - _lower_left / GUARD_DOWN_TIME) * anim.get_animation(down).length, 0.0, _lower_left, GUARD_BLEND)
+	_lower_left -= get_physics_process_delta_time()
+	return true
+
+
+## Клип base с движением move верхом тела: первые time секунд при темпе ног pace. Таз качается, корпус — как в move.
+func _walking_move(base: StringName, move: StringName, time: float, pace: float) -> StringName:
+	var mixed := StringName("%s+%s" % [base, move])
+	var lib := anim.get_animation_library(&"")
+	if lib.has_animation(mixed):
+		return mixed
+	var copy := anim.get_animation(base).duplicate(true) as Animation
+	for track in range(copy.get_track_count() - 1, -1, -1):
+		if String(copy.track_get_path(track).get_concatenated_subnames()) not in LOWER_BODY:
+			copy.remove_track(track)
+	var from := anim.get_animation(move)
+	var hips := _bone_track(copy, "Hips")
+	var move_hips := _bone_track(from, "Hips")
+	var steps := ceili(time * 60.0)
+	for track in from.get_track_count():
+		var bone := String(from.track_get_path(track).get_concatenated_subnames())
+		if bone in LOWER_BODY or from.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var to := copy.add_track(Animation.TYPE_ROTATION_3D)
+		copy.track_set_path(to, from.track_get_path(track))
+		for i in steps + 1:
+			var at := from.length * i / steps
+			var when := time * pace * i / steps
+			var turn := from.rotation_track_interpolate(track, at)
+			if bone == "Spine" and hips >= 0 and move_hips >= 0:
+				turn = copy.rotation_track_interpolate(hips, when).inverse() * from.rotation_track_interpolate(move_hips, at) * turn
+			copy.rotation_track_insert_key(to, when, turn)
+	lib.add_animation(mixed, copy)
+	return mixed
+
+
+## Застывшая поза (прицел, блок); пошёл — ноги шагают, а руки и корпус держат её; пятится — шаг назад.
+func _hold_walking(player: Player, pose: StringName, at: float, vx: float) -> void:
+	if vx < 0.3 or not player.is_on_floor() or not anim.has_animation(pose):
+		hold(pose, at, AIM_BLEND if player.state == Player.State.BOW else BLEND)
+	else:
+		_aim_walk(pose, at, player.velocity.x * player.facing / AIM_PACE)
+
+
+## Шаг с прицелом: сменилась только высота прицела — ноги идут дальше, а не начинают шаг заново.
+func _aim_walk(pose: StringName, at: float, speed: float) -> void:
+	var clip := _posed(&"Walk", pose, at, true)
+	var was_walking := String(_clip).begins_with("Walk+")
+	var phase := anim.current_animation_position if was_walking and anim.is_playing() else 0.0
+	var fresh := clip != _clip
+	play(clip, speed, AIM_BLEND)
+	if fresh and was_walking:
+		anim.seek(phase)
+
+
 ## Клип base с верхом тела из кадра at клипа pose: ноги и таз идут по base, остальное застыло.
-func _posed(base: StringName, pose: StringName, at: float) -> StringName:
+## steady — таз качается, а корпус смотрит туда же, куда в pose: поворот таза вычтен из поясницы.
+func _posed(base: StringName, pose: StringName, at: float, steady := false) -> StringName:
 	var mixed := StringName("%s+%s" % [base, pose])
 	var lib := anim.get_animation_library(&"")
 	if lib.has_animation(mixed):
@@ -702,5 +859,27 @@ func _posed(base: StringName, pose: StringName, at: float) -> StringName:
 		var to := copy.add_track(Animation.TYPE_ROTATION_3D)
 		copy.track_set_path(to, from.track_get_path(track))
 		copy.rotation_track_insert_key(to, 0.0, from.rotation_track_interpolate(track, at))
+	if steady:
+		_steady_waist(copy, from, at)
 	lib.add_animation(mixed, copy)
 	return mixed
+
+
+func _steady_waist(clip: Animation, pose: Animation, at: float) -> void:
+	var hips := _bone_track(clip, "Hips")
+	var spine := _bone_track(clip, "Spine")
+	var pose_hips := _bone_track(pose, "Hips")
+	if hips < 0 or spine < 0 or pose_hips < 0:
+		return
+	var body := pose.rotation_track_interpolate(pose_hips, at) * clip.rotation_track_interpolate(spine, 0.0)
+	var steps := ceili(clip.length * 30.0)
+	for i in steps + 1:
+		var time := clip.length * i / steps
+		clip.rotation_track_insert_key(spine, time, clip.rotation_track_interpolate(hips, time).inverse() * body)
+
+
+func _bone_track(clip: Animation, bone: String) -> int:
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D and String(clip.track_get_path(track).get_concatenated_subnames()) == bone:
+			return track
+	return -1

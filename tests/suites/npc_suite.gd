@@ -149,8 +149,10 @@ func body() -> void:
 		await seconds(0.7)
 		var from := stone.turn
 		var gaps: Array[float] = []
+		var stray := false
 		var near := INF
 		var far := 0.0
+		var lit := 0
 		for i in 60:
 			await frames(3)
 			var pedal := stone._treadle.global_position + stone._treadle.global_basis.x.normalized() * stone._arm * 0.5
@@ -158,13 +160,17 @@ func body() -> void:
 			var blade := sword.global_position.distance_to(stone._wheel.global_position)
 			near = minf(near, blade)
 			far = maxf(far, blade)
+			lit += int(stone.sparks.lit)
+			stray = stray or (stone.sparks.lit and not stone.touching)
 		check(stone.turn > from + 6.0, "камень крутится, пока он точит")
 		check(gaps.max() - gaps.min() < 0.05, "нога ходит вместе с педалью (расхождение %.1f см)" % ((gaps.max() - gaps.min()) * 100.0))
 		check(near < 0.4 and far > near + 0.05, "меч то на камне, то у глаз")
+		check(lit > 10 and lit < 60 and not stray, "искры только в касании (%d из 60 замеров)" % lit)
 	smith.talk(man(), 0.5)
 	await seconds(2.2)
 	check(smith.anim.current_animation == &"Grind_Idle" and lies(smith, &"Sword"), "положил меч на точило")
 	check(absf(stone.turn - roundf(stone.turn / TAU) * TAU) < 0.05, "и камень встал педалью вниз")
+	check(not stone.sparks.lit and stone.sound.rings > 0 and stone.sound.creaks > 0, "искры погасли; снятый клинок звенел, педаль скрипела")
 	smith._talk = 0.0
 	smith.set_process(false)
 	var worst := 0.0

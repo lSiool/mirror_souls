@@ -390,8 +390,8 @@ func _end_move() -> void:
 	collision_layer = _layer
 	collision_mask = _mask
 	velocity = Vector3.ZERO
-	visual.rotation = Vector3(0.0, 0.0 if facing > 0.0 else PI, 0.0)
-	visual.reset_physics_interpolation()
+	visual.rotation = Vector3.ZERO
+	body_turn.snap(facing)
 	windup_time = _windup_base
 	recover_time = _recover_base
 

@@ -1,0 +1,15 @@
+{
+ "name": "smith_grind",
+ "duration": 8,
+ "captions": {
+  "roll": {"text": "Foley recording, a heavy round sandstone wheel turns slowly on a wooden axle, low dull steady stone rumble, close, natural, dry. High fidelity.", "want": "A heavy stone wheel rolls slowly."},
+  "millstone": {"text": "Field recording, an old hand-driven millstone turning slowly in a quiet workshop, deep soft grinding of stone, steady, close. High fidelity.", "want": "A millstone turns slowly."},
+  "pedal": {"text": "Foley recording, a wooden foot treadle of an old spinning machine creaks softly in a slow regular rhythm, quiet wood and leather, close, dry. High fidelity.", "want": "Wood creaks softly in a slow rhythm."},
+  "axle": {"text": "Foley recording, a dry wooden axle turns slowly under load, soft rhythmic wood creak and gentle knock once per turn, quiet, close. High fidelity.", "want": "A wooden axle creaks softly."},
+  "whet": {"text": "Foley recording, a long steel sword blade is drawn slowly along a wet spinning grindstone, one long soft hissing shhh of steel on stone, smooth, close, natural. High fidelity.", "want": "A blade is sharpened on a whetstone."},
+  "scythe": {"text": "Foley recording, a craftsman sharpens a large blade on a turning sandstone wheel, steady gritty hiss, soft and airy, old workshop, close. High fidelity.", "want": "A blade is sharpened on a grindstone."},
+  "strokes": {"text": "Foley recording, a whetstone slides along a long sword blade in slow even strokes, soft metallic hiss, close, dry. High fidelity.", "want": "A whetstone slides along a sword blade."},
+  "ring": {"text": "Foley recording, a sword blade is lifted off a stone and rings very quietly once, thin soft steel shimmer that fades, close, dry. High fidelity.", "duration": 4, "want": "A sword blade rings softly."},
+  "tap": {"text": "Foley recording, a fingertip flicks a long steel blade once, one quiet clear ring slowly fading, close, dry. High fidelity.", "duration": 4, "want": "A steel blade rings quietly."}
+ }
+}

@@ -26,6 +26,8 @@ enum State {
 	LEDGE_HANG, LEDGE_CLIMB, DRINK, CHARGE, LADDER, THROW, CAST, HOOK,
 }
 
+## Здесь тело держится за опору или за жертву — вид поворачивается сразу.
+const SNAP_STATES := [State.LADDER, State.LEDGE_HANG, State.LEDGE_CLIMB, State.CRITICAL]
 ## С какой скоростью выдавливает из босса, если перекат сорвали внутри него.
 const THROUGH_PUSH := 4.0
 const KILL_Y := -15.0
@@ -157,6 +159,10 @@ const HOOK_ITEM := &"chain_hook"
 ## Фонарь фонарщика (§8.13, катакомбы): предмет; флаг — фонарь достан (в левой руке вместо щита).
 const LANTERN_ITEM := &"lantern"
 const LANTERN_OUT := &"lantern_out"
+## Здесь герой сам поднимается на низкий выступ (StepUp).
+const STEP_STATES: Array[State] = [State.MOVE, State.ROLL, State.BLOCK, State.BOW, State.DRINK]
+## Ниже за один кадр — уже ступень, а не скат, м.
+const STEP_DROP := 0.1
 ## Где руке не до фонаря — он висит на поясе.
 const LANTERN_BELT_STATES: Array[State] = [State.BOW, State.LADDER, State.LEDGE_HANG, State.LEDGE_CLIMB, State.CLIMB, State.HOOK]
 ## Докуда достаёт цепь, м (от груди до кольца).
@@ -366,6 +372,7 @@ var _head_slide := 0.0
 var _slide_speed := 0.0
 var _slide_dir := Vector3.RIGHT
 var _reach := PlayerReach.new()
+var _step_up := StepUp.new()
 var _foley := PlayerFoley.new()
 var _sword_shape: BoxShape3D
 ## Уступ: в какую сторону край, точка виса и точка, куда встаём.
@@ -380,6 +387,8 @@ var _ledge_cooldown := 0.0
 @onready var body_mesh: MeshInstance3D = $Visual/Body
 @onready var sword_pivot: Node3D = $Visual/SwordPivot
 @onready var sword_hitbox: Hitbox = $Visual/SwordHitbox
+## Плавный разворот вида: `facing` меняется сразу, тело доворачивается за `BodyTurn.hero_time`.
+@onready var body_turn := BodyTurn.new(visual, sword_hitbox)
 @onready var sword_hitbox_shape: CollisionShape3D = $Visual/SwordHitbox/Shape
 @onready var plunge_hitbox: Hitbox = $PlungeHitbox
 @onready var body_shape: CollisionShape3D = $Collision
@@ -464,7 +473,20 @@ func _physics_process(delta: float) -> void:
 	if _head_slide != 0.0:
 		velocity.x = _head_slide * HEAD_SLIDE_SPEED
 	velocity.z = 0.0
-	move_and_slide()
+	var from := global_position.y
+	var stepped := 0.0
+	if state not in STEP_STATES or _head_slide != 0.0:
+		_step_up.stop()
+		move_and_slide()
+	elif not _step_up.move(self, delta):
+		var grounded := is_on_floor()
+		move_and_slide()
+		# Сошёл с низкого выступа: тело прижато к земле сразу, а модель опускается плавно.
+		if grounded and is_on_floor() and from - global_position.y > STEP_DROP:
+			stepped = global_position.y - from
+	else:
+		stepped = global_position.y - from
+	model.step(self, stepped, delta)
 	global_position.z = 0.0
 	_limit_blocked_slide()
 	_update_finisher_mark()
@@ -521,7 +543,7 @@ func _tick(delta: float) -> void:
 		if Input.is_action_just_pressed("block") and can_parry() and not sprinting:
 			_parry_t = stats.parry_window
 			if state in [State.MOVE, State.BLOCK]:
-				model.parry(shield_in_hand(), stats.parry_window)
+				model.parry(shield_in_hand(), stats.parry_window, weapon)
 		if Input.is_action_just_pressed("shoot"):
 			_shoot_buffer = stats.input_buffer
 		if Input.is_action_just_pressed("heal"):
@@ -2745,12 +2767,7 @@ func _try_interact() -> void:
 # --- Визуал -----------------------------------------------------------------
 
 func _update_visual(delta: float) -> void:
-	# Разворот мгновенный: без интерполяции физики модель на кадр вставала
-	# боком к камере, и металл меча ловил блик солнца.
-	var yaw := 0.0 if facing > 0.0 else PI
-	if visual.rotation.y != yaw:
-		visual.rotation.y = yaw
-		visual.reset_physics_interpolation()
+	body_turn.update(facing, 0.0 if state in SNAP_STATES else BodyTurn.hero_time, delta)
 	model.update(self)
 	if lying:
 		body_mesh.rotation = Vector3(0.0, 0.0, PI * 0.5)

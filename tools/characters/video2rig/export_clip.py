@@ -80,17 +80,21 @@ def stand():
 def hold(stance, at, way, ob):
     """Руки — на рукоять: место ладони и наклон рукояти в кисти берутся со стойки. Скелет — в начале координат."""
     with bpy.data.libraries.load(stance) as (src, dst):
-        dst.objects = [arm.name]
-    ref = dst.objects[0]
-    sc.collection.objects.link(ref)
+        dst.objects = [arm.name, prop[0]]
+    ref, held = dst.objects
+    for o in (ref, held):
+        sc.collection.objects.link(o)
     bpy.context.view_layer.update()
     way = way.normalized()
+    # В стойке предмет может стоять повёрнутым (ролик снят из боевой стойки) — рукоять там, где он сам.
+    at0, way0 = held.matrix_world @ at, (held.matrix_world.to_3x3() @ way).normalized()
     grips = {}
     for side in ('Right', 'Left'):
         m = ref.pose.bones[f'mixamorig_{side}Hand'].matrix.copy()
-        near = at + way * (m.translation - at).dot(way)
-        grips[side] = (m.inverted() @ near, m.to_3x3().inverted() @ way)
-    bpy.data.objects.remove(ref)
+        near = at0 + way0 * (m.translation - at0).dot(way0)
+        grips[side] = (m.inverted() @ near, m.to_3x3().inverted() @ way0)
+    for o in (ref, held):
+        bpy.data.objects.remove(o)
     worst = {}
     for f in range(f0, f1 + 1):
         sc.frame_set(f)

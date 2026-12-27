@@ -101,3 +101,24 @@ index 9cfc6fe..9c0f3d3 100644
              torch.zeros((), dtype=torch.float64)
          parts = dict(data=data, acc=acc, vel=vel, prior=prior, floor=floor)
          return data + acc + vel + prior + floor, parts, pix
+diff --git a/video2rig/reader/poses.py b/video2rig/reader/poses.py
+index af1cc95..f35ee26 100644
+--- a/video2rig/reader/poses.py
++++ b/video2rig/reader/poses.py
+@@ -199,7 +199,7 @@ def sample(cr, n, seed=0, log=print):
+             # a deep lean: a troll running like a gorilla (Seedance bent it 60+ degrees), a dive, a rearing horse;
+             # with 25 degrees at most the reader never saw one and lost the troll's run
+             pitch = np.clip(rng.normal(0, np.radians(30)), -np.radians(75), np.radians(75))
+-        if not calm and rng.random() < .25:
++        if not calm and rng.random() < SPIN:
+             # turned any way round: a spin, a turn away (an alien's combo spun once; with 30 degrees at most the
+             # reader never saw its side or its back and the fit stayed facing the camera through the spin)
+             yaw = rng.uniform(-np.pi, np.pi)
+@@ -229,6 +229,7 @@ def sample(cr, n, seed=0, log=print):
+     return params
+ 
+ 
++SPIN = float(__import__('os').environ.get('V2R_SPIN', .25))        # share of poses turned any way round: raise it for a clip that turns
+ HAND = re.compile(r'hand(\.[lr]|_[lr])?$', re.I)
+ 
+ 

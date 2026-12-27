@@ -13,6 +13,7 @@
 Рукоять прошла сквозь одежду или навершие ушло в пол — отвести один конец, другой стоит на месте (сколько угодно таких):
   end:68,71,97,104:0.11,-0.07,0.05 — конец рукояти (head — навершие), кадры клипа: с первого по второй уходит, с третьего
   по четвёртый возвращается; сдвиг в метрах (x — его левая сторона, −y — вперёд, z — вверх). Ладони идут за рукоятью.
+upright — на старте навершие уже длинной стороной в вертикальной плоскости рукояти (ролик снят из боевой стойки).
 Пишет out/<клип><метка>-fix.npz. Импорт в Blender — при 72 кадрах/с (--python-expr, см. export_clip.py).
 """
 import json
@@ -29,6 +30,8 @@ from video2rig.reader.fit import KeypointRig, creature_for, projector
 
 nudges = [a.split(':') for a in sys.argv if a.startswith(('end:', 'head:'))]
 sys.argv = [a for a in sys.argv if not a.startswith(('end:', 'head:'))]
+upright = 'upright' in sys.argv
+sys.argv = [a for a in sys.argv if a != 'upright']
 root, clip, tag, prop, at, way = sys.argv[1:7]
 out_tag = sys.argv[7] if len(sys.argv) > 7 else '-fix'
 quarter_at = [float(x) for x in sys.argv[8].split(',')] if len(sys.argv) > 8 else None
@@ -132,7 +135,8 @@ for which, when, shift in nudges:
 
 # Навершие. Перенос без кручения от кадра к кадру, затем плавная поправка к вертикальной плоскости рукояти.
 # Навершие симметрично: пол-оборота — то же положение, поэтому поправка считается по модулю 180 градусов.
-h0 = between(UP, S0) @ np.array([1.0, 0, 0])                              # длинная сторона навершия на старте
+h0 = UP - S0 * (S0 @ UP) if upright else between(UP, S0) @ np.array([1.0, 0, 0])     # длинная сторона навершия на старте
+h0 /= np.linalg.norm(h0)
 R = [between(S0, s[0])]
 for t in range(1, T):
     R.append(between(s[t - 1], s[t]) @ R[-1])
