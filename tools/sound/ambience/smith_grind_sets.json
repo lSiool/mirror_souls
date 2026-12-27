@@ -1,0 +1,23 @@
+{
+ "folder": "smith_grind",
+ "sets": {
+  "1_мягкий": {
+   "grind_stone": {"loop": "medium_roll_01", "from": 2.1, "length": 3.6, "highpass": 50},
+   "grind_steel": {"loop": "medium_whet_05", "from": 2.6, "length": 3.2, "highpass": 500, "lowpass": 9000},
+   "grind_pedal": {"cuts": "sfx_pedal_03", "count": 3, "highpass": 150, "lowpass": 5000},
+   "grind_ring": {"tail": ["medium_ring_06", "sfx_ring_03"], "soft": 25, "highpass": 1200}
+  },
+  "2_зернистый": {
+   "grind_stone": {"loop": "medium_roll_05", "from": 1.6, "length": 3.8, "highpass": 50},
+   "grind_steel": {"loop": "sfx_scythe_04", "from": 1.6, "length": 3.6, "highpass": 500, "lowpass": 8000},
+   "grind_pedal": {"cuts": "sfx_pedal_01", "count": 3, "highpass": 150, "lowpass": 5000},
+   "grind_ring": {"tail": ["sfx_tap_04", "sfx_tap_02"], "soft": 25, "highpass": 1200}
+  },
+  "3_старый-камень": {
+   "grind_stone": {"loop": "medium_millstone_06", "from": 1.0, "length": 3.8, "highpass": 60, "lowpass": 4000},
+   "grind_steel": {"loop": "sfx_whet_01", "from": 0.5, "length": 2.8, "highpass": 400, "lowpass": 6500},
+   "grind_pedal": {"cuts": "medium_axle_06", "count": 3, "highpass": 80, "lowpass": 4000},
+   "grind_ring": {"tail": ["medium_tap_06", "medium_tap_03"], "soft": 25, "highpass": 1200}
+  }
+ }
+}

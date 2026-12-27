@@ -3,6 +3,7 @@ extends Node
 ## room=… — комната, npc=… — имя узла в Objects, seconds=… — сколько снимать дело, talk — ещё и разговор, far — и общий план; turn=… — сдвиг крупной камеры вбок, м;
 ## spot=1 — сначала перейти на другое место (номер в LOOKS.spots): снимается и дорога, и дело; look — камера сразу смотрит на это место;
 ## once — одно дело: взял инструмент, поработал, положил.
+## nomusic — без музыки: слышны только место и дело.
 ##
 ##   "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 60 res://tools/video/npc_video.tscn -- room=chapel_yard npc=Smith
 
@@ -46,6 +47,10 @@ func _ready() -> void:
 	npc.model._hold = 0.0
 	if "once" in args:
 		npc.model._acts_left = 1
+	if "nomusic" in args:
+		rooms.music.process_mode = Node.PROCESS_MODE_DISABLED
+		for tune in rooms.music.find_children("*", "AudioStreamPlayer", true, false):
+			(tune as AudioStreamPlayer).stop()
 	print("NPC START frame ", Engine.get_frames_drawn())
 	await _wait(float(args.get("seconds", 10.0)))
 	if "talk" in args:

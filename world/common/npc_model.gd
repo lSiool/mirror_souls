@@ -667,6 +667,7 @@ func _spin(delta: float) -> void:
 		_stone = get_tree().get_first_node_in_group(&"grindstone") as Grindstone
 	if _stone == null:
 		return
+	_stone.blade = _tools.get(&"Sword") if clip else null
 	if clip:
 		_stone.turn = clip.position_track_interpolate(clip.find_track(^"TurnGrip", Animation.TYPE_POSITION_3D), _act_time()).x
 	else:
