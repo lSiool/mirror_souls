@@ -621,8 +621,20 @@ sq.nodes.append('[node name="Werewolf" parent="Objects" instance=ExtResource("wo
 sq.node("WolfEvent", 'type="Node"', "Objects", ['script = ExtResource("squareevent")'])
 
 
+def spoken(lines):
+    return ", ".join('"' + l.replace("\n", "\\n") + '"' for l in lines)
+
+
+def chapters(*list_):
+    """Главы жителя (Npc.chapters): (флаг, реплики или имя таймлайна); звучит последняя, чей флаг стоит."""
+    made = [f'{{"flag": &"{flag}", "timeline": &"{what}"}}' if isinstance(what, str) else f'{{"flag": &"{flag}", "lines": PackedStringArray({spoken(what)})}}'
+            for flag, what in list_]
+    return f"chapters = Array[Dictionary]([{', '.join(made)}])"
+
+
 def npc(s, name, x, title, lines, color, extra=()):
-    quoted = ", ".join('"' + l + '"' for l in lines)
+    """Житель (Npc): реплики по порядку, последнюю он повторяет; перевод строки внутри — новая страница."""
+    quoted = spoken(lines)
     s.node(name, 'type="Area3D"', "Objects", [f"position = Vector3({x}, 0, 0)", 'script = ExtResource("npc")', f'npc_name = "{title}"',
            f"lines = PackedStringArray({quoted})", f"look_color = Color({color[0]}, {color[1]}, {color[2]}, 1)"] + list(extra))
 
@@ -774,24 +786,38 @@ door(ch, "DoorToSquare", LEFT + 0.7, 0, "village_square", "Spawns/FromChapel", "
 door(ch, "DoorToChapel", -2.5, 0, "chapel", "Spawns/FromYard", "Войти в часовню", ["slab = false"])
 door(ch, "DoorToForest", 24.3, 0, "cemetery_gate", "Spawns/FromChapel", "К кладбищу и в лес")
 npc(ch, "Smith", SMITH[0], "Кузнец",
-    ["Многих нет. Кого не нашли среди живых, не нашли и среди мёртвых.",
+    ["Многих нет. Кого не нашли среди живых, не нашли и среди мёртвых.\n"
      "Отстроимся. Сперва кровля, потом кузня. Железо огню не по зубам.",
-     "За лесом, за болотом, была деревня моего приятеля. Мы вместе ковали.",
+     "За лесом, за болотом, была деревня моего приятеля. Мы вместе ковали.\n"
      "Несколько лет назад её вырезали. Говорят, он сам. Не верю. Не хочу верить.",
      "Травницу никто не видел с той ночи. Если она в лесу — найди её."],
     (0.3, 0.22, 0.18),
     ['look = &"chapel_smith"', f'look_depth = {-SMITH[1]}', f'look_floor = {SFLOOR}', 'gift_weapon = &"sword"', 'gift_flag = &"got_sword"', 'gift_line = "Живой… Палкой много не навоюешь. Держи, он старый, но честный."',
-     'after_flag = &"boss_smith"', 'lines_after = PackedStringArray("Значит, это был он… От него одни руки и остались.", "Спасибо, что не дал ему дальше так ходить.")'])
+     # Чертёж с босса у героя — кузнец узнаёт руку друга: признаться или промолчать (таймлайн smith_friend, §6.3).
+     chapters(("herbalist_rescued", ["Травница вернулась. Значит, не всех лес забрал. Спасибо тебе.",
+                                     "Дойдёшь за болото — погляди на деревню моего приятеля. Я сам так и не решился."]),
+              ("recipe_heavy_hammer", "smith_friend"),
+              ("choice_smith_friend_told", ["Ступай, парень. Дай мне побыть одному."]),
+              ("smith_left", ["Мы начинали у одного горна. Он бил сильнее, я — точнее. Всё спорили, чей клинок дольше проживёт.\n"
+                                            "Теперь и спорить не с кем.",
+                                            "Работы много. Оно и к лучшему: руки заняты — голова молчит."]),
+              ("choice_smith_friend_hid", ["Всё думаю про тот чертёж. Не отдал бы он его. Никому.",
+                                           "Услышишь о нём что — скажи. Я здесь, у горна."])),
+     # Признался — кузнец уходит в дом горевать; у чурбака оставляет дар (автор, 2026-12-27).
+     'leave_flag = &"choice_smith_friend_told"', 'left_flag = &"smith_left"', 'silent_without = Array[NodePath]([NodePath("../../Decor/Scaffold/HammerSound")])'])
+ch.node("SmithGift", 'type="Area3D"', "Objects", [f"position = Vector3({STUMP[0]:.2f}, 0, 0)", 'script = ExtResource("pickup")', 'item_id = &"tempered_glass"',
+        'flag = &"smith_gift"', 'appear_flag = &"smith_left"', 'pickup_prompt = "Взять дар кузнеца"',
+        "look_size = Vector3(0.16, 0.42, 0.08)", "look_color = Color(0.1, 0.26, 0.36, 1)", "look_rotation = Vector3(-0.22, 0.35, 0.12)", f"look_offset = Vector3(0.3, {SFLOOR}, {STUMP[1] + 0.42:.2f})"])
 npc(ch, "Herbalist", -13.0, "Травница",
     ["Разбойники утащили меня в ту ночь, пока все тушили огонь.",
-     "Говорят, перед пожаром по деревне ходил чародей. Кто его видел, уже не расскажет.",
+     "Говорят, перед пожаром по деревне ходил чародей. Кто его видел, уже не расскажет.\n"
      "Они были нашими соседями. А потом стали другими. На глазах.",
      "Многие пропали без вести. Лес забрал больше, чем огонь."],
     (0.22, 0.26, 0.2),
     ['appear_flag = &"herbalist_rescued"', 'gift_item = &"flask_potency"', 'gift_flag = &"herbalist_potency"',
      'gift_line = "Ты меня вытащил. Дай-ка твою флягу: с моими травами зелье будет крепче."'])
 npc(ch, "Glassblower", 9.85, "Стекольщик",
-    ["Стекло пережило огонь лучше, чем люди. Будем стеклить заново.",
+    ["Стекло пережило огонь лучше, чем люди. Будем стеклить заново.\n"
      "Витраж-то цел. Замок на нём смотрит так, будто доволен.",
      "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.",
      "Травница пропала в ту ночь. Её прилавок так и стоит пустой.",
@@ -808,7 +834,8 @@ def counter(s, name, x, title, shop, size, color, extra=()):
                                          'prompt_verb = "Осмотреть"'] + list(extra))
 
 
-counter(ch, "SmithCounter", SX + 6.65, "Оружие кузнеца", "smith", (0.9, 1.0, 0.6), (0.24, 0.17, 0.11), ["look_placed = true"])
+counter(ch, "SmithCounter", SX + 6.65, "Оружие кузнеца", "smith", (0.9, 1.0, 0.6), (0.24, 0.17, 0.11),
+        ["look_placed = true", 'closed_while = &"smith_left"', 'closed_text = "Кузнеца нет. Дверь его дома закрыта, а в окне наверху горит свет."'])
 counter(ch, "HerbCounter", -10.4, "Короб травницы", "herbalist", (1.0, 0.7, 0.6), (0.2, 0.24, 0.16), ['appear_flag = &"herbalist_rescued"'])
 counter(ch, "GlassCounter", 6.1, "Лавка стекольщика", "glassblower", (1.4, 1.0, 0.6), (0.2, 0.22, 0.28), ["look_placed = true"])
 # Ящик пожертвований: отзвуки на восстановление деревни, выбор суммы — таймлайн donation_box.
@@ -850,7 +877,7 @@ p = staged(ch, "Returned", "Objects", 4)
 for name, x, title, lines, color in (
         ("Carpenter", -6.0, "Плотник", ["Думал, не вернусь. А тут уже стропила стоят.", "Кто-то платил за лес и гвозди. Не знаешь, кто?"], (0.3, 0.25, 0.18)),
         ("Widow", 20.6, "Вдова", ["Дом сгорел, а двор живёт. Значит, и мы поживём.", "Огонь у костра теперь зовут твоим именем, парень."], (0.24, 0.2, 0.24))):
-    quoted = ", ".join('"' + l + '"' for l in lines)
+    quoted = spoken(lines)
     ch.node(name, 'type="Area3D"', p, [f"position = Vector3({x}, 0, 0)", 'script = ExtResource("npc")', f'npc_name = "{title}"',
             f"lines = PackedStringArray({quoted})", f"look_color = Color({color[0]}, {color[1]}, {color[2]}, 1)"])
 

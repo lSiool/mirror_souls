@@ -45,11 +45,12 @@ static func flag(room: StringName) -> StringName:
 	return StringName("rumor_%s" % room)
 
 
-## Рассказать слух о комнате: текст (первый — со вступлением про зеркало) и пометка, что рассказан.
-static func tell(room: StringName) -> String:
-	var text: String = LINES[room]
-	if not GameState.has_flag(INTRO_FLAG):
-		GameState.set_flag(INTRO_FLAG)
-		text = INTRO + " " + text
+## Слух о комнате; самый первый — со вступлением про зеркало.
+static func text(room: StringName) -> String:
+	return LINES[room] if GameState.has_flag(INTRO_FLAG) else INTRO + "\n" + LINES[room]
+
+
+## Дослушан: больше не повторится.
+static func learn(room: StringName) -> void:
+	GameState.set_flag(INTRO_FLAG)
 	GameState.set_flag(flag(room))
-	return text

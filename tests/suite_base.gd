@@ -121,6 +121,7 @@ func _on_message(text: String) -> void:
 ## Чистая игра в комнате room: мир и герой — как в начале, прежняя сцена убрана.
 func fresh(room: StringName, weapon: StringName = &"sword") -> void:
 	release_all()
+	Story.interrupt()
 	if Events.message.is_connected(_on_message):
 		Events.message.disconnect(_on_message)
 	if main != null and is_instance_valid(main):

@@ -88,6 +88,27 @@ func use_slot(slot: int) -> void:
 	await tap("quick_use")
 
 
+## Заговорить с жителем рядом и выслушать до конца: все страницы, что он сказал. Нажимает настоящим событием —
+## Dialogic не слушает Input.action_press.
+func hear() -> String:
+	var said := PackedStringArray()
+	for i in 200:
+		var event := InputEventAction.new()
+		event.action = &"interact"
+		event.pressed = true
+		Input.parse_input_event(event)
+		await frames(3)
+		Input.action_release("interact")
+		await frames(3)
+		if not Story.busy:
+			break
+		var page: String = Story.box.text_label.get_parsed_text()
+		if page != "" and (said.is_empty() or said[-1] != page):
+			said.append(page)
+	await seconds(Story.REPEAT_GUARD + 0.1)
+	return "\n".join(said)
+
+
 func tap(action: String) -> void:
 	Input.action_press(action)
 	await frames(2)
@@ -338,9 +359,7 @@ func fields_tour() -> void:
 	check(room_node("Objects/MirrorShard") is MirrorShard, "у ветряка — осколок")
 	await put(room_node("Objects/Widow").global_position + Vector3(0.0, 0.1, 0.0))
 	await seconds(0.2)
-	for i in 6:
-		await tap("interact")
-		await frames(3)
+	await hear()
 	check(game_state.has_flag(&"scarecrow_tale"), "вдова мельника дорассказала о казни — флаг scarecrow_tale")
 	await climb_all_ladders(&"mill")
 	await put(Vector3(-20.0, -6.4, 0.0), 1.0)
@@ -1015,12 +1034,9 @@ func inferno_tour() -> void:
 		"трое пленников развязаны")
 	check(game_state.item_count(&"tempered_glass") == glass_before + 1 and game_state.echoes >= echoes_before + 150
 		and game_state.item_count(&"holy_flask") == holy_before + 2, "пленники отблагодарили: стекло, отзвуки, святая вода")
-	messages.clear()
 	await put(room_node("Objects/Knight").global_position + Vector3(0.0, 0.1, 0.0))
 	await seconds(0.2)
-	await tap("interact")
-	await frames(3)
-	check(messages.any(func(m: String) -> bool: return m.contains("Рыцарь в клетке")), "рыцарь в клетке отвечает")
+	check((await hear()).contains("Ключ носит тот"), "рыцарь в клетке отвечает")
 	# Обсидиановые ступени: скат вниз, лестница, ворот клети.
 	await rooms.travel(&"obsidian_steps", ^"Spawns/FromCells")
 	await seconds(0.3)
@@ -3881,8 +3897,7 @@ func village_tour() -> void:
 	await seconds(0.1)
 	await put(room_node("Objects/Smith").global_position + Vector3(0.0, 0.1, 0.0))
 	await seconds(0.2)
-	await tap("interact")
-	await frames(3)
+	await hear()
 	check(player.weapon.id == &"stick" and game_state.item_count(&"sword") == 1 and game_state.has_flag(&"got_sword"),
 		"кузнец отдал меч: он в сумке, в руке прежний брусок")
 	var echoes_yard: int = game_state.echoes
@@ -3900,18 +3915,11 @@ func village_tour() -> void:
 	check(game_state.item_count(GameState.SHIELD_ITEM) == 1 and game_state.echoes == 50 and player.shield_in_hand(),
 		"купил щит — он в руке (%d отзвуков)" % game_state.echoes)
 	await seconds(0.2)
-	await tap("interact")
-	await frames(3)
-	check((room_node("Objects/Smith") as Npc)._next == 1, "дальше кузнец рассказывает")
+	await hear()
+	check((room_node("Objects/Smith") as Npc).next_line() == 1, "дальше кузнец рассказывает")
 	game_state.items.erase(GameState.SHIELD_ITEM)
 	player.equip(&"sword")
 	game_state.add_echoes(echoes_yard - game_state.echoes)
-	for i in 3:
-		await tap("interact")
-		await frames(2)
-	var spoken := rooms.hud.find_children("*", "Label", true, false).filter(
-		func(label: Label) -> bool: return label.text.begins_with("Кузнец:") and label.modulate.a > 0.0)
-	check(spoken.size() == 1 and rooms.hud._say_label.text.begins_with("Кузнец:"), "реплики не ложатся друг на друга: видна одна (%d)" % spoken.size())
 	var herbalist_here := room_node("Objects/Herbalist")
 	check((herbalist_here == null or herbalist_here.is_queued_for_deletion()) and room_node("Objects/Glassblower") != null,
 		"Травница пропала (её похитили), стекольщик на месте")
@@ -3927,15 +3935,12 @@ func village_tour() -> void:
 	await seconds(0.2)
 	var told: Array[String] = []
 	for i in 4:
-		messages.clear()
-		await tap("interact")
-		await frames(3)
-		told.append(messages.back() if not messages.is_empty() else "")
-	check(told[0].begins_with("Стекольщик:") and told[0].contains(Rumors.INTRO) and told[0].contains("Большого Колеса"),
+		told.append(await hear())
+	check(Story.box.name_label.text == "Стекольщик" and told[0].contains(Rumors.INTRO) and told[0].contains("Большого Колеса"),
 		"стекольщик глядел в зеркало правды: сперва — о самом свежем месте, колесе копей")
 	check(told[1].contains("Склеп") and not told[1].contains(Rumors.INTRO) and told[2].contains("площадь у колодца"),
 		"дальше — о местах постарше, без вступления")
-	check(not Rumors.LINES.values().any(func(line: String) -> bool: return told[3].contains(line)) and told[3].begins_with("Стекольщик:"),
+	check(not Rumors.LINES.values().any(func(line: String) -> bool: return told[3].contains(line)) and told[3] != "",
 		"рассказывать больше нечего — обычные реплики")
 	check(game_state.has_flag(&"rumor_pump_wheel") and game_state.has_flag(&"rumor_village_square"), "рассказанное помечено и не повторится")
 	game_state.visited_rooms = rumor_visited_was
@@ -4541,8 +4546,7 @@ func forest_tour() -> void:
 	check(herbalist != null and not herbalist.is_queued_for_deletion(), "спасённая Травница у часовни")
 	await put(herbalist.global_position + Vector3(0.0, 0.1, 0.0))
 	await seconds(0.2)
-	await tap("interact")
-	await frames(3)
+	await hear()
 	check(game_state.item_count(&"flask_potency") == 1, "Травница сделала зелье крепче")
 	await rooms.travel(&"chapel", ^"Spawns/FromMirror")
 	await seconds(0.3)

@@ -11,7 +11,7 @@ const GLASS_ITEM: StringName = &"tempered_glass"
 const GLASS_MATERIAL: Array[int] = [1, 1, 2, 2, 3]
 const GLASS_ECHOES: Array[int] = [100, 250, 500, 900, 1500]
 const GLASS_DAMAGE_STEP := 0.12
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 ## Луки — два простых, разного происхождения: [название, натяжение ×, урон ×]. Подобранный — в руке.
 const BOWS := {
 	&"bow_hunter": ["охотничий лук", 0.8, 0.85],
@@ -26,7 +26,11 @@ const VILLAGE_STAGES: Array[int] = [300, 800, 2000, 5000]
 
 const SAVED_FIELDS: Array[String] = ["echoes", "flags", "weapon_id", "checkpoint_room", "checkpoint_reality",
 	"checkpoint_path", "killed", "broken_glass", "broken_forever", "hero_echo", "mastery", "weapon_glass", "items", "bow_id",
-	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots", "ring_slots", "hero_origin", "village_fund", "boss_tries", "play_seconds"]
+	"second_weapon_id", "quick_slots", "arrow_slots", "active_arrow", "active_quick", "shield_slots", "spells", "spell_slots", "active_spell", "run_leftovers", "hub_return", "visited_rooms", "armor_slots", "ring_slots", "hero_origin", "village_fund", "boss_tries", "play_seconds", "absences"]
+## Ушедший житель (absences) возвращается, когда случилось любое из трёх: герой отдохнул столько раз у осколков
+## других мест, прошёл через столько других мест или победил ещё одного босса (§6.3, автор, 2026-12-27; числа — черновик).
+const BACK_RESTS := 3
+const BACK_ROOMS := 3
 
 ## Отзвуки прошлого (рабочее название; в интерфейсе — «Отзвуки») — валюта и опыт:
 ## выпадают из врагов, лежат в сундуках; тратятся у зеркала на «прожитые годы».
@@ -115,6 +119,8 @@ var visited_rooms := {}
 var boss_tries := {}
 ## Сколько секунд идёт игра (меню её не останавливает — его время тоже считается). По нему жители уходят к себе (NpcModel).
 var play_seconds := 0.0
+## Кто ушёл со своего места: id → {"home": его комната, "rests", "rooms": пройденные места, "boss": побеждён ли босс}.
+var absences := {}
 ## Опыт мастерства по типам оружия и шаги закалки по предметам.
 var mastery := {}
 var weapon_glass := {}
@@ -350,6 +356,9 @@ func _migrate(data: Dictionary, from: int) -> Dictionary:
 		4:
 			# Версия 5: игровое время.
 			data["play_seconds"] = 0.0
+		5:
+			# Версия 6: кто ушёл со своего места — кузнец горюет (§6.3).
+			data["absences"] = {}
 	data["version"] = from + 1
 	return data
 
@@ -745,6 +754,36 @@ func donate(amount: int) -> int:
 	for stage in range(before + 1, after + 1):
 		set_flag(StringName("village_stage_%d" % stage))
 	return after if after > before else 0
+
+
+## Житель ушёл (кузнец горюет, §6.3); home — его комната: отдых и проход в ней не считаются.
+func go_away(id: StringName, home: StringName) -> void:
+	absences[id] = {"home": home, "rests": 0, "rooms": [], "boss": false}
+
+
+func is_away(id: StringName) -> bool:
+	if not absences.has(id):
+		return false
+	var gone: Dictionary = absences[id]
+	return not gone.boss and gone.rests < BACK_RESTS and gone.rooms.size() < BACK_ROOMS
+
+
+## Что герой успел, пока их нет. Зовёт RoomManager: отдых у осколка, дверь в другое место, победа над боссом.
+func rested_at(room: StringName) -> void:
+	for gone: Dictionary in absences.values():
+		if room != StringName(gone.home):
+			gone.rests += 1
+
+
+func entered(room: StringName) -> void:
+	for gone: Dictionary in absences.values():
+		if room != StringName(gone.home) and not gone.rooms.has(room):
+			gone.rooms.append(room)
+
+
+func beat_boss() -> void:
+	for gone: Dictionary in absences.values():
+		gone.boss = true
 
 
 func has_flag(id: StringName) -> bool:

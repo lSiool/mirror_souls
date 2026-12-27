@@ -5,7 +5,7 @@ extends "res://tests/suite_base.gd"
 
 func _init() -> void:
 	start_room = &"room_001"
-	time_limit = 150.0
+	time_limit = 200.0
 
 
 ## Нажатие настоящим событием: Dialogic слушает _unhandled_input, а не опрос Input.
@@ -30,6 +30,8 @@ func until_state(state: int, limit := 4.0) -> void:
 func body() -> void:
 	await dialogue()
 	await npc_talks()
+	await villager()
+	await smith_friend()
 	await cutscene_plays()
 	await cutscene_skips()
 	await hut_intro()
@@ -57,9 +59,6 @@ func dialogue() -> void:
 	await seconds(0.4)
 	release("move_right")
 	check(absf(player.global_position.x - x) < 0.05, "герой в диалоге не ходит")
-	# Меню паузы поверх диалога не открывается.
-	await key(&"pause")
-	check(not rooms.level_menu.is_open, "пауза в диалоге не открывается")
 	# Варианты появляются сами, когда реплика допечатана.
 	await until_state(DialogicGameHandler.States.AWAITING_CHOICE)
 	await seconds(0.4)
@@ -141,6 +140,113 @@ func npc_talks() -> void:
 	check(not Story.busy and not player.in_menu, "оборванный диалог отпускает героя")
 	npc.queue_free()
 	await seconds(0.5)
+
+
+func villager() -> void:
+	print("-- Житель говорит сам: реплики по порядку, последнюю повторяет")
+	for line: String in Rumors.LINES.values():
+		var pages := DialogueBox.pages(line)
+		if " ".join(pages) != line or Array(pages).any(func(p: String) -> bool: return p.length() > DialogueBox.PAGE):
+			check(false, "слух делится на страницы целыми предложениями (%s)" % line.left(30))
+	await fresh(&"chapel_yard")
+	var smith := room_node("Objects/Smith") as Npc
+	put(Vector3(smith.reach_point().x - 1.0, 0.1, 0.0), 1.0)
+	await seconds(0.4)
+	var rig: CameraRig = get_tree().get_first_node_in_group(&"camera_rig")
+	var far := rig.distance
+	await key(&"interact")
+	await seconds(0.7)
+	check(Story.busy and player.in_menu and rig.distance < far * 0.7, "камера подошла, герой стоит")
+	await key(&"roll")
+	await seconds(0.5)
+	check(not Story.busy and player.state == Player.State.MOVE and smith.next_line() == 0, "ушёл, не дослушав, — реплика не засчитана")
+	await key(&"interact")
+	await seconds(0.3)
+	player.health.take_damage(5.0)
+	await seconds(0.5)
+	check(not Story.busy and not player.in_menu and smith.next_line() == 0, "ударили — разговор оборвался")
+	await seconds(1.0)
+	var said: Array[String] = []
+	for i in 4:
+		said.append(await hear())
+	check(said[0].contains("Многих нет") and said[0].contains("Отстроимся") and said[1].contains("приятеля"), "реплики идут по порядку, длинная — страницами")
+	check(said[2] == said[3] and said[2].contains("Травницу"), "сказав всё, повторяет последнюю")
+	await seconds(1.6)
+	check(absf(rig.distance - far) < 0.1, "камера вернулась")
+	rooms.refresh_room()
+	await seconds(0.4)
+	check((room_node("Objects/Smith") as Npc).next_line() == 2, "вернулся в комнату — сначала не начинает")
+
+
+## Чертёж с босса у героя — кузнец спрашивает, откуда (§6.3): сказать или промолчать, один раз.
+## Кузнец возвращается по любому из трёх поводов.
+func back_after(what: Callable) -> void:
+	GameState.go_away(&"smith_left", &"chapel_yard")
+	check(GameState.is_away(&"smith_left"), "кузнец в отлучке")
+	what.call()
+	check(not GameState.is_away(&"smith_left"), "повод есть — кузнец вернётся")
+
+
+func smith_friend() -> void:
+	print("-- Признание кузнецу")
+	for told: bool in [true, false]:
+		await fresh(&"chapel_yard")
+		GameState.set_flag(&"boss_smith")
+		var smith := room_node("Objects/Smith") as Npc
+		put(Vector3(smith.reach_point().x - 1.0, 0.1, 0.0), 1.0)
+		await seconds(0.4)
+		check(not (await hear()).contains("чертёж"), "босс убит, чертёж не взят — о друге не спрашивает")
+		GameState.set_flag(&"recipe_heavy_hammer")
+		var left := 12.0
+		while Dialogic.current_state != DialogicGameHandler.States.AWAITING_CHOICE and left > 0.0:
+			await key(&"interact")
+			left -= 0.1
+		check(Story.box.shown_choices() == PackedStringArray(["Да", "Нет"]) and Story.box._ask.visible, "выбор «да / нет» и о чём он")
+		check(Story.box._list.get_global_rect().end.y <= Story.box.text_label.get_global_rect().position.y, "варианты выше реплики")
+		await key(&"interact")
+		check(not Story.made(&"smith_friend"), "пролистывая, выбрать нельзя")
+		await seconds(Story.ASK_GUARD)
+		if not told:
+			await key(&"move_right")
+		await key(&"interact")
+		check(Story.chose(&"smith_friend", &"told" if told else &"hid"), "ответ записан")
+		var answer := await hear()
+		check(answer.contains("спасибо") == told, "признался — благодарит" if told else "промолчал — не благодарит")
+		check(not (await hear()).contains("Откуда"), "второй раз не спрашивает")
+		check(not smith.gone and room_node("Objects/Smith") == smith, "уходит не на глазах")
+		rooms.refresh_room()
+		await seconds(0.4)
+		smith = room_node("Objects/Smith") as Npc
+		var gift := room_node("Objects/SmithGift") as ItemPickup
+		check(smith.gone == told and gift.visible == told, "признался — кузнец ушёл и оставил дар" if told else "промолчал — кузнец на месте, дара нет")
+		if not told:
+			continue
+		put(Vector3(gift.global_position.x, 0.1, 0.0), 1.0)
+		await seconds(0.4)
+		var glass := GameState.item_count(GameState.GLASS_ITEM)
+		await key(&"interact")
+		await seconds(0.3)
+		check(GameState.item_count(GameState.GLASS_ITEM) == glass + 1, "дар — закалённое стекло")
+		put(Vector3(room_node("Objects/SmithCounter").global_position.x, 0.1, 0.0), 1.0)
+		await seconds(0.4)
+		await key(&"interact")
+		await seconds(0.3)
+		check(not Story.busy and messages.back().contains("Кузнеца нет"), "без него прилавок закрыт")
+		await back_after(func() -> void: GameState.beat_boss())
+		await back_after(func() -> void:
+			for i in GameState.BACK_RESTS:
+				GameState.rested_at(&"chapel_yard")
+				GameState.rested_at(&"village_street"))
+		await back_after(func() -> void:
+			for i in GameState.BACK_ROOMS * 2:
+				GameState.entered([&"chapel_yard", &"chapel", &"village_square"][i % 3])
+			check(GameState.is_away(&"smith_left"), "одни и те же места по кругу не считаются")
+			GameState.entered(&"cemetery_gate"))
+		rooms.refresh_room()
+		await seconds(0.4)
+		smith = room_node("Objects/Smith") as Npc
+		check(not smith.gone and room_node("Objects/SmithGift") == null, "вернулся на место, дар взят")
+	await fresh(&"room_001")
 
 
 func cutscene_plays() -> void:

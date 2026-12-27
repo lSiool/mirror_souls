@@ -31,6 +31,7 @@ directories/dtl_directory={
 "donation_box": "res://data/story/timelines/donation_box.dtl",
 "range_statue": "res://data/story/timelines/range_statue.dtl",
 "range_stranger": "res://data/story/timelines/range_stranger.dtl",
+"smith_friend": "res://data/story/timelines/smith_friend.dtl",
 "test_shop_talk": "res://data/story/timelines/test_shop_talk.dtl",
 "test_talk": "res://data/story/timelines/test_talk.dtl"
 }

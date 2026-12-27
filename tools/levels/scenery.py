@@ -277,8 +277,9 @@ class Scene:
                   f'target_spawn = NodePath("{spawn}")', f'open_prompt = "{prompt}"'] + list(extra))
 
     def npc(self, name, x, y, title, lines, color, extra=()):
-        """Житель (Npc): реплики по кругу; extra — свойства узла (after_flag, lines_after, told_flag…). Нужен ext «npc» (Scene.use)."""
-        quoted = ", ".join('"' + line + '"' for line in lines)
+        """Житель (Npc): реплики по порядку, последнюю он повторяет; перевод строки внутри — новая страница. extra — свойства узла
+        (after_flag, lines_after, told_flag…). Нужен ext «npc» (Scene.use)."""
+        quoted = ", ".join('"' + line.replace("\n", "\\n") + '"' for line in lines)
         self.node(name, 'type="Area3D"', "Objects", [f"position = {v3((x, y, 0))}", 'script = ExtResource("npc")', f'npc_name = "{title}"',
                   f"lines = PackedStringArray({quoted})", f"look_color = Color({color[0]}, {color[1]}, {color[2]}, 1)"] + list(extra))
 

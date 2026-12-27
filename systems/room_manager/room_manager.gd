@@ -320,6 +320,7 @@ func travel(room_id: StringName, spawn: NodePath, burst := false) -> void:
 	var run := RunLevel.of(current_room)
 	if run:
 		run.close()
+	GameState.entered(room_id)
 	_load_room(NORMAL, room_id)
 	var marker := current_room.get_node(spawn) as Node3D
 	player.teleport(marker.global_position)
@@ -455,6 +456,7 @@ func _travel_to_shard(room_id: StringName, in_reality: StringName, shard: NodePa
 	Sfx.play_ui(&"glass_glint", -6.0)
 	await hud.fade_to(1.0, 0.6)
 	GameState.set_checkpoint(room_id, in_reality, shard)
+	GameState.rested_at(room_id)
 	GameState.restore_world()
 	_load_room(in_reality, room_id)
 	player.respawn(_checkpoint_position(), false)
@@ -508,6 +510,7 @@ func _rest(side := 0.0) -> void:
 	_busy = true
 	player.frozen = true
 	await hud.fade_to(1.0, 0.3)
+	GameState.rested_at(current_room_id)
 	GameState.restore_world()
 	_load_room(reality)
 	player.respawn(_checkpoint_position(), false)
@@ -594,6 +597,8 @@ func _wake_pressed() -> bool:
 func _on_enemy_killed(enemy: Dummy) -> void:
 	if not enemy.leaves_statue:
 		GameState.mark_killed(_world_key(current_room_id, reality), current_room.get_path_to(enemy))
+	if enemy.rank == Dummy.Rank.BOSS:
+		GameState.beat_boss()
 	# Мастерство: очки оружию героя, треть — оружию врага: побеждая копейщика, учишься копью.
 	var xp := enemy.mastery_points()
 	GameState.add_mastery(enemy.last_weapon, xp)

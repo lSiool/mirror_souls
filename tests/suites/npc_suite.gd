@@ -192,6 +192,7 @@ func body() -> void:
 	await seconds(1.0)
 	check(man().model.anim.current_animation == data.spots[0].talk, "говорит — руки двигаются")
 	check(man().model.rotation.y < before - 0.2, "и поворачивается к герою")
+	await hear()
 
 	print("-- Занят делом")
 	var model := man().model
@@ -227,6 +228,7 @@ func body() -> void:
 	GameState.play_seconds = data.first
 	await seconds(1.0)
 	check(man().model.is_here(), "посреди разговора не уходит")
+	await hear()
 	check(await until(NpcModel.State.LEAVING, 25.0), "поговорили — идёт к двери")
 	check(await until(NpcModel.State.HOME), "дошёл")
 	await frames(2)
