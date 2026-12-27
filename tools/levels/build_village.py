@@ -431,8 +431,8 @@ door(st, "DoorToHut", -28.0, 1.2, "village_hut", "Spawns/FromStreet", "Войт�
 # Калитка за хижиной — на скотный двор и в Поля (§8.13); пока горит деревня, туда не пройти.
 door(st, "DoorToFarm", -31.2, 1.2, "farmyard", "Spawns/FromStreet", "На скотный двор",
      ['required_flag = &"fire_out"', 'locked_text = "За околицей всё в дыму. Пока горит, не пройти."'])
-door(st, "DoorToHouse", 26.5, 0, "village_house", "Spawns/FromStreet", "Войти в дом",
-     ['required_flag = &"got_stick"', 'locked_text = "С голыми руками туда лучше не соваться. У хижины была поленница…"'])
+# Дом открыт и безоружному (автор, 2026-12-27): запертая дверь читалась как поломка, а ополченца с мечом не пускала за бруском.
+door(st, "DoorToHouse", 26.5, 0, "village_house", "Spawns/FromStreet", "Войти в дом")
 # Поленница у стены хижины. Топоры похватали жители, когда услышали крики, — остались только дрова.
 # Прочный брусок прислонён к стопке: первое оружие, его видно по тёплому блику (§8.9).
 for i, (y, z, length) in enumerate(((0.12, -0.85, 1.6), (0.12, -0.61, 1.6), (0.33, -0.73, 1.5), (0.33, -0.49, 1.4), (0.54, -0.67, 1.2))):
@@ -443,7 +443,7 @@ st.node("Stick", 'type="Area3D"', "Objects", ["position = Vector3(-24.9, 1.2, 0)
                                                 "look_size = Vector3(0.14, 1.3, 0.14)", "look_color = Color(0.36, 0.25, 0.15, 1)",
                                                 "look_rotation = Vector3(-0.3, 0, 0.12)", "look_offset = Vector3(0, 0, -0.25)"])
 st.node("NeedWeapon", 'type="Area3D"', "Objects", ["position = Vector3(-28.0, 1.2, 0)", 'script = ExtResource("sayline")',
-                                                     'text = "«Голыми руками не помочь…»"', 'until_flag = &"got_stick"'])
+                                                     'text = "«Голыми руками не помочь…»"', "unarmed_only = true"])
 
 # Деревня в огне (крыши горят у домов выше): тени дерутся на фоне, в одном месте человек становится зверем, в другом отползает
 for i, (x, y, z) in enumerate(((-24.0, 1.2, -3.2), (-9.5, 0.0, -2.8), (3.0, 0.0, -2.6), (11.0, 0.0, -3.2), (21.0, 0.0, -2.8))):
@@ -542,6 +542,9 @@ for i, x in enumerate((-8, -2, 4, 10)):
 ho.marker("FromStreet", (-10.3, 0.1, 0))
 ho.marker("FromExit", (11.0, 0.1, 0))
 door(ho, "DoorToStreet", -11.0, 0, "village_street", "Spawns/FromHouse", "Выйти на улицу")
+# Без оружия крыс не убить, а выход на площадь ждёт пустого дома: безоружному — подсказка, куда вернуться.
+ho.node("NeedWeapon", 'type="Area3D"', "Objects", ["position = Vector3(-10.3, 0, 0)", 'script = ExtResource("sayline")',
+                                                     'text = "«Без оружия тут не выстоять. У хижины была поленница…»"', "unarmed_only = true"])
 ho.fire("AtticFire", (9.5, ATTIC, -1.6), (1.8, 1.8, 0.4), 2.0, 8.0)
 ho.fire("LowFire", (-11.0, 0.0, -1.7), (1.4, 1.4, 0.4), 1.4, 6.0)
 ho.ambience(("…помогите!..", "…там, на площади!.."), 10.0)

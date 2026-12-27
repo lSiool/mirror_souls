@@ -1073,8 +1073,6 @@ script = ExtResource("door")
 target_room = &"village_house"
 target_spawn = NodePath("Spawns/FromStreet")
 open_prompt = "Войти в дом"
-required_flag = &"got_stick"
-locked_text = "С голыми руками туда лучше не соваться. У хижины была поленница…"
 
 [node name="Woodpile0" type="CSGCylinder3D" parent="Decor"]
 position = Vector3(-25.3, 1.3199999999999998, -0.85)
@@ -1132,7 +1130,7 @@ look_offset = Vector3(0, 0, -0.25)
 position = Vector3(-28.0, 1.2, 0)
 script = ExtResource("sayline")
 text = "«Голыми руками не помочь…»"
-until_flag = &"got_stick"
+unarmed_only = true
 
 [node name="GroundFire0" type="Node3D" parent="Burning"]
 position = Vector3(-24.0, 1.2, -3.2)

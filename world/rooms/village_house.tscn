@@ -341,6 +341,12 @@ target_room = &"village_street"
 target_spawn = NodePath("Spawns/FromHouse")
 open_prompt = "Выйти на улицу"
 
+[node name="NeedWeapon" type="Area3D" parent="Objects"]
+position = Vector3(-10.3, 0, 0)
+script = ExtResource("sayline")
+text = "«Без оружия тут не выстоять. У хижины была поленница…»"
+unarmed_only = true
+
 [node name="AtticFire" type="Node3D" parent="Burning"]
 position = Vector3(9.5, 4.0, -1.6)
 script = ExtResource("fire")
