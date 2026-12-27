@@ -40,6 +40,8 @@ PROPS = {
     "stool": ("res://assets/props/stool/prop_stool.glb", -0.366, 0.733, 0.0, 0.0),
     # шесть склянок в ряд (узлы Flask1…6), дно в нуле; высота — самой высокой
     "glassworks_house": ("res://assets/props/glassworks_house/prop_glassworks_house.glb", -0.466, 0.93, 0.0, 0.0),
+    # часовня (модель автора из Tripo, tools/props/chapel/fix_chapel.py): низ в нуле, высота 1, фасад к камере
+    "chapel": ("res://assets/props/chapel/prop_chapel.glb", 0.0, 1.0, 0.0, 0.0),
     "flasks": ("res://assets/props/flasks/prop_flasks.glb", 0.0, 0.26, 0.386, 0.0),
 }
 
@@ -660,16 +662,17 @@ ch.smithy(d, "HelmetBlock", "block", (STUMP[0], SFLOOR, STUMP[1]), 0.3, tall=2.5
 # Шлемы и молоты у чурбака и на верстаке ставит сам кузнец (NpcModel.LOOKS.tools): он их берёт
 ch.prop(d, "StumpStool", "stool", (STUMP[0] - 0.06, SFLOOR, STUMP[1] - 0.5 - SEAT_BACK), SMITH_SEAT, rot=0.0)
 ch.prop(d, "BenchStool", "stool", (BENCH[0], SFLOOR, BENCH[1] - SEAT_BACK), SMITH_SEAT, rot=0.0)
-ch.smithy(d, "SmithSword", "sword", (SX + 4.95, 1.0, -5.4), 0.95, (6, 0, 0))
 # Точило — модель автора из Tripo (tools/props/smith/build_grindstone.py); крутит Grindstone
 ch.smithy(d, "Grindstone", "grindstone", (STONE[0], SFLOOR, STONE[1]), 1.0, (STONE_YAW - 90, 0, 0))
 ch.ext["grindstone_turn"] = ("Script", "res://world/common/grindstone.gd")
 ch.nodes[-1] += '\nscript = ExtResource("grindstone_turn")'
 ch.prop(d, "StoneStool", "stool", (GRIND[0] - SEAT_BACK * math.sin(math.radians(GRIND_YAW)), SFLOOR, GRIND[1] - SEAT_BACK * math.cos(math.radians(GRIND_YAW))),
         SMITH_SEAT, rot=math.radians(GRIND_YAW))
-# Свеча на верстаке (автор, 2026-12-27): у верстака темнее, чем у горна
-ch.node("BenchCandle", 'type="Node3D"', d, [f"position = Vector3({SX + 4.95:.2f}, 0.98, -5.75)", 'script = ExtResource("table_candle")'])
-ch.ext["table_candle"] = ("Script", "res://world/common/table_candle.gd")
+# Фонарь на правом столбе навеса (автор, 2026-12-27; свечу на верстаке закрывал меч): светит на верстак и точило. Крюк — наружу: внутри лампа терялась на фоне инструментов
+ch.node("SmithLantern", 'type="Node3D"', d, ['script = ExtResource("wall_lantern")', f"position = Vector3({SX + 5.9:.2f}, 2.3, -3.4)", "light_energy = 2.2", "light_range = 6.0"])
+# Круглая — на среднем столбе, крюком к горну (rotation 180°): там светит и горн, поэтому слабее
+ch.node("SmithLanternRound", 'type="Node3D"', d, ['script = ExtResource("wall_lantern")', f"position = Vector3({SX + 2.2:.2f}, 2.3, -3.4)", "rotation = Vector3(0, 3.14159, 0)", "kind = 1", "light_energy = 1.2", "light_range = 4.5"])
+ch.ext["wall_lantern"] = ("Script", "res://world/common/wall_lantern.gd")
 # Инструменты — на втором столбе за верстаком, повёрнуты к кузнецу
 ch.smithy(d, "ToolBeam", "toolbeam", (SX + 5.25, 1.62, -6.0), 1.36, (-42, 0, 0), mid=True)
 # Бочка с оружием — его товар, не ломается; у неё лавка (SmithCounter)
@@ -690,21 +693,13 @@ for i in range(5):
 ch.lantern_post(d, "HerbLamp", -16.0, -1.5, 0.0)
 # Дерево с оберегами
 ch.dead_tree(d, "CharmTree", -9.0, -4.5, 9.0)
-# Часовня: каменный неф с витражом и башня с колоколом
-ch.box(d, "Nave", (-2.5, 4.0, -3.5), (8.0, 8.0, 3.0), "stone")
-ch.roof(d, "NaveRoof", (-2.5, 10.0, -3.5), (9.0, 4.0, 3.6), "wood_dark")
-ch.box(d, "Tower", (-7.5, 6.5, -3.5), (2.6, 13.0, 2.6), "stone_dark")
-ch.roof(d, "TowerRoof", (-7.5, 15.0, -3.5), (3.2, 4.0, 3.2), "wood_dark")
-ch.box(d, "Bell", (-7.5, 11.0, -2.1), (0.8, 0.9, 0.2), "iron")
-# Витраж снаружи — тусклый, свечи внутри: самым ярким во дворе остаётся осколок (§2.2).
-ch.box(d, "FacadeGlass", (-2.5, 5.3, -1.96), (2.6, 4.0, 0.08), "stained_dim")
-ch.box(d, "FacadeCastle", (-2.5, 5.3, -1.9), (0.9, 2.2, 0.04), "stone_dark")
-ch.box(d, "FacadeTowerA", (-3.2, 4.9, -1.9), (0.35, 1.4, 0.04), "stone_dark")
-ch.box(d, "FacadeTowerB", (-1.8, 4.9, -1.9), (0.35, 1.4, 0.04), "stone_dark")
-ch.box(d, "ChapelDoor", (-2.5, 1.3, -1.94), (1.5, 2.6, 0.1), "wood_dark")
-for i, x in enumerate((-4.2, -0.8)):
-    ch.box(d, f"Candle{i}", (x, 1.5, -1.9), (0.14, 0.34, 0.14), "fire")
-    ch.light(d, f"CandleLight{i}", (x, 1.7, -1.0), (1.0, 0.65, 0.35), 0.9, 4.0)
+# Часовня (модель автора из Tripo, 2026-12-27): дверь — напротив DoorToChapel, ступени не доходят до дорожки героя.
+# Фонари у входа и витраж ниши — в самой модели, здесь только их свет: самым ярким во дворе остаётся осколок (§2.2).
+CHAPEL, CHAPEL_TALL = (-2.4, -4.9), 14.0
+ch.prop(d, "ChapelHouse", "chapel", (CHAPEL[0], -0.06, CHAPEL[1]), CHAPEL_TALL, rot=0.0)
+for name, x, y, z, color, energy, reach in (("PorchLampL", -0.071, 0.16, 0.225, (1.0, 0.65, 0.35), 0.8, 3.5), ("PorchLampR", 0.0425, 0.16, 0.225, (1.0, 0.65, 0.35), 0.8, 3.5),
+                                            ("NicheGlow", -0.1625, 0.25, 0.20, (1.0, 0.6, 0.28), 0.7, 3.0)):
+    ch.light(d, name, (round(CHAPEL[0] + x * CHAPEL_TALL, 2), round(y * CHAPEL_TALL, 2), round(CHAPEL[1] + z * CHAPEL_TALL, 2)), color, energy, reach)
 # Дом стекольщика (макет автора 2026-12-25, §8.3): слева жилая часть с фронтоном, справа мастерская — открытая комната
 # глубиной около 4 м под скатом с козырьком. Модель — prop_glassworks_house (tools/props/clean_glassworks_house.py).
 BACK, FRONT, FLOOR = -5.82, -1.9, 0.12      # задняя стена, передние столбы, пол мастерской
@@ -771,7 +766,7 @@ ch.marker("FromSquare", (LEFT + 2.0, 0.1, 0))
 ch.marker("FromChapel", (-2.5, 0.1, 0))
 ch.marker("FromForest", (22.5, 0.1, 0))
 door(ch, "DoorToSquare", LEFT + 0.7, 0, "village_square", "Spawns/FromChapel", "Вернуться на площадь")
-door(ch, "DoorToChapel", -2.5, 0, "chapel", "Spawns/FromYard", "Войти в часовню")
+door(ch, "DoorToChapel", -2.5, 0, "chapel", "Spawns/FromYard", "Войти в часовню", ["slab = false"])
 door(ch, "DoorToForest", 24.3, 0, "cemetery_gate", "Spawns/FromChapel", "К кладбищу и в лес")
 npc(ch, "Smith", SMITH[0], "Кузнец",
     ["Многих нет. Кого не нашли среди живых, не нашли и среди мёртвых.",
@@ -824,22 +819,22 @@ def staged(s, name, parent, stage, when_set=True):
     return f"{parent}/{name}"
 
 
-# 0 → 1: груда обломков у нефа сменяется лесами.
+# 0 → 1: груда обломков у правого крыла часовни сменяется лесами (крыло — до 4,5 м).
 p = staged(ch, "Rubble", d, 1, False)
 ch.box(p, "RubbleA", (0.9, 0.35, -1.9), (1.6, 0.7, 0.9), "stone_dark", rot=(0, 0.4, 0.1))
 ch.box(p, "RubbleB", (1.85, 0.2, -1.75), (0.9, 0.4, 0.7), "char", rot=(0, -0.3, 0))
 p = staged(ch, "Scaffold", d, 1)
 for i, x in enumerate((-0.4, 1.6)):
-    ch.box(p, f"ScaffoldPost{i}", (x, 3.0, -1.55), (0.16, 6.0, 0.16), "wood")
-for i, y in enumerate((2.0, 4.0, 5.9)):
+    ch.box(p, f"ScaffoldPost{i}", (x, 2.25, -1.55), (0.16, 4.5, 0.16), "wood")
+for i, y in enumerate((2.0, 3.9)):
     ch.box(p, f"ScaffoldDeck{i}", (0.6, y, -1.55), (2.4, 0.1, 0.8), "wood")
 # Кузнец куёт по рецептам с первой стадии.
 ch.node("HammerSound", 'type="Node3D"', p, [f"position = Vector3({SMITH[0]}, 1, 0)", 'script = ExtResource("room_sound")', 'sound = &"hammer"',
         "volume_db = -4.0", "reach = 45.0", "every = Vector2(25, 50)", "silent_within = 9.0"])
-# 2: новая кровля над прилавком травницы и навес у нефа.
+# 2: новая кровля над прилавком травницы и навес над лесами.
 p = staged(ch, "NewRoof", d, 2)
 ch.roof(p, "HerbRoof", (-13.0, 3.4, -1.8), (4.4, 1.2, 2.6), "wood")
-ch.box(p, "NaveAwning", (0.5, 6.3, -1.4), (2.8, 0.14, 1.6), "wood", rot=(0.2, 0, 0))
+ch.box(p, "NaveAwning", (0.6, 4.6, -1.5), (2.7, 0.14, 1.3), "wood", rot=(0.2, 0, 0))
 # 3: горн в полную силу; до этого в нём тлеют угли.
 for name, when, size, energy, rng in (("ForgeEmbers", False, (0.55, 0.35, 0.3), 1.6, 5.0), ("Forge", True, (0.85, 0.8, 0.3), 4.2, 10.0)):
     p = staged(ch, name, d, 3, when)

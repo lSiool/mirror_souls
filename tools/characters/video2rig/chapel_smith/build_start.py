@@ -3,7 +3,8 @@ r"""Кузнец часовни для video2rig: модель игры в по�
 forge — стоит у наковальни, молот и клещи с раскалённой заготовкой; helmet — сидит, шлем на верстаке, молот сверху;
 knee, stump — правит шлем на колене или на низком чурбаке: удар сверху вниз, локоть у тела;
 grind — точит меч: круг между колен, правая нога на педали, меч плашмя на камне. Табурет — как в игре (0,49 м).
-Вместо чурбака и верстака — тонкие стойки той же высоты: иначе не видно ног. rig — для читателя: риг живой, фартук сидящего — ключом
+take — кадр «до»: руки свободны, инструмент лежит на своём месте игры (NpcModel.LOOKS.tools.rest); последним кадром ролика идёт обычный
+start.png той же сцены. Камеры — те же: render_same.py. Вместо чурбака и верстака — тонкие стойки той же высоты: иначе не видно ног. rig — для читателя: риг живой, фартук сидящего — ключом
 формы seat, клещи с заготовкой — один предмет Tongs. Потом export_rig.py -- --props Hammer,Tongs (сидя — Hammer,Helmet).
 Потом: blender/render_start.py -- --out <проект>/start --side right --margin 1.45 (молот в правой руке — вид справа)."""
 import math
@@ -24,11 +25,13 @@ SMITHY = str(PROPS / 'smith' / 'prop_smith_%s.glb')
 ANVIL = 0.947           # лицо наковальни над полом кузни (build_village.py: чурбак + наковальня)
 TABLE = 0.86            # столешница верстака
 SEAT = 0.60             # табурет под ним
+HELMET_BOARD = -0.50    # середина столешницы по глубине
 HELMET_X = 0.29         # шлем — слева от него: прямо перед ним шлем и молот закрывали лицо
 HAMMER = 0.55           # длина молота
 sp.load(glb, 1.8, 'ChapelSmith_Rig')
 rest = [tuple(v.co) for v in sp.body.data.vertices]
 RIG = 'rig' in sys.argv
+TAKE = 'take' in sys.argv
 if sp.body.data.shape_keys:
     seat = [tuple(p.co) for p in sp.body.data.shape_keys.key_blocks['seat'].data]
     sp.body.shape_key_clear()
@@ -75,6 +78,47 @@ def stand(y, top, plate, x=0.0):
     rod('StandFoot', (x, y, 0), (x, y, 0.03), 0.14, iron, 0.12)
     rod('Stand', (x, y, 0.03), (x, y, top), 0.02, iron)
     rod('StandTop', (x, y, top - 0.02), (x, y, top), plate, iron)
+
+
+# где предмет лежит в игре: rest @ fit из NpcModel.LOOKS (столбцы и начало), место кузнеца (at)
+LIES = {
+    'forge': ('hammer', (0.0, -4.43), ((0.5928, 0.7481, 0.2984), (-0.3891, -0.0584, 0.9193), (0.7051, -0.6611, 0.2565), (-0.3752, 1.1088, -3.8495)),
+              ((0.1641, 0.5056, 0.1411), (0.3260, -0.2140, 0.3878), (0.4114, -0.0321, -0.3636), (-0.0384, 0.0248, -0.0459))),
+    'stump': ('hammer', (-1.81, -3.95), ((0.2657, -0.8577, -0.4400), (0.6764, -0.1593, 0.7191), (-0.6868, -0.4887, 0.5379), (-1.9788, 0.3257, -3.2778)),
+              ((-0.1059, 0.5396, 0.0100), (0.3537, 0.0617, 0.4167), (0.4077, 0.0867, -0.3589), (-0.0414, -0.0077, -0.0492))),
+    'tongs': ('tongs', (0.0, -4.43), ((-0.2814, 0.7881, 0.5475), (-0.2088, 0.5066, -0.8365), (-0.9366, -0.3498, 0.0220), (0.1891, 1.1626, -3.8619)),
+              ((1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, 0))),
+}
+YARD = 0.12             # пол кузни над двором
+
+
+def lies(name, key):
+    file, at, rest_, fit = LIES[key]
+    full = lambda c: Matrix([[c[j][i] for j in range(4)] for i in range(3)] + [[0, 0, 0, 1]])
+    turn = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))        # оси Godot → Blender
+    game = Matrix.Translation((-at[0], -YARD, -at[1])) @ full(rest_) @ full(fit)
+    return model(name, SMITHY % file, 1, turn @ game @ turn.inverted())
+
+
+def free_hands():
+    """Кадр «до»: стоя — руки опущены, сидя — ладони на бёдрах; корпус прямее, смотрит на инструмент."""
+    for s, k in (('Left', 1), ('Right', -1)):
+        for n in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky'):
+            for i in (1, 2, 3):
+                bone(f'{s}Hand{n}{i}').matrix_basis = Matrix()
+    rotate('Spine', (1, 0, 0), math.radians({'forge': -6, 'grind': -18}.get(scene, -4)))
+    for s, k in (('Left', 1), ('Right', -1)):
+        if scene == 'forge':
+            aim(s + 'Arm', s + 'ForeArm', (k * 0.34, 0.06, -1))
+            aim(s + 'ForeArm', s + 'Hand', (k * 0.10, -0.30, -1))
+            _, _, n = hand(s, (k * 0.02, -0.18, -1), (-k, 0.25, 0))
+            curl(s, n, (22, 28, 18), 6)
+            continue
+        hip, knee = bone(s + 'UpLeg').head.copy(), bone(s + 'Leg').head.copy()
+        along = (knee - hip).normalized()
+        reach(s, hip.lerp(knee, 0.50) + Vector((k * 0.02, 0, 0.125)), (k * 0.9, 0.45, -0.25))
+        _, _, n = hand(s, along + Vector((-k * 0.25, 0, 0.0)), (0, -0.1, -1))
+        curl(s, n, (14, 18, 12), 4)
 
 
 if scene == 'forge':
@@ -188,8 +232,29 @@ else:
         face = spot + out_way * (0.181 * HAMMER + 0.004)
         at, u = hold('Right', face, HAMMER * (0.9 - held), shaft, (0.5, 0.35, -0.75), (-0.9, 0.5, -0.7) if scene == 'helmet' else (-0.30, 0.6, -1.0))
         hammer(at, u, out_way, held)
+    if scene == 'helmet' and ('take' in sys.argv or 'board' in sys.argv):       # столешница: есть на чём лежать молоту; board — для последнего кадра
+        o = rod('Board', (-0.48, HELMET_BOARD, TABLE - 0.012), (0.52, HELMET_BOARD, TABLE - 0.012), 0.2, iron)
+        o.data.transform(Matrix.Diagonal((0.06, 1, 1, 1)))
+    if TAKE:
+        free_hands()
+        if scene == 'grind':                            # меч лежит на левой балке станины, рукоятью к кузнецу
+            bpy.data.objects.remove(bpy.data.objects['Sword'])
+            tip, flat = Vector((0, -1, 0.065)).normalized(), Vector((0, 0.065, 1)).normalized()
+            model('Sword', SMITHY % 'sword', 0.95, Matrix.Translation((0.212, -0.745, 0.656)) @ Matrix((-tip, flat, (-tip).cross(flat))).transposed().to_4x4())
+        elif scene == 'helmet':                         # молот лежит на верстаке перед ним, рукоятью к правой руке
+            bpy.data.objects.remove(bpy.data.objects['Hammer'])
+            hammer((-0.13, -0.50, TABLE + 0.045), (0.86, -0.5, 0.03), (0.5, 0.86, 0), 0.5)
+        else:
+            bpy.data.objects.remove(bpy.data.objects['Hammer'])
+            lies('Hammer', scene)
     if not RIG:
         sp.drape(rest, (0.40, 1.00), 0.36, (0.84, 0.96), front=-0.02, belly=0.07)
+if TAKE and scene == 'forge':
+    free_hands()
+    for n in ('Hammer', 'Tongs0', 'Tongs1', 'TongsJaw0', 'TongsJaw1', 'TongsPin', 'Billet'):
+        bpy.data.objects.remove(bpy.data.objects[n])
+    lies('Hammer', 'forge')
+    lies('Tongs', 'tongs')
 if RIG and scene == 'forge':
     parts = [bpy.data.objects[n] for n in ('Tongs0', 'Tongs1', 'TongsJaw0', 'TongsJaw1', 'TongsPin', 'Billet')]
     bpy.ops.object.select_all(action='DESELECT')

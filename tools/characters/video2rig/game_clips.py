@@ -3,7 +3,7 @@ r"""Занятие жителя (стекольщик, кузнец) -> клип
   "$MS_BLENDER" -b <сцена с движением.blend> --python game_clips.py -- <проект>/rig/rig.json <клип.glb> <Имя> [предметы.glb] [x,y] [Hammer=HelmetHammer]
 
 Сцена: для склянки — после hold_flask.py, у кузнеца — после hold_tools.py, для остальных — после import_motion.py (24 к/с). x,y — сдвиг всей фигуры по полу
-(таз сидящего — над табуретом игры). Меч точила (FREE) идёт своей дорожкой, поворот колеса — узел TurnGrip. Имя=Новое — узел хвата под другим именем: у места свой молот. Предметы.glb — сетки с началом в точке хвата, как у узлов Grip.
+(таз сидящего — над табуретом игры). Меч точила (FREE) и всё в клипе «берёт инструмент» идёт своей дорожкой (в игре NpcModel пересчитает её к кисти), поворот колеса — узел TurnGrip. Имя=Новое — узел хвата под другим именем: у места свой молот. Предметы.glb — сетки с началом в точке хвата, как у узлов Grip.
 """
 import json
 import sys
@@ -28,6 +28,9 @@ body = max((o for o in bpy.data.objects if o.type == 'MESH' and o.find_armature(
 bone = lambda n: next(b for b in arm.pose.bones if b.name.endswith('_' + n))
 act = arm.animation_data.action
 f0, f1 = (int(round(x)) for x in act.frame_range)
+take = 'rest' in sc                             # «берёт инструмент» (take_hold.py): до касания предмет лежит — дорожка у каждого своя, а рабочий хват — в последнем кадре
+if take:
+    sc.frame_set(f1)
 arm.animation_data.action = None
 for n, m in json.load(open(rig))['start_pose'].items():
     arm.pose.bones[n].matrix_basis = Matrix(m)
@@ -104,7 +107,7 @@ hips = bone('Hips')
 rows = []
 for f in range(f0, f1 + 1):
     sc.frame_set(f)
-    rows.append((hips.matrix.copy(), [obs[0].matrix_world @ mats[0].inverted() @ t0 if key in FREE else arm.matrix_world @ bone(h).matrix @ off
+    rows.append((hips.matrix.copy(), [obs[0].matrix_world @ mats[0].inverted() @ t0 if take or key in FREE else arm.matrix_world @ bone(h).matrix @ off
                                       for key, h, off, t0, obs, mats in grips]))
     if wheel:
         spin.location = (wheel['turn'], 0, 0)
