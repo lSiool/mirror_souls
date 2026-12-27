@@ -21,6 +21,8 @@ extends Interactable
 @export var door_size := Vector3(1.3, 2.4, 0.15)
 @export var door_color := Color(0.3, 0.2, 0.12)
 @export var door_glow := 0.0
+## Рисовать доску двери. false — дверь уже есть у модели дома (часовня).
+@export var slab := true
 ## Стеклянная преграда вместо двери (§8.11, 2026-11-11): герой влетает в неё на скорости —
 ## стекло разлетается, экран гаснет, и в следующей комнате он вылетает вместе с осколками.
 ## Можно и просто «открыть» — рукой.
@@ -43,6 +45,8 @@ func _ready() -> void:
 	add_child(shape)
 	if glass_gate:
 		_build_gate()
+		return
+	if not slab:
 		return
 	var mesh := MeshInstance3D.new()
 	var door := BoxMesh.new()
