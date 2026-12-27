@@ -298,6 +298,7 @@ func _card(grid: GridContainer, index: int) -> Button:
 	sheet.size = CARD - Vector2(0, 36)
 	card.add_child(sheet)
 	sheet.setup(offer.recipe, offer.state)
+	sheet.show_count()
 	var title := MenuKit.label(card, offer.title if offer.state != Shop.State.MISSING else "неизвестный", 21, MenuKit.INK)
 	title.name = "Name"
 	title.position = Vector2(0, CARD.y - 32)
@@ -356,7 +357,7 @@ func _tell(offer: Dictionary) -> void:
 		Shop.State.READY:
 			var recipe: RecipeData = offer.recipe
 			if recipe.price > 0:
-				_line("%s за %s отзвуков%s." % [words.verb, Hud._grouped(recipe.price), ", один раз" if recipe.once else ""], 23, MenuKit.INK)
+				_line("%s за %s отзвуков." % [words.verb, Hud._grouped(recipe.price)], 23, MenuKit.INK)
 			else:
 				_line("За работу уже заплачено.", 23, MenuKit.INK)
 			for material: StringName in recipe.materials:

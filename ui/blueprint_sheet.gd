@@ -2,13 +2,15 @@ class_name BlueprintSheet
 extends Control
 ## Лист чертежа или рецепта (§8.6): картинка предмета-чертежа (ItemCatalog.icon), сделанная tools/ui/blueprint_sheet.py.
 ## У героя — яркий, с дымом того босса, с которого он (RecipeData.haze); использованный — тусклый; неизвестный —
-## пустое место с «?». Выбранный светится.
+## пустое место с «?». Выбранный светится. На углу — счётчик одноразового чертежа: 1/1 — в сумке, 0/1 — ушёл в дело.
 
 const SHADER := preload("res://ui/blueprint.gdshader")
 const SMOKE := preload("res://assets/ui/blueprints/haze.png")
 ## Поле вокруг листа под свечение и дым; за пределы самого узла оно выходит.
 const PAD := 22.0
 const HAZE := 0.55
+## Правый край листа в квадрате картинки: счётчик висит на углу и не закрывает знак мастера.
+const EDGE := 0.88
 const SLOT := Color(0.47, 0.41, 0.33)
 
 var recipe: RecipeData
@@ -36,6 +38,15 @@ func setup(of: RecipeData, in_state: Shop.State) -> void:
 		paint.set_shader_parameter("used", 1.0 if state == Shop.State.USED else 0.0)
 		material = paint
 	_refresh()
+
+
+func show_count() -> void:
+	if state == Shop.State.MISSING or not recipe.once:
+		return
+	var ready := state == Shop.State.READY
+	var side := minf(size.x, size.y)
+	var count := MenuKit.label(self, "%d/1" % int(ready), 24, MenuKit.LIT if ready else MenuKit.DIM)
+	count.position = Vector2(size.x * 0.5 + side * (EDGE - 0.5) + 2.0, size.y * 0.5 + side * 0.5 - 28.0)
 
 
 func _refresh() -> void:
