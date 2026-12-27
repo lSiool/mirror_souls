@@ -157,6 +157,10 @@ const HOOK_ITEM := &"chain_hook"
 ## Фонарь фонарщика (§8.13, катакомбы): предмет; флаг — фонарь достан (в левой руке вместо щита).
 const LANTERN_ITEM := &"lantern"
 const LANTERN_OUT := &"lantern_out"
+## Здесь герой сам поднимается на низкий выступ (StepUp).
+const STEP_STATES: Array[State] = [State.MOVE, State.ROLL, State.BLOCK, State.BOW, State.DRINK]
+## Ниже за один кадр — уже ступень, а не скат, м.
+const STEP_DROP := 0.1
 ## Где руке не до фонаря — он висит на поясе.
 const LANTERN_BELT_STATES: Array[State] = [State.BOW, State.LADDER, State.LEDGE_HANG, State.LEDGE_CLIMB, State.CLIMB, State.HOOK]
 ## Докуда достаёт цепь, м (от груди до кольца).
@@ -366,6 +370,7 @@ var _head_slide := 0.0
 var _slide_speed := 0.0
 var _slide_dir := Vector3.RIGHT
 var _reach := PlayerReach.new()
+var _step_up := StepUp.new()
 var _foley := PlayerFoley.new()
 var _sword_shape: BoxShape3D
 ## Уступ: в какую сторону край, точка виса и точка, куда встаём.
@@ -464,7 +469,20 @@ func _physics_process(delta: float) -> void:
 	if _head_slide != 0.0:
 		velocity.x = _head_slide * HEAD_SLIDE_SPEED
 	velocity.z = 0.0
-	move_and_slide()
+	var from := global_position.y
+	var stepped := 0.0
+	if state not in STEP_STATES or _head_slide != 0.0:
+		_step_up.stop()
+		move_and_slide()
+	elif not _step_up.move(self, delta):
+		var grounded := is_on_floor()
+		move_and_slide()
+		# Сошёл с низкого выступа: тело прижато к земле сразу, а модель опускается плавно.
+		if grounded and is_on_floor() and from - global_position.y > STEP_DROP:
+			stepped = global_position.y - from
+	else:
+		stepped = global_position.y - from
+	model.step(self, stepped, delta)
 	global_position.z = 0.0
 	_limit_blocked_slide()
 	_update_finisher_mark()

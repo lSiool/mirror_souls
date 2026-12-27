@@ -205,7 +205,7 @@ const MEMORY_SLOT_STEPS: Array[int] = [10, 20, 35, 50]
 @export var parry_window := 0.23
 ## Сколько выносливости стоит принятый на блок удар: урон × множитель.
 @export var block_stamina_mult := 1.0
-@export var block_move_mult := 0.35
+@export var block_move_mult := 0.2
 ## В блоке выносливость восстанавливается медленнее.
 @export var block_regen_mult := 0.4
 @export var guard_break_time := 0.8
@@ -220,7 +220,7 @@ const MEMORY_SLOT_STEPS: Array[int] = [10, 20, 35, 50]
 @export var bow_poise_min := 6.0
 @export var bow_poise_max := 14.0
 @export var bow_cost := 10.0
-@export var bow_move_mult := 0.3
+@export var bow_move_mult := 0.2
 ## Угол прицела вверх (с «вверх») и вниз (с «вниз» в воздухе), градусы.
 @export var aim_up_angle := 70.0
 @export var aim_down_angle := 30.0

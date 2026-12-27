@@ -24,6 +24,10 @@ const BLEND := 0.12
 ## Скорость бега, под которую снят цикл Jog_Fwd, и шага — под Walk.
 const JOG_SPEED := 4.0
 const WALK_SPEED := 1.6
+## Настоящая скорость ног в Walk (замер стоп, tools/video/bow_video): под неё подогнан шаг с луком, чтобы стопы не скользили.
+const AIM_PACE := 0.93
+## Встал в прицел, пошёл, остановился с натянутым луком.
+const AIM_BLEND := 0.18
 ## Удары серии без своего клипа — по номеру стадии.
 const COMBO_ANIMS: Array[StringName] = [&"Sword_Regular_B", &"Sword_Regular_A", &"Sword_Regular_B"]
 ## Меч в кулаке: поворот и сдвиг от кости кисти (подобраны по снимкам tools/characters/hero_snapshot.gd).
@@ -115,6 +119,7 @@ var _clip := &""
 var _clip_end := 0.0
 ## Руки и ноги на перекладинах (лестница, §3.3) — создаётся при первом подъёме.
 var _ladder: LadderLimbs
+var _feet: StepFeet
 var _pose_fade: PoseFade
 var _on_rungs := false
 var _ladder_mix := 0.0
@@ -479,10 +484,10 @@ func update(player: Player) -> void:
 		Player.State.BLOCK:
 			if player.shield_in_hand():
 				# Щит выставлен вперёд на вытянутой руке.
-				hold(&"Shield_OneShot", 0.5)
+				_hold_walking(player, &"Shield_OneShot", 0.5, vx)
 			else:
 				var guard := WeaponClips.block(player.weapon, [&"Sword_Block", 0.35])
-				hold(guard[0], guard[1])
+				_hold_walking(player, guard[0], guard[1], vx)
 		Player.State.DEAD:
 			if _clip != &"Death01":
 				play_span(&"Death01", 0.0, 0.0, 1.6, 0.1)
@@ -497,7 +502,8 @@ func update(player: Player) -> void:
 		Player.State.BOW:
 			# Поза прицела: вверх, прямо, вниз.
 			var aim := player._aim_angle()
-			hold(&"Pistol_Aim_Up" if aim > 0.4 else (&"Pistol_Aim_Down" if aim < -0.4 else &"Pistol_Aim_Neutral"), 0.0)
+			var pose := &"Pistol_Aim_Up" if aim > 0.4 else (&"Pistol_Aim_Down" if aim < -0.4 else &"Pistol_Aim_Neutral")
+			_hold_walking(player, pose, 0.0, vx)
 		Player.State.CHARGE:
 			var pose := WeaponClips.charge(player.weapon, [&"Sword_Dash", 0.25])
 			hold(pose[0], pose[1])
@@ -683,8 +689,39 @@ func parry_hit(shield: bool) -> void:
 	_parry_left = PARRY_HIT_TIME
 
 
+## Низкий выступ: стопы — каждая на своей опоре, модель поднимается между ними (StepFeet).
+func step(player: Player, stepped: float, delta: float) -> void:
+	if _feet == null:
+		_feet = StepFeet.new()
+		_feet.name = &"StepFeet"
+		_feet.model = self
+		skeleton.add_child(_feet)
+	_feet.update(player, stepped, delta)
+	position.y = _feet.offset
+
+
+## Застывшая поза (прицел, блок); пошёл — ноги шагают, а руки и корпус держат её; пятится — шаг назад.
+func _hold_walking(player: Player, pose: StringName, at: float, vx: float) -> void:
+	if vx < 0.3 or not player.is_on_floor() or not anim.has_animation(pose):
+		hold(pose, at, AIM_BLEND if player.state == Player.State.BOW else BLEND)
+	else:
+		_aim_walk(pose, at, player.velocity.x * player.facing / AIM_PACE)
+
+
+## Шаг с прицелом: сменилась только высота прицела — ноги идут дальше, а не начинают шаг заново.
+func _aim_walk(pose: StringName, at: float, speed: float) -> void:
+	var clip := _posed(&"Walk", pose, at, true)
+	var was_walking := String(_clip).begins_with("Walk+")
+	var phase := anim.current_animation_position if was_walking and anim.is_playing() else 0.0
+	var fresh := clip != _clip
+	play(clip, speed, AIM_BLEND)
+	if fresh and was_walking:
+		anim.seek(phase)
+
+
 ## Клип base с верхом тела из кадра at клипа pose: ноги и таз идут по base, остальное застыло.
-func _posed(base: StringName, pose: StringName, at: float) -> StringName:
+## steady — таз качается, а корпус смотрит туда же, куда в pose: поворот таза вычтен из поясницы.
+func _posed(base: StringName, pose: StringName, at: float, steady := false) -> StringName:
 	var mixed := StringName("%s+%s" % [base, pose])
 	var lib := anim.get_animation_library(&"")
 	if lib.has_animation(mixed):
@@ -702,5 +739,27 @@ func _posed(base: StringName, pose: StringName, at: float) -> StringName:
 		var to := copy.add_track(Animation.TYPE_ROTATION_3D)
 		copy.track_set_path(to, from.track_get_path(track))
 		copy.rotation_track_insert_key(to, 0.0, from.rotation_track_interpolate(track, at))
+	if steady:
+		_steady_waist(copy, from, at)
 	lib.add_animation(mixed, copy)
 	return mixed
+
+
+func _steady_waist(clip: Animation, pose: Animation, at: float) -> void:
+	var hips := _bone_track(clip, "Hips")
+	var spine := _bone_track(clip, "Spine")
+	var pose_hips := _bone_track(pose, "Hips")
+	if hips < 0 or spine < 0 or pose_hips < 0:
+		return
+	var body := pose.rotation_track_interpolate(pose_hips, at) * clip.rotation_track_interpolate(spine, 0.0)
+	var steps := ceili(clip.length * 30.0)
+	for i in steps + 1:
+		var time := clip.length * i / steps
+		clip.rotation_track_insert_key(spine, time, clip.rotation_track_interpolate(hips, time).inverse() * body)
+
+
+func _bone_track(clip: Animation, bone: String) -> int:
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D and String(clip.track_get_path(track).get_concatenated_subnames()) == bone:
+			return track
+	return -1
