@@ -6,7 +6,7 @@ extends Resource
 const DIR := "res://data/recipes/%s.tres"
 
 @export var id: StringName
-## Предмет-чертёж в сумке героя (ItemCatalog, раздел «Чертежи и рецепты»).
+## Предмет-чертёж в сумке героя (ItemCatalog, раздел «Чертежи»).
 @export var recipe_item: StringName
 ## Что получится: оружие (GameState.WEAPONS) или предмет (ItemCatalog) и сколько штук.
 @export var result: StringName

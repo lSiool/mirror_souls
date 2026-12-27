@@ -7,7 +7,7 @@ enum Kind { WEAPON, CONSUMABLE, AMMO, MATERIAL, RECIPE, KEY, NOTE, SPELL, ARMOR,
 
 const ICONS_DIR := "res://assets/ui/icons/"
 const KIND_NAMES := {Kind.WEAPON: "Оружие", Kind.CONSUMABLE: "Расходники", Kind.AMMO: "Стрелы", Kind.MATERIAL: "Материалы",
-	Kind.RECIPE: "Чертежи и рецепты", Kind.KEY: "Ключевые", Kind.NOTE: "Записки", Kind.SPELL: "Заклинания", Kind.ARMOR: "Броня", Kind.RING: "Кольца"}
+	Kind.RECIPE: "Чертежи", Kind.KEY: "Ключевые", Kind.NOTE: "Записки", Kind.SPELL: "Заклинания", Kind.ARMOR: "Броня", Kind.RING: "Кольца"}
 ## id → [название, раздел, описание].
 const ITEMS := {
 	&"stick": ["Брусок", Kind.WEAPON, "Крепкое полено из поленницы у хижины. Бьёт как меч, но слабее."],
