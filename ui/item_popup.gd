@@ -24,6 +24,9 @@ var _icon: TextureRect
 var _name: Label
 var _count: Label
 var _ok: Label
+## Несколько вещей в одном окне: имя в очереди → [заголовок, вещи]; их значки — рядом вместо одного.
+var _packs := {}
+var _more: Array[TextureRect] = []
 
 
 ## Это нажатие «взаимодействия» закрыло окно (или закроет): герою его не отдавать.
@@ -83,6 +86,19 @@ func _ready() -> void:
 	frame.add_child(ok)
 
 
+## Несколько вещей сразу — одно окно: значки в ряд и общее название.
+func show_pack(title: String, ids: Array[StringName]) -> void:
+	if ids.size() < 2:
+		for id in ids:
+			show_item(id)
+		return
+	var key := StringName("pack_%s" % title)
+	_packs[key] = [title, ids]
+	queue.append(key)
+	if not visible:
+		_next()
+
+
 ## Находка: в очередь; окно показывает по одной. Неизвестное интерфейсу (флаги) не показываем.
 func show_item(id: StringName) -> void:
 	if not _known(id):
@@ -103,8 +119,22 @@ func _next() -> void:
 		shown = &""
 		return
 	shown = queue.pop_front()
-	_icon.texture = ItemCatalog.icon(shown)
-	_name.text = ItemCatalog.display_name(shown)
+	for old in _more:
+		old.queue_free()
+	_more.clear()
+	var pack: Array = _packs.get(shown, [])
+	if pack.is_empty():
+		_icon.texture = ItemCatalog.icon(shown)
+		_name.text = ItemCatalog.display_name(shown)
+	else:
+		_name.text = pack[0]
+		_icon.texture = ItemCatalog.icon(pack[1][0])
+		for i in range(1, (pack[1] as Array).size()):
+			var next := _icon.duplicate() as TextureRect
+			next.texture = ItemCatalog.icon(pack[1][i])
+			_icon.get_parent().add_child(next)
+			_icon.get_parent().move_child(next, _icon.get_index() + i)
+			_more.append(next)
 	var count := GameState.item_count(shown)
 	_count.text = str(count) if count > 1 else ""
 	_ok.text = "[%s]  ОК" % KeyBindings.hint(&"interact")

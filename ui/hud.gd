@@ -140,6 +140,11 @@ func _ready() -> void:
 	popup = ItemPopup.new()
 	add_child(popup)
 	Events.item_found.connect(popup.show_item)
+	Events.pack_found.connect(popup.show_pack)
+	var lesson := LessonCard.new()
+	lesson.name = &"LessonCard"
+	add_child(lesson)
+	lesson.follow(_player)
 	add_to_group(&"hud")
 	Events.cinematic_bars.connect(_on_cinematic_bars)
 	Events.prompt_hidden.connect(func(on: bool) -> void: prompt_label.visible = not on)

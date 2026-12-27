@@ -58,6 +58,9 @@ const RING_SLOTS := 2
 var ring_slots := [&"", &""]
 ## Происхождение героя (HeroOrigin, §1.3), выбранное в начале игры; пусто — игра начата без выбора (тесты).
 var hero_origin: StringName
+## Вещи происхождения ждут в хижине — и уже взяты (§8.9). У сохранений до этого правила нет ни того, ни другого: всё на герое.
+const GEAR_WAITS: StringName = &"gear_waits"
+const GEAR_TAKEN: StringName = &"gear_taken"
 
 ## Стрелы (§6.2), как в Dark Souls: два гнезда лука, I и II; в каждом id особых стрел
 ## (data/arrows) или пусто — обычные, бесконечные. Что в гнёздах — выбирается у осколка,
@@ -147,7 +150,7 @@ func reset() -> void:
 
 
 ## Новая игра за выбранное происхождение (§1.3): мир — как в начале, герой — с возрастом, очками
-## характеристик, оружием, мастерством, бронёй и предметами этого происхождения. Прогресс прошлой игры
+## характеристик и мастерством этого происхождения, в одной рубахе: вещи ждут в хижине (take_gear). Прогресс прошлой игры
 ## сбрасывается и в параметрах героя: ресурс PlayerStats живёт, пока открыта игра.
 func apply_origin(origin: HeroOrigin, stats: PlayerStats) -> void:
 	reset()
@@ -161,18 +164,40 @@ func apply_origin(origin: HeroOrigin, stats: PlayerStats) -> void:
 			continue
 		for i in int(origin.stat_points[key]):
 			stats.add_point(param as PlayerStats.Param)
-	for id: StringName in origin.items:
-		add_item(id, int(origin.items[id]))
-	for flag in origin.flags:
-		set_flag(flag)
-	weapon_id = origin.weapon_id
-	own_weapon(weapon_id)
 	for type: StringName in origin.mastery:
 		mastery[type] = float(origin.mastery[type])
-	for slot: StringName in origin.armor:
-		var id: StringName = origin.armor[slot]
+	for slot: StringName in origin.wakes_in:
+		var id: StringName = origin.wakes_in[slot]
 		items[id] = maxi(item_count(id), 1)
 		set_armor(slot, id)
+	set_flag(GEAR_WAITS)
+
+
+## Герой берёт свои вещи (OriginGear): оружие, одежда и предметы происхождения — в сумку, флаги происхождения — в силу.
+## wear — сразу и надеть (снимки, инструменты). Возвращает взятое — для окна находки.
+func take_gear(wear := false) -> Array[StringName]:
+	var taken: Array[StringName] = []
+	var origin := HeroOrigin.by_id(hero_origin)
+	if origin == null or not has_flag(GEAR_WAITS):
+		return taken
+	set_flag(GEAR_WAITS, false)
+	set_flag(GEAR_TAKEN)
+	for flag in origin.flags:
+		set_flag(flag)
+	if origin.weapon_id != &"":
+		own_weapon(origin.weapon_id)
+		taken.append(origin.weapon_id)
+	for id in origin.gear():
+		items[id] = maxi(item_count(id), 1)
+		taken.append(id)
+		if wear:
+			set_armor(ArmorData.by_id(id).slot, id)
+	for id: StringName in origin.items:
+		add_item(id, int(origin.items[id]), true)
+		taken.append(id)
+	if wear:
+		weapon_id = origin.weapon_id
+	return taken
 
 
 func has_save() -> bool:
@@ -409,7 +434,8 @@ func temper(weapon_id: StringName) -> bool:
 	return true
 
 
-func add_item(id: StringName, count := 1) -> void:
+## quiet — без окна находки: вещь показывают вместе с другими (Events.pack_found).
+func add_item(id: StringName, count := 1, quiet := false) -> void:
 	items[id] = item_count(id) + count
 	if BOWS.has(id):
 		bow_id = id
@@ -431,7 +457,8 @@ func add_item(id: StringName, count := 1) -> void:
 					arrow_slots[slot] = id
 					break
 		Events.arrows_changed.emit()
-	Events.item_found.emit(id)
+	if not quiet:
+		Events.item_found.emit(id)
 
 
 ## Боевой расходник (data/consumables): его можно положить в крестовину и бросить.

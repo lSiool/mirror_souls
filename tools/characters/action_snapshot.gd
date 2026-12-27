@@ -85,6 +85,7 @@ func _ready() -> void:
 			"hp": _player.health.max_health = float(value)
 			"origin":
 				GameState.apply_origin(HeroOrigin.by_id(StringName(value)), _player.stats)
+				GameState.take_gear(true)
 				await get_tree().create_timer(0.1).timeout
 			"wear":
 				if value.begins_with("-"):

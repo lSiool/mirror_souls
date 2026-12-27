@@ -40,8 +40,27 @@ func body() -> void:
 		"«Новая игра»: герой живой, в хижине")
 	check(hero.stats.age == 22 and hero.stats.level == 0 and hero.stats.points_in(PlayerStats.Param.LUCK) == 0
 		and hero.stats.points_in(PlayerStats.Param.VIGOR) == 2, "ополченец: 22 года, прошлый прогресс сброшен, свои очки")
+	# Просыпается в одной рубахе (§8.9): вещи у очага, взял — меч в руке, одежду надевает сам в «Снаряжении».
+	check(game_state.weapon_id == &"" and hero.weapon == null and game_state.armor_slots[&"body"] == &"armor_village_clothes"
+		and game_state.armor_slots[&"legs"] == &"" and not game_state.has_flag(&"got_sword"), "ополченец проснулся в рубахе, без меча")
+	var gear := fresh_rooms.current_room.find_child("Gear", true, false) as OriginGear
+	check(gear != null and gear.enabled, "вещи ждут в хижине")
+	gear.interact(hero)
+	await frames(2)
 	check(game_state.weapon_id == &"sword" and hero.weapon != null and hero.weapon.id == &"sword" and hero.can_parry(),
 		"ополченец: меч в руке и парирование (1-я ступень мастерства)")
+	check(Lessons.wearing() and Lessons.to_wear().size() == 3 and game_state.armor_slots[&"body"] == &"armor_village_clothes",
+		"стёганка, наручи и сапоги в сумке, урок «надень» идёт")
+	fresh_rooms.level_menu.open_pause(hero)
+	fresh_rooms.level_menu.show_page(LevelMenu.Page.EQUIP)
+	for slot: EquipmentScreen.Slot in EquipmentScreen.ARMOR:
+		var wanted: StringName = Lessons.to_wear().get(EquipmentScreen.ARMOR_KEY[slot], &"")
+		if wanted != &"":
+			fresh_rooms.level_menu.equipment._put(slot, wanted)
+	fresh_rooms.level_menu.back()
+	fresh_rooms.level_menu.close()
+	await seconds(0.4)
+	check(not Lessons.wearing() and game_state.has_flag(Lessons.WEAR), "всё надето — урок пройден")
 	check(game_state.armor_slots[&"body"] == &"armor_militia_leather" and game_state.armor_slots[&"hands"] == &"armor_militia_bracers"
 		and game_state.armor_slots[&"legs"] == &"armor_militia_boots" and game_state.item_count(&"throwing_knife") == 3
 		and game_state.hero_origin == &"militia" and game_state.has_flag(&"got_sword"),
@@ -52,6 +71,9 @@ func body() -> void:
 			and hero.model.is_hidden(&"skin_shins") and not hero.model.is_hidden(&"skin_hands"),
 			"на ополченце видны стёганка и сапоги, голени под голенищами спрятаны, кисти открыты")
 	game_state.apply_origin(HeroOrigin.by_id(&"villager"), hero.stats)
+	check(game_state.armor_slots[&"body"] == &"armor_village_clothes" and game_state.armor_slots[&"legs"] == &"" and not Lessons.wearing(),
+		"деревенский проснулся в рубахе")
+	game_state.take_gear(true)
 	check(hero.stats.age == 16 and hero.stats.points_in(PlayerStats.Param.VIGOR) == 0 and game_state.weapon_id == &""
 		and game_state.mastery_step(&"sword") == 0 and game_state.armor_slots[&"body"] == &"armor_village_clothes"
 		and game_state.armor_slots[&"legs"] == &"armor_village_trousers" and game_state.armor_slots[&"hands"] == &"",

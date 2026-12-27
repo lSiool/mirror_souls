@@ -45,6 +45,8 @@ const RINGS: Array[Slot] = [Slot.RING_1, Slot.RING_2]
 const CELL := 84
 ## Пусто в списке выбора.
 const NONE := &"-"
+## Плашка урока — от угла экрана ячеек.
+const LESSON_AT := Vector2(600, -74)
 
 var menu: LevelMenu
 var _player: Player
@@ -58,6 +60,7 @@ var _choosing := -1
 var _figure: HeroModel
 var _viewport: SubViewport
 var _holder: HeroFigure
+var _lesson: LessonCard
 
 
 func setup(owner_menu: LevelMenu) -> void:
@@ -65,7 +68,7 @@ func setup(owner_menu: LevelMenu) -> void:
 	add_theme_constant_override("separation", 40)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 14)
+	left.add_theme_constant_override("separation", 8)
 	left.custom_minimum_size.x = 560
 	add_child(left)
 	for row: Array in ROWS:
@@ -77,7 +80,12 @@ func setup(owner_menu: LevelMenu) -> void:
 		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		for slot: Slot in row[1]:
 			_cells[slot] = _cell(line, slot)
-	left.add_child(menu._spacer(8))
+	_lesson = LessonCard.new()
+	# Поверх экрана, справа от заголовка: в столбце она выдавила бы описание вещи за край.
+	_lesson.top_level = true
+	_lesson.visible = false
+	add_child(_lesson)
+	left.add_child(menu._spacer(2))
 	_name = menu._label(left, "", 32, LevelMenu.TEXT)
 	_name.add_theme_font_override("font", menu._serif_font)
 	_text = menu._label(left, "", 19, Color(0.83, 0.85, 0.87))
@@ -126,6 +134,7 @@ func _build_figure() -> void:
 	add_child(holder)
 	_viewport = holder.viewport
 	_holder = holder
+	set_process(false)
 	_figure = holder.model
 
 
@@ -140,13 +149,42 @@ func refresh(player: Player) -> void:
 		button.modulate = Color(1, 1, 1, 0.55) if ((slot in ARMOR or slot in RINGS) and empty) or locked else Color.WHITE
 		var count := button.get_node("Count") as Label
 		count.text = str(GameState.item_count(id)) if not empty and _counts(slot) else ""
+	_teach()
 	_dress_figure()
 	if _choosing >= 0:
 		_fill_list(_choosing)
 
 
 func focus_first() -> void:
-	(_cells[Slot.WEAPON_1] as Button).grab_focus()
+	var first := Slot.WEAPON_1
+	if Lessons.guiding():
+		for slot: Slot in ARMOR:
+			if Lessons.to_wear().has(ARMOR_KEY[slot]):
+				first = slot
+				break
+	(_cells[first] as Button).grab_focus()
+
+
+## Плашка держится за экран: в первый кадр он ещё не разложен.
+func _process(_delta: float) -> void:
+	_lesson.global_position = global_position + LESSON_AT
+
+
+## Урок «надень вещи» (§8.12): светятся ячейки, для которых в сумке лежит своя вещь, плашка ведёт по шагам.
+func _teach() -> void:
+	var left := Lessons.to_wear() if Lessons.guiding() else {}
+	for slot: Slot in ARMOR:
+		LessonCard.glow(_cells[slot], left.has(ARMOR_KEY[slot]))
+	_lesson.visible = Lessons.guiding()
+	set_process(_lesson.visible)
+	if not _lesson.visible:
+		return
+	if left.is_empty():
+		_lesson.say("Всё надето.   {pause} вернуться в игру")
+	elif list_open():
+		_lesson.say("{accept} надеть")
+	else:
+		_lesson.say("Ячейка светится — вещь в сумке.   {accept} выбрать")
 
 
 ## Открыт ли список выбора — «Назад» сперва закрывает его.
@@ -158,6 +196,7 @@ func close_list() -> void:
 	var slot := _choosing
 	_choosing = -1
 	_list_box.visible = false
+	_teach()
 	if slot >= 0:
 		(_cells[slot] as Button).grab_focus()
 
@@ -283,6 +322,9 @@ func _fill_list(slot: Slot) -> void:
 	_list_title.text = SLOT_NAMES[slot]
 	var now := _item_in(slot)
 	var first: Button
+	# Урок: сразу на вещи, которую надо надеть, а не на «Снять».
+	var wanted: Button
+	var lesson: StringName = Lessons.to_wear().get(ARMOR_KEY.get(slot, &""), &"") if Lessons.guiding() else &""
 	for id in _choices(slot):
 		var title := "Снять" if id == NONE else ("Обычные стрелы" if id == ItemCatalog.ARROW else ItemCatalog.display_name(id))
 		if id != NONE and (GameState.is_consumable(id) or GameState.is_arrow(id)):
@@ -297,8 +339,14 @@ func _fill_list(slot: Slot) -> void:
 		button.pressed.connect(_put.bind(slot, id))
 		if first == null:
 			first = button
+		if lesson != &"" and id == lesson:
+			wanted = button
+	if wanted:
+		LessonCard.glow(wanted, true)
+		first = wanted
 	if first:
 		first.grab_focus()
+	_teach()
 
 
 func _put(slot: Slot, id: StringName) -> void:

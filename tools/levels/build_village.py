@@ -73,7 +73,7 @@ class Scene:
         self.nodes, self.subs, self.used = [], [], set()
         self.meshes = 0
         self.ext = {"room": ("Script", "res://world/rooms/room.gd"), "door": ("Script", "res://world/common/room_door.gd"),
-                    "pickup": ("Script", "res://world/common/item_pickup.gd"), "ladder": ("Script", "res://world/common/ladder.gd"),
+                    "pickup": ("Script", "res://world/common/item_pickup.gd"), "origin_gear": ("Script", "res://world/common/origin_gear.gd"), "ladder": ("Script", "res://world/common/ladder.gd"),
                     "intro": ("Script", "res://world/rooms/hut_intro.gd"), "rat": ("PackedScene", "res://actors/enemies/rat.tscn"),
                     "bat": ("PackedScene", "res://actors/enemies/bat.tscn"), "smith": ("PackedScene", "res://actors/enemies/blacksmith.tscn"),
                     "shard": ("PackedScene", "res://world/checkpoints/mirror_shard.tscn"),
@@ -374,6 +374,8 @@ hut.marker("PlayerStart", (-5.7, 0.1, 0))
 hut.marker("FromStreet", (6.0, 0.1, 0))
 door(hut, "DoorToStreet", 7.0, 0, "village_street", "Spawns/FromHut", "Выйти наружу")
 hut.node("Intro", 'type="Node"', "Objects", ['script = ExtResource("intro")'])
+# Вещи героя у очага (§8.9): просыпается в рубахе, одежду и оружие берёт и надевает сам — у каждого происхождения свои.
+hut.node("Gear", 'type="Area3D"', "Objects", ["position = Vector3(-3.95, 0, 0)", 'script = ExtResource("origin_gear")'])
 
 # ---------------------------------------------------------------- Улица
 st = Scene("VillageStreet", "village_street", 64.0, 0.0,

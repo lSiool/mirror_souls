@@ -113,6 +113,7 @@ func _fake_slots(stats: PlayerStats) -> void:
 	for hero: Array in HEROES:
 		GameState.slot = hero[0]
 		GameState.apply_origin(HeroOrigin.by_id(hero[1]), stats)
+		GameState.take_gear(true)
 		GameState.weapon_id = hero[3]
 		GameState.play_seconds = hero[5]
 		GameState.echoes = hero[7]

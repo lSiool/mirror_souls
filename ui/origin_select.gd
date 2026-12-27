@@ -151,7 +151,7 @@ static func details(origin: HeroOrigin) -> Array[String]:
 	var worn: Array[String] = []
 	for slot: StringName in origin.armor:
 		worn.append(ItemCatalog.display_name(origin.armor[slot]))
-	lines.append("Надето: %s" % (", ".join(worn) if not worn.is_empty() else "ничего"))
+	lines.append("Одежда: %s" % (", ".join(worn) if not worn.is_empty() else "ничего"))
 	if not origin.items.is_empty():
 		var carried: Array[String] = []
 		for id: StringName in origin.items:

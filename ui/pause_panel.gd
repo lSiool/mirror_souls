@@ -24,6 +24,7 @@ var _tab_name: Label
 var _exit_box: VBoxContainer
 var _to_title: Button
 var _hint: Label
+var _lesson: LessonCard
 
 
 func setup(menu: LevelMenu) -> void:
@@ -63,6 +64,8 @@ func setup(menu: LevelMenu) -> void:
 	_to_title.pressed.connect(func() -> void: exit_to_title.emit())
 	var back := menu._menu_button(_exit_box, "Вернуться в игру", 22)
 	back.pressed.connect(func() -> void: resume.emit())
+	_lesson = LessonCard.new()
+	column.add_child(_lesson)
 	_hint = menu._label(column, "", 15, LevelMenu.MUTED)
 	Events.input_hints_changed.connect(_refresh_hint)
 	_refresh_hint()
@@ -71,6 +74,11 @@ func setup(menu: LevelMenu) -> void:
 func open(place: String) -> void:
 	_place.text = "Мир не ждёт · %s" % place
 	_exit_box.visible = false
+	# Урок «надень вещи» (§8.12): вкладка «Снаряжение» светится.
+	var teach := Lessons.guiding() and not Lessons.to_wear().is_empty()
+	LessonCard.glow(tabs[0], teach)
+	_lesson.visible = teach
+	_lesson.say("{accept} открыть «Снаряжение»" if teach else "")
 	tabs[0].grab_focus()
 	_show_name(TABS[0][1])
 

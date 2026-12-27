@@ -1,10 +1,12 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
 [ext_resource type="Script" path="res://world/common/room_door.gd" id="door"]
 
 [ext_resource type="Script" path="res://world/common/item_pickup.gd" id="pickup"]
+
+[ext_resource type="Script" path="res://world/common/origin_gear.gd" id="origin_gear"]
 
 [ext_resource type="Script" path="res://world/common/ladder.gd" id="ladder"]
 
@@ -380,3 +382,7 @@ open_prompt = "Выйти наружу"
 
 [node name="Intro" type="Node" parent="Objects"]
 script = ExtResource("intro")
+
+[node name="Gear" type="Area3D" parent="Objects"]
+position = Vector3(-3.95, 0, 0)
+script = ExtResource("origin_gear")
