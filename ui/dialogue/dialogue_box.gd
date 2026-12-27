@@ -4,7 +4,8 @@ extends CanvasLayer
 ## на нём имя и реплика по центру. Редкий выбор («да / нет») встаёт НАД репликой: её всегда видно целиком.
 ## Сам текст ведёт Dialogic 2 — здесь только его узлы (DialogicNode_*), собранные кодом, как остальной
 ## интерфейс игры. Открывает и закрывает разговор Story (talk — таймлайн, tell — реплики жителя).
-## Ввод: «взаимодействие» или Enter допечатывает и листает; варианты — стрелки / стик / крестовина и та же кнопка;
+## Всё появляется и гаснет плавно (автор, 2026-12-28): реплика — FadingText, ушедшее — след _fade_out().
+## Ввод: «взаимодействие» или Enter торопит появление и листает; варианты — стрелки / стик / крестовина и та же кнопка;
 ## «перекат», «пауза» или Esc — уйти, не дослушав. Подсказки нет, как в Souls (автор, 2026-12-27): нажал не то —
 ## под репликой на миг загорается нужная клавиша.
 
@@ -19,7 +20,7 @@ const SHADE_OVER := 170.0
 const KEY_TIME := 1.6
 
 var name_label: DialogicNode_NameLabel
-var text_label: DialogicNode_DialogText
+var text_label: FadingText
 var choices: Array[DialogicNode_ChoiceButton] = []
 
 var _root: Control
@@ -30,20 +31,26 @@ var _ask: Label
 var _list: BoxContainer
 var _key: Label
 var _key_tween: Tween
+## Следы ушедшего текста: узел уже занят новым или спрятан, а копия на его месте догорает.
+var _traces: Control
+var _shade_tween: Tween
+var _name_tween: Tween
+## Варианты, которые сейчас на экране, и последний под курсором.
+var _offered: Array[DialogicNode_ChoiceButton] = []
+var _picked: DialogicNode_ChoiceButton
 
 
 func _ready() -> void:
 	layer = 20
-	_root = Control.new()
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root)
 	_shade = TextureRect.new()
 	_shade.texture = _dusk()
 	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_shade)
+	add_child(_shade)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_shade.modulate.a = 0.0
+	_traces = _full_rect()
+	_root = _full_rect()
 	_column = VBoxContainer.new()
 	_column.add_theme_constant_override("separation", 8)
 	_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -51,7 +58,7 @@ func _ready() -> void:
 	_column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 18)
 	_column.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_column.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_column.resized.connect(func() -> void: _shade.offset_top = -_column.size.y - SHADE_OVER)
+	_column.resized.connect(_fit_shade)
 	_ask = _centred(MenuKit.label(_column, "", 23, MenuKit.EMBER))
 	# Пустой список места не занимает; прятать его нельзя: Dialogic не найдёт кнопок в скрытом родителе.
 	_list = BoxContainer.new()
@@ -67,17 +74,12 @@ func _ready() -> void:
 	name_label.add_theme_color_override("font_color", MenuKit.GOLD)
 	_shadowed(_centred(name_label))
 	_column.add_child(name_label)
-	text_label = DialogicNode_DialogText.new()
+	text_label = FadingText.new()
 	text_label.textbox_root = _root
 	text_label.alignment = DialogicNode_DialogText.Alignment.CENTER
 	text_label.fit_content = true
 	text_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	text_label.scroll_active = false
-	text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text_label.add_theme_font_override("normal_font", MenuKit.font())
-	text_label.add_theme_color_override("default_color", INK)
-	text_label.add_theme_constant_override("line_separation", 4)
-	_shadowed(text_label)
+	_line_look(text_label)
 	_column.add_child(text_label)
 	_key = MenuKit.key_cap(_column, "E")
 	_key.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -89,13 +91,116 @@ func _ready() -> void:
 	lit.shadow_size = 9
 	_key.modulate.a = 0.0
 	text_label.started_revealing_text.connect(_balance)
+	text_label.leaving.connect(_fade_line)
+	# Поторопили: прежнее уже не нужно.
+	text_label.finished_revealing_text.connect(_clear_traces)
+	Dialogic.Text.speaker_updated.connect(_on_speaker)
 	Dialogic.Choices.question_shown.connect(_on_question)
 	Dialogic.Choices.choice_selected.connect(func(_info: Dictionary) -> void: _end_question())
 	Events.input_hints_changed.connect(_fit_text)
 	_fit_text()
 	_end_question()
 	_root.hide()
+	_root.visibility_changed.connect(_on_shown)
 
+
+func _full_rect() -> Control:
+	var made := Control.new()
+	made.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(made)
+	return made
+
+
+# --- Появление и исчезание -------------------------------------------------
+
+## Разговор начался — затемнение и имя проступают; кончился — всё гаснет, а герой уже свободен.
+func _on_shown() -> void:
+	var open := _root.visible
+	if _shade_tween:
+		_shade_tween.kill()
+	_shade_tween = create_tween()
+	_shade_tween.tween_property(_shade, "modulate:a", 1.0 if open else 0.0, FadingText.APPEAR)
+	if open:
+		_clear_traces()
+		_appear_name(0.0)
+		return
+	_fade_label(name_label, MenuKit.GOLD)
+	_fade_line()
+	text_label.text = ""
+
+
+## Заговорил другой: прежнее имя гаснет вместе с репликой. Сигнал приходит до смены имени на плашке.
+func _on_speaker(_who: DialogicCharacter) -> void:
+	if is_open():
+		_fade_label(name_label, MenuKit.GOLD)
+		_appear_name(FadingText.LEAVE)
+
+
+func _appear_name(wait: float) -> void:
+	if _name_tween:
+		_name_tween.kill()
+	name_label.modulate.a = 0.0
+	_name_tween = create_tween()
+	_name_tween.tween_property(name_label, "modulate:a", 1.0, FadingText.APPEAR).set_delay(wait)
+
+
+## Затемнение подстраивается под высоту текста; пока оно на экране — плавно.
+func _fit_shade() -> void:
+	var top := -_column.size.y - SHADE_OVER
+	if _shade.modulate.a < 0.05:
+		_shade.offset_top = top
+	else:
+		create_tween().tween_property(_shade, "offset_top", top, FadingText.LEAVE)
+
+
+func _fade_line() -> void:
+	var trace := RichTextLabel.new()
+	trace.bbcode_enabled = true
+	_line_look(trace)
+	trace.add_theme_font_size_override("normal_font_size", text_label.get_theme_font_size("normal_font_size"))
+	trace.text = text_label.text
+	_fade_out(trace, text_label, text_label.modulate.a)
+
+
+## Имя, вопрос или вариант ответа — копией с тем же шрифтом и на том же месте.
+func _fade_label(source: Control, color: Color, alpha := 1.0) -> Label:
+	var trace := _centred(MenuKit.label(_traces, source.get("text"), source.get_theme_font_size("font_size"), color))
+	trace.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_shadowed(trace)
+	_fade_out(trace, source, source.modulate.a * alpha)
+	return trace
+
+
+func _fade_out(trace: Control, source: Control, alpha: float) -> void:
+	if trace.get_parent() == null:
+		_traces.add_child(trace)
+	trace.position = source.global_position
+	trace.size = source.size
+	trace.modulate.a = alpha
+	var tween := trace.create_tween()
+	tween.tween_property(trace, "modulate:a", 0.0, FadingText.LEAVE)
+	tween.tween_callback(trace.queue_free)
+
+
+func _clear_traces() -> void:
+	for trace in _traces.get_children():
+		trace.queue_free()
+
+
+## Вариант ответа показался или спрятан (сам или вместе с разговором).
+func _on_offer(button: DialogicNode_ChoiceButton) -> void:
+	if button.is_visible_in_tree():
+		if button not in _offered:
+			_offered.append(button)
+	elif button in _offered:
+		_offered.erase(button)
+		var trace := _fade_label(button, MenuKit.LIT if button == _picked else MenuKit.INK, _list.modulate.a)
+		if button == _picked:
+			_lay_strip(trace)
+
+
+# --- Текст -----------------------------------------------------------------
 
 ## Реплика жителя — на страницы: не длиннее PAGE букв, целыми предложениями; «\n» в тексте — всегда новая страница.
 static func pages(text: String) -> PackedStringArray:
@@ -215,6 +320,8 @@ func _on_question(info: Dictionary) -> void:
 
 
 func _end_question() -> void:
+	if _ask.is_visible_in_tree():
+		_fade_label(_ask, MenuKit.EMBER)
 	_ask.text = ""
 	_ask.hide()
 
@@ -267,13 +374,31 @@ func _choice() -> DialogicNode_ChoiceButton:
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	_list.add_child(button)
-	var strip := MenuKit.strip(button)
+	var strip := _lay_strip(button)
+	strip.hide()
+	button.focus_entered.connect(func() -> void:
+		strip.show()
+		_picked = button)
+	button.focus_exited.connect(strip.hide)
+	button.visibility_changed.connect(_on_offer.bind(button))
+	return button
+
+
+func _lay_strip(under: Control) -> Control:
+	var strip := MenuKit.strip(under)
 	strip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	strip.show_behind_parent = true
-	strip.hide()
-	button.focus_entered.connect(strip.show)
-	button.focus_exited.connect(strip.hide)
-	return button
+	return strip
+
+
+## Вид реплики — общий у самой строки и её следа.
+func _line_look(label: RichTextLabel) -> void:
+	label.scroll_active = false
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("normal_font", MenuKit.font())
+	label.add_theme_color_override("default_color", INK)
+	label.add_theme_constant_override("line_separation", 4)
+	_shadowed(label)
 
 
 func _centred(label: Label) -> Label:

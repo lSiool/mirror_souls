@@ -59,7 +59,7 @@ func dialogue() -> void:
 	await seconds(0.4)
 	release("move_right")
 	check(absf(player.global_position.x - x) < 0.05, "герой в диалоге не ходит")
-	# Варианты появляются сами, когда реплика допечатана.
+	# Варианты появляются сами, когда реплика проявилась.
 	await until_state(DialogicGameHandler.States.AWAITING_CHOICE)
 	await seconds(0.4)
 	check(Dialogic.current_state == DialogicGameHandler.States.AWAITING_CHOICE, "показан выбор")
@@ -71,11 +71,11 @@ func dialogue() -> void:
 	await key(&"move_up")
 	check(Story.box.choices[0].has_focus(), "вверх — снова первый")
 	await key(&"interact")
-	await seconds(0.5)
+	await settle()
 	check(GameState.has_flag(&"test_talk_asked"), "выбор поставил флаг мира")
 	check(Story.box.text_label.get_parsed_text().begins_with("Дорога одна"), "ответ на выбор")
 	await key(&"interact")
-	await seconds(0.5)
+	await settle()
 	check(Story.box.text_label.get_parsed_text().begins_with("Ступай"), "ветка по флагу GameState")
 	await key(&"interact")
 	for i in 60:
@@ -92,17 +92,17 @@ func dialogue() -> void:
 	print("-- Ключевой выбор")
 	Story.talk(&"test_talk")
 	await seconds(0.6)
-	# Варианты появляются сами, когда реплика допечатана.
+	# Варианты появляются сами, когда реплика проявилась.
 	await until_state(DialogicGameHandler.States.AWAITING_CHOICE)
 	await seconds(0.4)
 	Dialogic.Choices.select_choice(2)
-	await seconds(0.6)
+	await settle()
 	if Story.busy:
 		await key(&"interact")
-		await seconds(0.5)
+		await settle()
 	if Story.busy:
 		await key(&"interact")
-		await seconds(0.5)
+		await settle()
 	check(not Story.busy, "второй проход кончился")
 	check(Story.chose(&"test_talk", &"left"), "выбор записан флагом choice_test_talk_left")
 	check(GameState.has_flag(&"choice_test_talk_left"), "это обычный флаг GameState")
@@ -347,7 +347,7 @@ func hut_intro() -> void:
 	await setup()
 
 
-## Реплика допечатана и ждёт кнопки (или показан выбор) — можно жать дальше.
+## Реплика проявилась и ждёт кнопки (или показан выбор) — можно жать дальше.
 func settle() -> void:
 	await seconds(0.9)
 

@@ -45,6 +45,8 @@ var _heard := true
 ## Камера подошла к говорящим; номер подхода — чтобы запоздалый отход не сорвал новый разговор.
 var _close := false
 var _close_id := 0
+## Героя остановили или отпустили — номер раза: запоздалая подсказка не зажжётся поверх нового разговора.
+var _hold_id := 0
 var shop_menu: ShopMenu
 
 
@@ -353,8 +355,13 @@ func _hold_hero(on: bool) -> void:
 			hero.health.damaged.connect(_on_hero_hurt)
 		elif not on and hero.health.damaged.is_connected(_on_hero_hurt):
 			hero.health.damaged.disconnect(_on_hero_hurt)
-	# Подсказка «[E] Поговорить» под окном диалога или лавки не нужна.
-	Events.prompt_hidden.emit(on)
+	# Подсказка «[E] Поговорить» под окном диалога или лавки не нужна, а после — ждёт, пока реплика погаснет.
+	_hold_id += 1
+	var mine := _hold_id
+	if not on:
+		await get_tree().create_timer(REPEAT_GUARD).timeout
+	if mine == _hold_id:
+		Events.prompt_hidden.emit(on)
 
 
 func _hero() -> Player:
