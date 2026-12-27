@@ -93,6 +93,8 @@ TONGS_DOWN = (23, 42)                           # клещи опускаютс�
 RISE = 8                                        # кадров на плавный отрыв предмета
 HOLD = {'Sword': -120}                          # хват лежащего меча, принятый автором: поворот кисти вокруг рукояти от рабочего, град.
 WAY = 18                                        # кадров на подход к мечу
+ELBOW_BACK = 22                                 # кадров, за которые локоть после подъёма меча возвращается туда, где он в ролике
+ELBOW_LOW = 0.08                                # м ниже плеча: выше локоть с мечом не поднимается — взлетал к лицу, кожа плеча растягивалась (автор, 2026-12-27)
 TURN_BACK = 16                                  # кадров на проворот рукояти к рабочему хвату
 
 # --- кадр «до»: где лежит инструмент, пальцы
@@ -417,10 +419,25 @@ for name, (side, grab, lift) in PLAN['grab'].items():
         """Локоть вокруг линии плечо — кисть: у почти прямой руки по ролику его не видно."""
         res = known_elbow.copy()
         for k in range(T):
-            w = ease(float(np.clip((k - grab + 12) / 12, 0, 1))) * (1 - ease(float(np.clip((k - lift - 2) / 16, 0, 1))))
+            w = ease(float(np.clip((k - grab + 12) / 12, 0, 1))) * (1 - ease(float(np.clip((k - lift - 2) / ELBOW_BACK, 0, 1))))
             line = Vector(place[side][k]) - links[side][k][0]
             res[k] = np.array(Quaternion(line.normalized(), x * w) @ Vector(res[k]))
+            if name == 'Sword' and k > lift:
+                res[k] = np.array(lower(Vector(res[k]), line, *links[side][k][1:]))
+        if name == 'Sword':
+            res[lift + 1:] = smooth(res, 2.5)[lift + 1:]
         return res
+
+    def lower(out, line, l1, l2):
+        """Повернуть локоть вокруг линии плечо — кисть на столько, чтобы он был ниже плеча."""
+        n, along = min(line.length, (l1 + l2) * 0.985), line.normalized()
+        u = (l1 * l1 - l2 * l2 + n * n) / (2 * n)
+
+        def rise(b):
+            q = Quaternion(along, b) @ out
+            return (along * u + (q - q.project(line)).normalized() * math.sqrt(max(l1 * l1 - u * u, 0))).z
+
+        return Quaternion(along, min(np.radians(np.arange(-180, 181, 3)), key=lambda b: abs(b) + 30 * max(rise(b) + ELBOW_LOW, 0))) @ out
 
     known_elbow, tries = elbow[side].copy(), []
     for x in np.radians(np.arange(-180, 180, 30) if name == 'Sword' else [0]):
