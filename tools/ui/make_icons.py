@@ -191,6 +191,13 @@ MENU = {
     "slot_locked": ("#121315", f'<rect x="22" y="30" width="20" height="16" rx="2" {DIM}/><path d="M26 30 V 24 Q 26 18 32 18 Q 38 18 38 24 V 30" {DIM}/>'),
 }
 
+# Страница мастера в окне торговца (§8.12): кузнец — наковальня и молот, травница — ступка. Без рамки, цвет даёт вкладка.
+WHITE = 'fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"'
+CRAFTS = {
+    "craft_smith": f'<path d="M12 30 H 50 Q 49 38 39 39 L 37 45 H 44 V 52 H 20 V 45 H 27 L 25 39 Q 15 38 12 30 Z" {WHITE}/><path d="M24 12 H 38 V 20 H 24 Z M38 16 H 54" {WHITE}/>',
+    "craft_herbs": f'<path d="M14 30 H 50 Q 49 46 39 49 V 53 H 25 V 49 Q 15 46 14 30 Z" {WHITE}/><path d="M32 30 L 46 9" {WHITE}/><path d="M24 24 Q 16 20 18 10 Q 27 12 26 24" {WHITE}/>',
+}
+
 
 def icon(fill, art):
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
@@ -341,7 +348,7 @@ def main():
     HUD.mkdir(parents=True, exist_ok=True)
     for name, (fill, art) in {**ITEMS, **FACETS, **MENU}.items():
         (ICONS / f"{name}.svg").write_text(icon(fill, art), encoding="utf-8")
-    for name, art in CONSUMABLES.items():
+    for name, art in {**CONSUMABLES, **CRAFTS}.items():
         (ICONS / f"{name}.svg").write_text(loose(art), encoding="utf-8")
     files = {"medallion": MEDALLION, "badge": BADGE, "flask": FLASK_BIG, "bar_long": bar(620, 34, 70),
              "bar_short": bar(470, 26, 54), "popup_frame": POPUP, "divider": DIVIDER, "mark": MARK, "mark_empty": MARK_EMPTY,
@@ -351,7 +358,7 @@ def main():
              "section": SECTION, "finisher_mark": FINISHER_MARK}
     for name, text in files.items():
         (HUD / f"{name}.svg").write_text(text, encoding="utf-8")
-    print("icons:", len(ITEMS) + len(FACETS) + len(MENU) + len(CONSUMABLES), "hud:", len(files))
+    print("icons:", len(ITEMS) + len(FACETS) + len(MENU) + len(CONSUMABLES) + len(CRAFTS), "hud:", len(files))
 
 
 if __name__ == "__main__":

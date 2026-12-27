@@ -1,17 +1,19 @@
 class_name Shop
-## Правила лавки (§8.3, §8.6): что сейчас на прилавке и что происходит при покупке. Без интерфейса —
-## окно (ui/shop_menu.gd) и тесты зовут одно и то же.
-## Предложение — словарь: kind (BUY / FORGE / LEFTOVER), item, title, note, price, count,
-## locked (почему нельзя; пусто — можно), recipe (для ковки).
+## Правила лавки (§8.3, §8.6): что сейчас на прилавке, что мастер делает по чертежам и что происходит при
+## покупке. Без интерфейса — окно (ui/shop_menu.gd) и тесты зовут одно и то же.
+## Товар (offers) — словарь: kind (BUY / LEFTOVER), item, title, note, price, count, locked (почему нельзя;
+## пусто — можно). Работа мастера (works) — то же без kind и с state (State) и recipe (RecipeData).
 
-enum Kind { BUY, FORGE, LEFTOVER }
+enum Kind { BUY, LEFTOVER }
+## Чертёж: нет у героя, лежит в сумке (подсвечен), уже использован (остался у мастера, погас).
+enum State { MISSING, READY, USED }
 
-const SECTION_NAMES := {Kind.BUY: "Товары", Kind.FORGE: "Ковка", Kind.LEFTOVER: "Подобрано на пожарище"}
+const SECTION_NAMES := {Kind.BUY: "Товары", Kind.LEFTOVER: "Подобрано на пожарище"}
 const BOUGHT_FLAG := "bought_%s_%s"
 const FORGED_FLAG := "forged_%s"
 
 
-## Всё, что лавка предлагает герою сейчас, по разделам: товары, ковка, упущенное.
+## Всё, что лежит на прилавке сейчас, по разделам: товары, упущенное.
 static func offers(shop: ShopData) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	var stage := GameState.village_stage()
@@ -33,21 +35,6 @@ static func offers(shop: ShopData) -> Array[Dictionary]:
 		list.append({"kind": Kind.BUY, "item": item, "title": ItemCatalog.display_name(item),
 			"note": ItemCatalog.description(item), "price": price, "count": 1, "locked": locked,
 			"once": good.get("once", false)})
-	for recipe_id in shop.recipes:
-		var recipe := RecipeData.by_id(recipe_id)
-		if recipe == null or GameState.item_count(recipe.recipe_item) <= 0 or GameState.item_count(recipe.weapon) > 0:
-			continue
-		var locked := ""
-		var lacking := _lacking(recipe)
-		if stage < shop.forge_stage:
-			locked = "кузня ещё не отстроена"
-		elif lacking != "":
-			locked = "нужно: " + lacking
-		elif GameState.echoes < recipe.price:
-			locked = "не хватает отзвуков"
-		list.append({"kind": Kind.FORGE, "item": recipe.weapon, "title": "Выковать: " + ItemCatalog.display_name(recipe.weapon),
-			"note": _materials_text(recipe) + ItemCatalog.description(recipe.weapon), "price": recipe.price, "count": 1,
-			"locked": locked, "recipe": recipe})
 	if shop.leftovers:
 		for item: StringName in GameState.run_leftovers:
 			var count: int = GameState.run_leftovers[item]
@@ -57,7 +44,56 @@ static func offers(shop: ShopData) -> Array[Dictionary]:
 	return list
 
 
-## Купить или выковать. false — нельзя (ничего не списано).
+## Всё, что мастер умеет по чертежам и рецептам, — и чего у героя нет: такое без имени.
+static func works(shop: ShopData) -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	var words: Dictionary = ShopData.CRAFTS[shop.craft]
+	for recipe_id in shop.recipes:
+		var recipe := RecipeData.by_id(recipe_id)
+		if recipe == null:
+			continue
+		var state := state_of(recipe)
+		var locked := ""
+		var lacking := _lacking(recipe)
+		if state == State.MISSING:
+			locked = words.none
+		elif state == State.USED:
+			locked = words.done
+		elif GameState.village_stage() < shop.forge_stage:
+			locked = words.closed
+		elif lacking != "":
+			locked = "нужно: " + lacking
+		elif GameState.echoes < recipe.price:
+			locked = "не хватает отзвуков"
+		list.append({"recipe": recipe, "state": state, "item": recipe.result, "count": recipe.count, "price": recipe.price,
+			"title": words.missing if state == State.MISSING else ItemCatalog.display_name(recipe.result),
+			"note": "" if state == State.MISSING else ItemCatalog.description(recipe.result), "locked": locked})
+	return list
+
+
+static func state_of(recipe: RecipeData) -> State:
+	if recipe.once and GameState.has_flag(StringName(FORGED_FLAG % recipe.id)):
+		return State.USED
+	return State.READY if GameState.item_count(recipe.recipe_item) > 0 else State.MISSING
+
+
+## Сделать по чертежу. Одноразовый чертёж остаётся у мастера. false — нельзя (ничего не списано).
+static func make(work: Dictionary) -> bool:
+	var recipe: RecipeData = work.recipe
+	if work.locked != "" or GameState.echoes < recipe.price:
+		return false
+	for material: StringName in recipe.materials:
+		for i in int(recipe.materials[material]):
+			GameState.take_item(material)
+	GameState.add_echoes(-recipe.price)
+	if recipe.once:
+		GameState.take_item(recipe.recipe_item)
+	GameState.set_flag(StringName(FORGED_FLAG % recipe.id))
+	give(recipe.result, recipe.count)
+	return true
+
+
+## Купить. false — нельзя (ничего не списано).
 static func buy(shop: ShopData, offer: Dictionary) -> bool:
 	if offer.get("locked", "") != "" or GameState.echoes < int(offer.price):
 		return false
@@ -66,29 +102,19 @@ static func buy(shop: ShopData, offer: Dictionary) -> bool:
 		Kind.LEFTOVER:
 			if not GameState.buy_leftover(item):
 				return false
-		Kind.FORGE:
-			var recipe: RecipeData = offer.recipe
-			for material: StringName in recipe.materials:
-				for i in int(recipe.materials[material]):
-					GameState.take_item(material)
-			GameState.add_echoes(-recipe.price)
-			GameState.own_weapon(item)
-			GameState.set_flag(StringName(FORGED_FLAG % recipe.id))
 		_:
 			GameState.add_echoes(-int(offer.price))
 			give(item)
 			if offer.get("once", false):
 				GameState.set_flag(_bought(shop, item))
-	# О предмете окно находки уже сказал GameState.add_item, об оружии — некому.
-	if GameState.WEAPONS.has(item):
-		Events.item_found.emit(item)
 	return true
 
 
-## Вещь герою: оружие — в арсенал, остальное — в предметы.
+## Вещь герою: оружие — в сумку (об этом окно находки говорит здесь), остальное — в предметы.
 static func give(item: StringName, count := 1) -> void:
 	if GameState.WEAPONS.has(item):
 		GameState.own_weapon(item)
+		Events.item_found.emit(item)
 	else:
 		GameState.add_item(item, count)
 
@@ -104,12 +130,3 @@ static func _lacking(recipe: RecipeData) -> String:
 		if GameState.item_count(material) < need:
 			parts.append("%s ×%d" % [ItemCatalog.display_name(material), need])
 	return ", ".join(parts)
-
-
-static func _materials_text(recipe: RecipeData) -> String:
-	if recipe.materials.is_empty():
-		return ""
-	var parts := PackedStringArray()
-	for material: StringName in recipe.materials:
-		parts.append("%s ×%d" % [ItemCatalog.display_name(material), int(recipe.materials[material])])
-	return "Материалы: %s. " % ", ".join(parts)

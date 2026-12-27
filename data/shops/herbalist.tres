@@ -6,4 +6,5 @@
 script = ExtResource("1_shop")
 id = &"herbalist"
 title = "Короб травницы"
+craft = &"herbs"
 goods = Array[Dictionary]([{"item": &"fire_flask", "need_stage": 2}, {"item": &"poison_flask", "need_stage": 2}, {"item": &"holy_flask", "need_stage": 2}, {"item": &"tar_flask", "need_stage": 2}])

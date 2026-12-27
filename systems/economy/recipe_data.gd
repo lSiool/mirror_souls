@@ -1,17 +1,20 @@
 class_name RecipeData
 extends Resource
-## Рецепт уникального оружия (§8.6): выпадает с босса предметом, куёт кузнец хаба за отзвуки и
-## материалы. Ресурсы — data/recipes/<id>.tres; где куют — ShopData.recipes.
+## Чертёж оружия или доспеха (кузнец) или рецепт зелья (травница) — §8.6. Лежит предметом у героя: с босса
+## или из находки; делают у прилавка за отзвуки и материалы. Ресурсы — data/recipes/<id>.tres; где делают — ShopData.recipes.
 
 const DIR := "res://data/recipes/%s.tres"
 
 @export var id: StringName
-## Предмет-рецепт в инвентаре героя (ItemCatalog, раздел «Рецепты»).
+## Предмет-чертёж в сумке героя (ItemCatalog, раздел «Чертежи и рецепты»).
 @export var recipe_item: StringName
-## Что выкуют (id оружия из GameState.WEAPONS).
-@export var weapon: StringName
+## Что получится: оружие (GameState.WEAPONS) или предмет (ItemCatalog) и сколько штук.
+@export var result: StringName
+@export var count := 1
+## Одноразовый: сделали — ушёл из сумки героя и остался у мастера, второй раз по нему не делают.
+@export var once := true
 @export var price := 1000
-## Материалы: предмет → сколько (списываются при ковке).
+## Материалы: предмет → сколько (списываются при работе).
 @export var materials: Dictionary = {}
 
 

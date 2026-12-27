@@ -6,5 +6,5 @@
 script = ExtResource("1_recipe")
 id = &"heavy_hammer"
 recipe_item = &"recipe_heavy_hammer"
-weapon = &"hammer"
+result = &"hammer"
 price = 1000

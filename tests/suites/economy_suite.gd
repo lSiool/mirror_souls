@@ -25,6 +25,13 @@ func offer_of(shop: ShopData, item: StringName, kind := Shop.Kind.BUY) -> Dictio
 	return {}
 
 
+func work_of(shop: ShopData, item: StringName) -> Dictionary:
+	for work in Shop.works(shop):
+		if work.item == item:
+			return work
+	return {}
+
+
 func body() -> void:
 	rules()
 	forging()
@@ -70,32 +77,37 @@ func rules() -> void:
 
 
 func forging() -> void:
-	print("-- Ковка по рецепту")
+	print("-- Ковка по чертежу")
 	var shop := ShopData.by_id(&"test_shop")
 	var weapon := load("res://data/weapons/hammer.tres") as WeaponData
 	check(weapon != null and weapon.id == &"hammer" and weapon.type == &"hammer" and weapon.two_handed, "тяжёлый молот — оружие типа «молот»")
 	check(GameState.WEAPONS.has(&"hammer") and ItemCatalog.display_name(&"hammer") == "Тяжёлый молот", "молот в списках игры")
 	var recipe := RecipeData.by_id(&"heavy_hammer")
-	check(recipe != null and recipe.weapon == &"hammer" and recipe.price == 1000, "рецепт грузится")
-	check(offer_of(shop, &"hammer", Shop.Kind.FORGE).is_empty(), "без рецепта ковки на прилавке нет")
+	check(recipe != null and recipe.result == &"hammer" and recipe.price == 1000 and recipe.once, "чертёж грузится, он одноразовый")
+	GameState.village_fund = GameState.VILLAGE_STAGES[0]
+	GameState.echoes = 1200
+	var forge := work_of(shop, &"hammer")
+	check(forge.state == Shop.State.MISSING and forge.title == "Неизвестный чертёж" and not Shop.make(forge), "чертежа нет — в списке без имени, не куётся")
 	GameState.add_item(&"recipe_heavy_hammer")
-	var forge := offer_of(shop, &"hammer", Shop.Kind.FORGE)
-	check(not forge.is_empty() and forge.locked != "", "рецепт есть, кузня не отстроена — закрыто")
+	GameState.village_fund = 0
+	forge = work_of(shop, &"hammer")
+	check(forge.state == Shop.State.READY and not Shop.make(forge), "чертёж есть, кузня не отстроена — закрыто")
 	GameState.village_fund = GameState.VILLAGE_STAGES[0]
 	GameState.echoes = 400
-	forge = offer_of(shop, &"hammer", Shop.Kind.FORGE)
-	check(forge.locked != "" and not Shop.buy(shop, forge), "не хватает отзвуков — не куёт")
+	check(not Shop.make(work_of(shop, &"hammer")) and GameState.item_count(&"recipe_heavy_hammer") == 1, "не хватает отзвуков — не куёт, чертёж цел")
 	GameState.echoes = 1200
-	forge = offer_of(shop, &"hammer", Shop.Kind.FORGE)
-	check(forge.locked == "" and Shop.buy(shop, forge), "кузнец куёт")
+	check(Shop.make(work_of(shop, &"hammer")), "кузнец куёт")
 	check(GameState.owned_weapons().has(&"hammer") and GameState.echoes == 200 and GameState.has_flag(&"forged_heavy_hammer"),
 		"молот в арсенале, 1000 отзвуков списано")
-	check(offer_of(shop, &"hammer", Shop.Kind.FORGE).is_empty(), "второй раз не куётся")
+	GameState.echoes = 5000
+	forge = work_of(shop, &"hammer")
+	check(GameState.item_count(&"recipe_heavy_hammer") == 0 and forge.state == Shop.State.USED and not Shop.make(forge),
+		"чертёж ушёл из сумки и остался у кузнеца погасшим, второй раз не куётся")
 	# Материалы рецепта.
 	var costly := RecipeData.new()
 	costly.id = &"test_costly"
 	costly.recipe_item = &"recipe_heavy_hammer"
-	costly.weapon = &"greatsword"
+	costly.result = &"greatsword"
 	costly.price = 10
 	costly.materials = {&"tempered_glass": 2}
 	GameState.items[&"tempered_glass"] = 1
@@ -149,7 +161,7 @@ func menu() -> void:
 	var shop := Story.shop_menu
 	check(Story.busy and shop != null and shop.is_open and shop.shop.id == &"smith", "«взаимодействие» у прилавка открывает лавку")
 	check(player.in_menu, "герой у прилавка не действует")
-	check(shop.offers.size() == 4 and shop.offers[0].item == &"throwing_knife" and shop.offers[3].item == &"shield_hoplon",
+	check(shop.page == ShopMenu.Page.GOODS and shop.offers.size() == 4 and shop.offers[0].item == &"throwing_knife" and shop.offers[3].item == &"shield_hoplon",
 		"четыре товара, последний — гоплон (%d)" % shop.offers.size())
 	await key(&"pause")
 	check(shop.is_open == false, "«пауза» закрывает лавку, а не открывает меню")
@@ -169,6 +181,10 @@ func menu() -> void:
 	await key(&"move_up")
 	check(shop._at == shop.offers.size() - 1, "вверх с первой строки — на последнюю")
 	check(not shop.buy(7), "строки с таким номером нет")
+	await key(&"move_right")
+	check(shop.page == ShopMenu.Page.WORKS and shop.offers.size() == 1 and shop.offers[0].state == Shop.State.MISSING, "вторая страница — чертежи")
+	await key(&"interact")
+	check(GameState.item_count(&"hammer") == 0 and GameState.echoes == 55, "без чертежа кнопка ничего не делает")
 	await key(&"roll")
 	await seconds(0.5)
 	check(not shop.is_open and not Story.busy, "«перекат» закрывает лавку")

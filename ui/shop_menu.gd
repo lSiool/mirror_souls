@@ -1,30 +1,41 @@
 class_name ShopMenu
 extends CanvasLayer
-## Окно лавки (§8.3, §8.12): список по разделам (товары, ковка, упущенное), справа — что это и
-## сколько у героя, внизу — отзвуки. Оформление — как меню осколка. Открывает Story.shop().
-## Ввод: вверх / вниз — строка, «взаимодействие» или Enter — купить, «пауза», «перекат» или Esc — уйти.
+## Окно торговца (§8.3, §8.12) в той же кованой раме, что настройки. Две страницы: «Товары» и работа мастера —
+## «Чертежи» у кузнеца, «Рецепты» у травницы (ShopData.craft); вторая есть, только если у него есть что делать.
+## Слева список, справа — что это, чего стоит и что нужно. Чертёж в сумке героя подсвечен; использованный
+## остаётся в списке мастера погасшим; чего у героя нет — без имени. Правила — Shop, открывает Story.shop().
+## Ввод: вверх / вниз — строка, «взаимодействие» — взять или сделать, Tab / RB (и влево / вправо) — страница,
+## «пауза», «перекат» или Esc — уйти.
 
 signal closed
 
-const TEXT := Color(0.93, 0.94, 0.95)
-const MUTED := Color(0.6, 0.63, 0.67)
-const ACCENT := Color(0.72, 0.86, 1.0)
-const BRONZE := Color(0.79, 0.73, 0.61)
+enum Page { GOODS, WORKS }
+
+const LIST := Rect2(228, 272, 660, 424)
+const ABOUT := Rect2(930, 278, 440, 418)
+const TAB_X := 548.0
+const TAB_STEP := 262.0
+const TAB_WIDTH := 240.0
 const WARN := Color(0.88, 0.47, 0.42)
-const VEIL := Color(0.02, 0.025, 0.035, 0.78)
-const PANEL := Color(0.05, 0.055, 0.07, 0.94)
-const EDGE := Color(0.42, 0.36, 0.28)
 
 var shop: ShopData
-## Предложения на экране, по порядку строк.
+## Что на открытой странице, по порядку строк: товары (Shop.offers) или работы (Shop.works).
 var offers: Array[Dictionary] = []
+var page := Page.GOODS
 var is_open := false
 
 var _root: Control
 var _title: Label
+var _tabs: Array[Button] = []
+var _tab_line: TextureRect
+var _tab_key: Label
+## Значок мастера у второй вкладки: наковальня, ступка.
+var _craft: TextureRect
+var _scroll: ScrollContainer
 var _list: VBoxContainer
-var _note: Label
+var _about: VBoxContainer
 var _purse: Label
+var _hints: HBoxContainer
 var _rows: Array[Button] = []
 var _at := 0
 
@@ -35,55 +46,52 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
-	var veil := ColorRect.new()
-	veil.color = VEIL
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(veil)
-	var frame := PanelContainer.new()
-	frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	frame.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	frame.grow_vertical = Control.GROW_DIRECTION_BOTH
-	frame.custom_minimum_size = Vector2(980, 560)
-	frame.add_theme_stylebox_override("panel", _box(PANEL, EDGE, 22))
-	_root.add_child(frame)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	frame.add_child(column)
-	_title = _label("", 30, BRONZE)
-	column.add_child(_title)
-	var split := HBoxContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_theme_constant_override("separation", 24)
-	column.add_child(split)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(560, 400)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	split.add_child(scroll)
+	MenuKit.frame(_root)
+	_title = MenuKit.label(_root, "", 46, Color(0.86, 0.82, 0.74))
+	_title.position = Vector2(400, 88)
+	_title.size = Vector2(800, 60)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tab_line = MenuKit.image(_root, "tabline", Vector2.ZERO, Vector2(230, 34))
+	_tab_key = MenuKit.key_cap(_root, "")
+	_tab_key.position = Vector2(TAB_X - 40.0, 215)
+	for i in Page.size():
+		_tabs.append(_tab(i))
+	_craft = TextureRect.new()
+	_craft.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_craft.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_craft.position.y = 212
+	_craft.size = Vector2(34, 34)
+	_root.add_child(_craft)
+	_scroll = ScrollContainer.new()
+	_scroll.position = LIST.position
+	_scroll.size = LIST.size
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_root.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 4)
-	scroll.add_child(_list)
-	_note = _label("", 20, TEXT)
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size = Vector2(340, 0)
-	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_note.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	split.add_child(_note)
-	var foot := HBoxContainer.new()
-	column.add_child(foot)
-	_purse = _label("", 22, ACCENT)
-	_purse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot.add_child(_purse)
-	foot.add_child(_label("Взаимодействие — взять · Перекат — уйти", 18, MUTED))
+	_list.add_theme_constant_override("separation", 2)
+	_scroll.add_child(_list)
+	_about = VBoxContainer.new()
+	_about.position = ABOUT.position
+	_about.size = ABOUT.size
+	_about.add_theme_constant_override("separation", 10)
+	_root.add_child(_about)
+	_purse = MenuKit.frame_note(_root)
+	_hints = MenuKit.frame_hints(_root)
+	Events.input_hints_changed.connect(_refresh_hints)
 	_root.hide()
 
 
 func open(data: ShopData) -> void:
 	shop = data
 	is_open = true
-	_at = 0
 	_title.text = shop.title
-	_refresh()
+	_tabs[Page.WORKS].text = ShopData.CRAFTS[shop.craft].page
+	_craft.texture = load("res://assets/ui/icons/craft_%s.svg" % shop.craft)
+	_craft.position.x = _tabs[Page.WORKS].position.x + TAB_WIDTH * 0.5 - _tabs[Page.WORKS].get_minimum_size().x * 0.5 - 40.0
+	for tab: CanvasItem in _tabs + [_tab_line, _tab_key, _craft]:
+		tab.visible = has_works()
+	show_page(Page.GOODS)
 	_root.show()
 
 
@@ -95,9 +103,27 @@ func close() -> void:
 	closed.emit()
 
 
-## Купить строку index (как нажатие на ней). true — куплено.
+## Есть ли у торговца вторая страница.
+func has_works() -> bool:
+	return not shop.recipes.is_empty()
+
+
+func show_page(to: Page) -> void:
+	page = to
+	_at = 0
+	for i in _tabs.size():
+		_tabs[i].add_theme_color_override("font_color", MenuKit.GOLD if i == page else MenuKit.DIM)
+	_craft.modulate = MenuKit.GOLD if page == Page.WORKS else MenuKit.DIM
+	_tab_line.position = Vector2(TAB_X + page * TAB_STEP + 5.0, 244.0)
+	_scroll.scroll_vertical = 0
+	_refresh()
+
+
+## Взять товар или сделать по чертежу строку index (как нажатие на ней). true — вышло.
 func buy(index: int) -> bool:
-	if index < 0 or index >= offers.size() or not Shop.buy(shop, offers[index]):
+	if index < 0 or index >= offers.size():
+		return false
+	if not (Shop.make(offers[index]) if page == Page.WORKS else Shop.buy(shop, offers[index])):
 		return false
 	Sfx.play_ui(&"glass_glint", -12.0)
 	_at = index
@@ -116,9 +142,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_move(-1)
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		buy(_at)
+	elif has_works() and (_is_next(event) or event.is_action_pressed("move_left") or event.is_action_pressed("move_right")
+			or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+		show_page(Page.WORKS if page == Page.GOODS else Page.GOODS)
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Tab / RB — как раздел в настройках.
+static func _is_next(event: InputEvent) -> bool:
+	return (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB) \
+		or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_SHOULDER)
 
 
 func _move(step: int) -> void:
@@ -130,70 +165,151 @@ func _move(step: int) -> void:
 
 func _refresh() -> void:
 	for child in _list.get_children():
+		_list.remove_child(child)
 		child.queue_free()
 	_rows.clear()
-	offers = Shop.offers(shop)
+	offers = Shop.works(shop) if page == Page.WORKS else Shop.offers(shop)
 	var section := -1
 	for i in offers.size():
-		var offer := offers[i]
-		if offer.kind != section:
-			section = offer.kind
-			_list.add_child(_label(Shop.SECTION_NAMES[section], 18, MUTED))
-		var row := Button.new()
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.focus_mode = Control.FOCUS_NONE
-		row.custom_minimum_size.y = 40
-		var count := " ×%d" % offer.count if offer.count > 1 else ""
-		row.text = "%s%s — %d" % [offer.title, count, offer.price]
-		row.icon = ItemCatalog.icon(offer.item)
-		row.expand_icon = true
-		row.add_theme_constant_override("icon_max_width", 30)
-		row.add_theme_font_size_override("font_size", 22)
-		row.add_theme_color_override("font_color", TEXT if offer.locked == "" else MUTED)
-		row.add_theme_stylebox_override("normal", _box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 8))
-		row.add_theme_stylebox_override("hover", _box(Color(0.12, 0.13, 0.16, 0.9), EDGE, 8))
-		row.pressed.connect(buy.bind(i))
-		row.mouse_entered.connect(func() -> void:
-			_at = i
-			_mark())
-		_list.add_child(row)
-		_rows.append(row)
+		# Разделы подписаны, только если их больше одного: на вкладке и так написано «Товары».
+		if page == Page.GOODS and offers[i].kind != section and offers[i].kind != Shop.Kind.BUY:
+			section = offers[i].kind
+			MenuKit.label(_list, Shop.SECTION_NAMES[section], 19, MenuKit.EMBER)
+		_rows.append(_row(i))
 	if offers.is_empty():
-		_list.add_child(_label("Прилавок пуст.", 22, MUTED))
+		MenuKit.label(_list, "Прилавок пуст.", 24, MenuKit.DIM)
 	_at = clampi(_at, 0, maxi(offers.size() - 1, 0))
+	_refresh_hints()
 	_mark()
 
 
-func _mark() -> void:
-	_purse.text = "Отзвуки: %d" % GameState.echoes
-	for i in _rows.size():
-		var lit := i == _at
-		_rows[i].add_theme_stylebox_override("normal",
-			_box(Color(0.14, 0.15, 0.19, 0.95) if lit else Color(0, 0, 0, 0), BRONZE if lit else Color(0, 0, 0, 0), 8))
-	if offers.is_empty():
-		_note.text = ""
+func _refresh_hints() -> void:
+	if not is_open:
 		return
-	var offer := offers[_at]
-	var have := GameState.item_count(offer.item)
-	var lines := PackedStringArray([offer.title, "", offer.note, "", "У тебя: %d" % have])
+	_tab_key.text = KeyBindings.menu_hint(&"next")
+	var act: String = ShopData.CRAFTS[shop.craft].verb.to_lower() if page == Page.WORKS else "взять"
+	var list := [[&"accept", act], [&"back", "уйти"]]
+	if has_works():
+		list.insert(1, [&"next", ShopData.CRAFTS[shop.craft].page.to_lower() if page == Page.GOODS else "товары"])
+	MenuKit.hints(_hints, list)
+
+
+func _mark() -> void:
+	_purse.text = "Отзвуки: %s" % Hud._grouped(GameState.echoes)
+	for i in _rows.size():
+		(_rows[i].get_node("Strip") as Control).visible = i == _at
+		(_rows[i].get_node("Line/Name") as Label).add_theme_color_override("font_color", _name_color(offers[i], i == _at))
+	if not _rows.is_empty():
+		_scroll.ensure_control_visible.call_deferred(_rows[_at])
+	for child in _about.get_children():
+		_about.remove_child(child)
+		child.queue_free()
+	if not offers.is_empty():
+		_tell(offers[_at])
+
+
+## Подсвечено то, что можно взять или сделать: у чертежей — те, что в сумке героя.
+static func _name_color(offer: Dictionary, lit: bool) -> Color:
+	if offer.has("state"):
+		if offer.state != Shop.State.READY:
+			return MenuKit.INK.darkened(0.25) if lit else MenuKit.DIM.darkened(0.25)
+		return MenuKit.LIT if lit else MenuKit.GOLD
 	if offer.locked != "":
-		lines.append("Нельзя: %s." % offer.locked)
-	_note.text = "\n".join(lines)
-	_note.add_theme_color_override("font_color", TEXT if offer.locked == "" else MUTED)
+		return MenuKit.DIM
+	return MenuKit.LIT if lit else MenuKit.INK
 
 
-func _label(text: String, size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	return label
+func _row(index: int) -> Button:
+	var offer := offers[index]
+	var row := Button.new()
+	row.flat = true
+	row.focus_mode = Control.FOCUS_NONE
+	row.custom_minimum_size.y = 50
+	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		row.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_list.add_child(row)
+	var strip := MenuKit.strip(row)
+	strip.name = "Strip"
+	strip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var line := HBoxContainer.new()
+	line.name = "Line"
+	line.add_theme_constant_override("separation", 14)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(line)
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 0)
+	line.offset_left = 18
+	line.offset_right = -24
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(38, 38)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_child(icon)
+	var known: bool = offer.get("state", Shop.State.READY) != Shop.State.MISSING
+	icon.texture = ItemCatalog.icon(offer.item if known else &"unknown")
+	icon.modulate.a = 1.0 if offer.get("state", Shop.State.READY) == Shop.State.READY else 0.35
+	var title := MenuKit.label(line, "%s%s" % [offer.title, " ×%d" % offer.count if offer.count > 1 and known else ""], 27, MenuKit.INK)
+	title.name = "Name"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var right := Hud._grouped(offer.price)
+	if offer.has("state") and offer.state != Shop.State.READY:
+		right = ShopData.CRAFTS[shop.craft].done.to_lower() if offer.state == Shop.State.USED else ""
+	var price := MenuKit.label(line, right, 25, MenuKit.DIM if offer.locked != "" else MenuKit.GOLD)
+	price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.pressed.connect(buy.bind(index))
+	row.mouse_entered.connect(func() -> void:
+		_at = index
+		_mark())
+	return row
 
 
-func _box(fill: Color, edge: Color, margin: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = edge
-	style.set_border_width_all(1)
-	style.set_content_margin_all(margin)
-	return style
+## Справа: что это, что нужно и почему нельзя.
+func _tell(offer: Dictionary) -> void:
+	_line(offer.title, 30, MenuKit.GOLD)
+	if offer.note != "":
+		_line(offer.note, 23, MenuKit.INK)
+	var words: Dictionary = ShopData.CRAFTS[shop.craft]
+	match offer.get("state", -1):
+		Shop.State.MISSING:
+			_line(offer.locked, 23, MenuKit.DIM)
+		Shop.State.USED:
+			_line("%s. Лист остался у мастера." % words.done, 23, MenuKit.EMBER)
+		Shop.State.READY:
+			var recipe: RecipeData = offer.recipe
+			_line("%s за %s отзвуков." % [words.verb, Hud._grouped(recipe.price)], 23, MenuKit.INK)
+			for material: StringName in recipe.materials:
+				var need := int(recipe.materials[material])
+				var have := GameState.item_count(material)
+				_line("%s: %d из %d" % [ItemCatalog.display_name(material), have, need], 23, MenuKit.INK if have >= need else WARN)
+			if offer.locked != "":
+				_line("Нельзя: %s." % offer.locked, 23, WARN)
+			elif recipe.once:
+				_line("Лист останется у мастера: второй раз по нему не сделать.", 21, MenuKit.DIM)
+		_:
+			_line("У тебя: %d" % GameState.item_count(offer.item), 23, MenuKit.DIM)
+			if offer.locked != "":
+				_line("Нельзя: %s." % offer.locked, 23, WARN)
+
+
+func _line(text: String, size: int, color: Color) -> void:
+	var made := MenuKit.label(_about, text, size, color)
+	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	made.custom_minimum_size.x = ABOUT.size.x
+
+
+func _tab(index: int) -> Button:
+	var tab := Button.new()
+	tab.text = "Товары"
+	tab.flat = true
+	tab.focus_mode = Control.FOCUS_NONE
+	tab.position = Vector2(TAB_X + index * TAB_STEP, 206)
+	tab.size = Vector2(TAB_WIDTH, 46)
+	tab.add_theme_font_override("font", MenuKit.font())
+	tab.add_theme_font_size_override("font_size", 26)
+	tab.add_theme_color_override("font_hover_color", MenuKit.LIT)
+	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		tab.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	tab.pressed.connect(show_page.bind(index))
+	_root.add_child(tab)
+	return tab

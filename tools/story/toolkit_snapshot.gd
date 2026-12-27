@@ -58,6 +58,7 @@ func _ready() -> void:
 	_stand(-21.6)
 	Story.shop(&"smith")
 	await _wait(1.0)
+	Story.shop_menu.show_page(ShopMenu.Page.WORKS)
 	await _shot("5_shop_forge")
 	Story.stop_talk()
 	await _wait(0.5)

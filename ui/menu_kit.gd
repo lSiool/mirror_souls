@@ -87,8 +87,8 @@ static func strip(parent: Node) -> Control:
 	return box
 
 
-## Окно в кованой раме (§8.12): затемнение, тлеющая рама, заголовок-картинка и линия под ним.
-static func frame(parent: Node, title: String) -> void:
+## Окно в кованой раме (§8.12): затемнение, тлеющая рама, заголовок-картинка (если есть) и линия под ним.
+static func frame(parent: Node, title := "") -> void:
 	var shade := ColorRect.new()
 	shade.color = Color(0.0, 0.0, 0.0, 0.55)
 	parent.add_child(shade)
@@ -99,7 +99,8 @@ static func frame(parent: Node, title: String) -> void:
 	smoulder.shader = preload("res://effects/ui/smoulder.gdshader")
 	smoulder.set_shader_parameter(&"noise", smoke_noise())
 	ember.material = smoulder
-	image(parent, title, Vector2(540, 62), Vector2(520, 112))
+	if title != "":
+		image(parent, title, Vector2(540, 62), Vector2(520, 112))
 	image(parent, "divider", Vector2(470, 160), Vector2(660, 42))
 
 
