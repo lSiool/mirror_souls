@@ -8,11 +8,14 @@ extends Node3D
 const HERE := "res://tools/ui/menu_scene/"
 const SHADERS := "res://effects/ui/menu_scene/"
 const OUT := "res://assets/ui/menu_scene/"
-## Модели, у которых пока могут стоять простые формы вместо них.
 const CASTLE_MODEL := "res://assets/props/mirror_castle/prop_mirror_castle.glb"
 const CHAPEL_MODEL := "res://assets/props/chapel/prop_chapel.glb"
+## Окна часовни: сбоку и вверх (доли высоты), ширина, высота.
+const CHAPEL_WINDOWS := [[0.040, 0.675, 0.034, 0.075], [-0.105, 0.625, 0.026, 0.07]]
+## Где в кадре холодное окно замка.
+const CASTLE_LIGHT := Vector2(995, 216)
 const MOON := Vector3(0.262, 0.165, -1.0)
-const CASTLE := Vector3(142.0, 16.0, -620.0)
+const CASTLE := Vector3(136.0, 0.0, -620.0)
 const POLE := Vector3(2.98, 0.0, 0.35)
 const BANNER_TURN := 0.5  ## как в build_cloth.py
 const HOUSES := {
@@ -402,12 +405,12 @@ func _village() -> void:
 	var busy: Array[Vector3] = [Vector3(28.0, 11.0, -140.0)]
 	# вид, место, высота, поворот к камере; ближе к часовне теснее
 	for spot: Array in [[&"tall", -12.0, -104.0, 9.6, 0.35], [&"hut", 1.0, -92.0, 7.4, -0.25], [&"narrow", 11.0, -106.0, 9.0, 0.15],
-			[&"tall", 37.0, -98.0, 9.8, -0.4], [&"hut", 50.0, -110.0, 7.6, 0.3], [&"narrow", 60.0, -124.0, 9.2, -0.2], [&"glass", 21.0, -128.0, 9.8, -0.1],
-			[&"smith", 40.0, -127.0, 7.6, -0.15], [&"hut", -4.0, -128.0, 7.4, 0.5], [&"narrow", -22.0, -124.0, 9.0, -0.5], [&"tall", 6.0, -146.0, 9.4, 0.2],
+			[&"tall", 37.0, -98.0, 9.8, -0.4], [&"hut", 50.0, -110.0, 7.6, 0.3], [&"narrow", 60.0, -124.0, 9.2, -0.2], [&"glass", 45.0, -139.0, 9.8, -0.25],
+			[&"smith", 12.0, -130.0, 7.6, 0.1], [&"hut", -4.0, -128.0, 7.4, 0.5], [&"narrow", -22.0, -124.0, 9.0, -0.5], [&"tall", 6.0, -146.0, 9.4, 0.2],
 			[&"hut", 52.0, -150.0, 7.8, -0.35], [&"tall", 72.0, -146.0, 9.4, 0.25], [&"narrow", 26.0, -166.0, 9.2, 0.1], [&"hut", -16.0, -152.0, 7.4, 0.2]]:
 		busy.append(Vector3(spot[1], 6.5, spot[2]))
 		_house(spot[0], Vector3(spot[1], _land(spot[1], spot[2]), spot[2]), spot[3], spot[4], warm)
-	_chapel(Vector3(28.0, _land(28.0, -140.0), -140.0), warm)
+	_chapel(Vector3(28.0, _land(28.0, -140.0), -140.0))
 	for i in 9:
 		# фонарь на столбе — между домами, не в стене (y у занятых мест — радиус)
 		var at := Vector3.ZERO
@@ -478,54 +481,37 @@ func _house(kind: StringName, at: Vector3, height: float, turn: float, warm: Mat
 			_lamp(place + out * 1.6, 8.0, 2.6)
 
 
-## Часовня: модели ещё нет — простые формы по концепту chapel_glassworks.
-func _chapel(at: Vector3, warm: Material) -> void:
-	if _model(CHAPEL_MODEL, at, 24.0, -0.35):
-		return
-	var stone := _plain(Color(0.13, 0.125, 0.135))
-	var slate := _plain(Color(0.04, 0.04, 0.05), 0.95)
-	var root := Node3D.new()
-	_world.add_child(root)
-	root.position = at
-	root.rotation.y = -0.35
-	var nave := BoxMesh.new()
-	nave.size = Vector3(8, 9, 15)
-	_mesh(nave, stone, Vector3(0, 4.5, -5), root)
-	var roof := PrismMesh.new()
-	roof.size = Vector3(9.4, 6.5, 15.6)
-	_mesh(roof, slate, Vector3(0, 12.2, -5), root)
-	var tower := BoxMesh.new()
-	tower.size = Vector3(4.4, 18, 4.4)
-	_mesh(tower, stone, Vector3(-3.4, 9, 3.2), root)
-	_mesh(_cone(3.5, 10.0, 4), slate, Vector3(-3.4, 18, 3.2), root).rotation.y = PI * 0.25
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		_mesh(_cone(0.5, 3.2, 4), slate, Vector3(-3.4 + corner.x * 2.0, 18, 3.2 + corner.y * 2.0), root)
-	for x: float in [-3.6, 3.6]:
-		for z: float in [-1.0, -5.0, -9.0]:
-			var rib := BoxMesh.new()
-			rib.size = Vector3(1.6, 7.5, 0.9)
-			_mesh(rib, stone, Vector3(x * 1.2, 3.7, z), root)
-	# витраж — тусклый синий, как в игре; ниже тёплая дверь, на башне — огонёк звонаря
-	var pane: QuadMesh
-	for i in 3:
-		pane = QuadMesh.new()
-		pane.size = Vector2(0.62, 4.6 if i == 1 else 3.5)
-		_mesh(pane, _glow([Color(0.35, 0.5, 0.85), Color(0.75, 0.6, 0.75), Color(0.3, 0.55, 0.75)][i], 0.5), Vector3(0.2 + i * 0.85, 6.4 if i == 1 else 6.0, 2.56), root)
-	pane = QuadMesh.new()
-	pane.size = Vector2(1.6, 2.4)
-	_mesh(pane, warm, Vector3(1.0, 1.4, 2.56), root)
-	pane = QuadMesh.new()
-	pane.size = Vector2(1.0, 1.9)
-	_mesh(pane, warm, Vector3(-3.4, 15.2, 5.45), root)
-	_lamp(at + Vector3(1.0, 2.2, 5.4), 12.0, 3.4)
+## Часовня — модель автора (assets/props/chapel): низ в нуле, высота 1, фасад к камере. Окна и фонари в самой модели,
+## здесь их свет — доли высоты от середины фасада, как во дворе часовни (build_village.py).
+func _chapel(at: Vector3) -> void:
+	const TALL := 24.0
+	var model := _model(CHAPEL_MODEL, at, TALL, -0.3)
+	for light: Array in [[-0.071, 0.16, 0.25, 9.0, 3.4], [0.0425, 0.16, 0.25, 9.0, 3.4], [-0.1625, 0.25, 0.23, 7.0, 2.6]]:
+		_lamp(at + Vector3(light[0], light[1], light[2]).rotated(Vector3.UP, model.rotation.y) * TALL, light[3], light[4])
+	# витраж чуть светится холодным, окно под коньком и колокольня — тёплым
+	var pane := OmniLight3D.new()
+	pane.light_color = Color(0.50, 0.68, 1.0)
+	pane.light_energy = 2.4
+	pane.omni_range = 5.5
+	_world.add_child(pane)
+	pane.position = at + Vector3(-0.012, 0.44, 0.27).rotated(Vector3.UP, model.rotation.y) * TALL
+	for window: Array in CHAPEL_WINDOWS:
+		var out := model.global_basis.z.normalized()
+		var hit := _ray(model, model.global_transform * Vector3(window[0], window[1], 1.0), -out)
+		if hit == Vector3.INF:
+			push_error("Окно часовни мимо стены")
+			continue
+		var lit := _mesh(QuadMesh.new(), _shader("window.gdshader"), hit + out * 0.1)
+		lit.scale = Vector3(window[2] * TALL, window[3] * TALL, 1.0)
+		lit.rotation.y = model.rotation.y
+		_lamp(hit + out * 1.2, 5.0, 1.6)
 
 
-## Готовая модель вместо простых форм; нет файла — false. height — высота в сцене, низ — на at.
-func _model(path: String, at: Vector3, height: float, turn: float) -> bool:
-	if not ResourceLoader.exists(path):
-		return false
-	place(_world, (load(path) as PackedScene).instantiate() as Node3D, at, height, turn)
-	return true
+## Модель из проекта: height — высота в сцене, низ — на at.
+func _model(path: String, at: Vector3, height: float, turn: float) -> Node3D:
+	var model := (load(path) as PackedScene).instantiate() as Node3D
+	place(_world, model, at, height, turn)
+	return model
 
 
 static func place(world: Node3D, model: Node3D, at: Vector3, height: float, turn: float) -> void:
@@ -556,69 +542,35 @@ func _cone(radius: float, height: float, sides: int) -> ArrayMesh:
 # ---------------------------------------------------------------- Замок
 
 ## Замок: шпили — огромные осколки (LOCATIONS.md §3.6): без окон, один холодный свет в самом высоком.
+## Замок конца игры (вариант A, выбран автором 2026-12-27) на своей скале: низ тонет в лесу и дымке.
 func _castle() -> void:
-	if _model(CASTLE_MODEL, CASTLE, 190.0, -0.25):
-		return
-	var glass := _shader("shard.gdshader")
-	glass.set_shader_parameter(&"power", 0.02)
-	glass.set_shader_parameter(&"metal", 0.0)
-	glass.set_shader_parameter(&"rough", 0.6)
-	glass.set_shader_parameter(&"body", Color(0.05, 0.055, 0.085))
-	var root := Node3D.new()
-	root.name = &"Castle"
-	_world.add_child(root)
-	root.position = CASTLE
-	root.rotation.y = -0.25
-	root.scale = Vector3.ONE * 1.12
-	var wall := func(size: Vector3, at: Vector3) -> void:
-		var box := BoxMesh.new()
-		box.size = size
-		_mesh(box, glass, at + Vector3.UP * size.y * 0.5, root)
-	var tower := func(x: float, z: float, r: float, h: float, tip: float) -> void:
-		var body := CylinderMesh.new()
-		body.top_radius = r * 0.86
-		body.bottom_radius = r * 1.12
-		body.height = h
-		body.radial_segments = 7
-		body.rings = 1
-		_mesh(body, glass, Vector3(x, h * 0.5, z), root).rotation.y = x
-		var spike := _mesh(_cone(r * 1.12, tip, 6), glass, Vector3(x, h, z), root)
-		spike.rotation = Vector3(_rng.randf_range(-0.03, 0.03), z, _rng.randf_range(-0.03, 0.03))
-		for i in 4:
-			var a := TAU * i / 4.0 + 0.6
-			_mesh(_cone(r * 0.2, tip * 0.42, 5), glass, Vector3(x + cos(a) * r, h * 0.97, z + sin(a) * r), root)
-	wall.call(Vector3(150, 24, 60), Vector3(0, -12, 0))
-	wall.call(Vector3(128, 26, 10), Vector3(2, 0, -14))
-	wall.call(Vector3(76, 50, 10), Vector3(2, 0, -18))
-	wall.call(Vector3(64, 46, 34), Vector3(4, 0, -6))
-	wall.call(Vector3(34, 62, 26), Vector3(0, 0, -10))
-	wall.call(Vector3(40, 30, 28), Vector3(-44, 0, 2))
-	wall.call(Vector3(36, 26, 28), Vector3(48, 0, 4))
-	for t: Array in [[0, -8, 10, 84, 62], [-17, 2, 6, 66, 42], [18, 0, 6.5, 60, 46], [-33, 6, 5, 46, 36], [35, 6, 5.5, 50, 32], [-56, 4, 6, 40, 30],
-			[60, 8, 6, 36, 34], [-72, 10, 4, 22, 24], [76, 12, 4.5, 24, 22], [-8, 14, 3.4, 48, 30], [9, 14, 3.4, 52, 28], [-45, 14, 3, 32, 24], [47, 16, 3, 34, 24], [27, -14, 4, 70, 30], [-26, -14, 4, 58, 34]]:
-		tower.call(float(t[0]), float(t[1]), float(t[2]), float(t[3]), float(t[4]))
-	# мелкие шпили-осколки между башнями: край стены рваный
-	for i in 54:
-		var x := _rng.randf_range(-80.0, 82.0)
-		var close := 1.0 - absf(x) / 95.0
-		var foot := 24.0 + close * _rng.randf_range(0.0, 34.0) * (1.0 if absf(x) < 34.0 else 0.35)
-		var needle := _mesh(_cone(_rng.randf_range(0.9, 2.4), _rng.randf_range(9.0, 24.0) * (0.55 + close * 0.6), 4), glass, Vector3(x, foot - 5.0, _rng.randf_range(-12.0, 24.0)), root)
-		needle.rotation = Vector3(0.0, _rng.randf() * TAU, _rng.randf_range(-0.09, 0.09))
-	# висячие переходы
-	for bridge: Array in [[-56, -33, 31], [35, 60, 29], [-33, -17, 42], [18, 35, 44], [-72, -56, 18], [60, 76, 19]]:
-		var span: float = bridge[1] - bridge[0]
-		wall.call(Vector3(span, 2.4, 3.0), Vector3((bridge[0] + bridge[1]) * 0.5, bridge[2], 5.0))
-		wall.call(Vector3(1.4, bridge[2], 2.4), Vector3((bridge[0] + bridge[1]) * 0.5, 0.0, 5.0))
-	# контрфорсы — рёбра
-	for i in 9:
-		var x := -40.0 + i * 10.0
-		var rib := BoxMesh.new()
-		rib.size = Vector3(1.6, 44, 2.4)
-		_mesh(rib, glass, Vector3(x, 16, 22), root).rotation.x = -0.42
-		_mesh(_cone(1.5, 14, 4), glass, Vector3(x, 26, 30), root)
-	var light := QuadMesh.new()
-	light.size = Vector2(1.7, 7.0)
-	_mesh(light, _glow(Color(0.62, 0.86, 1.0), 9.0), Vector3(0, 74, 3.2), root)
+	var model := _model(CASTLE_MODEL, CASTLE, 165.0, -0.25)
+	model.name = &"Castle"
+	# Один холодный огонь — узкое окно под главным шпилем.
+	var ray := _through(CASTLE_LIGHT)
+	var slit := QuadMesh.new()
+	slit.size = Vector2(1.5, 7.0)
+	_mesh(slit, _glow(Color(0.32, 0.68, 1.0), 3.2), _ray(model, MenuScene.EYE, ray) - ray * 1.5)
+
+
+## Луч из глаза через точку кадра 1600 × 900.
+func _through(point: Vector2) -> Vector3:
+	var half := tan(deg_to_rad(MenuScene.FOV * 0.5))
+	return Vector3((point.x - 800.0) / 450.0 * half, (450.0 - point.y) / 450.0 * half, -1.0).rotated(Vector3.RIGHT, MenuScene.TILT).normalized()
+
+
+## Ближайшая точка модели на луче; мимо — INF.
+func _ray(model: Node3D, from: Vector3, along: Vector3) -> Vector3:
+	var best := Vector3.INF
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		var inside := part.global_transform.affine_inverse()
+		var hit := part.mesh.generate_triangle_mesh().intersect_ray(inside * from, (inside.basis * along).normalized())
+		if not hit.is_empty():
+			var at: Vector3 = part.global_transform * (hit["position"] as Vector3)
+			if best == Vector3.INF or at.distance_to(from) < best.distance_to(from):
+				best = at
+	return best
 
 
 # ---------------------------------------------------------------- Приметы вдали: копёр копей, мельница Полей

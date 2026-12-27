@@ -30,7 +30,7 @@ func _ready() -> void:
 		add_child(backdrop)
 	await backdrop.shown
 	if args.has("castle"):
-		_try_castle(backdrop.scene, args["castle"], (args.get("castle_at", "165,4,-0.25,142") as String).split_floats(","))
+		_try_castle(backdrop.scene, args["castle"], (args.get("castle_at", "165,0,-0.25,136") as String).split_floats(","))
 	print("ГОТОВО через %d мс, из них проступает %d" % [Time.get_ticks_msec() - started, roundi(MenuBackdrop.FADE * 1000)])
 	print("ПЕРВЫЙ КАДР ", Engine.get_frames_drawn())
 	if args.has("shot"):

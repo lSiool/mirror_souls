@@ -11,9 +11,9 @@ const FOV := 38.0
 ## Герой и ткань: на них светит ещё и контровой свет (слой 3).
 const NEAR := 1 | 4
 const CLOTHS := {
-	&"hood": {&"color": Color(0.35, 0.285, 0.245), &"trim": Color(0.35, 0.285, 0.245), &"torn": 0.04, &"weave": Vector2(230, 150),
+	&"hood": {&"color": Color(0.33, 0.29, 0.255), &"trim": Color(0.33, 0.29, 0.255), &"torn": 0.04, &"weave": Vector2(230, 150),
 		&"through": Color(0.03, 0.025, 0.025), &"fps": 3.0},
-	&"cloak": {&"color": Color(0.33, 0.265, 0.225), &"trim": Color(0.38, 0.31, 0.26), &"torn": 0.11, &"torn_side": 0.03,
+	&"cloak": {&"color": Color(0.31, 0.27, 0.238), &"trim": Color(0.36, 0.31, 0.27), &"torn": 0.11, &"torn_side": 0.03,
 		&"weave": Vector2(170, 210), &"through": Color(0.05, 0.035, 0.035), &"folds": 5.0},
 	&"banner": {&"color": Color(0.40, 0.07, 0.062), &"trim": Color(0.56, 0.46, 0.33), &"torn": 0.30, &"torn_side": 0.12,
 		&"weave": Vector2(120, 210), &"through": Color(0.30, 0.035, 0.028), &"emblem": 1.0},

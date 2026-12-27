@@ -57,6 +57,14 @@ func _process(_delta: float) -> void:
 	_raise()
 
 
+## Ушли из меню, пока сцена грузится: поток надо дождаться, иначе выход из игры в этот миг роняет её.
+func _exit_tree() -> void:
+	if not _stage:
+		for file in _waiting:
+			ResourceLoader.load_threaded_get(file)
+	_waiting.clear()
+
+
 ## Всё загружено: поставить сцену и вывести её из темноты.
 func _raise() -> void:
 	var kept: Array[Resource] = []
@@ -65,6 +73,7 @@ func _raise() -> void:
 	if kept.has(null):
 		push_warning("Фон меню не загрузился — остаётся чёрный")
 		set_process(false)
+		_waiting.clear()
 		return
 	_stage = SubViewport.new()
 	_stage.own_world_3d = true
