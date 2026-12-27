@@ -51,7 +51,7 @@ NPC и двери. Переменные и сохранения самого Dia
 | `do GameState.set_flag("smith_met")` | Поставить флаг мира |
 | `do Story.choose("ilva", "spare")` | Ключевой выбор (см. ниже) |
 | `do Story.give("flask", 2)` | Выдать предмет (с окном находки) |
-| `do Story.give_weapon("sword")` | Оружие в руки |
+| `do Story.give_weapon("sword")` | Оружие: в пустые руки, иначе в сумку |
 | `if Story.can_pay(250):` и `do Story.pay(250)` | Плата отзвуками |
 | `do Story.say("Дверь скрипнула.")` | Строка над HUD, вне окна |
 | `do Story.shop("smith")` | Открыть лавку `data/shops/smith.tres` — когда реплики кончатся |

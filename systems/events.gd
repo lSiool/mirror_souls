@@ -36,6 +36,8 @@ signal enemy_killed(enemy: Dummy)
 signal item_found(id: StringName)
 ## Герой взял сразу несколько вещей (одежда и оружие в хижине) — одно окно находки на всё.
 signal pack_found(title: String, ids: Array[StringName])
+## Отзвуки из находки, сундука или от пленника (не те, что летят с врагов): тоже в окно находки.
+signal echoes_found(amount: int)
 ## Расходники изменились: что лежит в ячейках крестовины или сколько чего осталось (HUD).
 signal quick_items_changed
 ## Сменились стрелы в гнёздах лука, их число или активное гнездо (§6.2).

@@ -434,11 +434,17 @@ func temper(weapon_id: StringName) -> bool:
 	return true
 
 
+## Сколько штук в находке, о которой прямо сейчас говорит Events.item_found: окно пишет «×5».
+var found_count := 1
+
+
 ## quiet — без окна находки: вещь показывают вместе с другими (Events.pack_found).
 func add_item(id: StringName, count := 1, quiet := false) -> void:
 	items[id] = item_count(id) + count
 	if BOWS.has(id):
-		bow_id = id
+		# Как с оружием (take_weapon): лук уже есть — новый в сумку.
+		if bow_id == &"":
+			bow_id = id
 		set_flag(&"has_bow")
 	if is_consumable(id):
 		# Новый расходник сам ложится в первую пустую ячейку, как в кармане Elden Ring.
@@ -458,7 +464,9 @@ func add_item(id: StringName, count := 1, quiet := false) -> void:
 					break
 		Events.arrows_changed.emit()
 	if not quiet:
+		found_count = count
 		Events.item_found.emit(id)
+		found_count = 1
 
 
 ## Боевой расходник (data/consumables): его можно положить в крестовину и бросить.
@@ -635,6 +643,15 @@ func owned_bows() -> Array[StringName]:
 
 
 ## Оружие взято в руку — теперь оно у героя с собой. Без надписи: её показывает находка.
+## Герой получил оружие — подобрал, подарили (§6.2, автор 2026-12-27): в руку, только пока руки пусты.
+## Есть что-то в руке — новое в сумку: сменить его игрок решает сам в «Снаряжении».
+func take_weapon(id: StringName, hero: Player) -> void:
+	own_weapon(id)
+	if weapon_id == &"" and hero != null:
+		hero.equip(id)
+	Events.item_found.emit(id)
+
+
 func own_weapon(id: StringName) -> void:
 	if WEAPONS.has(id) and item_count(id) == 0:
 		items[id] = 1

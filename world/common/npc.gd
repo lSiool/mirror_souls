@@ -130,11 +130,9 @@ func interact(by: Player) -> void:
 	if (gift_weapon != &"" or gift_item != &"") and not GameState.has_flag(gift_flag):
 		GameState.set_flag(gift_flag)
 		if gift_weapon != &"":
-			by.equip(gift_weapon)
-			Events.item_found.emit(gift_weapon)
+			GameState.take_weapon(gift_weapon, by)
 		else:
 			GameState.add_item(gift_item)
-			Events.item_found.emit(gift_item)
 		_say(gift_line)
 		return
 	if tells_rumors:

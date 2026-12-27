@@ -3535,7 +3535,9 @@ func combat_tour() -> void:
 		await seconds(0.2)
 		await tap("interact")
 		await frames(3)
-	check(player.weapon != null and player.weapon.id == &"staff" and player.weapon.catalyst, "подобрал посох — катализатор в руке")
+	check(game_state.item_count(&"staff") == 1 and player.weapon != null and player.weapon.id != &"staff", "подобрал посох — в сумке, в руке прежнее оружие")
+	player.equip(&"staff")
+	check(player.weapon.catalyst, "посох в руке — катализатор")
 	check(&"glint" in game_state.spells and game_state.current_spell(hero_stats.spell_slots) == &"glint", "посох научил Блику: он в первой ячейке магии")
 	await seconds(0.3)
 	check(rooms.hud.spell_line.visible and rooms.hud.spell_line.text.contains("Блик") and rooms.hud.mana_bar.visible,
@@ -3881,7 +3883,8 @@ func village_tour() -> void:
 	await seconds(0.2)
 	await tap("interact")
 	await frames(3)
-	check(player.weapon.id == &"sword" and game_state.has_flag(&"got_sword"), "кузнец отдал меч")
+	check(player.weapon.id == &"stick" and game_state.item_count(&"sword") == 1 and game_state.has_flag(&"got_sword"),
+		"кузнец отдал меч: он в сумке, в руке прежний брусок")
 	var echoes_yard: int = game_state.echoes
 	game_state.add_echoes(300 - game_state.echoes)
 	# Гоплон — товар прилавка кузнеца (решено 2026-12-07): сам кузнец щит больше не продаёт.
@@ -4061,7 +4064,8 @@ func forest_tour() -> void:
 		await seconds(0.2)
 		await tap("interact")
 		await frames(3)
-	check(player.weapon != null and player.weapon.id == &"candlestick" and game_state.has_flag(&"got_candlestick"), "подобрал подсвечник")
+	check(player.weapon != null and player.weapon.id != &"candlestick" and game_state.item_count(&"candlestick") == 1
+		and game_state.has_flag(&"got_candlestick"), "подобрал подсвечник — в сумку")
 	player.equip(&"sword")
 	rooms.level_menu._player = player
 	rooms.level_menu.switch_second()
@@ -4553,9 +4557,10 @@ func forest_tour() -> void:
 	await seconds(0.2)
 	await tap("interact")
 	await frames(3)
-	check(game_state.bow_id == &"bow_guard" and game_state.bow_damage_mult() > 1.0, "в замке — лук стражи: бьёт сильнее")
+	check(game_state.item_count(&"bow_guard") == 1 and game_state.bow_id == &"bow_hunter", "в замке — лук стражи: в сумку, за спиной прежний")
 	rooms.level_menu.switch_bow()
-	check(game_state.bow_id == &"bow_hunter", "в меню осколка можно взять другой лук")
+	check(game_state.bow_id == &"bow_guard" and game_state.bow_damage_mult() > 1.0, "в меню осколка можно взять другой лук: бьёт сильнее")
+	rooms.level_menu.switch_bow()
 	game_state.set_flag(&"has_bow")
 
 

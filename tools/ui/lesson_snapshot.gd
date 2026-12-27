@@ -1,8 +1,9 @@
 extends Node
 ## Снимки начала игры и уроков (§8.9, §8.12): хижина с вещами героя, окно находки, плашка «надень», пауза и «Снаряжение»
 ## с подсветкой, герой одетый, лестница в доме. Сохранение автора не трогает. Нужен рендер — без --headless:
-## timeout 110 "/c/Program Files/Godot/Godot.exe" --path . res://tools/ui/lesson_snapshot.tscn -- origin=militia [pad] [skip]
+## timeout 110 "/c/Program Files/Godot/Godot.exe" --path . res://tools/ui/lesson_snapshot.tscn -- origin=militia [pad] [skip | finds]
 ## skip — герой прошёл мимо вещей: реплика у двери, вещи ждут после возвращения, лестница сверху.
+## finds — окна находки: сундук, одни отзвуки, оружие в сумку.
 ## Картинки — user://ui_snapshots/lesson_<происхождение>_*.png.
 
 const OUT := "user://ui_snapshots"
@@ -33,6 +34,9 @@ func _ready() -> void:
 	Events.input_hints_changed.emit()
 	if args.has("skip"):
 		await _skip_gear()
+		return
+	if args.has("finds"):
+		await _finds()
 		return
 	await _shot("1_wakes")
 	await _walk(-4.6)
@@ -85,6 +89,29 @@ func _ready() -> void:
 	await _wait(0.4)
 	print("УРОКИ: вещи %s, лестница %s, взято %s" % [GameState.has_flag(Lessons.WEAR), GameState.has_flag(Lessons.LADDER), GameState.items.keys()])
 	await _shot("d_ladder_done")
+	get_tree().quit()
+
+
+func _finds() -> void:
+	GameState.take_gear(true)
+	_player.equip(&"sword")
+	var popup := _rooms.hud.popup
+	_rooms._load_room(RoomManager.NORMAL, &"forest_wall")
+	await _wait(0.5)
+	for path in ["forest_wall:Objects/ScoutSupplies", "root_maze:Objects/RootCache"]:
+		var place: PackedStringArray = path.split(":")
+		_rooms._load_room(RoomManager.NORMAL, StringName(place[0]))
+		var find := _rooms.current_room.get_node(place[1]) as Interactable
+		_player.global_position = Vector3(find.global_position.x - 0.8, find.global_position.y + 0.1, 0.0)
+		await _wait(1.2)
+		find.interact(_player)
+		await _wait(0.5)
+		await _shot("finds_%s" % place[0])
+		popup.queue.clear()
+		popup.dismiss()
+	GameState.take_weapon(&"candlestick", _player)
+	await _wait(0.5)
+	await _shot("finds_weapon")
 	get_tree().quit()
 
 

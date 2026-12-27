@@ -79,7 +79,9 @@ static func buy(shop: ShopData, offer: Dictionary) -> bool:
 			give(item)
 			if offer.get("once", false):
 				GameState.set_flag(_bought(shop, item))
-	Events.item_found.emit(item)
+	# О предмете окно находки уже сказал GameState.add_item, об оружии — некому.
+	if GameState.WEAPONS.has(item):
+		Events.item_found.emit(item)
 	return true
 
 

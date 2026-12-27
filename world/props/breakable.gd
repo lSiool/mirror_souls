@@ -134,10 +134,9 @@ func _drop_loot() -> void:
 	if echoes > 0:
 		EchoDrop.spawn(get_parent(), global_position + Vector3(0.0, size.y * 0.6, 0.0), echoes, player)
 	if item != &"" and not (item_flag != &"" and GameState.has_flag(item_flag)):
-		GameState.add_item(item, item_count)
 		if item_flag != &"":
 			GameState.set_flag(item_flag)
-		Events.item_found.emit(item)
+		GameState.add_item(item, item_count)
 
 
 ## Обломки цвета материала: доски у дерева длинные, черепки у глины плоские.

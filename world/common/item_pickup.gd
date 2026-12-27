@@ -6,7 +6,7 @@ extends Interactable
 const GLINT_COLOR := Color(1.0, 0.62, 0.3)
 const GLINT_PERIOD := 1.6
 
-## Оружие, которое герой берёт в руку; пусто — не оружие.
+## Оружие: в пустые руки или в сумку (GameState.take_weapon); пусто — не оружие.
 @export var weapon_id: StringName
 ## Предмет в GameState; пусто — не предмет.
 @export var item_id: StringName
@@ -90,18 +90,18 @@ func interact(by: Player) -> void:
 	GameState.set_flag(flag)
 	if pickup_line != "":
 		Events.message.emit(pickup_line)
-	if echoes > 0:
-		GameState.add_echoes(echoes)
 	if spell_id != &"":
 		GameState.learn_spell(spell_id)
 	if weapon_id != &"":
-		by.equip(weapon_id)
-		Events.item_found.emit(weapon_id)
+		GameState.take_weapon(weapon_id, by)
 		if spell_id != &"":
 			Events.item_found.emit(spell_id)
 	elif item_id != &"":
 		GameState.add_item(item_id, item_amount)
 	else:
 		Events.item_found.emit(flag)
+	if echoes > 0:
+		GameState.add_echoes(echoes)
+		Events.echoes_found.emit(echoes)
 	enabled = false
 	queue_free()

@@ -65,9 +65,9 @@ func interact(_by: Player) -> void:
 		Events.message.emit("%s: %s" % [captive_name, line])
 	if reward_item != &"":
 		GameState.add_item(reward_item, reward_amount)
-		Events.item_found.emit(reward_item)
 	if reward_echoes > 0:
 		GameState.add_echoes(reward_echoes)
+		Events.echoes_found.emit(reward_echoes)
 	var tween := create_tween()
 	tween.tween_property(self, "scale", Vector3(1.0, 0.0, 1.0), 0.6).set_delay(1.0)
 	tween.tween_callback(queue_free)

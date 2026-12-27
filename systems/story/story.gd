@@ -133,17 +133,11 @@ func choice_of(id: StringName) -> StringName:
 
 func give(item: StringName, count := 1) -> void:
 	GameState.add_item(item, count)
-	Events.item_found.emit(item)
 
 
-## Оружие в руки героя (и в его арсенал).
+## Оружие герою: в пустые руки или в сумку.
 func give_weapon(id: StringName) -> void:
-	var hero := _hero()
-	if hero:
-		hero.equip(id)
-	else:
-		GameState.own_weapon(id)
-	Events.item_found.emit(id)
+	GameState.take_weapon(id, _hero())
 
 
 func can_pay(echoes: int) -> bool:

@@ -84,6 +84,8 @@ func _ready() -> void:
 	Events.prop_broken.connect(_on_prop_broken)
 	Events.door_used.connect(_on_door_used)
 	Events.item_found.connect(func(_id: StringName) -> void: save_now())
+	Events.pack_found.connect(func(_title: String, _ids: Array[StringName]) -> void: save_now())
+	Events.echoes_found.connect(func(_amount: int) -> void: save_now())
 	Events.room_refresh_requested.connect(refresh_room)
 	Events.save_requested.connect(save_now)
 	attack_tokens = AttackTokens.new()
@@ -598,10 +600,9 @@ func _on_enemy_killed(enemy: Dummy) -> void:
 	if enemy.weapon_type != enemy.last_weapon:
 		GameState.add_mastery(enemy.weapon_type, xp / 3.0)
 	if enemy.drop_item != &"" and not (enemy.drop_flag != &"" and GameState.has_flag(enemy.drop_flag)):
-		GameState.add_item(enemy.drop_item, enemy.drop_count)
 		if enemy.drop_flag != &"":
 			GameState.set_flag(enemy.drop_flag)
-		Events.item_found.emit(enemy.drop_item)
+		GameState.add_item(enemy.drop_item, enemy.drop_count)
 	var echoes := echo_reward(enemy)
 	if echoes > 0:
 		EchoDrop.spawn(current_room, enemy.global_position + Vector3(0.0, 0.8, 0.0), echoes, player)

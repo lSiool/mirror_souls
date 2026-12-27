@@ -2,7 +2,7 @@ class_name OriginGear
 extends Interactable
 ## Вещи героя в хижине (§8.9): он просыпается в одной рубахе, а его одежда и оружие ждут у очага — у каждого
 ## происхождения свои (HeroOrigin.gear). Есть доспех на тело — висят на стойке, иначе сохнут на перекладине.
-## Взял — вещи в сумке, оружие в руке, и игра учит надеть остальное (Lessons.WEAR). Комната без происхождения (тесты,
+## Взял — вещи в сумке, оружие в пустых руках (иначе тоже в сумке), и игра учит надеть остальное (Lessons.WEAR). Комната без происхождения (тесты,
 ## сохранения до этого правила) — пусто. Стойка остаётся и потом.
 
 const WOOD := Color(0.19, 0.125, 0.075)
@@ -126,7 +126,7 @@ func interact(by: Player) -> void:
 	enabled = false
 	set_process(false)
 	var taken := GameState.take_gear()
-	if _origin.weapon_id != &"":
+	if _origin.weapon_id != &"" and GameState.weapon_id == &"":
 		by.equip(_origin.weapon_id)
 	Events.pack_found.emit("Снаряжение" if _origin.weapon_id != &"" else "Одежда", taken)
 	_hung.queue_free()

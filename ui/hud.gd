@@ -8,6 +8,8 @@ extends Control
 ## Отладка возраста (§1.3): F1/F2 меняют стартовый возраст на лету, F3 показывает числа тела.
 
 ## Через сколько секунд после смерти появляется «ТЫ ПОГИБ»: тело успевает упасть.
+## Шире реплика и записка внизу экрана не бывают — дальше перенос.
+const LINE_WIDTH := 860.0
 const DEATH_LABEL_DELAY := 0.95
 ## Тон под надписью звучит без места в мире — убавлен до уровня звуков комнаты.
 const DEATH_STING_DB := -9.0
@@ -138,8 +140,10 @@ func _ready() -> void:
 	Events.input_hints_changed.connect(_refresh_input_hints)
 	Events.player_died.connect(_on_player_died)
 	popup = ItemPopup.new()
+	popup.player = _player
 	add_child(popup)
-	Events.item_found.connect(popup.show_item)
+	Events.item_found.connect(func(id: StringName) -> void: popup.show_item(id, GameState.found_count))
+	Events.echoes_found.connect(popup.show_echoes)
 	Events.pack_found.connect(popup.show_pack)
 	var lesson := LessonCard.new()
 	lesson.name = &"LessonCard"
@@ -201,7 +205,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			GameState.items.erase(Player.HOOK_ITEM)
 		else:
 			GameState.add_item(Player.HOOK_ITEM)
-			popup.show_item(Player.HOOK_ITEM)
 
 
 func fade_to(alpha: float, duration: float) -> Signal:
@@ -628,10 +631,16 @@ func _make_line(preset: Control.LayoutPreset, margin: int, grow: Control.GrowDir
 func _show_line(label: Label, old: Tween, text: String) -> Tween:
 	if old:
 		old.kill()
+	# Длинная реплика (слухи стекольщика — больше 200 знаков) переносится, а не уходит за край экрана.
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size.x = 0.0
 	label.text = text
+	if label.get_minimum_size().x > LINE_WIDTH:
+		label.custom_minimum_size.x = LINE_WIDTH
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.modulate.a = 1.0
 	var tween := create_tween()
-	tween.tween_interval(clampf(1.6 + text.length() * 0.045, 2.5, 7.0))
+	tween.tween_interval(clampf(1.6 + text.length() * 0.045, 2.5, 16.0))
 	tween.tween_property(label, "modulate:a", 0.0, 0.6)
 	return tween
 

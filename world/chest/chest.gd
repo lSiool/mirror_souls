@@ -67,6 +67,8 @@ func interact(by: Player) -> void:
 		GameState.add_item(item, counts[item])
 	if flag_id != &"":
 		GameState.set_flag(flag_id)
+	if reward > 0:
+		Events.echoes_found.emit(reward)
 	HitSpark.spawn(get_parent(), global_position + Vector3(0, 0.8, 0.3), Color(1.0, 0.85, 0.35), 24)
 
 
