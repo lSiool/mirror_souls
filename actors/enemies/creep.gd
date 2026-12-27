@@ -64,7 +64,7 @@ func _wake_check(delta: float) -> void:
 	if absf(dx) > wake_range or absf(_player.global_position.y - global_position.y) > DROP_HEIGHT + 3.0:
 		return
 	facing = signf(dx) if dx != 0.0 else facing
-	visual.rotation.y = 0.0 if facing > 0.0 else PI
+	body_turn.snap(facing)
 	_waking = 0.0
 	var clip := &"Creep_Roar"
 	match idle:

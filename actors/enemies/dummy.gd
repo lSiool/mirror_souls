@@ -232,6 +232,8 @@ var _climb_to := Vector3.ZERO
 @onready var visual: Node3D = $Visual
 @onready var body_mesh: MeshInstance3D = $Visual/Body
 @onready var attack_hitbox: Hitbox = $Visual/AttackHitbox
+## Плавный разворот вида; сцена, которой нужно сразу, зовёт `body_turn.snap(facing)`.
+@onready var body_turn := BodyTurn.new(visual, attack_hitbox)
 
 
 func _ready() -> void:
@@ -386,12 +388,7 @@ func _physics_process(delta: float) -> void:
 	# Засада из ниши за стеклом выпрыгивает в плоскость боя.
 	global_position.z = move_toward(global_position.z, 0.0, 12.0 * delta)
 	_check_player_head()
-	# Разворот мгновенный: без интерполяции физики модель на кадр вставала
-	# боком к камере, и металл меча ловил блик солнца.
-	var yaw := 0.0 if facing > 0.0 else PI
-	if visual.rotation.y != yaw:
-		visual.rotation.y = yaw
-		visual.reset_physics_interpolation()
+	_turn_body(delta)
 	_update_pose(delta)
 	_update_material(delta)
 	_update_extra(delta)
@@ -613,6 +610,11 @@ func _turn_towards(dir: float, delta: float) -> void:
 	if _turn_t >= turn_time:
 		facing = dir
 		_turn_t = -1.0
+
+
+## Вид за `facing`: разворот идёт внутри паузы `turn_time`. Свой клип разворота — у наследника.
+func _turn_body(delta: float) -> void:
+	body_turn.update(facing, BodyTurn.FOE_TIME, delta, _turn_t / turn_time)
 
 
 func _regen_poise(delta: float) -> void:

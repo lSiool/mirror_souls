@@ -26,6 +26,8 @@ enum State {
 	LEDGE_HANG, LEDGE_CLIMB, DRINK, CHARGE, LADDER, THROW, CAST, HOOK,
 }
 
+## Здесь тело держится за опору или за жертву — вид поворачивается сразу.
+const SNAP_STATES := [State.LADDER, State.LEDGE_HANG, State.LEDGE_CLIMB, State.CRITICAL]
 ## С какой скоростью выдавливает из босса, если перекат сорвали внутри него.
 const THROUGH_PUSH := 4.0
 const KILL_Y := -15.0
@@ -385,6 +387,8 @@ var _ledge_cooldown := 0.0
 @onready var body_mesh: MeshInstance3D = $Visual/Body
 @onready var sword_pivot: Node3D = $Visual/SwordPivot
 @onready var sword_hitbox: Hitbox = $Visual/SwordHitbox
+## Плавный разворот вида: `facing` меняется сразу, тело доворачивается за `BodyTurn.hero_time`.
+@onready var body_turn := BodyTurn.new(visual, sword_hitbox)
 @onready var sword_hitbox_shape: CollisionShape3D = $Visual/SwordHitbox/Shape
 @onready var plunge_hitbox: Hitbox = $PlungeHitbox
 @onready var body_shape: CollisionShape3D = $Collision
@@ -2763,12 +2767,7 @@ func _try_interact() -> void:
 # --- Визуал -----------------------------------------------------------------
 
 func _update_visual(delta: float) -> void:
-	# Разворот мгновенный: без интерполяции физики модель на кадр вставала
-	# боком к камере, и металл меча ловил блик солнца.
-	var yaw := 0.0 if facing > 0.0 else PI
-	if visual.rotation.y != yaw:
-		visual.rotation.y = yaw
-		visual.reset_physics_interpolation()
+	body_turn.update(facing, 0.0 if state in SNAP_STATES else BodyTurn.hero_time, delta)
 	model.update(self)
 	if lying:
 		body_mesh.rotation = Vector3(0.0, 0.0, PI * 0.5)

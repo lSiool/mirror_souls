@@ -137,7 +137,7 @@ func maul(hero: Player) -> void:
 	var dx := hero.global_position.x - global_position.x
 	if dx != 0.0:
 		facing = signf(dx)
-	visual.rotation.y = 0.0 if facing > 0.0 else PI
+	body_turn.snap(facing)
 	# Пригнулся, когти назад — сейчас прыгнет.
 	_scene_clip = &"Beast_Leap"
 	var crouch := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
@@ -196,7 +196,7 @@ func heed_call() -> void:
 func flee() -> void:
 	_fleeing = true
 	facing = 1.0 if global_position.x < 0.0 else -1.0
-	visual.rotation.y = 0.0 if facing > 0.0 else PI
+	body_turn.snap(facing)
 
 
 ## Выбор приёма: рёв, если герой прилип; издали рывок и прыжок; иногда обман; вблизи когти.
@@ -412,7 +412,7 @@ func _wake_check(delta: float) -> void:
 		return
 	if _roar == 0.0:
 		facing = signf(dx)
-		visual.rotation.y = 0.0 if facing > 0.0 else PI
+		body_turn.snap(facing)
 		engaged = true
 		Events.boss_engaged.emit(self)
 		Events.camera_shake_requested.emit(0.3, 0.5)

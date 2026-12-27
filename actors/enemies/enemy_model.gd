@@ -76,6 +76,7 @@ const SMITH_STAGGER := &"Smith_Stagger"
 ## Между ударами (2026-12-22): стоит и идёт с молотом перед собой — по кругу (prop_loop), вместо волока за спиной.
 const SMITH_GUARD := &"Smith_Guard"
 const SMITH_WALK := &"Smith_Walk"
+const SMITH_TURN := &"Smith_Turn"
 const OWN_CLIPS := {
 BLACKSMITH: {
 	SMITH_SLAM: ["res://assets/characters/silent_smith/clips/smith_overhead.glb", "prop"],
@@ -89,6 +90,7 @@ BLACKSMITH: {
 	SMITH_STAGGER: ["res://assets/characters/silent_smith/clips/smith_stagger.glb", "prop"],
 	SMITH_GUARD: ["res://assets/characters/silent_smith/clips/smith_guard.glb", "prop_loop"],
 	SMITH_WALK: ["res://assets/characters/silent_smith/clips/smith_walk.glb", "prop_loop"],
+	SMITH_TURN: ["res://assets/characters/silent_smith/clips/smith_turn.glb", "prop"],
 },
 CREEP: {
 	&"Idle": ["@Idle1", "loop"],

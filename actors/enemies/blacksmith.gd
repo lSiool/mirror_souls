@@ -147,6 +147,17 @@ const WALK_UNTIL := 0.15
 const WALK_FALLS := [0.83, 1.7]
 const WALK_LIFTS := [0.06, 0.92]
 const WALK_STEP_DB := -13.0
+## Разворот своим клипом (EnemyModel.SMITH_TURN, 2026-12-27, дубль 2 — выбор автора «за напор»), за `turn_time`. Всегда через
+## левое плечо: вправо — лицом к камере, влево — спиной. Кости в клипе — без поворота тела, он в таблице: [доля, доля полуоборота].
+## Весь клип длиннее разворота: после TURN_CLIP (с клипа) он ставит ногу в стойку, если дали постоять.
+const TURN_YAW := [[0.0, 0.0], [0.05, 0.0], [0.1, 0.0], [0.15, 0.01], [0.2, 0.029], [0.25, 0.071], [0.3, 0.129], [0.35, 0.18],
+	[0.4, 0.253], [0.45, 0.312], [0.5, 0.402], [0.55, 0.503], [0.6, 0.579], [0.65, 0.67], [0.7, 0.729], [0.75, 0.8], [0.8, 0.864],
+	[0.85, 0.907], [0.9, 0.954], [0.95, 0.979], [1.0, 1.0]]
+const TURN_CLIP := 1.0
+## Доворот в серии ударов и когда разворот сбили на полпути, с.
+const TURN_CATCH := 0.35
+## Доли, когда на землю ложатся стопы, — [доля, правая ли].
+const TURN_FALLS := [[0.46, false], [0.8, true]]
 ## Удар сверху своим клипом (EnemyModel.SMITH_SLAM, 2026-12-22), отметки в секундах клипа: из стойки, верх замаха,
 ## навершие в полу, последний кадр «лежит», снова в стойке. В серии молот поднимается от пола тем же путём, каким упал.
 const CLIP_FROM := 0.4
@@ -269,6 +280,9 @@ var _trail_t := 0.0
 var _walking := false
 var _walk_t := WALK_START
 var _guard_t := 0.0
+## Сколько идёт хвост клипа разворота (−1 — не идёт) и куда смотрел до разворота.
+var _turn_tail := -1.0
+var _turn_from := 0.0
 var _pattern := 0
 ## Наклон плоскости удара сверху (крест): плюс — с правого плеча, минус — с левого, 0 — прямо.
 var _tilt := 0.0
@@ -470,7 +484,7 @@ func _play_intro() -> void:
 	_scene_running = true
 	Events.boss_intro.emit(self)
 	facing = signf(_player.global_position.x - global_position.x)
-	visual.rotation.y = 0.0 if facing > 0.0 else PI
+	body_turn.snap(facing)
 	await _spirit(true)
 	_spirit_glow(true)
 	_rising = true
@@ -592,6 +606,10 @@ func _chase(delta: float) -> void:
 	if _player and not _player.is_dead():
 		var dx := _player.global_position.x - global_position.x
 		var distance := absf(dx)
+		if _turn_clip() and dx != 0.0 and signf(dx) != facing:
+			# Герой за спиной: сначала развернулся, потом бьёт.
+			super(delta)
+			return
 		if phase == 2 and distance > 6.5 and _cooldowns[Blow.LEAP] <= 0.0:
 			_begin([Blow.LEAP], dx)
 			return
@@ -1195,7 +1213,9 @@ func clip_name() -> StringName:
 				# Руки из земли: молот — обратно в стойку.
 				clip = EnemyModel.SMITH_GUARD
 		State.CHASE, State.PATROL, State.INVESTIGATE:
-			if not seated or _engaged:
+			if (_turn_t >= 0.0 or (_turn_tail >= 0.0 and not _walking)) and _turn_clip():
+				clip = EnemyModel.SMITH_TURN
+			elif not seated or _engaged:
 				clip = EnemyModel.SMITH_WALK if _walking else EnemyModel.SMITH_GUARD
 		State.STAGGER:
 			clip = EnemyModel.SMITH_STAGGER
@@ -1224,6 +1244,9 @@ func clip_at(after := 0.0) -> float:
 			if state == State.RECOVER:
 				return _along(CAST_BACK, t / recover_time)
 			return _along(CAST_CLIP, t / windup_time) if state == State.WINDUP else _along(CAST_LEAN, t / attack_time)
+		EnemyModel.SMITH_TURN:
+			var at := (_turn_t if _turn_t >= 0.0 else turn_time + _turn_tail) + after
+			return minf(at / turn_time * TURN_CLIP, _turn_length())
 		EnemyModel.SMITH_WALK:
 			return fposmod(_walk_t + after * _walk_pace(), WALK_CYCLE)
 		EnemyModel.SMITH_GUARD:
@@ -1233,6 +1256,34 @@ func clip_at(after := 0.0) -> float:
 				return lerpf(REEL_FROM, REEL_LOW, clampf(t / STUMBLE_TIME, 0.0, 1.0))
 			return lerpf(REEL_FROM, REEL_UP, clampf(t / stagger_time, 0.0, 1.0))
 	return -1.0
+
+
+func _turn_clip() -> bool:
+	return model != null and model.own_clips.has(EnemyModel.SMITH_TURN)
+
+
+func _turn_length() -> float:
+	return model.hero.anim.get_animation(EnemyModel.SMITH_TURN).length
+
+
+## Разворот клипом: тело поворачивается по таблице из ролика, тяжёлые шаги слышны.
+func _turn_body(delta: float) -> void:
+	if _turn_t < 0.0 or clip_name() != EnemyModel.SMITH_TURN:
+		if _turn_tail >= 0.0:
+			_turn_tail += delta
+			_guard_t = 0.0
+			# Сбили на полпути — или клип доиграл до стойки.
+			if facing == _turn_from or (turn_time + _turn_tail) / turn_time * TURN_CLIP >= _turn_length():
+				_turn_tail = -1.0
+		body_turn.update(facing, TURN_CATCH, delta)
+		return
+	var x := clampf(_turn_t / turn_time, 0.0, 1.0)
+	_turn_from = facing
+	_turn_tail = 0.0
+	body_turn.lead(facing, PI * _along(TURN_YAW, x))
+	for fall: Array in TURN_FALLS:
+		if x >= fall[0] and x - delta / turn_time < fall[0]:
+			Sfx.play(&"smith_step", _sole(fall[1]), WALK_STEP_DB)
 
 
 ## Темп шага: сколько секунд клипа проходит за секунду. Пятится — клип назад.

@@ -41,15 +41,18 @@ func _ready() -> void:
 	_captions()
 	await _wait(0.5)
 	print("BOW START frame ", Engine.get_frames_drawn())
+	await _play(args)
+	get_tree().quit()
+
+
+func _play(args: Dictionary) -> void:
 	if args.get("act") == "step":
 		await _steps(float(args.get("box", "0")))
-		get_tree().quit()
 		return
 	if args.get("act") == "block":
 		for weapon: StringName in [&"sword", &"stick"]:
 			_player.equip(weapon)
 			await _block("меч" if weapon == &"sword" else "брусок")
-		get_tree().quit()
 		return
 	Input.action_press("shoot")
 	await _act("тетива натянута, стоит", "", 1.0)
@@ -62,7 +65,6 @@ func _ready() -> void:
 	await _act("вперёд, прицел вниз", "move_right", 1.4)
 	Input.action_release("shoot")
 	await _act("выстрел", "", 0.7)
-	get_tree().quit()
 
 
 func _block(weapon: String) -> void:

@@ -79,7 +79,7 @@ func _wake_check(_delta: float) -> void:
 func _rise() -> void:
 	_rising = true
 	facing = signf(_player.global_position.x - global_position.x)
-	visual.rotation.y = 0.0 if facing > 0.0 else PI
+	body_turn.snap(facing)
 	HitSpark.spawn(get_parent(), global_position + Vector3(0.0, 0.3, 0.0), Color(0.25, 0.3, 0.22), 30)
 	Sfx.play(&"glass_crack", global_position, -6.0)
 	var tween := create_tween()
