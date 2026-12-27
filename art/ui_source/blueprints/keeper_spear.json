@@ -1,0 +1,12 @@
+{
+  "name": "Копьё Хранителя",
+  "boss": "Хранитель Трещины",
+  "chosen": "A",
+  "weapon": "a long two-handed glass spear with a jagged crystal head",
+  "mark": "In the lower corner one sharp shard of blue mirror glass tied with a silver thread.",
+  "sheets": {
+    "A": "A ragged sheet of pale cold grey parchment, its torn edge crusted with thin slivers of broken mirror glass, fine cracks of glass running across the sheet."
+  },
+  "haze": "7fc8f0",
+  "seed": 311
+}

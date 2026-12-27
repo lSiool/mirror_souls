@@ -27,7 +27,6 @@ POTENCY = FLASK + '<path d="M44 14 l 3 6 l 6 1 l -4 4 l 1 6 l -6 -3 l -6 3 l 1 -
 GLASS = '<path d="M32 10 L 48 28 L 40 54 L 22 50 L 16 26 Z" fill="#7fa6cc" fill-opacity="0.45" stroke="#dbeeff" stroke-width="1.5"/><path d="M32 10 L 30 50 M16 26 L 48 28" stroke="#dbeeff" stroke-opacity="0.5"/>'
 CLEAR = '<path d="M32 10 L 48 28 L 40 54 L 22 50 L 16 26 Z" fill="#e8f4ff" fill-opacity="0.25" stroke="#ffffff" stroke-width="1.5"/><path d="M24 22 L 30 18" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>'
 SLOT = '<polygon points="32,10 46,32 32,54 18,32" fill="none" stroke="#dbeeff" stroke-width="2.4"/><polygon points="32,20 39,32 32,44 25,32" fill="#b8dbff" opacity="0.6"/>'
-RECIPE = '<rect x="18" y="12" width="28" height="40" fill="#b9a780" stroke="#5e4c30" stroke-width="1.5"/><path d="M23 22 H 41 M23 30 H 41 M23 38 H 35" stroke="#5e4c30" stroke-width="2"/><path d="M36 44 L 44 36 L 47 39 L 39 47 Z" fill="#6b6f75"/>'
 ECHO = '<path d="M32 10 C 40 22 46 30 46 38 A 14 14 0 0 1 18 38 C 18 30 24 22 32 10 Z" fill="#b8dbff" fill-opacity="0.7" stroke="#e2f1ff" stroke-width="1.5"/>'
 NOTE = '<path d="M18 14 H 42 L 46 18 V 50 H 18 Z" fill="#c9bb98" stroke="#5e4c30" stroke-width="1.5"/><path d="M23 24 H 41 M23 31 H 41 M23 38 H 37" stroke="#5e4c30" stroke-width="1.6"/>'
 MUD = '<path d="M14 42 q 6 -5 12 0 t 12 0 t 12 0 V 52 H 14 Z" fill="#3b2a18"/><path d="M27 14 v 18 l -6 6 h 18 v -6 l -4 -2 v -16 z" fill="#8f8172"/><path d="M14 42 q 6 -5 12 0 t 12 0 t 12 0" stroke="#8a6a3a" stroke-width="2.5" fill="none"/>'
@@ -154,12 +153,12 @@ ITEMS = {
     "shield_hoplon": ("#1c1712", SHIELD), "bow_hunter": ("#1c1712", BOW), "bow_guard": ("#161a1e", BOW),
     "has_bow": ("#1c1712", BOW), "flask": ("#1c1214", FLASK), "flask_vessel": ("#1c1214", FLASK),
     "flask_potency": ("#12201c", POTENCY), "tempered_glass": ("#141a22", GLASS), "clear_glass": ("#141a22", CLEAR),
-    "facet_slot": ("#141a22", SLOT), "recipe_heavy_hammer": ("#1c1712", RECIPE), "chain_hook": ("#16181c", HOOK), "boss_smith_echo": ("#141a22", ECHO), "echoes": ("#141a22", ECHO),
+    "facet_slot": ("#141a22", SLOT), "chain_hook": ("#16181c", HOOK), "boss_smith_echo": ("#141a22", ECHO), "echoes": ("#141a22", ECHO),
     "note": ("#1c1712", NOTE), "mud": ("#2a1f14", MUD), "regen": ("#12201c", REGEN), "unknown": ("#141112", UNKNOWN),
     "arrow": ("#1c1712", ARROW), "fire_arrow": ("#24160e", FIRE_ARROW), "poison_arrow": ("#1e1224", POISON_ARROW), "tar_arrow": ("#141110", TAR_ARROW), "poison": ("#1e1224", POISONED),
     "cold": ("#101a22", COLD), "heat": ("#241a0c", HEAT), "warm": ("#24140c", WARM),
     "burning": ("#24140c", BURNING), "corroded": ("#16200c", CORRODED), "tar": ("#141110", TARRED),
-    "staff": ("#141a22", STAFF), "greatsword": ("#141a20", GREATSWORD), "axe": ("#1c1712", AXE),
+    "staff": ("#141a22", STAFF), "greatsword": ("#141a20", GREATSWORD), "vampire_sword": ("#241016", GREATSWORD), "axe": ("#1c1712", AXE),
     "dagger": ("#141a20", DAGGER), "torch": ("#24140c", TORCH), "glint": ("#1a1a24", GLINT), "silver_stake": ("#161a20", STAKE),
     "crypt_key": ("#16181c", CRYPT_KEY), "lantern": ("#1c1712", LANTERN),
     "armor_fire_cloak": ("#1c1712", FIRE_CLOAK), "armor_smith_apron": ("#1c1712", SMITH_APRON), "armor_felt_hood": ("#16181c", FELT_HOOD),

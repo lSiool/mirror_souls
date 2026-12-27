@@ -599,6 +599,9 @@ func _on_enemy_killed(enemy: Dummy) -> void:
 		GameState.mark_killed(_world_key(current_room_id, reality), current_room.get_path_to(enemy))
 	if enemy.rank == Dummy.Rank.BOSS:
 		GameState.beat_boss()
+	# Первый вампир за игру: у кузнеца появляется чертёж меча вампира (§8.6).
+	if enemy.creature == CreatureKind.Kind.VAMPIRE:
+		GameState.set_flag(&"vampire_slain")
 	# Мастерство: очки оружию героя, треть — оружию врага: побеждая копейщика, учишься копью.
 	var xp := enemy.mastery_points()
 	GameState.add_mastery(enemy.last_weapon, xp)

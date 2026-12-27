@@ -39,6 +39,7 @@ func body() -> void:
 	await menu()
 	await shop_from_talk()
 	await yard()
+	await first_vampire()
 
 
 func rules() -> void:
@@ -103,6 +104,15 @@ func forging() -> void:
 	forge = work_of(shop, &"hammer")
 	check(GameState.item_count(&"recipe_heavy_hammer") == 0 and forge.state == Shop.State.USED and not Shop.make(forge),
 		"чертёж ушёл из сумки и остался у кузнеца погасшим, второй раз не куётся")
+	# Чертёж меча вампира кузнец продаёт сам — после первого убитого вампира.
+	var smith := ShopData.by_id(&"smith")
+	GameState.echoes = 10000
+	check(offer_of(smith, &"recipe_vampire_sword").is_empty(), "вампиров ещё не убивал — чертежа меча на прилавке нет")
+	GameState.set_flag(&"vampire_slain")
+	check(Shop.buy(smith, offer_of(smith, &"recipe_vampire_sword")) and GameState.echoes == 0, "чертёж меча вампира — 10 000")
+	check(Shop.make(work_of(smith, &"vampire_sword")) and GameState.owned_weapons().has(&"vampire_sword"), "по нему куют без доплаты")
+	check(offer_of(smith, &"recipe_vampire_sword").is_empty(), "второй раз не продаётся")
+	check(not WeaponData.by_id(&"vampire_sword").combo.is_empty(), "меч бьёт ударами двуручника")
 	# Материалы рецепта.
 	var costly := RecipeData.new()
 	costly.id = &"test_costly"
@@ -182,13 +192,23 @@ func menu() -> void:
 	check(shop._at == shop.offers.size() - 1, "вверх с первой строки — на последнюю")
 	check(not shop.buy(7), "строки с таким номером нет")
 	await key(&"move_right")
-	check(shop.page == ShopMenu.Page.WORKS and shop.offers.size() == 1 and shop.offers[0].state == Shop.State.MISSING, "вторая страница — чертежи")
+	check(shop.page == ShopMenu.Page.WORKS and shop.offers.size() == 2 and shop.offers[0].state == Shop.State.MISSING, "вторая страница — чертежи")
 	await key(&"interact")
 	check(GameState.item_count(&"hammer") == 0 and GameState.echoes == 55, "без чертежа кнопка ничего не делает")
 	await key(&"roll")
 	await seconds(0.5)
 	check(not shop.is_open and not Story.busy, "«перекат» закрывает лавку")
 	check(player.state == Player.State.MOVE, "и героя не катит")
+
+
+## Победа над вампиром ставит флаг, по которому кузнец продаёт чертёж.
+func first_vampire() -> void:
+	print("-- Первый вампир")
+	await fresh(&"castle_gallery")
+	check(not GameState.has_flag(&"vampire_slain"), "вампир ещё жив")
+	(room_node("Objects/Vampire") as Vampire).health.take_damage(INF)
+	await seconds(0.3)
+	check(GameState.has_flag(&"vampire_slain"), "убит первый вампир — у кузнеца появится чертёж")
 
 
 func shop_from_talk() -> void:

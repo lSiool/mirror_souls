@@ -14,6 +14,8 @@ const DIR := "res://data/recipes/%s.tres"
 ## Одноразовый: сделали — ушёл из сумки героя и остался у мастера, второй раз по нему не делают.
 @export var once := true
 @export var price := 1000
+## Цвет дыма над листом — сила босса, с которого чертёж (BlueprintSheet).
+@export var haze := Color(0.54, 0.3, 1.0)
 ## Материалы: предмет → сколько (списываются при работе).
 @export var materials: Dictionary = {}
 

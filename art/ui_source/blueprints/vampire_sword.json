@@ -1,0 +1,12 @@
+{
+  "name": "Меч вампира",
+  "boss": "вампир",
+  "chosen": "A",
+  "weapon": "a slender elegant long two-handed sword with a thorned crossguard",
+  "mark": "In the lower corner a seal of black-red wax with a rose sign.",
+  "sheets": {
+    "A": "A sheet of fine dark aged vellum with a torn edge soaked in dried dark crimson stains, remains of faded gold ornament in the corners."
+  },
+  "haze": "a01828",
+  "seed": 313
+}

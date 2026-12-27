@@ -1,0 +1,12 @@
+{
+  "name": "Когти альфы",
+  "boss": "Альфа-оборотень",
+  "chosen": "A",
+  "weapon": "a pair of heavy fighting gauntlets with long curved claws, in dark reddish-brown ink",
+  "mark": "In the lower corner a real black wolf claw tied with a leather cord.",
+  "sheets": {
+    "A": "A torn piece of raw animal hide with coarse grey fur left along its ragged edge, three long claw slashes through the hide."
+  },
+  "haze": "b0a090",
+  "seed": 312
+}

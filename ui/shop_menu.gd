@@ -2,10 +2,11 @@ class_name ShopMenu
 extends CanvasLayer
 ## Окно торговца (§8.3, §8.12) в той же кованой раме, что настройки. Две страницы: «Товары» и работа мастера —
 ## «Чертежи» у кузнеца, «Рецепты» у травницы (ShopData.craft); вторая есть, только если у него есть что делать.
-## Слева список, справа — что это, чего стоит и что нужно. Чертёж в сумке героя подсвечен; использованный
-## остаётся в списке мастера погасшим; чего у героя нет — без имени. Правила — Shop, открывает Story.shop().
-## Ввод: вверх / вниз — строка, «взаимодействие» — взять или сделать, Tab / RB (и влево / вправо) — страница,
-## «пауза», «перекат» или Esc — уйти.
+## Слева товары списком, а чертежи — картинками, по три в ряд (BlueprintSheet); справа — что это, чего стоит и что
+## нужно. Чертёж в сумке героя яркий; использованный остаётся у мастера тусклым; чего у героя нет — без имени.
+## Правила — Shop, открывает Story.shop().
+## Ввод: стрелки — строка или лист, «взаимодействие» — взять или сделать, Tab / RB — страница (влево и вправо
+## тоже, если дальше листов нет), «пауза», «перекат» или Esc — уйти.
 
 signal closed
 
@@ -13,6 +14,11 @@ enum Page { GOODS, WORKS }
 
 const LIST := Rect2(228, 272, 660, 424)
 const ABOUT := Rect2(930, 278, 440, 418)
+## Листы чертежей: сетка и крупный лист справа. Сверху сетки — запас: дым над листом не режется краем.
+const COLUMNS := 3
+const CARD := Vector2(212, 212)
+const CARD_TOP := 20
+const BIG_SHEET := 286.0
 const TAB_X := 548.0
 const TAB_STEP := 262.0
 const TAB_WIDTH := 240.0
@@ -137,14 +143,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") or event.is_action_pressed("roll") or event.is_action_pressed("ui_cancel"):
 		close()
 	elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
-		_move(1)
+		_move(COLUMNS if page == Page.WORKS else 1)
 	elif event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
-		_move(-1)
+		_move(-COLUMNS if page == Page.WORKS else -1)
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		buy(_at)
-	elif has_works() and (_is_next(event) or event.is_action_pressed("move_left") or event.is_action_pressed("move_right")
-			or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
-		show_page(Page.WORKS if page == Page.GOODS else Page.GOODS)
+	elif has_works() and _is_next(event):
+		_turn_page()
+	elif event.is_action_pressed("move_left") or event.is_action_pressed("ui_left"):
+		_aside(-1)
+	elif event.is_action_pressed("move_right") or event.is_action_pressed("ui_right"):
+		_aside(1)
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -156,11 +165,30 @@ static func _is_next(event: InputEvent) -> bool:
 		or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_SHOULDER)
 
 
+func _turn_page() -> void:
+	show_page(Page.WORKS if page == Page.GOODS else Page.GOODS)
+
+
+## Вниз и вверх: по списку — по кругу, по листам — на ряд, пока он есть.
 func _move(step: int) -> void:
 	if offers.is_empty():
 		return
-	_at = posmod(_at + step, offers.size())
+	if page == Page.WORKS:
+		if _at + step < 0 or (step > 0 and _at / COLUMNS == (offers.size() - 1) / COLUMNS):
+			return
+		_at = mini(_at + step, offers.size() - 1)
+	else:
+		_at = posmod(_at + step, offers.size())
 	_mark()
+
+
+## Влево и вправо: соседний лист, а с края — другая страница.
+func _aside(step: int) -> void:
+	if page == Page.WORKS and _at % COLUMNS + step in range(COLUMNS) and _at + step < offers.size():
+		_at += step
+		_mark()
+	elif has_works() and (page == Page.GOODS or step < 0):
+		_turn_page()
 
 
 func _refresh() -> void:
@@ -169,18 +197,42 @@ func _refresh() -> void:
 		child.queue_free()
 	_rows.clear()
 	offers = Shop.works(shop) if page == Page.WORKS else Shop.offers(shop)
+	_scroll.position.y = LIST.position.y - (CARD_TOP if page == Page.WORKS else 0)
+	_scroll.size = Vector2(LIST.size.x, LIST.end.y - _scroll.position.y)
+	_about.position.y = ABOUT.position.y - (10.0 if page == Page.WORKS else 0.0)
+	_about.add_theme_constant_override("separation", 5 if page == Page.WORKS else 10)
+	if page == Page.WORKS:
+		_fill_sheets()
+	else:
+		_fill_goods()
+	_at = clampi(_at, 0, maxi(offers.size() - 1, 0))
+	_refresh_hints()
+	_mark()
+
+
+func _fill_goods() -> void:
 	var section := -1
 	for i in offers.size():
 		# Разделы подписаны, только если их больше одного: на вкладке и так написано «Товары».
-		if page == Page.GOODS and offers[i].kind != section and offers[i].kind != Shop.Kind.BUY:
+		if offers[i].kind != section and offers[i].kind != Shop.Kind.BUY:
 			section = offers[i].kind
 			MenuKit.label(_list, Shop.SECTION_NAMES[section], 19, MenuKit.EMBER)
 		_rows.append(_row(i))
 	if offers.is_empty():
 		MenuKit.label(_list, "Прилавок пуст.", 24, MenuKit.DIM)
-	_at = clampi(_at, 0, maxi(offers.size() - 1, 0))
-	_refresh_hints()
-	_mark()
+
+
+func _fill_sheets() -> void:
+	var top := Control.new()
+	top.custom_minimum_size.y = CARD_TOP - 2
+	_list.add_child(top)
+	var grid := GridContainer.new()
+	grid.columns = COLUMNS
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 0)
+	_list.add_child(grid)
+	for i in offers.size():
+		_rows.append(_card(grid, i))
 
 
 func _refresh_hints() -> void:
@@ -197,8 +249,11 @@ func _refresh_hints() -> void:
 func _mark() -> void:
 	_purse.text = "Отзвуки: %s" % Hud._grouped(GameState.echoes)
 	for i in _rows.size():
-		(_rows[i].get_node("Strip") as Control).visible = i == _at
-		(_rows[i].get_node("Line/Name") as Label).add_theme_color_override("font_color", _name_color(offers[i], i == _at))
+		if page == Page.WORKS:
+			(_rows[i].get_node("Sheet") as BlueprintSheet).chosen = i == _at
+		else:
+			(_rows[i].get_node("Strip") as Control).visible = i == _at
+		(_rows[i].find_child("Name", true, false) as Label).add_theme_color_override("font_color", _name_color(offers[i], i == _at))
 	if not _rows.is_empty():
 		_scroll.ensure_control_visible.call_deferred(_rows[_at])
 	for child in _about.get_children():
@@ -208,7 +263,7 @@ func _mark() -> void:
 		_tell(offers[_at])
 
 
-## Подсвечено то, что можно взять или сделать: у чертежей — те, что в сумке героя.
+## Ярче то, что можно взять или сделать: у чертежей — те, что в сумке героя.
 static func _name_color(offer: Dictionary, lit: bool) -> Color:
 	if offer.has("state"):
 		if offer.state != Shop.State.READY:
@@ -219,15 +274,41 @@ static func _name_color(offer: Dictionary, lit: bool) -> Color:
 	return MenuKit.LIT if lit else MenuKit.INK
 
 
+## Нажимается и наводится мышью — и строка, и лист.
+func _pressable(parent: Control, index: int, least: Vector2) -> Button:
+	var button := Button.new()
+	button.flat = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = least
+	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	parent.add_child(button)
+	button.pressed.connect(buy.bind(index))
+	button.mouse_entered.connect(func() -> void:
+		_at = index
+		_mark())
+	return button
+
+
+func _card(grid: GridContainer, index: int) -> Button:
+	var offer := offers[index]
+	var card := _pressable(grid, index, CARD)
+	var sheet := BlueprintSheet.new()
+	sheet.name = "Sheet"
+	sheet.size = CARD - Vector2(0, 36)
+	card.add_child(sheet)
+	sheet.setup(offer.recipe, offer.state)
+	var title := MenuKit.label(card, offer.title if offer.state != Shop.State.MISSING else "неизвестный", 21, MenuKit.INK)
+	title.name = "Name"
+	title.position = Vector2(0, CARD.y - 32)
+	title.size = Vector2(CARD.x, 28)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return card
+
+
 func _row(index: int) -> Button:
 	var offer := offers[index]
-	var row := Button.new()
-	row.flat = true
-	row.focus_mode = Control.FOCUS_NONE
-	row.custom_minimum_size.y = 50
-	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
-		row.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	_list.add_child(row)
+	var row := _pressable(_list, index, Vector2(0, 50))
 	var strip := MenuKit.strip(row)
 	strip.name = "Strip"
 	strip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -245,27 +326,24 @@ func _row(index: int) -> Button:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(icon)
-	var known: bool = offer.get("state", Shop.State.READY) != Shop.State.MISSING
-	icon.texture = ItemCatalog.icon(offer.item if known else &"unknown")
-	icon.modulate.a = 1.0 if offer.get("state", Shop.State.READY) == Shop.State.READY else 0.35
-	var title := MenuKit.label(line, "%s%s" % [offer.title, " ×%d" % offer.count if offer.count > 1 and known else ""], 27, MenuKit.INK)
+	icon.texture = ItemCatalog.icon(offer.item)
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var title := MenuKit.label(line, "%s%s" % [offer.title, " ×%d" % offer.count if offer.count > 1 else ""], 27, MenuKit.INK)
 	title.name = "Name"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var right := Hud._grouped(offer.price)
-	if offer.has("state") and offer.state != Shop.State.READY:
-		right = ShopData.CRAFTS[shop.craft].done.to_lower() if offer.state == Shop.State.USED else ""
-	var price := MenuKit.label(line, right, 25, MenuKit.DIM if offer.locked != "" else MenuKit.GOLD)
+	var price := MenuKit.label(line, Hud._grouped(offer.price), 25, MenuKit.DIM if offer.locked != "" else MenuKit.GOLD)
 	price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.pressed.connect(buy.bind(index))
-	row.mouse_entered.connect(func() -> void:
-		_at = index
-		_mark())
 	return row
 
 
 ## Справа: что это, что нужно и почему нельзя.
 func _tell(offer: Dictionary) -> void:
+	if offer.get("state", Shop.State.MISSING) != Shop.State.MISSING:
+		var sheet := BlueprintSheet.new()
+		sheet.custom_minimum_size = Vector2(ABOUT.size.x, BIG_SHEET)
+		_about.add_child(sheet)
+		sheet.setup(offer.recipe, offer.state)
 	_line(offer.title, 30, MenuKit.GOLD)
 	if offer.note != "":
 		_line(offer.note, 23, MenuKit.INK)
@@ -277,15 +355,16 @@ func _tell(offer: Dictionary) -> void:
 			_line("%s. Лист остался у мастера." % words.done, 23, MenuKit.EMBER)
 		Shop.State.READY:
 			var recipe: RecipeData = offer.recipe
-			_line("%s за %s отзвуков." % [words.verb, Hud._grouped(recipe.price)], 23, MenuKit.INK)
+			if recipe.price > 0:
+				_line("%s за %s отзвуков%s." % [words.verb, Hud._grouped(recipe.price), ", один раз" if recipe.once else ""], 23, MenuKit.INK)
+			else:
+				_line("За работу уже заплачено.", 23, MenuKit.INK)
 			for material: StringName in recipe.materials:
 				var need := int(recipe.materials[material])
 				var have := GameState.item_count(material)
 				_line("%s: %d из %d" % [ItemCatalog.display_name(material), have, need], 23, MenuKit.INK if have >= need else WARN)
 			if offer.locked != "":
 				_line("Нельзя: %s." % offer.locked, 23, WARN)
-			elif recipe.once:
-				_line("Лист останется у мастера: второй раз по нему не сделать.", 21, MenuKit.DIM)
 		_:
 			_line("У тебя: %d" % GameState.item_count(offer.item), 23, MenuKit.DIM)
 			if offer.locked != "":

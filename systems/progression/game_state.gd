@@ -18,7 +18,7 @@ const BOWS := {
 	&"bow_guard": ["лук стражи", 1.2, 1.2],
 }
 ## Оружие ближнего боя, которое герой носит с собой: в руке одно, сменить — у осколка.
-const WEAPONS: Array[StringName] = [&"stick", &"sword", &"candlestick", &"staff", &"greatsword", &"axe", &"dagger", &"torch", &"hammer"]
+const WEAPONS: Array[StringName] = [&"stick", &"sword", &"candlestick", &"staff", &"greatsword", &"axe", &"dagger", &"torch", &"hammer", &"vampire_sword"]
 ## Щит-гоплон: продаётся с прилавка кузнеца часовни (data/shops/smith.tres, §6.2).
 const SHIELD_ITEM: StringName = &"shield_hoplon"
 ## Пороги фонда деревни по стадиям восстановления (§8.3, черновик): леса, кровля, кузня, жители.

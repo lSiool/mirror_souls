@@ -1,0 +1,19 @@
+{
+  "name": "Тяжёлый молот",
+  "boss": "Безмолвный Кузнец",
+  "chosen": "D, трещина — с варианта C (пересажена правкой картинки)",
+  "weapon": "a two-handed war hammer with a wide flared rectangular head with pointed corners, small crown on top, long handle with short side spikes and a faceted pommel, the flat side of the head is plain smooth iron split by one thin branching crack that glows with faint violet light",
+  "mark": "In the lower right corner a small riveted rusty iron plate with a hammer sign.",
+  "sheets": {
+    "A": "An old grimy parchment scroll, half unrolled, the top and bottom ends still curled into rolls, seen slightly from above and tilted. The edges are torn, scorched and black with soot, small stone splinters lodged in the torn edge.",
+    "B": "A ragged torn piece of thick old grimy parchment, flat sheet, irregular outline with missing corners, burnt sooty edges, grey stone dust, broken grey stone chunks and sharp splinters grown into its corners.",
+    "C": "A blueprint on a hanging scroll with two horizontal rusty forged iron rollers with knobs, one at the top and one at the bottom, the unrolled grimy parchment between them is torn along both sides and stained with rust and soot.",
+    "D": {
+      "sheet": "A ragged scrap cut from a blacksmith's old dark brown leather apron, irregular torn outline, crude stitches along one edge, scorch marks.",
+      "drawn": "The drawing is burnt deep into the leather like a black brand with worn pale leather around the lines so that it reads clearly."
+    }
+  },
+  "haze": "8a4cff",
+  "ref": "art/ui_source/blueprints/refs/heavy_hammer.png",
+  "seed": 211
+}
