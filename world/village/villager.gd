@@ -430,7 +430,7 @@ func _idle_talk() -> void:
 		_greet()
 	elif _mutter_wait <= 0.0 and state == State.ACT:
 		_mutter_wait = life.rng.randf_range(MUTTER_EVERY.x, MUTTER_EVERY.y)
-		if not data.mutters.is_empty():
+		if not data.mutters.is_empty() and life.is_quiet():
 			say(data.mutters[life.rng.randi() % data.mutters.size()])
 
 

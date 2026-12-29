@@ -59,6 +59,9 @@ func setup(data: VillagerData) -> void:
 	_clip_label = _label(34, CLIP_COLOR, data.height + 0.22)
 	_speech = _label(52, SAY_COLOR, data.height + 0.42)
 	_speech.modulate.a = 0.0
+	# Реплика — поверх имён клипов соседей.
+	_speech.render_priority = 4
+	_speech.outline_render_priority = 3
 
 
 ## Включить клип: пока — только его имя над головой.

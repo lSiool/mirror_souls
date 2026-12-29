@@ -210,7 +210,12 @@ func behind_hero() -> Vector3:
 
 
 func may_greet() -> bool:
-	return _time - _greeted >= GREET_GAP
+	return _time - _greeted >= GREET_GAP and is_quiet()
+
+
+## Никто ничего не говорит: реплики над головами не накладываются друг на друга.
+func is_quiet() -> bool:
+	return crowd.values().all(func(one: Villager) -> bool: return not one.body.is_saying())
 
 
 func greeted() -> void:
@@ -251,6 +256,8 @@ func _on_noise(at: Vector3, radius: float) -> void:
 # --- Болтовня --------------------------------------------------------------
 
 func _match_chats() -> void:
+	if not is_quiet():
+		return
 	var free := crowd.values().filter(func(one: Villager) -> bool: return one.can_chat())
 	for i in free.size():
 		for j in range(i + 1, free.size()):
