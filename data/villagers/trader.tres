@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="VillagerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/village/villager_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"trader"
+title = "Торговка"
+note = "Приехала первой с товаром, когда услышала, что деревня стоит. Отдаёт в долг и всё записывает — не ради денег: чтобы людям было зачем дожить до завтра."
+appear_flag = &"village_stage_4"
+plan = Array[Dictionary]([{"room": &"village_square", "minutes": 9.0, "do": [&"sell"]},
+{"room": &"chapel_yard", "minutes": 3.0, "do": [&"sit_fire", &"buy"]},
+{"room": &"village_square", "minutes": 4.0, "home": &"square_c"}])
+starts_at = 0.0
+height = 1.64
+girth = 0.42
+color = Color(0.42, 0.24, 0.3, 1)
+pace = 1.15
+sociable = 1.0
+lines = PackedStringArray("Соль, нитки, свечи. Для меча ничего нет, это к кузнецу.", "Все говорили: «Не езди, там пепел». А где пепел — там и соль нужна.", "В долг даю. Долг — он человека на свете держит.")
+chapters = Array[Dictionary]([{"flag": &"boss_smith", "lines": PackedStringArray("Дорога-то открылась! Жди обозов.", "Тебе — скидка. Когда будет, на что скидывать.")}])
+greets = Array[Dictionary]([{"flag": &"", "lines": PackedStringArray("Подходи, не бойся!", "Свечи! Свечи нынче всем нужны.", "А вот соль!")}])
+mutters = PackedStringArray("Пять, шесть… за сторожем две.", "Кому нитки?", "Записала.")
+startled = PackedStringArray("Товар! Товар не руби!", "Караул!")

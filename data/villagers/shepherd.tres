@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="VillagerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/village/villager_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shepherd"
+title = "Пастух"
+note = "Был на дальнем выпасе и видел зарево с холма. Не может себе простить, что не побежал. Почти всё время в Полях, в деревне — только поесть и поспать."
+appear_flag = &"village_stage_3"
+plan = Array[Dictionary]([{"room": &"village_street", "minutes": 2.5, "do": [&"sit_bench", &"loiter"]},
+{"room": &"farmyard", "minutes": 7.0},
+{"room": &"village_street", "minutes": 3.0, "do": [&"sit_bench", &"watch"]},
+{"room": &"village_street", "minutes": 5.0, "home": &"house_d"}])
+starts_at = 0.0
+height = 1.74
+girth = 0.32
+color = Color(0.38, 0.34, 0.25, 1)
+pace = 1.15
+sociable = 0.45
+lines = PackedStringArray("Я с холма видел. Думал — закат.", "Овцы к лесу не идут. Умные. Я вот тоже к лесу не иду.", "Рожь сама ложится, когда ветра нет. Обходи её.")
+chapters = Array[Dictionary]([{"flag": &"boss_smith", "lines": PackedStringArray("Стадо нынче само на ту сторону смотрит. Не боится.", "Может, и мне пора перестать.")}])
+greets = Array[Dictionary]([{"flag": &"", "lines": PackedStringArray("Тише, спугнёшь.", "В поля? По меже иди.", "Доброй дороги.")}])
+mutters = PackedStringArray("Семь… восемь… восемь.", "Где ж девятая.", "Ветер переменился.")
+startled = PackedStringArray("Э, э! Не на пастбище!", "Ты чего?!")

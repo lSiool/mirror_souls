@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="VillagerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/village/villager_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cook"
+title = "Погорелица"
+note = "Дом сгорел первым на улице. Держит общий котёл у часовни: пока все едят, она не думает. Присматривает за мальчишкой — не родной, но других у него нет."
+appear_flag = &"fire_out"
+settled_flag = &"shard_chapel_yard"
+plan = Array[Dictionary]([{"room": &"chapel_yard", "minutes": 5.0, "do": [&"cook", &"sit_fire"]},
+{"room": &"village_square", "minutes": 3.0, "do": [&"draw_water", &"pour_water", &"rake_ash"]},
+{"room": &"chapel_yard", "minutes": 6.0, "do": [&"cook", &"sweep"]},
+{"room": &"chapel_yard", "minutes": 4.0, "home": &"chapel"}])
+starts_at = 0.0
+height = 1.68
+girth = 0.36
+color = Color(0.36, 0.22, 0.18, 1)
+pace = 1.2
+sociable = 0.7
+lines = PackedStringArray("Поешь. Не спорь. Тощий, как тень.", "Мой дом был третий от ворот. Был.\nЯ оттуда только котёл и вынесла. Не знаю, почему котёл.", "Мальчишку моего видел? Не мой он. А теперь мой.")
+chapters = Array[Dictionary]([{"flag": &"herbalist_rescued", "lines": PackedStringArray("Травница вернулась — теперь в похлёбке хоть трава будет.", "Ты её вывел? Садись. Сегодня тебе — с донышка, погуще.")}])
+greets = Array[Dictionary]([{"flag": &"", "lines": PackedStringArray("Ел сегодня?", "Осторожней там, в лесу.", "Возвращайся к горячему.")}])
+mutters = PackedStringArray("На одного больше. Хватит.", "Соли бы щепоть…", "Кипи, кипи.")
+startled = PackedStringArray("Ой! Котёл опрокинешь!", "Ты что, ты что!")
