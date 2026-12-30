@@ -1,18 +1,24 @@
 extends Node
-## Снимки меню (§8.12) в настоящей комнате: главное меню, титры, выбор героя, пауза, разделы настроек, снаряжение,
-## меню осколка. Сохранение автора не трогает (saves_enabled = false). Нужен рендер — без --headless:
+## Снимки меню (§8.12) в настоящей комнате: главное меню, титры, выбор героя, пауза и все её страницы, разделы
+## настроек, меню осколка со страницами, прилавок, окно находки, полоса босса, гибель. only=bag — только сумка,
+## снаряжение и осколок, без настроек и экранов до игры. Сохранение автора не трогает (saves_enabled = false). Нужен рендер — без --headless:
 ## timeout 180 "/c/Program Files/Godot/Godot.exe" --path . res://tools/ui/menu_snapshot.tscn -- room=chapel_yard
 ## Картинки — в user://ui_snapshots/menu_*.png.
 
 const OUT := "user://ui_snapshots"
 
+const BAG := {&"fire_flask": 3, &"throwing_knife": 12, &"throwing_axe": 4, &"poison_flask": 2, &"holy_flask": 1, &"tar_flask": 2,
+	&"tempered_glass": 7, &"clear_glass": 1, &"fire_arrow": 24, &"recipe_heavy_hammer": 1}
+
 var _room := &"chapel_yard"
+var _bag_only := false
 
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("room="):
 			_room = StringName(arg.trim_prefix("room="))
+		_bag_only = _bag_only or arg == "only=bag"
 	GameState.saves_enabled = false
 	GameState.weapon_id = &"sword"
 	GameState.set_flag(&"got_sword")
@@ -21,10 +27,11 @@ func _ready() -> void:
 	GameState.own_weapon(&"stick")
 	GameState.own_weapon(&"candlestick")
 	GameState.second_weapon_id = &"candlestick"
-	GameState.add_echoes(1240)
-	GameState.add_item(&"fire_flask", 3)
-	GameState.add_item(&"throwing_knife", 5)
+	GameState.add_echoes(12480)
 	GameState.add_item(GameState.SHIELD_ITEM)
+	for id: StringName in BAG:
+		GameState.add_item(id, BAG[id])
+	GameState.quick_slots.assign([&"throwing_knife", &"fire_flask", &"throwing_axe", &"poison_flask"])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var main: Node = load("res://main.tscn").instantiate()
 	main.get_node("RoomManager").start_room = _room
@@ -40,22 +47,20 @@ func _ready() -> void:
 	rooms.level_menu.open_pause(player)
 	await _wait(0.4)
 	await _shot("pause")
-	rooms.level_menu.show_page(LevelMenu.Page.SETTINGS)
-	await _wait(0.4)
-	for part: SettingsScreen.Section in SettingsScreen.Section.values():
+	if not _bag_only:
+		rooms.level_menu.show_page(LevelMenu.Page.SETTINGS)
+		await _wait(0.4)
+	for part: SettingsScreen.Section in SettingsScreen.Section.values() if not _bag_only else []:
 		rooms.level_menu.settings.show_section(part)
 		await _wait(0.3)
 		await _shot("settings_%s" % (SettingsScreen.Section.find_key(part) as String).to_lower())
 	rooms.level_menu.show_page(LevelMenu.Page.EQUIP)
 	await _wait(0.6)
 	await _shot("equip")
-	rooms.level_menu.close()
-	await _wait(0.4)
-	rooms.level_menu.open(player, rooms.current_room)
-	await _wait(0.6)
-	await _shot("shard")
-	rooms.level_menu.close()
-	await _wait(0.4)
+	await _pages(rooms, player)
+	if _bag_only:
+		get_tree().quit()
+		return
 	# Экраны до игры: чёрный экран, как при запуске.
 	rooms.hud.show_gameplay(false)
 	rooms.hud.fade.color.a = 1.0
@@ -92,6 +97,71 @@ func _ready() -> void:
 		SaveStore.remove(GameState.slot_path(number))
 	print("snapshots: ", ProjectSettings.globalize_path(OUT))
 	get_tree().quit()
+
+
+## Страницы паузы и осколка, прилавок и то, что игра показывает поверх мира.
+func _pages(rooms: RoomManager, player: Player) -> void:
+	var menu := rooms.level_menu
+	menu.equipment._choose(EquipmentScreen.Slot.ITEM_1)
+	await _wait(0.2)
+	await _shot("equip_list")
+	menu.equipment.close_list()
+	for kind: ItemCatalog.Kind in [ItemCatalog.Kind.WEAPON, ItemCatalog.Kind.CONSUMABLE, ItemCatalog.Kind.RECIPE]:
+		menu._item_kind = kind
+		menu.show_page(LevelMenu.Page.ITEMS)
+		await _wait(0.2)
+		await _shot("items_%s" % (ItemCatalog.Kind.find_key(kind) as String).to_lower())
+	menu.show_page(LevelMenu.Page.LEVEL)
+	await _wait(0.2)
+	await _shot("status")
+	for room: StringName in WorldMap.ROOMS:
+		if String(room).begins_with("village") or String(room).begins_with("c") or room in [&"forest_wall", &"swamp"]:
+			GameState.visited_rooms[room] = true
+	menu.show_page(LevelMenu.Page.MAP)
+	await _wait(0.4)
+	await _shot("map")
+	menu.close()
+	await _wait(0.4)
+	for facet in Facet.catalog().slice(0, 7):
+		GameState.items[facet.id] = 1
+	menu.hub_available = true
+	menu.open(player, rooms.current_room)
+	await _wait(0.6)
+	await _shot("shard")
+	menu.show_page(LevelMenu.Page.LEVEL)
+	menu.choose(PlayerStats.Param.STRENGTH)
+	menu.choose(PlayerStats.Param.STRENGTH)
+	menu.choose(PlayerStats.Param.VIGOR)
+	await _wait(0.2)
+	await _shot("level")
+	menu.confirm()
+	await _wait(0.2)
+	await _shot("level_confirm")
+	menu.answer(false)
+	menu.show_page(LevelMenu.Page.FACETS)
+	menu.toggle_facet(Facet.catalog()[0])
+	await _wait(0.2)
+	await _shot("facets")
+	menu.show_page(LevelMenu.Page.WEAPON)
+	await _wait(0.2)
+	await _shot("weapon")
+	menu.show_page(LevelMenu.Page.ROOT)
+	menu.close()
+	await _wait(0.4)
+	Story.shop(&"smith")
+	await _wait(0.4)
+	await _shot("shop")
+	Story.shop_menu.close()
+	await _wait(0.6)
+	rooms.hud.popup.show_item(&"tempered_glass", 2)
+	rooms.hud.toast("Колокол звонил сам. Трижды.")
+	await _wait(0.6)
+	await _shot("found")
+	rooms.hud.popup.dismiss()
+	rooms.hud.death_label.visible = true
+	await _wait(0.3)
+	await _shot("death")
+	rooms.hud.death_label.visible = false
 
 
 func _wait(time: float) -> void:
