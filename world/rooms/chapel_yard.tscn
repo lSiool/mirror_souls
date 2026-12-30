@@ -1,4 +1,4 @@
-[gd_scene load_steps=100 format=3]
+[gd_scene load_steps=104 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -105,6 +105,14 @@
 [ext_resource type="PackedScene" path="res://assets/props/cartwheel/prop_cartwheel.glb" id="cartwheel"]
 
 [ext_resource type="Script" path="res://world/common/flag_shown.gd" id="flagshown"]
+
+[ext_resource type="Script" path="res://world/village/village_life.gd" id="village_life"]
+
+[ext_resource type="Script" path="res://world/village/village_nav.gd" id="village_nav"]
+
+[ext_resource type="Script" path="res://world/village/village_spot.gd" id="village_spot"]
+
+[ext_resource type="Script" path="res://world/village/village_door.gd" id="village_door"]
 
 [ext_resource type="Script" path="res://world/props/breakable.gd" id="breakable"]
 
@@ -1282,16 +1290,6 @@ script = ExtResource("room_sound")
 sound = &"campfire"
 volume_db = -9.0
 
-[node name="Survivor0" type="CSGBox3D" parent="Decor"]
-position = Vector3(17.4, 0.5, -2.0)
-size = Vector3(0.5, 1.0, 0.45)
-material = SubResource("Mat_cloth")
-
-[node name="Survivor1" type="CSGBox3D" parent="Decor"]
-position = Vector3(19.6, 0.5, -2.1)
-size = Vector3(0.5, 1.0, 0.45)
-material = SubResource("Mat_cloth")
-
 [node name="FenceFront20" parent="Decor" instance=ExtResource("fence")]
 transform = Transform3D(1.583, 0, 0, 0, 1.583, 0, 0, 0, 1.583, 15.750, 0.725, 2.384)
 
@@ -1622,24 +1620,208 @@ light_energy = 4.2
 light_range = 10.0
 in_hearth = true
 
-[node name="Returned" type="Node3D" parent="Objects"]
-script = ExtResource("flagshown")
-flag = &"village_stage_4"
-shown_when_set = true
+[node name="VillageLife" type="Node3D" parent="Objects"]
+script = ExtResource("village_life")
 
-[node name="Carpenter" type="Area3D" parent="Objects/Returned"]
-position = Vector3(-6.0, 0, 0)
-script = ExtResource("npc")
-npc_name = "Плотник"
-lines = PackedStringArray("Думал, не вернусь. А тут уже стропила стоят.", "Кто-то платил за лес и гвозди. Не знаешь, кто?")
-look_color = Color(0.3, 0.25, 0.18, 1)
+[node name="Nav" type="Node3D" parent="Objects/VillageLife"]
+script = ExtResource("village_nav")
+strips = Array[Dictionary]([{"x": Vector2(-32.0, 25.0), "z": Vector2(-7.0, 0.9), "y": Vector2(0.0, 0.0)}])
 
-[node name="Widow" type="Area3D" parent="Objects/Returned"]
-position = Vector3(20.6, 0, 0)
-script = ExtResource("npc")
-npc_name = "Вдова"
-lines = PackedStringArray("Дом сгорел, а двор живёт. Значит, и мы поживём.", "Огонь у костра теперь зовут твоим именем, парень.")
-look_color = Color(0.24, 0.2, 0.24, 1)
+[node name="Spots" type="Node3D" parent="Objects/VillageLife"]
+
+[node name="Doors" type="Node3D" parent="Objects/VillageLife"]
+
+[node name="ToSquare" type="Marker3D" parent="Objects/VillageLife/Doors"]
+position = Vector3(-31.5, 0.0, -1.2)
+script = ExtResource("village_door")
+leads_to = &"village_square"
+
+[node name="ToForest" type="Marker3D" parent="Objects/VillageLife/Doors"]
+position = Vector3(24.1, 0.0, -1.7)
+script = ExtResource("village_door")
+leads_to = &"cemetery_gate"
+
+[node name="Chapel" type="Marker3D" parent="Objects/VillageLife/Doors"]
+position = Vector3(-2.5, 0.0, -0.35)
+script = ExtResource("village_door")
+house = &"chapel"
+
+[node name="CampSeat0" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(16.9, 0.2, -1.9)
+radius = 0.24
+height = 0.4
+sides = 10
+material = SubResource("Mat_wood")
+
+[node name="CampSeat1" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(20.1, 0.2, -1.9)
+radius = 0.24
+height = 0.4
+sides = 10
+material = SubResource("Mat_wood")
+
+[node name="CampSeat2" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(17.1, 0.2, -3.0)
+radius = 0.24
+height = 0.4
+sides = 10
+material = SubResource("Mat_wood")
+
+[node name="SitFire1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(16.9, 0.0, -1.9)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"sit_fire"
+
+[node name="SitFire2" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(20.1, 0.0, -1.9)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("village_spot")
+act = &"sit_fire"
+
+[node name="SitFire3" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(17.1, 0.0, -3.0)
+rotation = Vector3(0, 0.9, 0)
+script = ExtResource("village_spot")
+act = &"sit_fire"
+
+[node name="Cauldron" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(18.9, 0.35, -2.75)
+radius = 0.32
+height = 0.5
+sides = 12
+material = SubResource("Mat_iron")
+
+[node name="Cook1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(18.9, 0.0, -3.5)
+rotation = Vector3(0, 0.0, 0)
+script = ExtResource("village_spot")
+act = &"cook"
+
+[node name="ChopBlock" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(22.6, 0.25, -3.0)
+radius = 0.26
+height = 0.5
+sides = 10
+material = SubResource("Mat_wood")
+
+[node name="ChopLog" type="CSGBox3D" parent="Decor"]
+position = Vector3(22.6, 0.62, -3.0)
+rotation = Vector3(0, 0.5, 0)
+size = Vector3(0.16, 0.26, 0.16)
+material = SubResource("Mat_wood_dark")
+
+[node name="ChopWood1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(21.9, 0.0, -3.0)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"chop_wood"
+
+[node name="CampLogs0" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(20.4, 0.12, -3.73)
+rotation = Vector3(0, 0, 1.5708)
+radius = 0.12
+height = 1.2
+sides = 8
+material = SubResource("Mat_wood")
+
+[node name="CampLogs1" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(20.4, 0.12, -3.47)
+rotation = Vector3(0, 0, 1.5708)
+radius = 0.12
+height = 1.2
+sides = 8
+material = SubResource("Mat_wood")
+
+[node name="CampLogs2" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(20.4, 0.33, -3.6)
+rotation = Vector3(0, 0, 1.5708)
+radius = 0.12
+height = 1.2
+sides = 8
+material = SubResource("Mat_wood")
+
+[node name="StackWood1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(20.4, 0.0, -2.95)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("village_spot")
+act = &"stack_wood"
+
+[node name="PlayStick1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(15.4, 0.0, -3.4)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"play_stick"
+
+[node name="Watch1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(22.9, 0.0, -1.6)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"watch"
+
+[node name="Sweep1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(14.6, 0.0, -4.8)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"sweep"
+
+[node name="Pray1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(-7.4, 0.0, -1.6)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"pray"
+
+[node name="SawLeg0" type="CSGBox3D" parent="Decor"]
+position = Vector3(-10.0, 0.35, -2.6)
+size = Vector3(0.1, 0.7, 0.5)
+material = SubResource("Mat_wood_dark")
+
+[node name="SawLeg1" type="CSGBox3D" parent="Decor"]
+position = Vector3(-8.8, 0.35, -2.6)
+size = Vector3(0.1, 0.7, 0.5)
+material = SubResource("Mat_wood_dark")
+
+[node name="SawPlank" type="CSGBox3D" parent="Decor"]
+position = Vector3(-9.4, 0.74, -2.6)
+size = Vector3(2.0, 0.07, 0.24)
+material = SubResource("Mat_wood")
+
+[node name="Saw1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(-9.4, 0.0, -3.3)
+rotation = Vector3(0, 0.0, 0)
+script = ExtResource("village_spot")
+act = &"saw"
+
+[node name="NailPlank1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(-8.2, 0.0, -1.3)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("village_spot")
+act = &"nail_plank"
+
+[node name="Buy1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(-13.6, 0.0, -0.8)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("village_spot")
+act = &"buy"
+need_flag = &"herbalist_rescued"
+
+[node name="WarmHands1" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(-22.4, 0.0, -1.5)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("village_spot")
+act = &"warm_hands"
+
+[node name="Sweep2" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(-26.4, 0.0, -1.2)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"sweep"
+
+[node name="Watch2" type="Marker3D" parent="Objects/VillageLife/Spots"]
+position = Vector3(-29.8, 0.0, -2.0)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("village_spot")
+act = &"watch"
 
 [node name="BarrelGate" type="StaticBody3D" parent="Objects"]
 position = Vector3(-29.0, 0.0, 0)

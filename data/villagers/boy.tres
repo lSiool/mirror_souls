@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="VillagerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/village/villager_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"boy"
+title = "Мальчишка"
+note = "Лет девяти, сирота с той ночи. Играет в героя: палка, зверь, победа. Увязывается за парнем и передразнивает походку. Кем герой был вчера (§1.3): ему ещё не страшно по-настоящему."
+appear_flag = &"fire_out"
+settled_flag = &"shard_chapel_yard"
+plan = Array[Dictionary]([{"room": &"chapel_yard", "minutes": 3.0, "do": [&"play_stick", &"sit_fire"]},
+{"room": &"village_square", "minutes": 4.0, "do": [&"play_stick", &"sit_bench"]},
+{"room": &"village_street", "minutes": 3.0, "do": [&"play_stick", &"sit_bench"]},
+{"room": &"village_square", "minutes": 2.0, "do": [&"play_stick"]},
+{"room": &"chapel_yard", "minutes": 4.0, "do": [&"sit_fire", &"play_stick"]},
+{"room": &"chapel_yard", "minutes": 3.0, "home": &"chapel"}])
+starts_at = 0.0
+height = 1.22
+girth = 0.24
+color = Color(0.34, 0.3, 0.2, 1)
+pace = 1.7
+sociable = 1.0
+curious = true
+lines = PackedStringArray("А ты его видел? Зверя? Близко?", "Я тоже пойду. Вот вырасту — и пойду.\nА ты когда вырос?", "У меня вот палка. Как у тебя была.")
+chapters = Array[Dictionary]([{"flag": &"boss_smith", "lines": PackedStringArray("Правда, что он был вот такой? Выше дома?", "Научи меня. Ну хоть одному удару!")}])
+greets = Array[Dictionary]([{"flag": &"", "lines": PackedStringArray("Эй! Ты в лес? А можно с тобой?", "Смотри, как я умею!", "Покажи меч!")}])
+mutters = PackedStringArray("На! Получай!", "Зверь отступает!", "Ещё одного победил.")
+startled = PackedStringArray("Ух ты!", "Мамочки!")

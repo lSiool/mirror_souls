@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="VillagerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/village/villager_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"watchman"
+title = "Сторож"
+note = "Бывший ополченец, хромает. В ту ночь стоял на воротах и пропустил чародея: тот вежливо поздоровался. Теперь обходит всю деревню с фонарём и ни с кем не здоровается первым — только с героем."
+appear_flag = &"village_stage_3"
+plan = Array[Dictionary]([{"room": &"chapel_yard", "minutes": 3.0, "do": [&"watch"]},
+{"room": &"village_square", "minutes": 3.0, "do": [&"watch"]},
+{"room": &"village_street", "minutes": 4.0, "do": [&"watch"]},
+{"room": &"village_square", "minutes": 2.0, "do": [&"watch"]},
+{"room": &"chapel_yard", "minutes": 2.0, "do": [&"watch", &"sit_fire"]},
+{"room": &"chapel_yard", "minutes": 4.0, "home": &"chapel"}])
+starts_at = 1.0
+height = 1.8
+girth = 0.37
+color = Color(0.2, 0.22, 0.28, 1)
+pace = 1.0
+lantern = true
+sociable = 0.5
+brave = true
+lines = PackedStringArray("Стой, кто… А, ты. Проходи.", "Я на воротах был. Он мне «доброй ночи» сказал. Чародей-то. И я ему — «доброй ночи».", "Хожу вот. Свечу. Пусть видят, что тут не спят.")
+chapters = Array[Dictionary]([{"flag": &"boss_smith", "lines": PackedStringArray("С той стороны никто не идёт. Второй круг хожу — никто.", "Спокойной тебе… Нет. Просто — бывай.")}])
+greets = Array[Dictionary]([{"flag": &"", "lines": PackedStringArray("Кто идёт? А. Свой.", "Всё тихо.", "За ворота — с оглядкой.")}])
+mutters = PackedStringArray("Тихо…", "Кто там? Показалось.", "Нога, проклятая.")
+startled = PackedStringArray("Отставить!", "Меч — в ножны. Тут свои.")

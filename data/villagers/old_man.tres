@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="VillagerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/village/villager_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"old_man"
+title = "Старик"
+note = "Самый старый в деревне, пережил два мора и не собирался переживать пожар. Ночует в часовне. Говорит коротко, шутит сухо; знает легенды о замке."
+appear_flag = &"fire_out"
+settled_flag = &"shard_chapel_yard"
+plan = Array[Dictionary]([{"room": &"chapel_yard", "minutes": 6.0, "do": [&"sit_fire"]},
+{"room": &"village_square", "minutes": 4.0, "do": [&"pray", &"sit_bench"]},
+{"room": &"chapel_yard", "minutes": 5.0, "do": [&"sit_fire", &"pray"]},
+{"room": &"chapel_yard", "minutes": 4.0, "home": &"chapel"}])
+starts_at = 0.0
+height = 1.62
+girth = 0.3
+color = Color(0.3, 0.29, 0.27, 1)
+pace = 0.75
+sociable = 0.9
+brave = true
+lines = PackedStringArray("Сядь к огню. Этот — добрый, этот мы сами зажгли.", "Мой дед говорил: замок в лесу стоял раньше леса. Я смеялся.\nТеперь вот не смеюсь.", "Стар я уходить. А ты молод оставаться. Ступай.")
+chapters = Array[Dictionary]([{"flag": &"boss_smith", "lines": PackedStringArray("За болотом тихо стало. Сорок лет слушаю ту сторону — такого не помню.", "Ты с тех пор повзрослел. Не с виду. Садись, погрейся.")}])
+greets = Array[Dictionary]([{"flag": &"", "lines": PackedStringArray("Живой. Добро.", "Ходишь? Ходи, пока ходится.", "Не стой на ветру, парень.")}, {"flag": &"village_stage_4", "lines": PackedStringArray("Гляди, как разрослись. Твоих рук дело.", "Под ноги смотри: нынче тут дети бегают.")}])
+mutters = PackedStringArray("Кости к дождю…", "Было сорок дворов. Сорок…", "Этот бы костёр да в ту зиму.")
+startled = PackedStringArray("Убери железку, тут старики.", "Ишь, размахался.")

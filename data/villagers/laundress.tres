@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="VillagerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/village/villager_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"laundress"
+title = "Прачка"
+note = "Знает про всех всё: бельё не врёт. Вернулась, когда появилась крыша. Отстирывает копоть, хотя все говорят, что бесполезно."
+appear_flag = &"village_stage_2"
+plan = Array[Dictionary]([{"room": &"village_street", "minutes": 5.0, "do": [&"wash", &"hang"]},
+{"room": &"village_square", "minutes": 5.0, "do": [&"wash", &"hang", &"draw_water", &"pour_water"]},
+{"room": &"village_square", "minutes": 4.0, "home": &"square_a"},
+{"room": &"village_square", "minutes": 2.0, "do": [&"draw_water", &"pour_water", &"sit_bench"]}])
+starts_at = 1.0
+height = 1.66
+girth = 0.36
+color = Color(0.3, 0.36, 0.42, 1)
+pace = 1.25
+sociable = 0.95
+lines = PackedStringArray("Копоть не отходит. С третьего раза — серое. Ничего, серое — тоже цвет.", "Рубаха на тебе чужая, вижу. Хозяин не в обиде. Он бы сам отдал.", "Из колодца пьём, из колодца стираем. Колодец огонь не взял — и на том спасибо.")
+chapters = Array[Dictionary]([{"flag": &"village_stage_4", "lines": PackedStringArray("Верёвки не хватает! Представляешь? Столько белья — верёвки не хватает!", "Заноси рубаху. С тебя не возьму.")}])
+greets = Array[Dictionary]([{"flag": &"", "lines": PackedStringArray("Опять в крови! Снимай, застираю.", "Не наступи на чистое!", "Ну и вид у тебя.")}])
+mutters = PackedStringArray("Три, не три…", "Сохни давай.", "Чья ж это была…")
+startled = PackedStringArray("Бельё! Бельё не задень!", "С ума сошёл!")

@@ -7,6 +7,7 @@ import zlib
 from pathlib import Path
 
 import backdrop as bd
+import village_life
 from scenery import ladder_props, save_room
 
 MATS = {
@@ -416,7 +417,9 @@ st.box(d, "SignPost", (-13.0, 3.0, -1.5), (0.25, 4.0, 0.25), "wood_dark")
 st.box(d, "SignArm", (-12.2, 4.9, -1.5), (1.9, 0.18, 0.18), "wood_dark")
 st.cyl(d, "SignWheel", (-11.5, 4.0, -1.5), 0.6, 0.08, "wood", rot=(math.pi / 2, 0, 0), sides=10)
 # Заборы: сзади вдоль тропы и тёмные перед камерой
-st.fence(d, "FenceBack", -24, -14, -1.8, 1.2)
+# В заборе калитка: через неё ходят к дому за ним (village_life.py)
+st.fence(d, "FenceBack", -24, -19.6, -1.8, 1.2)
+st.fence(d, "FenceBackB", -17.4, -14, -1.8, 1.2)
 st.fence(d, "FenceBack2", -8, 1, -1.9)
 st.fence(d, "FenceFront", -21, -15, 2.4, 1.2, 1.0)
 st.fence(d, "FenceFront2", 14, 21, 2.4, 0.0, 1.0)
@@ -762,7 +765,7 @@ ch.light(d, "TableLight", (10.4, 2.7, -1.6), (1.0, 0.62, 0.32), 1.3, 4.5)
 # Зеркало правды (§8.14): кованый складень в рост человека, в углу у жилой части. Стекольщик глядит в него боком к камере.
 ch.ext["truth_mirror"] = ("Script", "res://world/common/truth_mirror.gd")
 ch.node("TruthMirror", 'type="Node3D"', d, [f"position = Vector3(6.35, {FLOOR}, -4.75)", "rotation = Vector3(0, 0.7, 0)", 'script = ExtResource("truth_mirror")'])
-# Выжившие у костра: часовня стала убежищем
+# Выжившие у костра: часовня стала убежищем (сами люди — village_life.py)
 ch.box(d, "CampWood", (18.5, 0.15, -1.7), (1.4, 0.3, 0.9), "wood_dark")
 ch.box(d, "CampFlame", (18.5, 0.6, -1.7), (0.6, 0.7, 0.3), "fire")
 ch.light(d, "CampLight", (18.5, 1.2, -0.7), (1.0, 0.55, 0.25), 1.6, 6.0)
@@ -770,8 +773,6 @@ ch.light(d, "CampLight", (18.5, 1.2, -0.7), (1.0, 0.55, 0.25), 1.6, 6.0)
 ch.ext["room_sound"] = ("Script", "res://world/common/room_sound.gd")
 ch.node("CampSound", 'type="Node3D"', d, ["position = Vector3(18.5, 0.6, 0)", 'script = ExtResource("room_sound")', 'sound = &"campfire"',
         "volume_db = -9.0"])
-for i, (x, z) in enumerate(((17.4, -2.0), (19.6, -2.1))):
-    ch.box(d, f"Survivor{i}", (x, 0.5, z), (0.5, 1.0, 0.45), "cloth")
 ch.fence(d, "FenceFront2", 15, 24, 2.4, 0.0, 1.0)
 ch.box(d, "Bank", (0, -2.2, 3.7), (112, 4, 3.0), "earth_dark")
 ch.wheel(d, "FrontWheel", LEFT + 1.0, 0.75, 3.3, 0.95)
@@ -872,14 +873,12 @@ for name, when, size, energy, rng in (("ForgeEmbers", False, (0.55, 0.35, 0.3), 
     p = staged(ch, name, d, 3, when)
     ch.node("Fire", 'type="Node3D"', p, [f"position = Vector3({SX + 0.0:.3f}, {SFLOOR + 1.02}, -5.6)", 'script = ExtResource("fire_spot")',
             f"size = Vector3({size[0]}, {size[1]}, {size[2]})", f"light_energy = {energy}", f"light_range = {rng}", "in_hearth = true"])
-# 4: во двор вернулись люди.
-p = staged(ch, "Returned", "Objects", 4)
-for name, x, title, lines, color in (
-        ("Carpenter", -6.0, "Плотник", ["Думал, не вернусь. А тут уже стропила стоят.", "Кто-то платил за лес и гвозди. Не знаешь, кто?"], (0.3, 0.25, 0.18)),
-        ("Widow", 20.6, "Вдова", ["Дом сгорел, а двор живёт. Значит, и мы поживём.", "Огонь у костра теперь зовут твоим именем, парень."], (0.24, 0.2, 0.24))):
-    quoted = spoken(lines)
-    ch.node(name, 'type="Area3D"', p, [f"position = Vector3({x}, 0, 0)", 'script = ExtResource("npc")', f'npc_name = "{title}"',
-            f"lines = PackedStringArray({quoted})", f"look_color = Color({color[0]}, {color[1]}, {color[2]}, 1)"])
+# 4: в деревню вернулись люди — флаг читают сами жители (data/villagers, appear_flag).
+
+# Живая деревня: крестьяне ходят, работают и болтают на улице, площади и во дворе (§8.3).
+village_life.street(st)
+village_life.square(sq)
+village_life.yard(ch)
 
 # ---------------------------------------------------------------- Часовня внутри
 ci = Scene("Chapel", "chapel", 28.0, 0.0,

@@ -42,8 +42,8 @@ const KEY_NAMES := {KEY_LEFT: "←", KEY_RIGHT: "→", KEY_UP: "↑", KEY_DOWN: 
 	KEY_BACKSPACE: "Bksp", KEY_PAGEUP: "PgUp", KEY_PAGEDOWN: "PgDn"}
 const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "ЛКМ", MOUSE_BUTTON_RIGHT: "ПКМ", MOUSE_BUTTON_MIDDLE: "СКМ",
 	MOUSE_BUTTON_XBUTTON1: "Мышь 4", MOUSE_BUTTON_XBUTTON2: "Мышь 5"}
-## Не отдаются действиям: пауза, снимок экрана и отладка (F1–F5).
-const RESERVED_KEYS: Array[Key] = [KEY_ESCAPE, KEY_PRINT, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_META]
+## Не отдаются действиям: пауза, снимок экрана и отладка (F1–F6).
+const RESERVED_KEYS: Array[Key] = [KEY_ESCAPE, KEY_PRINT, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_META]
 const STICK_PUSH := 0.6
 
 ## Последним играли с геймпада — подсказки показывают его кнопки.

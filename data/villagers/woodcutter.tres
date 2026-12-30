@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="VillagerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/village/villager_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"woodcutter"
+title = "Дровосек"
+note = "Первый, кто вернулся, как только стало на что строить. Ходит в лес один и не рассказывает, что там видел. Лес для него — работник, с которым поссорились."
+appear_flag = &"village_stage_1"
+plan = Array[Dictionary]([{"room": &"village_street", "minutes": 5.0, "do": [&"chop_wood", &"stack_wood"]},
+{"room": &"village_square", "minutes": 2.0, "do": [&"sit_bench", &"buy"]},
+{"room": &"chapel_yard", "minutes": 4.0, "do": [&"chop_wood", &"stack_wood", &"sit_fire"]},
+{"room": &"cemetery_gate", "minutes": 5.0},
+{"room": &"chapel_yard", "minutes": 3.0, "do": [&"sit_fire", &"warm_hands"]},
+{"room": &"village_square", "minutes": 1.5, "do": [&"sit_bench"]},
+{"room": &"village_street", "minutes": 5.0, "home": &"house_a"}])
+starts_at = 2.0
+height = 1.86
+girth = 0.42
+color = Color(0.26, 0.3, 0.2, 1)
+pace = 1.2
+sociable = 0.4
+brave = true
+lines = PackedStringArray("Лес на леса. Смешно? Мне тоже нет.", "Дальше поваленного гиганта не хожу. Там дерево рубишь — а оно тёплое.", "Топор оставил бы тебе, да самому надо.")
+chapters = Array[Dictionary]([{"flag": &"boss_smith", "lines": PackedStringArray("За гигантом птицы вернулись. Две. Но вернулись.", "Дорогу ты нам расчистил. Дров теперь — руби не хочу.")}])
+greets = Array[Dictionary]([{"flag": &"", "lines": PackedStringArray("Бывай.", "По лесу — с огнём и молча.", "Держись тропы.")}])
+mutters = PackedStringArray("Сырое…", "Раз. И ещё раз.", "Не скрипи.")
+startled = PackedStringArray("Полегче!", "Лесом-то не махай.")

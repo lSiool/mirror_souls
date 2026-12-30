@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="VillagerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/village/villager_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"carpenter"
+title = "Плотник"
+note = "Уходил к родне за реку, вернулся к готовым стропилам. Стыдится, что не начинал сам, и потому работает за троих."
+appear_flag = &"village_stage_4"
+plan = Array[Dictionary]([{"room": &"chapel_yard", "minutes": 6.0, "do": [&"saw", &"nail_plank", &"warm_hands"]},
+{"room": &"village_square", "minutes": 3.0, "do": [&"sit_bench", &"buy"]},
+{"room": &"village_street", "minutes": 6.0, "do": [&"saw", &"nail_plank"]},
+{"room": &"village_street", "minutes": 4.0, "home": &"house_b"},
+{"room": &"village_square", "minutes": 2.0, "do": [&"buy", &"sit_bench"]}])
+starts_at = 0.0
+height = 1.78
+girth = 0.38
+color = Color(0.3, 0.25, 0.18, 1)
+pace = 1.2
+sociable = 0.6
+lines = PackedStringArray("Думал, не вернусь. А тут уже стропила стоят.", "Кто-то платил за лес и гвозди. Не знаешь, кто?")
+chapters = Array[Dictionary]([{"flag": &"boss_smith", "lines": PackedStringArray("Дверь тебе сделаю. Настоящую, дубовую. Был бы дом.", "А дом будет. Сказал же.")}])
+greets = Array[Dictionary]([{"flag": &"", "lines": PackedStringArray("Под ноги: гвозди.", "Доску подержи! Ладно, сам.", "Крыша не течёт? То-то.")}])
+mutters = PackedStringArray("Семь раз отмерь…", "Криво. Сойдёт. Нет, не сойдёт.", "Где мой гвоздь?")
+startled = PackedStringArray("Леса не сруби!", "Да что ж ты!")
