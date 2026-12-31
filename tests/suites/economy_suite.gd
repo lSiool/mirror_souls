@@ -233,7 +233,7 @@ func yard() -> void:
 	Story.stop_talk()
 	await seconds(0.6)
 	check(room_node("Decor/Rubble") != null and room_node("Decor/Scaffold") == null, "стадия 0: обломки, лесов нет")
-	check(room_node("Decor/Forge") == null and room_node("Objects/Returned") == null, "кузни и жителей ещё нет")
+	check(room_node("Decor/Forge") == null and not VillagerData.by_id(&"carpenter").in_village(), "кузни и жителей ещё нет")
 	var box := room_node("Objects/DonationBox") as Npc
 	GameState.echoes = 320
 	put(box.global_position + Vector3(0.0, 0.1, 0.0), 1.0)
@@ -280,7 +280,7 @@ func yard() -> void:
 	rooms.refresh_room()
 	await seconds(0.4)
 	check(room_node("Decor/NewRoof") != null and room_node("Decor/Forge") != null, "стадии 2 и 3: кровля и кузня")
-	check(room_node("Objects/Returned/Carpenter") is Npc, "стадия 4: вернулись жители")
+	check((room_node("Objects/VillageLife") as VillageLife).crowd.has(&"carpenter"), "стадия 4: вернулись жители")
 	GameState.echoes = 500
 	var herbs := ShopData.by_id(&"herbalist")
 	check(offer_of(herbs, &"fire_flask").locked == "", "у травницы открылись склянки")

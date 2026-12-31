@@ -53,6 +53,8 @@ jobs:
 
       - name: Генераторы комнат воспроизводимы
         run: |
+          # Первый импорт без .godot: Dialogic обнуляет свой список таймлайнов в project.godot. Генераторы ни при чём.
+          git checkout -- project.godot
           for generator in tools/levels/build_*.py; do
             python3 "$generator" > /dev/null
           done

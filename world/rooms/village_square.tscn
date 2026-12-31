@@ -1,4 +1,4 @@
-[gd_scene load_steps=75 format=3]
+[gd_scene load_steps=80 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -58,6 +58,14 @@
 
 [ext_resource type="PackedScene" path="res://assets/props/barrel/prop_barrel.glb" id="barrel"]
 
+[ext_resource type="Script" path="res://world/village/village_life.gd" id="village_life"]
+
+[ext_resource type="Script" path="res://world/village/village_nav.gd" id="village_nav"]
+
+[ext_resource type="Script" path="res://world/village/village_spot.gd" id="village_spot"]
+
+[ext_resource type="Script" path="res://world/village/village_door.gd" id="village_door"]
+
 [sub_resource type="StandardMaterial3D" id="Mat_char"]
 albedo_color = Color(0.035, 0.03, 0.03, 1)
 roughness = 0.95
@@ -84,6 +92,10 @@ roughness = 0.95
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone"]
 albedo_color = Color(0.27, 0.27, 0.29, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.25, 0.17, 0.11, 1)
 roughness = 0.95
 
 [sub_resource type="StandardMaterial3D" id="Mat_wood_dark"]
@@ -1176,3 +1188,211 @@ position = Vector3(5.0, 0, 0)
 
 [node name="WolfEvent" type="Node" parent="Objects"]
 script = ExtResource("squareevent")
+
+[node name="VillageLife" type="Node3D" parent="AfterFire"]
+script = ExtResource("village_life")
+
+[node name="Nav" type="Node3D" parent="AfterFire/VillageLife"]
+script = ExtResource("village_nav")
+strips = Array[Dictionary]([{"x": Vector2(-19.0, 19.0), "z": Vector2(-9.5, 0.9), "y": Vector2(0.0, 0.0)}])
+
+[node name="Spots" type="Node3D" parent="AfterFire/VillageLife"]
+
+[node name="Doors" type="Node3D" parent="AfterFire/VillageLife"]
+
+[node name="ToStreet" type="Marker3D" parent="AfterFire/VillageLife/Doors"]
+position = Vector3(-17.5, 0.0, -1.4)
+script = ExtResource("village_door")
+leads_to = &"village_street"
+
+[node name="ToChapel" type="Marker3D" parent="AfterFire/VillageLife/Doors"]
+position = Vector3(18.2, 0.0, -1.2)
+script = ExtResource("village_door")
+leads_to = &"chapel_yard"
+
+[node name="HouseA" type="Marker3D" parent="AfterFire/VillageLife/Doors"]
+position = Vector3(-13.0, 0.0, -4.8)
+script = ExtResource("village_door")
+house = &"square_a"
+window = Vector3(1.6, 3.4, -0.3)
+
+[node name="HouseC" type="Marker3D" parent="AfterFire/VillageLife/Doors"]
+position = Vector3(13.5, 0.0, -5.4)
+script = ExtResource("village_door")
+house = &"square_c"
+window = Vector3(1.7, 1.9, -0.2)
+
+[node name="DrawWater1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(-6.5, 0.0, -1.6)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("village_spot")
+act = &"draw_water"
+
+[node name="DrawWater2" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(-10.6, 0.0, -1.7)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"draw_water"
+
+[node name="TroughTub" type="CSGBox3D" parent="AfterFire"]
+position = Vector3(16.3, 0.27, -3.7)
+size = Vector3(1.1, 0.54, 0.6)
+material = SubResource("Mat_wood")
+
+[node name="TroughWater" type="CSGBox3D" parent="AfterFire"]
+position = Vector3(16.3, 0.55, -3.7)
+size = Vector3(0.95, 0.02, 0.45)
+material = SubResource("Mat_iron")
+
+[node name="PourWater1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(15.3, 0.0, -3.7)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"pour_water"
+
+[node name="StallTable" type="CSGBox3D" parent="AfterFire"]
+position = Vector3(12.0, 0.45, -1.8)
+size = Vector3(2.8, 0.9, 0.7)
+material = SubResource("Mat_wood")
+
+[node name="Sell1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(12.0, 0.0, -2.6)
+rotation = Vector3(0, 0.0, 0)
+script = ExtResource("village_spot")
+act = &"sell"
+
+[node name="Buy1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(11.3, 0.0, -1.0)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("village_spot")
+act = &"buy"
+
+[node name="Buy2" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(12.8, 0.0, -1.0)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("village_spot")
+act = &"buy"
+
+[node name="Pray1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(3.0, 0.0, -0.95)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("village_spot")
+act = &"pray"
+
+[node name="Pray2" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(0.3, 0.0, -2.2)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"pray"
+
+[node name="BenchSeat" type="CSGBox3D" parent="AfterFire"]
+position = Vector3(7.6, 0.42, -3.0)
+size = Vector3(2.2, 0.1, 0.4)
+material = SubResource("Mat_wood")
+
+[node name="BenchLeg0" type="CSGBox3D" parent="AfterFire"]
+position = Vector3(6.7, 0.2, -3.0)
+size = Vector3(0.12, 0.4, 0.34)
+material = SubResource("Mat_wood_dark")
+
+[node name="BenchLeg1" type="CSGBox3D" parent="AfterFire"]
+position = Vector3(8.5, 0.2, -3.0)
+size = Vector3(0.12, 0.4, 0.34)
+material = SubResource("Mat_wood_dark")
+
+[node name="SitBench1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(7.0, 0.0, -2.8)
+rotation = Vector3(0, 0.0, 0)
+script = ExtResource("village_spot")
+act = &"sit_bench"
+
+[node name="SitBench2" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(8.2, 0.0, -2.8)
+rotation = Vector3(0, 0.0, 0)
+script = ExtResource("village_spot")
+act = &"sit_bench"
+
+[node name="BenchWellSeat" type="CSGBox3D" parent="AfterFire"]
+position = Vector3(-13.0, 0.42, -3.3)
+size = Vector3(2.2, 0.1, 0.4)
+material = SubResource("Mat_wood")
+
+[node name="BenchWellLeg0" type="CSGBox3D" parent="AfterFire"]
+position = Vector3(-13.9, 0.2, -3.3)
+size = Vector3(0.12, 0.4, 0.34)
+material = SubResource("Mat_wood_dark")
+
+[node name="BenchWellLeg1" type="CSGBox3D" parent="AfterFire"]
+position = Vector3(-12.1, 0.2, -3.3)
+size = Vector3(0.12, 0.4, 0.34)
+material = SubResource("Mat_wood_dark")
+
+[node name="SitBench3" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(-13.6, 0.0, -3.1)
+rotation = Vector3(0, 0.0, 0)
+script = ExtResource("village_spot")
+act = &"sit_bench"
+
+[node name="SitBench4" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(-12.4, 0.0, -3.1)
+rotation = Vector3(0, 0.0, 0)
+script = ExtResource("village_spot")
+act = &"sit_bench"
+
+[node name="WashTub" type="CSGBox3D" parent="AfterFire"]
+position = Vector3(-5.2, 0.27, -3.4)
+size = Vector3(1.1, 0.54, 0.6)
+material = SubResource("Mat_wood")
+
+[node name="WashWater" type="CSGBox3D" parent="AfterFire"]
+position = Vector3(-5.2, 0.55, -3.4)
+size = Vector3(0.95, 0.02, 0.45)
+material = SubResource("Mat_iron")
+
+[node name="Wash1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(-5.2, 0.0, -4.0)
+rotation = Vector3(0, 0.0, 0)
+script = ExtResource("village_spot")
+act = &"wash"
+
+[node name="Hang1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(-2.6, 0.0, -4.0)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("village_spot")
+act = &"hang"
+
+[node name="Hang2" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(-0.6, 0.0, -4.0)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("village_spot")
+act = &"hang"
+
+[node name="RakeAsh1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(-1.9, 0.0, -2.7)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("village_spot")
+act = &"rake_ash"
+
+[node name="PlayStick1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(-1.2, 0.0, -1.4)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"play_stick"
+
+[node name="PlayStick2" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(6.0, 0.0, -1.6)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("village_spot")
+act = &"play_stick"
+
+[node name="Watch1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(16.2, 0.0, -1.6)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("village_spot")
+act = &"watch"
+
+[node name="Watch2" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
+position = Vector3(-15.4, 0.0, -2.6)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("village_spot")
+act = &"watch"

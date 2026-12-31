@@ -11,6 +11,9 @@ extends Node3D
 @export var follow_speed := 6.0
 @export var fov := 45.0
 
+## Глубина резкости картинки (ставит RoomManager).
+var focus: CameraAttributesPractical
+
 var _target: Node3D
 var _look := 0.0
 var _shake_strength := 0.0
@@ -80,6 +83,21 @@ func zoom(factor: float, time: float) -> void:
 func hold(at: Vector3, time: float) -> void:
 	_hold_at = at
 	_tween_hold(1.0, time)
+
+
+## Точка уже держится — перевести взгляд на другую (HutView); плавность даёт сама камера.
+func move_hold(at: Vector3) -> void:
+	_hold_at = at
+
+
+## Ближе скольких метров от камеры всё размыто (передний план, RoomManager).
+func near_blur() -> float:
+	return focus.dof_blur_near_distance if focus else 0.0
+
+
+func set_near_blur(from: float) -> void:
+	if focus:
+		focus.dof_blur_near_distance = from
 
 
 func release_hold(time: float) -> void:

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="VillagerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/village/villager_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"widow"
+title = "Вдова"
+note = "Муж остался на площади в ту ночь — среди тех, кто дрался, пока другие бежали. Каждый круг приходит к пепелищу, но живёт дальше и другим велит."
+appear_flag = &"village_stage_4"
+plan = Array[Dictionary]([{"room": &"chapel_yard", "minutes": 6.0, "do": [&"sit_fire", &"pray", &"sweep"]},
+{"room": &"village_square", "minutes": 3.0, "do": [&"buy", &"draw_water", &"pour_water"]},
+{"room": &"village_street", "minutes": 4.0, "do": [&"mourn", &"rake_ash", &"sweep"]},
+{"room": &"village_square", "minutes": 1.5, "do": [&"pray"]},
+{"room": &"village_square", "minutes": 4.0, "home": &"square_c"}])
+starts_at = 0.0
+height = 1.7
+girth = 0.33
+color = Color(0.24, 0.2, 0.24, 1)
+pace = 1.05
+sociable = 0.55
+lines = PackedStringArray("Дом сгорел, а двор живёт. Значит, и мы поживём.", "Огонь у костра теперь зовут твоим именем, парень.")
+chapters = Array[Dictionary]([{"flag": &"boss_smith", "lines": PackedStringArray("Мой бы сказал: «Ишь, вымахал». Он про всех так говорил.", "Береги себя. Это не просьба.")}])
+greets = Array[Dictionary]([{"flag": &"", "lines": PackedStringArray("Здравствуй, родной.", "Застегнись, холодно.", "Вернулся. Хорошо.")}])
+mutters = PackedStringArray("Вот тут порог был.", "Нашла пуговицу. Его.", "Ничего. Ничего.")
+startled = PackedStringArray("Хватит! Хватит уже мечей.", "Не надо!")

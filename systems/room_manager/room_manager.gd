@@ -162,6 +162,7 @@ func _setup_picture() -> void:
 	focus.dof_blur_near_transition = 4.0
 	focus.dof_blur_amount = 0.07
 	world_environment.camera_attributes = focus
+	camera_rig.focus = focus
 	var shader := Shader.new()
 	shader.code = VIGNETTE
 	var mat := ShaderMaterial.new()

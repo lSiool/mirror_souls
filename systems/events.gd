@@ -56,5 +56,7 @@ signal run_started(run: RunLevel)
 signal run_finished(run: RunLevel)
 signal reality_changed(reality: StringName)
 signal interact_prompt_changed(text: String)
+## Что ещё можно сделать здесь той же кнопкой, если пролистать (PlayerReach.flip); пусто — действие одно.
+signal interact_next_changed(text: String)
 ## Шум в мире (стрела ударилась о стену): враги, не видящие героя, идут проверить.
 signal noise_made(position: Vector3, radius: float)

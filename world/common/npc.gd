@@ -24,6 +24,9 @@ extends Interactable
 ## Главы: что он говорит после событий мира. Словарь: "flag" — с какого флага, и "lines" — реплики
 ## (как lines) или "timeline" — разговор с выбором. Звучит последняя глава, чей флаг стоит; раньше неё — lines.
 @export var chapters: Array[Dictionary] = []
+## Темы: герой что-то заметил (HutThing.noticed_flag) — житель сам заговорит об этом, один раз и раньше прочего.
+## Словарь: "flag" — что заметил, "text" — реплика, "unless" — флаг, с которым говорить об этом уже поздно.
+@export var topics: Array[Dictionary] = []
 ## Подарок при первом разговоре: оружие и флаг «уже отдал»; пусто — без подарка.
 @export var gift_weapon: StringName
 @export var gift_flag: StringName
@@ -191,6 +194,11 @@ func interact(by: Player) -> void:
 		if await _say(gift_line):
 			_give()
 		return
+	var topic := next_topic()
+	if not topic.is_empty():
+		if await _say(topic.text):
+			GameState.set_flag(_told_flag(topic))
+		return
 	var rumor := Rumors.next_untold() if tells_rumors else &""
 	if rumor != &"":
 		if await _say(Rumors.text(rumor)):
@@ -209,6 +217,19 @@ func interact(by: Player) -> void:
 	GameState.set_flag(_heard_flag(chapter, at))
 	if chapter.get("told", &"") != &"" and at >= said.size() - 2:
 		GameState.set_flag(chapter.told)
+
+
+## Первая нерассказанная тема; пустой словарь — таких нет.
+func next_topic() -> Dictionary:
+	for topic in topics:
+		if GameState.has_flag(topic.flag) and not GameState.has_flag(_told_flag(topic)) \
+				and not (topic.has("unless") and GameState.has_flag(topic.unless)):
+			return topic
+	return {}
+
+
+func _told_flag(topic: Dictionary) -> StringName:
+	return StringName("told_%s" % topic.flag)
 
 
 ## Что он говорит сейчас: lines, lines_after или глава.
