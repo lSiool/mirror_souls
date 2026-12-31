@@ -26,7 +26,7 @@ func _ready() -> void:
 			"at": spots.append(Vector2(float(pair[1].get_slice(",", 0)), float(pair[1].get_slice(",", 1))))
 			"noclips": VillagerBody.show_clips = false
 	VillageLife.fixed_seed = 3
-	for flag: StringName in [&"fire_out", &"shard_chapel_yard", &"herbalist_rescued", &"got_sword"]:
+	for flag: StringName in [&"fire_out", &"shard_chapel_yard", &"herbalist_rescued", &"got_sword", &"intro_done"]:
 		GameState.set_flag(flag)
 	for i in stage:
 		GameState.set_flag(StringName("village_stage_%d" % (i + 1)))

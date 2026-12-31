@@ -1,4 +1,4 @@
-[gd_scene load_steps=83 format=3]
+[gd_scene load_steps=91 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -44,13 +44,23 @@
 
 [ext_resource type="PackedScene" path="res://assets/props/house_narrow/prop_house_narrow.glb" id="house_narrow"]
 
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_cart.glb" id="v_cart"]
+
 [ext_resource type="PackedScene" path="res://assets/props/house_hut/prop_house_hut.glb" id="house_hut"]
 
+[ext_resource type="Script" path="res://world/common/wall_lantern.gd" id="wall_lantern"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_signpost.glb" id="v_signpost"]
+
 [ext_resource type="PackedScene" path="res://assets/props/fence/prop_fence.glb" id="fence"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_door.glb" id="v_door"]
 
 [ext_resource type="PackedScene" path="res://assets/props/woodpile/prop_woodpile.glb" id="woodpile"]
 
 [ext_resource type="PackedScene" path="res://assets/props/barrel/prop_barrel.glb" id="barrel"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_garlic.glb" id="v_garlic"]
 
 [ext_resource type="PackedScene" path="res://assets/props/lanternpost/prop_lanternpost.glb" id="lantern"]
 
@@ -68,6 +78,14 @@
 
 [ext_resource type="Script" path="res://world/village/village_door.gd" id="village_door"]
 
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_chopblock.glb" id="v_chopblock"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_washtub.glb" id="v_washtub"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_bench.glb" id="v_bench"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_sawhorse.glb" id="v_sawhorse"]
+
 [ext_resource type="Script" path="res://world/props/breakable.gd" id="breakable"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_char"]
@@ -82,10 +100,6 @@ roughness = 0.95
 albedo_color = Color(0.05, 0.045, 0.05, 1)
 roughness = 0.95
 
-[sub_resource type="StandardMaterial3D" id="Mat_garlic"]
-albedo_color = Color(0.72, 0.68, 0.58, 1)
-roughness = 0.95
-
 [sub_resource type="StandardMaterial3D" id="Mat_iron"]
 albedo_color = Color(0.09, 0.09, 0.1, 1)
 roughness = 0.95
@@ -93,12 +107,6 @@ roughness = 0.95
 [sub_resource type="StandardMaterial3D" id="Mat_mud"]
 albedo_color = Color(0.2, 0.17, 0.15, 1)
 roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_window"]
-albedo_color = Color(1.0, 0.6, 0.25, 1)
-emission_enabled = true
-emission = Color(1.0, 0.6, 0.25, 1)
-emission_energy_multiplier = 2.6
 
 [sub_resource type="StandardMaterial3D" id="Mat_wood"]
 albedo_color = Color(0.25, 0.17, 0.11, 1)
@@ -141,6 +149,9 @@ size = Vector3(1, 20, 4.4)
 
 [sub_resource type="BoxShape3D" id="Wall_2"]
 size = Vector3(1, 20, 4.4)
+
+[sub_resource type="BoxShape3D" id="Wall_3"]
+size = Vector3(2.9, 0.82, 1.4)
 
 [sub_resource type="StandardMaterial3D" id="BD_mat_earth"]
 albedo_color = Color(0.04, 0.036, 0.04, 1)
@@ -422,32 +433,14 @@ light_range = 11.0
 roof = true
 roof_seed = 5321
 
-[node name="Cart" type="CSGBox3D" parent="Geometry"]
-position = Vector3(-4.0, 0.55, 0)
-use_collision = true
-size = Vector3(2.6, 1.1, 1.4)
-material = SubResource("Mat_wood")
+[node name="Cart" type="StaticBody3D" parent="Geometry"]
+position = Vector3(-4.0, 0.41, 0)
 
-[node name="CartWheel0" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(-4.9, 0.5, 0.8)
-rotation = Vector3(1.5707963267948966, 0, 0)
-radius = 0.5
-height = 0.1
-sides = 12
-material = SubResource("Mat_wood_dark")
+[node name="Shape" type="CollisionShape3D" parent="Geometry/Cart"]
+shape = SubResource("Wall_3")
 
-[node name="CartWheel1" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(-3.1, 0.5, 0.8)
-rotation = Vector3(1.5707963267948966, 0, 0)
-radius = 0.5
-height = 0.1
-sides = 12
-material = SubResource("Mat_wood_dark")
-
-[node name="CartLoad" type="CSGBox3D" parent="Decor"]
-position = Vector3(-4.0, 1.35, 0)
-size = Vector3(2.0, 0.5, 1.1)
-material = SubResource("Mat_cloth")
+[node name="CartBody" parent="Decor" instance=ExtResource("v_cart")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -4.000, 0.000, 0.000)
 
 [node name="HeroHut" parent="Decor" instance=ExtResource("house_hut")]
 transform = Transform3D(-8.8785, 0, 0, 0, 8.8785, 0, -0, 0, -3.6145, -27.982, 4.991, -2.500)
@@ -536,10 +529,13 @@ roof_seed = 4871
 [node name="ScreamHouse" parent="Decor" instance=ExtResource("house_twostorey")]
 transform = Transform3D(0, 0, 9.8592, 0, 9.8592, 0, -3.8544, 0, 0, 26.480, 4.890, -2.527)
 
-[node name="ScreamLantern" type="CSGBox3D" parent="Decor"]
-position = Vector3(24.6, 2.9, -0.8)
-size = Vector3(0.25, 0.4, 0.25)
-material = SubResource("Mat_window")
+[node name="ScreamLantern" type="Node3D" parent="Decor"]
+script = ExtResource("wall_lantern")
+position = Vector3(24.6, 2.9, -1.05)
+rotation = Vector3(0, -1.5708, 0)
+kind = 0
+light_energy = 0.8
+light_range = 4.5
 
 [node name="ScreamLight" type="OmniLight3D" parent="Decor"]
 position = Vector3(24.6, 2.6, 0.2)
@@ -553,23 +549,8 @@ light_color = Color(1.0, 0.6, 0.28, 1)
 light_energy = 1.0
 omni_range = 5.0
 
-[node name="SignPost" type="CSGBox3D" parent="Decor"]
-position = Vector3(-13.0, 3.0, -1.5)
-size = Vector3(0.25, 4.0, 0.25)
-material = SubResource("Mat_wood_dark")
-
-[node name="SignArm" type="CSGBox3D" parent="Decor"]
-position = Vector3(-12.2, 4.9, -1.5)
-size = Vector3(1.9, 0.18, 0.18)
-material = SubResource("Mat_wood_dark")
-
-[node name="SignWheel" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(-11.5, 4.0, -1.5)
-rotation = Vector3(1.5707963267948966, 0, 0)
-radius = 0.6
-height = 0.08
-sides = 10
-material = SubResource("Mat_wood")
+[node name="SignPost" parent="Decor" instance=ExtResource("v_signpost")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -12.600, 0.900, -1.600)
 
 [node name="FenceBack0" parent="Decor" instance=ExtResource("fence")]
 transform = Transform3D(1.583, 0, 0, 0, 1.583, 0, 0, 0, 1.583, -23.267, 1.925, -1.816)
@@ -1064,6 +1045,7 @@ script = ExtResource("door")
 target_room = &"village_hut"
 target_spawn = NodePath("Spawns/FromStreet")
 open_prompt = "Войти в хижину"
+look = ExtResource("v_door")
 
 [node name="DoorToFarm" type="Area3D" parent="Objects"]
 position = Vector3(-31.2, 1.2, 0)
@@ -1073,6 +1055,7 @@ target_spawn = NodePath("Spawns/FromStreet")
 open_prompt = "На скотный двор"
 required_flag = &"fire_out"
 locked_text = "За околицей всё в дыму. Пока горит, не пройти."
+look = ExtResource("v_door")
 
 [node name="DoorToHouse" type="Area3D" parent="Objects"]
 position = Vector3(26.5, 0, 0)
@@ -1080,6 +1063,7 @@ script = ExtResource("door")
 target_room = &"village_house"
 target_spawn = NodePath("Spawns/FromStreet")
 open_prompt = "Войти в дом"
+look = ExtResource("v_door")
 
 [node name="Woodpile0" type="CSGCylinder3D" parent="Decor"]
 position = Vector3(-25.3, 1.3199999999999998, -0.85)
@@ -1249,25 +1233,8 @@ transform = Transform3D(1.7886, 0, 0, 0, 1.7886, 0, 0, 0, 1.7886, -30.750, 1.749
 [node name="HutBarrel" parent="Decor" instance=ExtResource("barrel")]
 transform = Transform3D(0.8549, 0, 0.6923, 0, 1.1, 0, -0.6923, 0, 0.8549, -25.200, 1.750, -0.600)
 
-[node name="HutGarlic0" type="CSGSphere3D" parent="Decor"]
-position = Vector3(-31.3, 4.1, -0.85)
-radius = 0.13
-material = SubResource("Mat_garlic")
-
-[node name="HutGarlic1" type="CSGSphere3D" parent="Decor"]
-position = Vector3(-31.14, 3.9, -0.85)
-radius = 0.13
-material = SubResource("Mat_garlic")
-
-[node name="HutGarlic2" type="CSGSphere3D" parent="Decor"]
-position = Vector3(-31.3, 3.7, -0.85)
-radius = 0.13
-material = SubResource("Mat_garlic")
-
-[node name="HutGarlic3" type="CSGSphere3D" parent="Decor"]
-position = Vector3(-31.14, 3.5, -0.85)
-radius = 0.13
-material = SubResource("Mat_garlic")
+[node name="HutGarlic" parent="Decor" instance=ExtResource("v_garlic")]
+transform = Transform3D(0.3584, 0.0000, -0.9336, 0.0000, 1.0000, 0.0000, 0.9336, 0.0000, 0.3584, -31.300, 3.150, -0.850)
 
 [node name="PathLamp" parent="Decor" instance=ExtResource("lantern")]
 transform = Transform3D(0, 0, 4.0, 0, 4.0, 0, -4.0, 0, 0, -22.372, 3.192, -1.2)
@@ -1356,25 +1323,8 @@ position = Vector3(22.86, 1.28, -0.6)
 size = Vector3(0.12, 0.12, 0.11)
 material = SubResource("Mat_iron")
 
-[node name="HouseGarlic0" type="CSGSphere3D" parent="Decor"]
-position = Vector3(22.6, 4.3, -0.85)
-radius = 0.13
-material = SubResource("Mat_garlic")
-
-[node name="HouseGarlic1" type="CSGSphere3D" parent="Decor"]
-position = Vector3(22.76, 4.1, -0.85)
-radius = 0.13
-material = SubResource("Mat_garlic")
-
-[node name="HouseGarlic2" type="CSGSphere3D" parent="Decor"]
-position = Vector3(22.6, 3.9, -0.85)
-radius = 0.13
-material = SubResource("Mat_garlic")
-
-[node name="HouseGarlic3" type="CSGSphere3D" parent="Decor"]
-position = Vector3(22.76, 3.7, -0.85)
-radius = 0.13
-material = SubResource("Mat_garlic")
+[node name="HouseGarlic" parent="Decor" instance=ExtResource("v_garlic")]
+transform = Transform3D(-0.2079, 0.0000, 0.9781, 0.0000, 1.0000, 0.0000, -0.9781, 0.0000, -0.2079, 22.600, 3.350, -0.850)
 
 [node name="BankHigh" type="CSGBox3D" parent="Decor"]
 position = Vector3(-38.5, -1.25, 3.7)
@@ -1752,18 +1702,8 @@ script = ExtResource("village_door")
 house = &"house_d"
 window = Vector3(0.0, 3.2, -0.3)
 
-[node name="ChopBlock" type="CSGCylinder3D" parent="AfterFire"]
-position = Vector3(-15.6, 1.45, -1.2)
-radius = 0.26
-height = 0.5
-sides = 10
-material = SubResource("Mat_wood")
-
-[node name="ChopLog" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(-15.6, 1.82, -1.2)
-rotation = Vector3(0, 0.5, 0)
-size = Vector3(0.16, 0.26, 0.16)
-material = SubResource("Mat_wood_dark")
+[node name="Chop" parent="AfterFire" instance=ExtResource("v_chopblock")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -15.600, 1.200, -1.200)
 
 [node name="ChopWood1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
 position = Vector3(-16.3, 1.2, -1.2)
@@ -1783,15 +1723,8 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("village_spot")
 act = &"watch"
 
-[node name="WashTub" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(-1.6, 0.27, -3.0)
-size = Vector3(1.1, 0.54, 0.6)
-material = SubResource("Mat_wood")
-
-[node name="WashWater" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(-1.6, 0.55, -3.0)
-size = Vector3(0.95, 0.02, 0.45)
-material = SubResource("Mat_iron")
+[node name="Wash" parent="AfterFire" instance=ExtResource("v_washtub")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -1.600, 0.000, -3.000)
 
 [node name="Wash1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
 position = Vector3(-1.6, 0.0, -3.7)
@@ -1811,20 +1744,8 @@ rotation = Vector3(0, 3.1416, 0)
 script = ExtResource("village_spot")
 act = &"hang"
 
-[node name="BenchSeat" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(4.0, 0.42, -2.7)
-size = Vector3(2.2, 0.1, 0.4)
-material = SubResource("Mat_wood")
-
-[node name="BenchLeg0" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(3.1, 0.2, -2.7)
-size = Vector3(0.12, 0.4, 0.34)
-material = SubResource("Mat_wood_dark")
-
-[node name="BenchLeg1" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(4.9, 0.2, -2.7)
-size = Vector3(0.12, 0.4, 0.34)
-material = SubResource("Mat_wood_dark")
+[node name="Bench" parent="AfterFire" instance=ExtResource("v_bench")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 4.000, 0.000, -2.700)
 
 [node name="SitBench1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
 position = Vector3(3.4, 0.0, -2.5)
@@ -1862,20 +1783,8 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("village_spot")
 act = &"play_stick"
 
-[node name="SawLeg0" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(15.0, 0.35, -4.6)
-size = Vector3(0.1, 0.7, 0.5)
-material = SubResource("Mat_wood_dark")
-
-[node name="SawLeg1" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(16.2, 0.35, -4.6)
-size = Vector3(0.1, 0.7, 0.5)
-material = SubResource("Mat_wood_dark")
-
-[node name="SawPlank" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(15.6, 0.74, -4.6)
-size = Vector3(2.0, 0.07, 0.24)
-material = SubResource("Mat_wood")
+[node name="Saw" parent="AfterFire" instance=ExtResource("v_sawhorse")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 15.600, 0.000, -4.600)
 
 [node name="Saw1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
 position = Vector3(15.6, 0.0, -5.3)

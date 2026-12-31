@@ -23,6 +23,8 @@ extends Interactable
 @export var door_glow := 0.0
 ## Рисовать доску двери. false — дверь уже есть у модели дома (часовня).
 @export var slab := true
+## Дверь-модель вместо доски: в метрах, середина низа — в нуле, лицом к камере (assets/props/village/prop_door.glb).
+@export var look: PackedScene
 ## Стеклянная преграда вместо двери (§8.11, 2026-11-11): герой влетает в неё на скорости —
 ## стекло разлетается, экран гаснет, и в следующей комнате он вылетает вместе с осколками.
 ## Можно и просто «открыть» — рукой.
@@ -47,6 +49,11 @@ func _ready() -> void:
 		_build_gate()
 		return
 	if not slab:
+		return
+	if look:
+		var model := look.instantiate() as Node3D
+		model.position.z = -0.9
+		add_child(model)
 		return
 	var mesh := MeshInstance3D.new()
 	var door := BoxMesh.new()

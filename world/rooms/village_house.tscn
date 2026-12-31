@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -40,17 +40,19 @@
 
 [ext_resource type="PackedScene" path="res://world/chest/chest.tscn" id="chest"]
 
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_cage.glb" id="v_cage"]
+
+[ext_resource type="Script" path="res://world/common/wall_lantern.gd" id="wall_lantern"]
+
 [ext_resource type="PackedScene" path="res://assets/props/barrel/prop_barrel.glb" id="barrel"]
 
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_bed.glb" id="v_bed"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_crate.glb" id="v_crate"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_door.glb" id="v_door"]
+
 [ext_resource type="Script" path="res://world/props/breakable.gd" id="breakable"]
-
-[sub_resource type="StandardMaterial3D" id="Mat_bedding"]
-albedo_color = Color(0.36, 0.33, 0.27, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_iron"]
-albedo_color = Color(0.09, 0.09, 0.1, 1)
-roughness = 0.95
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone"]
 albedo_color = Color(0.27, 0.27, 0.29, 1)
@@ -203,45 +205,16 @@ position = Vector3(1.75, 1.85, -1.8)
 size = Vector3(0.7, 3.7, 0.5)
 material = SubResource("Mat_stone")
 
-[node name="CageBar0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-9.0, 0.9, -1.2)
-size = Vector3(0.05, 1.8, 0.05)
-material = SubResource("Mat_iron")
+[node name="Cage" parent="Decor" instance=ExtResource("v_cage")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -8.000, 0.000, -1.350)
 
-[node name="CageBar1" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.6, 0.9, -1.2)
-size = Vector3(0.05, 1.8, 0.05)
-material = SubResource("Mat_iron")
-
-[node name="CageBar2" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.2, 0.9, -1.2)
-size = Vector3(0.05, 1.8, 0.05)
-material = SubResource("Mat_iron")
-
-[node name="CageBar3" type="CSGBox3D" parent="Decor"]
-position = Vector3(-7.8, 0.9, -1.2)
-size = Vector3(0.05, 1.8, 0.05)
-material = SubResource("Mat_iron")
-
-[node name="CageBar4" type="CSGBox3D" parent="Decor"]
-position = Vector3(-7.4, 0.9, -1.2)
-size = Vector3(0.05, 1.8, 0.05)
-material = SubResource("Mat_iron")
-
-[node name="CageBar5" type="CSGBox3D" parent="Decor"]
-position = Vector3(-7.0, 0.9, -1.2)
-size = Vector3(0.05, 1.8, 0.05)
-material = SubResource("Mat_iron")
-
-[node name="CageTop" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.0, 1.8, -1.2)
-size = Vector3(2.2, 0.06, 0.1)
-material = SubResource("Mat_iron")
-
-[node name="LanternLow" type="CSGBox3D" parent="Decor"]
-position = Vector3(-4.0, 2.9, -1.2)
-size = Vector3(0.26, 0.42, 0.26)
-material = SubResource("Mat_window")
+[node name="LanternLow" type="Node3D" parent="Decor"]
+script = ExtResource("wall_lantern")
+position = Vector3(-4.4, 3.0, -1.7)
+rotation = Vector3(0, 0.0000, 0)
+kind = 0
+light_energy = 0.8
+light_range = 4.5
 
 [node name="LowLight" type="OmniLight3D" parent="Decor"]
 position = Vector3(-4.0, 2.8, 0.2)
@@ -250,13 +223,16 @@ light_energy = 2.2
 omni_range = 10.0
 shadow_enabled = true
 
-[node name="LanternLow2" type="CSGBox3D" parent="Decor"]
-position = Vector3(3.6, 2.9, -1.2)
-size = Vector3(0.26, 0.42, 0.26)
-material = SubResource("Mat_window")
+[node name="LanternLow2" type="Node3D" parent="Decor"]
+script = ExtResource("wall_lantern")
+position = Vector3(2.1, 3.0, -1.7)
+rotation = Vector3(0, 0.0000, 0)
+kind = 1
+light_energy = 0.8
+light_range = 4.5
 
 [node name="LowLight2" type="OmniLight3D" parent="Decor"]
-position = Vector3(3.6, 2.8, 0.2)
+position = Vector3(2.6, 2.8, 0.2)
 light_color = Color(1.0, 0.6, 0.28, 1)
 light_energy = 1.6
 omni_range = 8.0
@@ -275,20 +251,14 @@ position = Vector3(0, 3.45, -1.6)
 size = Vector3(24, 0.25, 0.3)
 material = SubResource("Mat_wood_dark")
 
-[node name="AtticBed" type="CSGBox3D" parent="Decor"]
-position = Vector3(-4.5, 4.35, -1.0)
-size = Vector3(2.6, 0.7, 1.2)
-material = SubResource("Mat_bedding")
+[node name="AtticBed" parent="Decor" instance=ExtResource("v_bed")]
+transform = Transform3D(-1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.0000, 0.0000, -1.0000, -4.500, 4.000, -1.150)
 
-[node name="CrateA" type="CSGBox3D" parent="Decor"]
-position = Vector3(-9.5, 4.5, -1.2)
-size = Vector3(1.0, 1.0, 1.0)
-material = SubResource("Mat_wood")
+[node name="CrateA" parent="Decor" instance=ExtResource("v_crate")]
+transform = Transform3D(0.9945, 0.0000, 0.1045, 0.0000, 1.0000, 0.0000, -0.1045, 0.0000, 0.9945, -9.500, 4.000, -1.250)
 
-[node name="CrateB" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.4, 4.35, -1.2)
-size = Vector3(0.7, 0.7, 0.8)
-material = SubResource("Mat_wood")
+[node name="CrateB" parent="Decor" instance=ExtResource("v_crate")]
+transform = Transform3D(0.6885, 0.0000, -0.2105, 0.0000, 0.7200, 0.0000, 0.2105, 0.0000, 0.6885, -8.350, 4.000, -1.300)
 
 [node name="AtticBarrel" parent="Decor" instance=ExtResource("barrel")]
 transform = Transform3D(0.5829, 0, 0.9329, 0, 1.1, 0, -0.9329, 0, 0.5829, 0.600, 4.550, -1.300)
@@ -342,6 +312,7 @@ script = ExtResource("door")
 target_room = &"village_street"
 target_spawn = NodePath("Spawns/FromHouse")
 open_prompt = "Выйти на улицу"
+look = ExtResource("v_door")
 
 [node name="NeedWeapon" type="Area3D" parent="Objects"]
 position = Vector3(-10.3, 0, 0)
@@ -377,6 +348,7 @@ open_prompt = "Выйти на площадь"
 needs_clear = true
 clear_flag = &"village_house_clear"
 locked_text = "В доме ещё кто-то возится. Дверь завалена изнутри."
+look = ExtResource("v_door")
 
 [node name="RatA" parent="Objects" instance=ExtResource("rat")]
 position = Vector3(-2.5, 0.0, 0)

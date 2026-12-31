@@ -2,6 +2,7 @@
 мышь и оборотень. Лес — build_forest.py, враги леса и босс — build_enemies.py.
 Запуск из корня проекта: python tools/levels/build_village.py
 """
+import json
 import math
 import zlib
 from pathlib import Path
@@ -99,6 +100,29 @@ class Scene:
         vals = ", ".join(f"{v:.4f}".rstrip("0").rstrip(".") if v else "0" for row in rows for v in row)
         org = ", ".join(f"{v:.3f}" for v in origin)
         self.nodes.append(f'[node name="{name}" parent="{parent}" instance=ExtResource("{key}")]\ntransform = Transform3D({vals}, {org})')
+
+    def thing(self, parent, name, key, at, turn=0.0, scale=1.0, tilt=0.0):
+        """Бытовая вещь из assets/props/village (tools/props/village): модель в метрах, середина низа — в точку at.
+        turn — поворот по Y, tilt — крен, в градусах."""
+        self.ext[f"v_{key}"] = ("PackedScene", f"res://assets/props/village/prop_{key}.glb")
+        a, b = math.radians(turn), math.radians(tilt)
+        ca, sa, cb, sb = math.cos(a) * scale, math.sin(a) * scale, math.cos(b), math.sin(b)
+        rows = (ca * cb, -ca * sb, sa, scale * sb, scale * cb, 0.0, -sa * cb, sa * sb, ca)
+        self.nodes.append(f'[node name="{name}" parent="{parent}" instance=ExtResource("v_{key}")]\n'
+                          f'transform = Transform3D({", ".join(f"{v + 0.0:.4f}" for v in rows)}, {", ".join(f"{v:.3f}" for v in at)})')
+
+    def candles(self, parent, name, key, at, turn=0.0, energy=1.2, rng=5.0):
+        """Подсвечник или люстра с живыми огоньками: фитили — из рецепта модели."""
+        self.thing(parent, name, key, at, turn)
+        with open(f"assets/props/village/prop_{key}_materials.json", encoding="utf-8") as f:
+            wicks = json.load(f)["flames"]
+        self.flames(f"{parent}/{name}", "Flames", (0, 0, 0), wicks, energy, rng)
+
+    def flames(self, parent, name, at, wicks, energy=1.2, rng=5.0):
+        """Огоньки свечей (CandleFlames): wicks — фитили от точки at."""
+        self.ext["candle_flames"] = ("Script", "res://world/common/candle_flames.gd")
+        self.node(name, 'type="Node3D"', parent, [f"position = Vector3({at[0]}, {at[1]}, {at[2]})", 'script = ExtResource("candle_flames")',
+                  f"wicks = PackedVector3Array({', '.join(str(v) for wick in wicks for v in wick)})", f"light_energy = {energy}", f"light_range = {rng}"])
 
     def smithy(self, parent, name, key, at, scale, turn=(0, 0, 0), mid=False, tall=1.0):
         """Предмет кузни (SMITHY) серединой низа (mid — серединой) в точку at. turn — рыскание, наклон, крен в градусах: оружие
@@ -259,8 +283,20 @@ class Scene:
             self.box(parent, f"{name}Cloth{i}", (round(x0 + 0.8 + i * 1.3, 2), round(ground + 3.2 - size[1] / 2, 2), z), size, "cloth")
 
     def garlic(self, parent, name, x, y, z):
-        for i in range(4):
-            self.sphere(parent, f"{name}{i}", (round(x + (i % 2) * 0.16, 2), round(y - i * 0.2, 2), z), 0.13, "garlic")
+        """Вязанка чеснока: y — где подвешена."""
+        self.thing(parent, name, "garlic", (x, round(y - 0.95, 2), z), turn=zlib.crc32(name.encode()) % 360)
+
+    def hung_lantern(self, parent, name, at, turn=0.0, kind=0, energy=0.8, rng=4.5):
+        """Фонарь на железном крюке (WallLantern): at — у столба или стены, turn — куда крюк, градусы (0 — вправо, -90 — к камере)."""
+        self.ext["wall_lantern"] = ("Script", "res://world/common/wall_lantern.gd")
+        self.node(name, 'type="Node3D"', parent, ['script = ExtResource("wall_lantern")', f"position = Vector3({at[0]}, {at[1]}, {at[2]})",
+                  f"rotation = Vector3(0, {math.radians(turn):.4f}, 0)", f"kind = {kind}", f"light_energy = {energy}", f"light_range = {rng}"])
+
+    def small_fire(self, parent, name, at, size, energy, rng):
+        """Небольшой огонь очага или костра, без столба дыма (FireSpot.in_hearth)."""
+        self.ext["fire"] = ("Script", "res://world/common/fire_spot.gd")
+        self.node(name, 'type="Node3D"', parent, ['script = ExtResource("fire")', f"position = Vector3({at[0]}, {at[1]}, {at[2]})",
+                  f"size = Vector3({size[0]}, {size[1]}, {size[2]})", f"light_energy = {energy}", f"light_range = {rng}", "in_hearth = true"])
 
     def rocks(self, parent, name, x, y, z):
         for i, (dx, s, a) in enumerate(((0.0, 0.8, 0.3), (0.8, 0.5, -0.4), (-0.7, 0.45, 0.6))):
@@ -323,6 +359,9 @@ class Scene:
 def door(s, name, x, y, target, spawn, prompt, extra=()):
     props = [f"position = Vector3({x}, {y}, 0)", 'script = ExtResource("door")', f'target_room = &"{target}"',
              f'target_spawn = NodePath("{spawn}")', f'open_prompt = "{prompt}"'] + list(extra)
+    if "slab = false" not in extra:
+        s.ext["v_door"] = ("PackedScene", "res://assets/props/village/prop_door.glb")
+        props.append('look = ExtResource("v_door")')
     s.node(name, 'type="Area3D"', "Objects", props)
 
 
@@ -343,34 +382,32 @@ for i, y in enumerate((1.9, 4.4)):
 for i, x in enumerate((-5, 0, 5)):
     hut.box(d, f"Rafter{i}", (x, 5.1, -0.6), (0.3, 0.3, 3.2), "wood")
 # Кровать: слева, откуда герой встаёт
-hut.box(d, "BedFrame", (-5.7, 0.28, -0.9), (2.4, 0.55, 1.1), "wood")
-hut.box(d, "Bedding", (-5.7, 0.62, -0.9), (2.2, 0.22, 1.0), "bedding")
+hut.thing(d, "Bed", "bed", (-5.7, 0, -1.05))
 # Очаг
-hut.box(d, "HearthStone", (-2.0, 1.25, -1.75), (2.8, 2.5, 0.7), "stone")
-hut.box(d, "HearthMouth", (-2.0, 0.65, -1.38), (1.5, 1.1, 0.1), "stone_dark")
-hut.box(d, "Fire", (-2.0, 0.42, -1.3), (0.9, 0.55, 0.1), "fire")
+hut.thing(d, "Hearth", "hearth", (-2.0, 0, -1.5))
+hut.box(d, "Chimney", (-2.13, 4.6, -1.62), (0.86, 2.8, 0.55), "stone_dark")
+hut.small_fire(d, "HearthFire", (-2.15, 0.24, -1.3), (0.8, 0.85, 0.3), 0.8, 4.0)
 hut.light(d, "FireLight", (-2.0, 1.1, -0.5), (1.0, 0.55, 0.22), 2.6, 9.0, True)
 # Стол со свечой и полка
-hut.box(d, "TableTop", (1.0, 0.95, -1.1), (2.4, 0.12, 1.0), "wood")
-for i, x in enumerate((0.0, 2.0)):
-    hut.box(d, f"TableLeg{i}", (x, 0.45, -1.1), (0.14, 0.9, 0.14), "wood_dark")
-hut.box(d, "Candle", (1.3, 1.14, -1.1), (0.08, 0.26, 0.08), "fire")
+hut.thing(d, "Table", "table", (1.0, 0, -1.2))
+hut.box(d, "Candle", (0.35, 1.03, -1.1), (0.05, 0.14, 0.05), "garlic")
+hut.flames(d, "CandleFlame", (0.35, 1.1, -1.1), [(0, 0, 0)], 0.9, 4.0)
 hut.light(d, "CandleLight", (1.3, 1.6, -0.8), (1.0, 0.65, 0.35), 0.9, 4.0)
-hut.box(d, "Shelf", (1.0, 2.6, -1.85), (2.6, 0.1, 0.4), "wood")
-for i, x in enumerate((0.1, 0.7, 1.4, 1.9)):
-    hut.cyl(d, f"Jar{i}", (x, 2.86, -1.85), 0.14, 0.42, "stone_dark")
+hut.thing(d, "Shelf", "shelf", (1.0, 2.2, -1.75))
 # Окно: холодный свет снаружи
 hut.box("AfterFire", "Window", (4.0, 2.9, -1.96), (1.6, 1.9, 0.08), "moonpane")
 hut.light("AfterFire", "WindowLight", (4.0, 2.6, -0.8), (0.5, 0.65, 0.95), 1.1, 6.0)
 hut.box("Burning", "WindowFire", (4.0, 2.9, -1.96), (1.6, 1.9, 0.08), "fire")
+for i, (x, y, w, h) in enumerate(((3.17, 2.9, 0.12, 2.05), (4.83, 2.9, 0.12, 2.05), (4.0, 3.87, 1.8, 0.12), (4.0, 1.93, 1.95, 0.14), (4.0, 2.9, 0.07, 1.9), (4.0, 3.2, 1.6, 0.06))):
+    hut.box(d, f"WindowFrame{i}", (x, y, -1.9), (w, h, 0.12), "wood_dark")
 hut.fire("WindowFlames", (4.0, 2.0, -1.85), (1.2, 1.6, 0.3), 2.0, 7.0)
 hut.ambience()
 # Прялка и бочка у двери
-hut.cyl(d, "SpinWheel", (5.3, 0.9, -1.0), 0.7, 0.1, "wood", rot=(math.pi / 2, 0, 0), sides=14)
+hut.thing(d, "SpinWheel", "spinwheel", (5.3, 0, -1.2), turn=15)
 hut.prop(d, "Barrel", "barrel", (-7.3, 0.5 - 0.5, -1.2), 1.1)
 # Чеснок под балкой
-for i, (x, y) in enumerate(((-7.2, 4.5), (-6.9, 4.2), (-7.5, 4.2), (6.9, 4.5), (7.2, 4.15))):
-    hut.sphere(d, f"Garlic{i}", (x, y, -1.5), 0.17, "garlic")
+for i, (x, y) in enumerate(((-7.3, 4.8), (-6.95, 4.7), (6.9, 4.8), (7.25, 4.65))):
+    hut.garlic(d, f"Garlic{i}", x, y, -1.6)
 hut.marker("PlayerStart", (-5.7, 0.1, 0))
 hut.marker("FromStreet", (6.0, 0.1, 0))
 door(hut, "DoorToStreet", 7.0, 0, "village_street", "Spawns/FromHut", "Выйти наружу")
@@ -394,10 +431,9 @@ st.wall("WallRight", (33.5, 6, 0), (1, 20, 4.4))
 st.house(d, "EdgeHouseL", -38.0, -1.8, 8, 4.4, 3.6, ground=1.2, fire=(3.0, 11.0), model="house_twostorey")
 st.house(d, "EdgeHouseR", 38.5, -2.0, 8, 4.6, 3.8, fire=(3.0, 11.0), model="house_narrow")
 # Препятствия на тропе
-st.box(g, "Cart", (-4.0, 0.55, 0), (2.6, 1.1, 1.4), "wood", True)
-for i, x in enumerate((-4.9, -3.1)):
-    st.cyl(d, f"CartWheel{i}", (x, 0.5, 0.8), 0.5, 0.1, "wood_dark", rot=(math.pi / 2, 0, 0), sides=12)
-st.box(d, "CartLoad", (-4.0, 1.35, 0), (2.0, 0.5, 1.1), "cloth")
+# Телега: герой стоит на её дне, поэтому коллизия — по дно, борта выше неё
+st.wall("Cart", (-4.0, 0.41, 0), (2.9, 0.82, 1.4))
+st.thing(d, "CartBody", "cart", (-4.0, 0, 0))
 # Хижина героя и дома
 ROOF_FIRE = (3.0, 11.0)
 st.house(d, "HeroHut", -28.0, -2.5, 8, 4.2, 3.4, windows=((-2.2, 2.2),), ground=1.2, fire=ROOF_FIRE, model="house_hut")
@@ -409,13 +445,11 @@ st.house(d, "HouseFar", -14.0, -18.0, 9, 5.0, 4.5, windows=((0, 3.0),), fire=ROO
 st.house(d, "HouseFar2", 14.0, -20.0, 10, 5.0, 5.0, windows=((3, 3.0),), fire=ROOF_FIRE, model="house_hut")
 # Дом, откуда кричали: справа, главная цель улицы
 st.house(d, "ScreamHouse", 26.5, -2.5, 9, 5.2, 4.6, windows=((-2.8, 3.6), (2.6, 3.6)), plaster="stone", model="house_twostorey")
-st.box(d, "ScreamLantern", (24.6, 2.9, -0.8), (0.25, 0.4, 0.25), "window")
+st.hung_lantern(d, "ScreamLantern", (24.6, 2.9, -1.05), turn=-90)
 st.light(d, "ScreamLight", (24.6, 2.6, 0.2), (1.0, 0.6, 0.28), 2.0, 7.0)
 st.light(d, "HutWindowLight", (-30.2, 3.4, 0.2), (1.0, 0.6, 0.28), 1.0, 5.0)
 # Вывеска-колесо на столбе (как на референсе)
-st.box(d, "SignPost", (-13.0, 3.0, -1.5), (0.25, 4.0, 0.25), "wood_dark")
-st.box(d, "SignArm", (-12.2, 4.9, -1.5), (1.9, 0.18, 0.18), "wood_dark")
-st.cyl(d, "SignWheel", (-11.5, 4.0, -1.5), 0.6, 0.08, "wood", rot=(math.pi / 2, 0, 0), sides=10)
+st.thing(d, "SignPost", "signpost", (-12.6, 0.9, -1.6))
 # Заборы: сзади вдоль тропы и тёмные перед камерой
 # В заборе калитка: через неё ходят к дому за ним (village_life.py)
 st.fence(d, "FenceBack", -24, -19.6, -1.8, 1.2)
@@ -524,20 +558,18 @@ for i, x in enumerate((-8.0, -1.5, 5.0)):
     ho.box(d, f"Arch{i}", (x, 1.25, -1.96), (2.6, 2.5, 0.08), "stone_dark")
 for i, x in enumerate((-4.75, 1.75)):
     ho.box(d, f"Pillar{i}", (x, 1.85, -1.8), (0.7, 3.7, 0.5), "stone")
-for i in range(6):
-    ho.box(d, f"CageBar{i}", (-9.0 + i * 0.4, 0.9, -1.2), (0.05, 1.8, 0.05), "iron")
-ho.box(d, "CageTop", (-8.0, 1.8, -1.2), (2.2, 0.06, 0.1), "iron")
-ho.box(d, "LanternLow", (-4.0, 2.9, -1.2), (0.26, 0.42, 0.26), "window")
+ho.thing(d, "Cage", "cage", (-8.0, 0, -1.35))
+ho.hung_lantern(d, "LanternLow", (-4.4, 3.0, -1.7))
 ho.light(d, "LowLight", (-4.0, 2.8, 0.2), (1.0, 0.6, 0.28), 2.2, 10.0, True)
-ho.box(d, "LanternLow2", (3.6, 2.9, -1.2), (0.26, 0.42, 0.26), "window")
-ho.light(d, "LowLight2", (3.6, 2.8, 0.2), (1.0, 0.6, 0.28), 1.6, 8.0)
+ho.hung_lantern(d, "LanternLow2", (2.1, 3.0, -1.7), kind=1)
+ho.light(d, "LowLight2", (2.6, 2.8, 0.2), (1.0, 0.6, 0.28), 1.6, 8.0)
 for i, x in enumerate((-10.6, 9.6, 10.6)):
     ho.prop(d, f"Barrel{i}", "barrel", (x, 0.5 - 0.5, -1.4), 1.1)
 ho.box(d, "BeamBrace", (0, 3.45, -1.6), (24, 0.25, 0.3), "wood_dark")
 # Чердак: кровать, ящики, окно, балка с летучей мышью
-ho.box(d, "AtticBed", (-4.5, ATTIC + 0.35, -1.0), (2.6, 0.7, 1.2), "bedding")
-ho.box(d, "CrateA", (-9.5, ATTIC + 0.5, -1.2), (1.0, 1.0, 1.0), "wood")
-ho.box(d, "CrateB", (-8.4, ATTIC + 0.35, -1.2), (0.7, 0.7, 0.8), "wood")
+ho.thing(d, "AtticBed", "bed", (-4.5, ATTIC, -1.15), turn=180)
+ho.thing(d, "CrateA", "crate", (-9.5, ATTIC, -1.25), turn=6)
+ho.thing(d, "CrateB", "crate", (-8.35, ATTIC, -1.3), turn=-17, scale=0.72)
 ho.prop(d, "AtticBarrel", "barrel", (0.6, ATTIC + 0.5 - 0.5, -1.3), 1.1)
 ho.box(d, "AtticWindow", (3.6, ATTIC + 2.0, -1.96), (1.4, 1.8, 0.08), "window")
 ho.light(d, "AtticLight", (3.6, ATTIC + 1.8, 0.0), (1.0, 0.6, 0.28), 1.6, 9.0, True)
@@ -590,9 +622,7 @@ sq.box(d, "StatueBody", (3.0, 3.3, -2.9), (1.1, 3.2, 0.9), "statue")
 sq.sphere(d, "StatueHead", (3.0, 5.25, -2.9), 0.42, "statue")
 sq.box(d, "StatueArm", (3.85, 4.5, -2.9), (0.28, 1.6, 0.3), "statue", rot=(0, 0, -0.5))
 # Навес и верёвка с тряпками
-sq.box(d, "StallTop", (12.0, 2.4, -2.0), (3.8, 0.15, 2.2), "cloth", rot=(0.15, 0, 0))
-for i, x in enumerate((10.3, 13.7)):
-    sq.box(d, f"StallPost{i}", (x, 1.15, -2.0), (0.14, 2.3, 0.14), "wood_dark")
+sq.thing(d, "StallTop", "awning", (12.0, 0, -2.0))
 sq.wash_line(d, "Banners", -5.5, 1.0, -4.5)
 sq.lantern_post(d, "Lamp", -14.5, -1.2)
 sq.dead_tree(d, "Tree", 8.0, -5.5, 9.0)
@@ -786,8 +816,8 @@ ch.light(d, "TableLight", (10.4, 2.7, -1.6), (1.0, 0.62, 0.32), 1.3, 4.5)
 ch.ext["truth_mirror"] = ("Script", "res://world/common/truth_mirror.gd")
 ch.node("TruthMirror", 'type="Node3D"', d, [f"position = Vector3(6.35, {FLOOR}, -4.75)", "rotation = Vector3(0, 0.7, 0)", 'script = ExtResource("truth_mirror")'])
 # Выжившие у костра: часовня стала убежищем (сами люди — village_life.py)
-ch.box(d, "CampWood", (18.5, 0.15, -1.7), (1.4, 0.3, 0.9), "wood_dark")
-ch.box(d, "CampFlame", (18.5, 0.6, -1.7), (0.6, 0.7, 0.3), "fire")
+ch.thing(d, "CampWood", "campfire", (18.5, 0, -1.7))
+ch.small_fire(d, "CampFlame", (18.5, 0.14, -1.7), (0.75, 0.8, 0.35), 0.6, 4.0)
 ch.light(d, "CampLight", (18.5, 1.2, -0.7), (1.0, 0.55, 0.25), 1.6, 6.0)
 # Звук двора (docs/SOUND_PLAN.md «Звуковые сцены»): костёр слышен вблизи, молот — издалека и не при герое у прилавка.
 ch.ext["room_sound"] = ("Script", "res://world/common/room_sound.gd")
@@ -887,7 +917,8 @@ hut_view(ch, "GlassworksView", 8.9, "Рассмотреть мастерскую
 ])
 # Ящик пожертвований: отзвуки на восстановление деревни, выбор суммы — таймлайн donation_box.
 npc(ch, "DonationBox", 1.6, "Ящик для пожертвований", [], (0.3, 0.24, 0.14),
-    ['timeline = &"donation_box"', "look_box = Vector3(0.7, 1.0, 0.5)", 'prompt_verb = "Осмотреть"'])
+    ['timeline = &"donation_box"', "look_placed = true", 'prompt_verb = "Осмотреть"'])
+ch.thing(d, "DonationChest", "donation", (1.6, 0, -0.75))
 
 
 # Восстановление деревни по стадиям (GameState.village_stage, флаги village_stage_N): куски двора под FlagShown.
@@ -956,19 +987,17 @@ for i, x in enumerate((-1.3, 1.3)):
     ci.box(d, f"LeadV{i}", (x, 7.4, -1.86), (0.05, 6.4, 0.02), "iron")
 ci.light(d, "GlassLight", (0, 6.4, 0.2), (0.45, 0.6, 1.0), 2.2, 11.0)
 # Скамьи и свечи
-for i, x in enumerate((-9.5, -6.5, 4.2)):
-    ci.box(d, f"Pew{i}", (x, 0.4, -1.3), (2.2, 0.8, 0.7), "wood_dark")
+for i, x in enumerate((-9.5, -6.5, 4.75)):
+    ci.thing(d, f"Pew{i}", "pew", (x, 0, -1.4))
 for i, x in enumerate((-3.0, 3.0)):
-    ci.box(d, f"CandleStand{i}", (x, 0.7, -1.5), (0.14, 1.4, 0.14), "iron")
-    ci.box(d, f"Candle{i}", (x, 1.55, -1.5), (0.14, 0.3, 0.14), "fire")
-    ci.light(d, f"CandleLight{i}", (x, 1.9, -0.6), (1.0, 0.65, 0.35), 1.2, 5.0)
+    ci.candles(d, f"CandleStand{i}", "candlestand", (x, 0, -1.5), turn=i * 140)
 # Балкон справа: лестница, стена тайника, гнилой пол над ним
 ci.node("Ladder", 'type="Area3D"', "Objects", ladder_props(7.1, 0, BAL, 1.0))
 ci.box(g, "BalconyA", (8.3, BAL - 0.25, 0), (2.4, 0.5, 4), "wood", True)
 ci.box(g, "BalconyB", (12.75, BAL - 0.25, 0), (2.5, 0.5, 4), "wood", True)
 ci.box(g, "StashWall", (8.4, (BAL - 0.5) / 2, 0), (0.4, BAL - 0.5, 4), "stone", True)
-ci.box(d, "Chandelier", (10.5, 9.0, -0.8), (1.8, 0.12, 0.8), "iron")
-ci.light(d, "ChandelierLight", (10.5, 8.6, -0.2), (1.0, 0.65, 0.35), 2.0, 9.0)
+ci.box(d, "ChandelierChain", (10.5, 11.4, -0.8), (0.04, 2.6, 0.04), "iron")
+ci.candles(d, "Chandelier", "chandelier", (10.5, 8.5, -0.8), energy=2.0, rng=9.0)
 ci.box(d, "BalconyStatue", (12.8, BAL + 1.1, -1.6), (0.7, 2.2, 0.5), "statue")
 for i in range(8):
     ci.box(d, f"BalconyRail{i}", (7.4 + i * 0.9, BAL + 0.5, -1.5), (0.08, 1.0, 0.08), "wood_dark")
@@ -977,7 +1006,7 @@ ci.used.add("rotten")
 ci.nodes.append(f'[node name="StashFloor" parent="Objects" instance=ExtResource("glass")]\nposition = Vector3(10.5, {BAL - 0.15}, 0)\nsize = Vector3(2, 0.3, 4)\nlook = SubResource("Mat_rotten")')
 ci.node("StashLadder", 'type="Area3D"', "Objects", ladder_props(11.5, 0, BAL, 1.0))
 ci.nodes.append('[node name="StashChest" parent="Objects" instance=ExtResource("chest")]\nposition = Vector3(12.6, 0, -1.2)\nreward = 150\nitems = Array[StringName]([&"tempered_glass", &"fire_flask", &"fire_flask", &"holy_flask", &"holy_flask"])\nflag_id = &"chapel_stash"')
-ci.box(d, "StashCrate", (9.4, 0.4, -1.4), (0.9, 0.8, 0.9), "wood")
+ci.thing(d, "StashCrate", "crate", (9.4, 0, -1.4), turn=8, scale=0.85)
 ci.light(d, "StashLight", (12.0, 2.4, -0.4), (1.0, 0.6, 0.3), 0.8, 5.0)
 ci.marker("FromYard", (-11.5, 0.1, 0))
 ci.marker("FromMirror", (2.6, 0.1, 0))

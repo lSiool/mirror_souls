@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene load_steps=39 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -40,11 +40,23 @@
 
 [ext_resource type="PackedScene" path="res://world/chest/chest.tscn" id="chest"]
 
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_bed.glb" id="v_bed"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_hearth.glb" id="v_hearth"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_table.glb" id="v_table"]
+
+[ext_resource type="Script" path="res://world/common/candle_flames.gd" id="candle_flames"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_shelf.glb" id="v_shelf"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_spinwheel.glb" id="v_spinwheel"]
+
 [ext_resource type="PackedScene" path="res://assets/props/barrel/prop_barrel.glb" id="barrel"]
 
-[sub_resource type="StandardMaterial3D" id="Mat_bedding"]
-albedo_color = Color(0.36, 0.33, 0.27, 1)
-roughness = 0.95
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_garlic.glb" id="v_garlic"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_door.glb" id="v_door"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_fire"]
 albedo_color = Color(1.0, 0.45, 0.12, 1)
@@ -64,10 +76,6 @@ emission_energy_multiplier = 1.1
 
 [sub_resource type="StandardMaterial3D" id="Mat_plaster"]
 albedo_color = Color(0.3, 0.27, 0.23, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_stone"]
-albedo_color = Color(0.27, 0.27, 0.29, 1)
 roughness = 0.95
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone_dark"]
@@ -212,30 +220,24 @@ position = Vector3(5, 5.1, -0.6)
 size = Vector3(0.3, 0.3, 3.2)
 material = SubResource("Mat_wood")
 
-[node name="BedFrame" type="CSGBox3D" parent="Decor"]
-position = Vector3(-5.7, 0.28, -0.9)
-size = Vector3(2.4, 0.55, 1.1)
-material = SubResource("Mat_wood")
+[node name="Bed" parent="Decor" instance=ExtResource("v_bed")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -5.700, 0.000, -1.050)
 
-[node name="Bedding" type="CSGBox3D" parent="Decor"]
-position = Vector3(-5.7, 0.62, -0.9)
-size = Vector3(2.2, 0.22, 1.0)
-material = SubResource("Mat_bedding")
+[node name="Hearth" parent="Decor" instance=ExtResource("v_hearth")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -2.000, 0.000, -1.500)
 
-[node name="HearthStone" type="CSGBox3D" parent="Decor"]
-position = Vector3(-2.0, 1.25, -1.75)
-size = Vector3(2.8, 2.5, 0.7)
-material = SubResource("Mat_stone")
-
-[node name="HearthMouth" type="CSGBox3D" parent="Decor"]
-position = Vector3(-2.0, 0.65, -1.38)
-size = Vector3(1.5, 1.1, 0.1)
+[node name="Chimney" type="CSGBox3D" parent="Decor"]
+position = Vector3(-2.13, 4.6, -1.62)
+size = Vector3(0.86, 2.8, 0.55)
 material = SubResource("Mat_stone_dark")
 
-[node name="Fire" type="CSGBox3D" parent="Decor"]
-position = Vector3(-2.0, 0.42, -1.3)
-size = Vector3(0.9, 0.55, 0.1)
-material = SubResource("Mat_fire")
+[node name="HearthFire" type="Node3D" parent="Decor"]
+script = ExtResource("fire")
+position = Vector3(-2.15, 0.24, -1.3)
+size = Vector3(0.8, 0.85, 0.3)
+light_energy = 0.8
+light_range = 4.0
+in_hearth = true
 
 [node name="FireLight" type="OmniLight3D" parent="Decor"]
 position = Vector3(-2.0, 1.1, -0.5)
@@ -244,25 +246,20 @@ light_energy = 2.6
 omni_range = 9.0
 shadow_enabled = true
 
-[node name="TableTop" type="CSGBox3D" parent="Decor"]
-position = Vector3(1.0, 0.95, -1.1)
-size = Vector3(2.4, 0.12, 1.0)
-material = SubResource("Mat_wood")
-
-[node name="TableLeg0" type="CSGBox3D" parent="Decor"]
-position = Vector3(0.0, 0.45, -1.1)
-size = Vector3(0.14, 0.9, 0.14)
-material = SubResource("Mat_wood_dark")
-
-[node name="TableLeg1" type="CSGBox3D" parent="Decor"]
-position = Vector3(2.0, 0.45, -1.1)
-size = Vector3(0.14, 0.9, 0.14)
-material = SubResource("Mat_wood_dark")
+[node name="Table" parent="Decor" instance=ExtResource("v_table")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 1.000, 0.000, -1.200)
 
 [node name="Candle" type="CSGBox3D" parent="Decor"]
-position = Vector3(1.3, 1.14, -1.1)
-size = Vector3(0.08, 0.26, 0.08)
-material = SubResource("Mat_fire")
+position = Vector3(0.35, 1.03, -1.1)
+size = Vector3(0.05, 0.14, 0.05)
+material = SubResource("Mat_garlic")
+
+[node name="CandleFlame" type="Node3D" parent="Decor"]
+position = Vector3(0.35, 1.1, -1.1)
+script = ExtResource("candle_flames")
+wicks = PackedVector3Array(0, 0, 0)
+light_energy = 0.9
+light_range = 4.0
 
 [node name="CandleLight" type="OmniLight3D" parent="Decor"]
 position = Vector3(1.3, 1.6, -0.8)
@@ -270,38 +267,8 @@ light_color = Color(1.0, 0.65, 0.35, 1)
 light_energy = 0.9
 omni_range = 4.0
 
-[node name="Shelf" type="CSGBox3D" parent="Decor"]
-position = Vector3(1.0, 2.6, -1.85)
-size = Vector3(2.6, 0.1, 0.4)
-material = SubResource("Mat_wood")
-
-[node name="Jar0" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(0.1, 2.86, -1.85)
-radius = 0.14
-height = 0.42
-sides = 12
-material = SubResource("Mat_stone_dark")
-
-[node name="Jar1" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(0.7, 2.86, -1.85)
-radius = 0.14
-height = 0.42
-sides = 12
-material = SubResource("Mat_stone_dark")
-
-[node name="Jar2" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(1.4, 2.86, -1.85)
-radius = 0.14
-height = 0.42
-sides = 12
-material = SubResource("Mat_stone_dark")
-
-[node name="Jar3" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(1.9, 2.86, -1.85)
-radius = 0.14
-height = 0.42
-sides = 12
-material = SubResource("Mat_stone_dark")
+[node name="Shelf" parent="Decor" instance=ExtResource("v_shelf")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 1.000, 2.200, -1.750)
 
 [node name="Window" type="CSGBox3D" parent="AfterFire"]
 position = Vector3(4.0, 2.9, -1.96)
@@ -319,6 +286,36 @@ position = Vector3(4.0, 2.9, -1.96)
 size = Vector3(1.6, 1.9, 0.08)
 material = SubResource("Mat_fire")
 
+[node name="WindowFrame0" type="CSGBox3D" parent="Decor"]
+position = Vector3(3.17, 2.9, -1.9)
+size = Vector3(0.12, 2.05, 0.12)
+material = SubResource("Mat_wood_dark")
+
+[node name="WindowFrame1" type="CSGBox3D" parent="Decor"]
+position = Vector3(4.83, 2.9, -1.9)
+size = Vector3(0.12, 2.05, 0.12)
+material = SubResource("Mat_wood_dark")
+
+[node name="WindowFrame2" type="CSGBox3D" parent="Decor"]
+position = Vector3(4.0, 3.87, -1.9)
+size = Vector3(1.8, 0.12, 0.12)
+material = SubResource("Mat_wood_dark")
+
+[node name="WindowFrame3" type="CSGBox3D" parent="Decor"]
+position = Vector3(4.0, 1.93, -1.9)
+size = Vector3(1.95, 0.14, 0.12)
+material = SubResource("Mat_wood_dark")
+
+[node name="WindowFrame4" type="CSGBox3D" parent="Decor"]
+position = Vector3(4.0, 2.9, -1.9)
+size = Vector3(0.07, 1.9, 0.12)
+material = SubResource("Mat_wood_dark")
+
+[node name="WindowFrame5" type="CSGBox3D" parent="Decor"]
+position = Vector3(4.0, 3.2, -1.9)
+size = Vector3(1.6, 0.06, 0.12)
+material = SubResource("Mat_wood_dark")
+
 [node name="WindowFlames" type="Node3D" parent="Burning"]
 position = Vector3(4.0, 2.0, -1.85)
 script = ExtResource("fire")
@@ -331,41 +328,23 @@ script = ExtResource("ambience")
 calls = PackedStringArray()
 every = 12.0
 
-[node name="SpinWheel" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(5.3, 0.9, -1.0)
-rotation = Vector3(1.5707963267948966, 0, 0)
-radius = 0.7
-height = 0.1
-sides = 14
-material = SubResource("Mat_wood")
+[node name="SpinWheel" parent="Decor" instance=ExtResource("v_spinwheel")]
+transform = Transform3D(0.9659, 0.0000, 0.2588, 0.0000, 1.0000, 0.0000, -0.2588, 0.0000, 0.9659, 5.300, 0.000, -1.200)
 
 [node name="Barrel" parent="Decor" instance=ExtResource("barrel")]
 transform = Transform3D(-0.5665, 0, 0.9429, 0, 1.1, 0, -0.9429, 0, -0.5665, -7.300, 0.550, -1.200)
 
-[node name="Garlic0" type="CSGSphere3D" parent="Decor"]
-position = Vector3(-7.2, 4.5, -1.5)
-radius = 0.17
-material = SubResource("Mat_garlic")
+[node name="Garlic0" parent="Decor" instance=ExtResource("v_garlic")]
+transform = Transform3D(0.9962, 0.0000, 0.0872, 0.0000, 1.0000, 0.0000, -0.0872, 0.0000, 0.9962, -7.300, 3.850, -1.600)
 
-[node name="Garlic1" type="CSGSphere3D" parent="Decor"]
-position = Vector3(-6.9, 4.2, -1.5)
-radius = 0.17
-material = SubResource("Mat_garlic")
+[node name="Garlic1" parent="Decor" instance=ExtResource("v_garlic")]
+transform = Transform3D(0.6018, 0.0000, -0.7986, 0.0000, 1.0000, 0.0000, 0.7986, 0.0000, 0.6018, -6.950, 3.750, -1.600)
 
-[node name="Garlic2" type="CSGSphere3D" parent="Decor"]
-position = Vector3(-7.5, 4.2, -1.5)
-radius = 0.17
-material = SubResource("Mat_garlic")
+[node name="Garlic2" parent="Decor" instance=ExtResource("v_garlic")]
+transform = Transform3D(-0.3907, 0.0000, 0.9205, 0.0000, 1.0000, 0.0000, -0.9205, 0.0000, -0.3907, 6.900, 3.850, -1.600)
 
-[node name="Garlic3" type="CSGSphere3D" parent="Decor"]
-position = Vector3(6.9, 4.5, -1.5)
-radius = 0.17
-material = SubResource("Mat_garlic")
-
-[node name="Garlic4" type="CSGSphere3D" parent="Decor"]
-position = Vector3(7.2, 4.15, -1.5)
-radius = 0.17
-material = SubResource("Mat_garlic")
+[node name="Garlic3" parent="Decor" instance=ExtResource("v_garlic")]
+transform = Transform3D(0.2924, 0.0000, -0.9563, 0.0000, 1.0000, 0.0000, 0.9563, 0.0000, 0.2924, 7.250, 3.700, -1.600)
 
 [node name="PlayerStart" type="Marker3D" parent="Spawns"]
 position = Vector3(-5.7, 0.1, 0)
@@ -379,6 +358,7 @@ script = ExtResource("door")
 target_room = &"village_street"
 target_spawn = NodePath("Spawns/FromHut")
 open_prompt = "Выйти наружу"
+look = ExtResource("v_door")
 
 [node name="Intro" type="Node" parent="Objects"]
 script = ExtResource("intro")

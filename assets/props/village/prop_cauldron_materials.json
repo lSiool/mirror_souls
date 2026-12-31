@@ -1,0 +1,30 @@
+{
+ "source": "ComfyUI/output/3d/prop_cauldron_00001.glb (TRELLIS.2, сид 42)",
+ "zones": {
+  "k": 2,
+  "xyz": 0.0,
+  "lw": 0.6,
+  "mr": 0.0,
+  "seed": 1,
+  "smooth": 4
+ },
+ "materials": {},
+ "rules": [
+  {
+   "zones": "all",
+   "box": {},
+   "material": "iron_forged"
+  },
+  {
+   "zones": "all",
+   "box": {
+    "y": [
+     0.62,
+     1.0
+    ]
+   },
+   "material": "wood"
+  }
+ ],
+ "delight": 0.0
+}

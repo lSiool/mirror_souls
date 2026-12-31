@@ -39,33 +39,26 @@ class Life:
         self.s.node(name, 'type="Marker3D"', f"{self.at}/Doors", props)
 
 
-# --- Вещи у мест: примитивы, пока нет моделей ---
+# --- Вещи у мест: модели из assets/props/village (Scene.thing) ---
 
 def bench(s, parent, name, x, z, y=0.0):
-    s.box(parent, f"{name}Seat", (x, y + 0.42, z), (2.2, 0.1, 0.4), "wood")
-    for i, dx in enumerate((-0.9, 0.9)):
-        s.box(parent, f"{name}Leg{i}", (round(x + dx, 2), y + 0.2, z), (0.12, 0.4, 0.34), "wood_dark")
+    s.thing(parent, name, "bench", (x, y, z))
 
 
 def chopping_block(s, parent, name, x, z, y=0.0):
-    s.cyl(parent, f"{name}Block", (x, round(y + 0.25, 2), z), 0.26, 0.5, "wood", sides=10)
-    s.box(parent, f"{name}Log", (x, round(y + 0.62, 2), z), (0.16, 0.26, 0.16), "wood_dark", rot=(0, 0.5, 0))
+    s.thing(parent, name, "chopblock", (x, y, z))
 
 
 def log_stack(s, parent, name, x, z, y=0.0):
-    for i, (dy, dz) in enumerate(((0.12, -0.13), (0.12, 0.13), (0.33, 0.0))):
-        s.cyl(parent, f"{name}{i}", (x, round(y + dy, 2), round(z + dz, 2)), 0.12, 1.2, "wood", rot=(0, 0, 1.5708), sides=8)
+    s.prop(parent, name, "woodpile", (x, y, z), 0.55, rot=0.0)
 
 
 def saw_horse(s, parent, name, x, z, y=0.0):
-    for i, dx in enumerate((-0.6, 0.6)):
-        s.box(parent, f"{name}Leg{i}", (round(x + dx, 2), y + 0.35, z), (0.1, 0.7, 0.5), "wood_dark")
-    s.box(parent, f"{name}Plank", (x, y + 0.74, z), (2.0, 0.07, 0.24), "wood")
+    s.thing(parent, name, "sawhorse", (x, y, z))
 
 
 def tub(s, parent, name, x, z, y=0.0):
-    s.box(parent, f"{name}Tub", (x, y + 0.27, z), (1.1, 0.54, 0.6), "wood")
-    s.box(parent, f"{name}Water", (x, y + 0.55, z), (0.95, 0.02, 0.45), "iron")
+    s.thing(parent, name, "washtub", (x, y, z))
 
 
 # --- Комнаты ---
@@ -117,7 +110,7 @@ def square(s):
     tub(s, d, "Trough", 16.3, -3.7)
     v.spot("pour_water", 15.3, -3.7, RIGHT)
     # Торговый навес
-    s.box(d, "StallTable", (12.0, 0.45, -1.8), (2.8, 0.9, 0.7), "wood")
+    s.thing(d, "StallTable", "counter", (12.0, 0, -1.8))
     v.spot("sell", 12.0, -2.6, CAMERA)
     v.spot("buy", 11.3, -1.0, DEEP)
     v.spot("buy", 12.8, -1.0, DEEP)
@@ -150,11 +143,11 @@ def yard(s):
     v.door("Chapel", -2.5, -0.35, house="chapel")
     # Костёр: сидят кругом, котёл сзади
     for i, (x, z) in enumerate(((16.9, -1.9), (20.1, -1.9), (17.1, -3.0))):
-        s.cyl(d, f"CampSeat{i}", (x, 0.2, z), 0.24, 0.4, "wood", sides=10)
+        s.thing(d, f"CampSeat{i}", "seatlog", (x, 0, z), turn=i * 70)
     v.spot("sit_fire", 16.9, -1.9, RIGHT)
     v.spot("sit_fire", 20.1, -1.9, LEFT)
     v.spot("sit_fire", 17.1, -3.0, 0.9)
-    s.cyl(d, "Cauldron", (18.9, 0.35, -2.75), 0.32, 0.5, "iron", sides=12)
+    s.thing(d, "Cauldron", "cauldron", (18.9, 0, -2.75), turn=30)
     v.spot("cook", 18.9, -3.5, CAMERA)
     # Дрова к костру
     chopping_block(s, d, "Chop", 22.6, -3.0)
