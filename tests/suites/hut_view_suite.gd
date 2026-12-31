@@ -55,7 +55,8 @@ func listen(view: HutView) -> String:
 
 
 func body() -> void:
-	VillageLife.fixed_seed = 7
+	# Прохожий рядом с кузницей — ещё одно действие в листании, а проходит он когда как: тут только хозяин и хижина.
+	room_node("Objects/VillageLife").queue_free()
 	GameState.set_flag(&"got_sword")
 	var smith := room_node("Objects/Smith") as Npc
 	smith.model.set_process(false)
