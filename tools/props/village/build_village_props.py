@@ -35,24 +35,53 @@ def build(name, src, out):
     gm.cmd_apply(type('A', (), dict(glb=src, recipe=path, out=out, delight=None))())
     shrink(out, texture)
 
+    grown = {}
+
+    def quarter(p):                               # четверти оборота вокруг Y: длинная сторона — вдоль X
+        for _ in range(turn % 4):
+            p[:, 0], p[:, 2] = p[:, 2].copy(), -p[:, 0].copy()
+        return p
+
     def metres(p):
-        if turn:                                  # четверти оборота вокруг Y: длинная сторона — вдоль X
-            for _ in range(turn % 4):
-                p[:, 0], p[:, 2] = p[:, 2].copy(), -p[:, 0].copy()
+        p = quarter(p)
         lo, hi = p.min(0), p.max(0)
         k = height / (hi[1] - lo[1])
         kx = width / (hi[0] - lo[0]) if width else k
         kz = depth / (hi[2] - lo[2]) if depth else k
+        grown['k'] = np.array([kx, k, kz])
         p[:, 0] = (p[:, 0] - (lo[0] + hi[0]) / 2) * kx
         p[:, 1] = (p[:, 1] - lo[1]) * k
         p[:, 2] = (p[:, 2] - (lo[2] + hi[2]) / 2) * kz
         print(f'{name}: x{k:.2f}, по ширине x{kx / k:.2f}, по глубине x{kz / k:.2f}; размер {(p.max(0) - p.min(0)).round(2).tolist()} м')
         return p
     edit(out, metres)
+    lean(out, quarter, grown['k'])
     if name in CANDLES:
         recipe['flames'] = wicks(out, *CANDLES[name])
         json.dump(recipe, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         print(f'{name}: фитилей {len(recipe["flames"])}')
+
+
+def lean(path, quarter, scale):
+    """Нормали и касательные — вслед за поворотом и растяжением точек: иначе свет ложится не на ту сторону."""
+    g = gm.Glb(path)
+    raw = bytearray(g.bin)
+    for mesh in g.j['meshes']:
+        for prim in mesh['primitives']:
+            for name, k in (('NORMAL', 1 / scale), ('TANGENT', scale)):
+                if name not in prim['attributes']:
+                    continue
+                i = prim['attributes'][name]
+                n = quarter(g.acc(i).copy())
+                n[:, :3] *= k
+                n[:, :3] /= np.maximum(np.linalg.norm(n[:, :3], axis=1, keepdims=True), 1e-9)
+                a = g.j['accessors'][i]
+                v = g.j['bufferViews'][a['bufferView']]
+                assert a['componentType'] == 5126 and v.get('byteStride', 4 * n.shape[1]) == 4 * n.shape[1]
+                s = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+                raw[s:s + n.nbytes] = n.astype('<f4').tobytes()
+    g.bin = bytes(raw)
+    g.save(path)
 
 
 def wicks(path, low, high, inner, apart):

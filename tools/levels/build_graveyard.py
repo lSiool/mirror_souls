@@ -39,6 +39,7 @@ def save(scene):
 
 def new_room(name, room_id, left, right, env=DARK, sun_energy=0.0):
     s = Scene(name, room_id, right - left, env, (0.5, 0.55, 0.7), sun_energy)
+    s.textured = True
     s.use("candle", "Script", "res://world/common/wall_candle.gd")
     s.use("sayline", "Script", "res://world/common/say_line.gd")
     s.wall("WallLeft", (left - 0.5, 10.0, 0), (1, 60, 4.4))

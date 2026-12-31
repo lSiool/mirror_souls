@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -45,6 +45,18 @@
 [ext_resource type="Script" path="res://world/common/wall_candle.gd" id="candle"]
 
 [ext_resource type="Script" path="res://world/common/say_line.gd" id="sayline"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_stonewall.jpg" id="tex_tile_stonewall"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_stonewall_n.png" id="tex_tile_stonewall_n"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_beam.jpg" id="tex_tile_beam"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_beam_n.png" id="tex_tile_beam_n"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_boards.jpg" id="tex_tile_boards"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_boards_n.png" id="tex_tile_boards_n"]
 
 [sub_resource type="Shader" id="Shader_mist"]
 code = "shader_type spatial;
@@ -104,20 +116,59 @@ albedo_color = Color(0.3, 0.32, 0.36, 1)
 roughness = 0.95
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone"]
-albedo_color = Color(0.27, 0.27, 0.29, 1)
+albedo_color = Color(0.563, 0.563, 0.601, 1)
+albedo_texture = ExtResource("tex_tile_stonewall")
 roughness = 0.95
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("tex_tile_stonewall_n")
+uv1_scale = Vector3(0.3571, 0.3571, 0.3571)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone_dark"]
-albedo_color = Color(0.15, 0.15, 0.17, 1)
+albedo_color = Color(0.335, 0.335, 0.373, 1)
+albedo_texture = ExtResource("tex_tile_stonewall")
 roughness = 0.95
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("tex_tile_stonewall_n")
+uv1_scale = Vector3(0.3571, 0.3571, 0.3571)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="Mat_wood"]
-albedo_color = Color(0.25, 0.17, 0.11, 1)
+albedo_color = Color(0.525, 0.373, 0.259, 1)
+albedo_texture = ExtResource("tex_tile_beam")
 roughness = 0.95
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("tex_tile_beam_n")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="Mat_wood_dark"]
-albedo_color = Color(0.12, 0.09, 0.07, 1)
+albedo_color = Color(0.278, 0.221, 0.183, 1)
+albedo_texture = ExtResource("tex_tile_beam")
 roughness = 0.95
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("tex_tile_beam_n")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood_v"]
+albedo_color = Color(0.525, 0.373, 0.259, 1)
+albedo_texture = ExtResource("tex_tile_boards")
+roughness = 0.95
+normal_enabled = true
+normal_scale = 0.7
+normal_texture = ExtResource("tex_tile_boards_n")
+uv1_scale = Vector3(0.2941, 0.2941, 0.2941)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="Environment" id="Env_room"]
 background_mode = 1
@@ -1231,7 +1282,7 @@ material = SubResource("Mat_cloth")
 position = Vector3(26.5, 1.2, -1.75)
 rotation = Vector3(0, 0, -0.25)
 size = Vector3(0.06, 2.4, 0.06)
-material = SubResource("Mat_wood")
+material = SubResource("Mat_wood_v")
 
 [node name="Lantern" type="Area3D" parent="Objects"]
 position = Vector3(28.0, 0.0, 0)

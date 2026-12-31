@@ -36,9 +36,10 @@ def save(scene, file):
 # ---------------------------------------------------------------- Кадр 1: вход на кладбище
 def cemetery_gate():
     s = Scene("CemeteryGate", "cemetery_gate", 44.0, DUSK)
+    s.textured = True
     s.frame(-22, 22)
     k = bd.Kit(s)
-    k.sky(-22, 22, *SKY_DUSK, glow=VILLAGE_GLOW, glow_x=0.3)
+    k.sky(-22, 22, *SKY_DUSK, glow=VILLAGE_GLOW, glow_x=0.3, picture="sky_night", gain=0.6)
     bd.cemetery(k, -22, 22, DUSK["fog"])
     k.near_ground(-22, 22)
     k.path_light(-22, 22, 0.0, PATH_MOON)
@@ -51,13 +52,7 @@ def cemetery_gate():
     s.light(D, "VillageGlow", (-18.0, 2.8, -2.2), (1.0, 0.6, 0.28), 1.6, 10.0)
     s.fence(D, "WoodFence", -21.5, -11.5, -1.8, mat="wood_dark")
     # Готическая арка, калитка и фонарь — последний человеческий огонь.
-    s.box(D, "PillarLeft", (-3.6, 3.0, -1.3), (1.0, 6.0, 1.0), "stone")
-    s.box(D, "PillarRight", (0.4, 3.0, -1.3), (1.0, 6.0, 1.0), "stone")
-    s.box(D, "ArchTop", (-1.6, 6.3, -1.3), (5.2, 0.7, 1.0), "stone")
-    s.statue(D, "Mourner", -3.6, -1.3, ground=6.65, scale=0.45)
-    for i in range(6):
-        s.box(D, f"GateBar{i}", (-2.9 + i * 0.12, 1.6, -0.6 - i * 0.1), (0.06, 3.2, 0.06), "iron")
-    s.box(D, "GateTop", (-2.6, 3.1, -0.85), (0.8, 0.08, 0.6), "iron", rot=(0, 0.9, 0))
+    s.thing(D, "Gate", "gravegate", (-1.6, 0, -1.6))
     s.box(D, "LanternArm", (-3.0, 4.1, -0.7), (0.7, 0.1, 0.1), "iron")
     s.box(D, "Lantern", (-2.75, 3.6, -0.7), (0.36, 0.58, 0.36), "lantern")
     s.light(D, "LanternLight", (-2.6, 3.4, 0.4), (1.0, 0.62, 0.3), 3.0, 11.0, True)
@@ -110,9 +105,10 @@ def cemetery_gate():
 # ---------------------------------------------------------------- Кадр 1.2: кладбище и мародёры
 def cemetery():
     s = Scene("Cemetery", "cemetery", 56.0, DUSK)
+    s.textured = True
     s.frame(-28, 28)
     k = bd.Kit(s)
-    k.sky(-28, 28, *SKY_DUSK, glow=VILLAGE_GLOW, glow_x=0.18)
+    k.sky(-28, 28, *SKY_DUSK, glow=VILLAGE_GLOW, glow_x=0.18, picture="sky_night", gain=0.6)
     bd.cemetery(k, -28, 28, DUSK["fog"])
     k.near_ground(-28, 28)
     k.path_light(-28, 28, 0.0, PATH_MOON)
@@ -122,11 +118,8 @@ def cemetery():
     s.box(G, "Terrace", (11.0, 1.2, 0), (14.0, 2.4, 4.4), "stone", True)
     s.box(G, "StairsUp", (2.0, 0.85, 0), (4.7, 0.6, 4.4), "stone", True, rot=(0, 0, 0.54))
     s.box(G, "StairsDown", (20.0, 0.85, 0), (4.7, 0.6, 4.4), "stone", True, rot=(0, 0, -0.54))
-    s.box(D, "CryptBack", (11.0, 4.6, -3.0), (5.0, 4.4, 1.2), "stone_dark")
-    s.roof(D, "CryptRoof", (11.0, 7.5, -3.0), (5.8, 1.6, 1.6), "stone_dark")
-    s.box(D, "CryptDark", (11.0, 3.6, -2.38), (1.8, 2.4, 0.05), "char")
+    s.thing(D, "Crypt", "crypt", (11.0, 2.35, -3.3))
     s.node("CryptDoor", 'type="Node3D"', D, ["position = Vector3(10.1, 2.4, -2.3)"])
-    s.box(f"{D}/CryptDoor", "Leaf", (0.9, 1.2, 0), (1.8, 2.4, 0.12), "wood_dark")
     s.box(D, "Sarcophagus", (8.3, 2.8, -1.3), (2.2, 0.7, 1.0), "stone", rot=(0, 0.2, 0.15))
     s.box(D, "Coffin", (13.8, 2.65, -1.4), (1.9, 0.5, 0.7), "wood", rot=(0.4, -0.3, 0))
     s.candles(D, "CryptCandles", 9.4, 2.4, -1.9)
@@ -139,12 +132,10 @@ def cemetery():
     s.node("RobberEvent", 'type="Node3D"', "Objects", ["position = Vector3(11, 2.4, 0)", 'script = ExtResource("robbers")',
            "trigger_x = 2.0", "landing = Vector2(-1.5, 2.0)", 'door_path = NodePath("../../Decor/CryptDoor")'])
     # Нижний путь: запечатанный склеп — вход в катакомбы (build_graveyard.py, §8.13).
-    s.box(D, "SealedCrypt", (-10.0, 2.2, -3.0), (5.0, 4.4, 1.6), "stone_dark")
-    s.roof(D, "SealedRoof", (-10.0, 5.2, -3.0), (5.8, 1.6, 2.0), "stone_dark")
-    s.box(D, "SealedSlab", (-10.0, 1.2, -2.15), (1.8, 2.4, 0.1), "iron")
+    s.thing(D, "SealedCrypt", "crypt", (-10.0, -0.05, -3.3))
     s.door("SealedCryptDoor", -10.0, 0, "catacombs", "Spawns/FromCemetery", "Отпереть склеп",
            ['required_flag = &"crypt_key"', 'locked_text = "Склеп заперт: на плите тяжёлый замок. Нужен ключ."',
-            "door_size = Vector3(1.6, 2.4, 0.15)", "door_color = Color(0.08, 0.08, 0.09, 1)"])
+            "door_size = Vector3(1.6, 2.4, 0.15)", "slab = false"])
     # Ангелы, могилы, деревья, фонарь.
     s.statue(D, "Angel", -20.0, -3.4, scale=0.9)
     s.statue(D, "Saint", 22.5, -4.5, scale=1.1)
@@ -173,6 +164,7 @@ def cemetery():
 # ---------------------------------------------------------------- Кадр 2: стена леса
 def forest_wall():
     s = Scene("ForestWall", "forest_wall", 60.0, FOREST, sun_energy=0.18)
+    s.textured = True
     s.frame(-30, 30)
     k = bd.Kit(s)
     k.sky(-30, 30, *SKY_FOREST)
@@ -190,6 +182,8 @@ def forest_wall():
         for j in range(3):
             s.box(D, f"Vine{i}_{j}", (x + 1.2 + j * 0.7, 10.0 - j * 1.3, -3.2), (0.07, 5.0 + j, 0.07), "moss")
     # Верхний маршрут: лианы, площадки охотников, лестница вниз.
+    # Лесной оберег у входа: череп с перьями и осколками зеркала
+    s.thing(D, "ForestWard", "forestward", (-27.0, -0.1, -1.5), turn=15)
     s.ladder("Vines", -23.5, 0.0, 6.0, 1.0)
     for i, (x, y, w) in enumerate(((-20.0, 6.0, 7.0), (-10.0, 6.6, 8.0), (1.0, 6.0, 8.0), (11.5, 6.6, 7.0))):
         s.box(G, f"Platform{i}", (x, y - 0.2, 0), (w, 0.4, 3.0), "wood", True)
@@ -227,6 +221,7 @@ def forest_wall():
 # ---------------------------------------------------------------- Кадр 3: поваленный гигант и хижина
 def fallen_giant():
     s = Scene("FallenGiant", "fallen_giant", 60.0, FOREST, sun_energy=0.18)
+    s.textured = True
     s.box(G, "GroundLeft", (-23.0, -9.0, 0), (14.0, 18.0, 4.4), "mud", True)
     s.box(G, "Cliff", (24.0, -7.0, 0), (12.0, 22.0, 4.4), "stone_dark", True)
     s.box(G, "RavineFloor", (1.0, -16.0, 0), (34.0, 4.0, 4.4), "mud", True)
@@ -325,6 +320,7 @@ ROOTS = {"bg": (0.02, 0.025, 0.03), "amb": (0.26, 0.3, 0.32), "amb_e": 0.34, "fo
 
 def root_maze():
     s = Scene("RootMaze", "root_maze", 56.0, ROOTS, sun_energy=0.12)
+    s.textured = True
 
     def tier(name, x0, x1, y):
         s.box(G, name, ((x0 + x1) / 2, y - 0.4, 0), (x1 - x0, 0.8, 2.6), "root", True)
@@ -368,10 +364,7 @@ def root_maze():
     s.ladder("LowLadderA", -12.2, 3.0, 5.0, 1.0)
     s.ladder("LowLadderB", 14.2, 3.0, 5.0, 1.0)
     # Тайник в расколотом корне на нижней тропе.
-    s.box(D, "HollowBack", (5.5, 4.4, -1.9), (3.6, 3.0, 0.4), "char")
-    s.box(D, "HollowArchL", (3.6, 4.4, -1.6), (0.6, 3.2, 0.8), "root", rot=(0, 0, 0.15))
-    s.box(D, "HollowArchR", (7.4, 4.4, -1.6), (0.6, 3.2, 0.8), "root", rot=(0, 0, -0.15))
-    s.box(D, "HollowTop", (5.5, 6.1, -1.6), (4.6, 0.6, 0.8), "root")
+    s.thing(D, "HollowArch", "rootarch", (5.5, 2.9, -1.9))
     # Смола и огненные стрелы рядом — связку «приклеить и поджечь» можно попробовать сразу (§6.2).
     s.chest("RootCache", (5.5, 3.0, -1.0), 200, "root_cache",
             ("flask_vessel",) + ("throwing_axe",) * 3 + ("tar_flask",) * 3 + ("fire_arrow",) * 5)
@@ -433,6 +426,7 @@ def root_maze():
 # ---------------------------------------------------------------- Кадр 5: болото
 def swamp():
     s = Scene("Swamp", "swamp", 60.0, SWAMP, sun_energy=0.15)
+    s.textured = True
     s.frame(-30, 30)
     k = bd.Kit(s)
     k.sky(-30, 30, *SKY_SWAMP, glow=(0.55, 0.6, 0.62, 0.7), glow_x=0.62, glow_size=0.035)
@@ -471,7 +465,7 @@ def swamp():
     s.chest("SwampChest", (-15.0, 0.35, -0.9), 90, "swamp_chest", ("poison_flask",) * 3 + ("holy_flask",))
     s.veil(D, "Fog", (0.0, 2.5, -2.45), (60.0, 5.0), "fog_thick")
     s.veil(D, "FogLow", (0.0, 0.6, 1.3), (60.0, 1.2))
-    s.box(D, "FrontLog", (-12.0, 0.1, 3.2), (5.0, 0.6, 0.6), "bark", rot=(0, 0.2, 0))
+    s.thing(D, "FrontLog", "mushroomlog", (-12.0, -0.2, 3.2), turn=12)
     s.sphere(D, "FrontSkull", (-8.0, 0.0, 3.1), 0.22, "bone")
     s.tuft(D, "FrontReeds", 6.0, -0.2, 3.2, "reed", h=1.6)
     s.marker("FromMaze", (-28.0, 0.1, 0))
@@ -484,6 +478,7 @@ def swamp():
 # ---------------------------------------------------------------- Кадр 6: мёртвая деревня Кузнеца
 def cursed_village():
     s = Scene("CursedVillage", "cursed_village", 60.0, DEAD, sun_energy=0.2)
+    s.textured = True
     s.frame(-30, 30)
     k = bd.Kit(s)
     k.sky(-30, 30, *SKY_DEAD)
@@ -495,15 +490,11 @@ def cursed_village():
     s.ruined_house(D, "HouseB", -5.0, -9.5, 9.0, 5.5, 4.5, windows=((0.0, 3.2),))
     s.ruined_house(D, "HouseC", 24.0, -6.0, 7.0, 4.6, 3.8, windows=((-1.5, 2.8),))
     # Кузня справа: камень, труба, едва тлеющий горн, наковальня, ржавая вывеска.
-    s.box(D, "ForgeBase", (16.5, 2.0, -3.2), (6.0, 4.0, 2.0), "stone")
-    s.box(D, "ForgeChimney", (18.5, 7.0, -3.6), (1.6, 6.0, 1.6), "stone_dark")
-    s.box(D, "ForgeMouth", (15.5, 1.1, -2.18), (1.6, 1.1, 0.06), "ember")
+    s.model(D, "Forge", "forge", (16.0, -0.05, -3.4), 4.6)
     s.light(D, "ForgeGlow", (15.5, 1.4, -0.8), (1.0, 0.45, 0.2), 0.9, 6.0)
-    s.box(D, "AnvilBase", (12.0, 0.4, -2.2), (0.7, 0.8, 0.7), "wood_dark")
-    s.box(D, "Anvil", (12.0, 1.0, -2.2), (1.2, 0.4, 0.5), "iron")
-    s.box(D, "SignPost", (9.0, 2.4, -2.0), (0.2, 4.8, 0.2), "wood_dark")
-    s.box(D, "SignArm", (9.7, 4.6, -2.0), (1.6, 0.12, 0.12), "wood_dark")
-    s.box(D, "Sign", (10.2, 3.9, -2.0), (1.0, 0.8, 0.06), "rust", rot=(0, 0, 0.12))
+    s.model(D, "AnvilBlock", "block", (12.0, 0, -2.2), 0.62)
+    s.model(D, "Anvil", "anvil", (12.0, 0.6, -2.2), 0.42)
+    s.thing(D, "SignPost", "signpost", (8.6, 0, -2.4), tilt=-5)
     # Площадь: камень, черепа вокруг.
     s.box(D, "SeatStone", (4.0, 0.45, -1.15), (1.6, 0.9, 1.2), "stone")
     for i, (x, z) in enumerate(((2.4, -0.3), (5.8, -0.5), (3.1, 0.7), (6.6, 0.4), (1.5, -1.4), (7.0, -1.8))):
@@ -526,7 +517,7 @@ def cursed_village():
     s.fence(D, "BrokenFence", -16.0, -9.0, -1.8, mat="wood_dark")
     s.crow(D, "Crow", 9.0, 4.85, -2.0)
     s.veil(D, "Mist", (0.0, 2.0, -2.72), (60.0, 5.0), "fog_thick")
-    s.box(D, "FrontCart", (-14.0, 0.4, 3.2), (2.6, 0.8, 1.0), "wood_dark", rot=(0, 0, 0.2))
+    s.thing(D, "FrontCart", "cart", (-14.0, -0.45, 3.9), turn=8, scale=0.65)
     s.tuft(D, "FrontTuft", 10.0, -0.2, 3.2, "moss")
     s.rocks(D, "FrontRocks", 20.0, -0.2, 3.4)
     s.shard("MirrorShard", -24.0, 0.0)

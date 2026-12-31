@@ -1,4 +1,4 @@
-[gd_scene load_steps=84 format=3]
+[gd_scene load_steps=86 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -53,6 +53,10 @@
 [ext_resource type="Script" path="res://world/common/flag_shown.gd" id="flagshown"]
 
 [ext_resource type="Script" path="res://world/common/spinner.gd" id="spinner"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_crow.glb" id="v_crow"]
+
+[ext_resource type="PackedScene" path="res://assets/props/deadtree/prop_deadtree.glb" id="m_deadtree"]
 
 [ext_resource type="PackedScene" path="res://actors/enemies/poludnitsa.tscn" id="poludnitsa"]
 
@@ -154,9 +158,16 @@ uniform float horizon_at = 0.6;
 uniform vec4 glow : source_color = vec4(0.0);
 uniform vec2 glow_at = vec2(0.2, 0.6);
 uniform float glow_size = 0.12;
+uniform sampler2D clouds : source_color, repeat_enable, filter_linear_mipmap;
+uniform float cloud_gain = 0.0;
+uniform float cloud_width = 1.0;
 void fragment() {
 	float t = smoothstep(0.0, horizon_at, UV.y);
 	vec3 c = mix(top.rgb, horizon.rgb, t * t);
+	if (cloud_gain > 0.0) {
+		vec3 sky = texture(clouds, vec2(UV.x * cloud_width + TIME * 0.0004, clamp(UV.y / horizon_at, 0.0, 0.995))).rgb;
+		c = mix(sky * cloud_gain, c, smoothstep(0.72, 1.0, UV.y / horizon_at) * 0.75);
+	}
 	c *= mix(1.0, 0.6, clamp((UV.y - horizon_at) / (1.0 - horizon_at), 0.0, 1.0));
 	vec2 d = (UV - glow_at) * vec2(1.0, 2.4);
 	c += glow.rgb * glow.a * exp(-dot(d, d) / (glow_size * glow_size));
@@ -603,27 +614,11 @@ reward = 150
 flag_id = &"rye_perch_chest"
 items = Array[StringName]([&"tempered_glass", &"fire_flask", &"fire_flask"])
 
-[node name="PerchCrow0Body" type="CSGBox3D" parent="Decor"]
-position = Vector3(27.0, 10.88, -0.2)
-rotation = Vector3(0, 0, 0.35)
-size = Vector3(0.3, 0.2, 0.14)
-material = SubResource("Mat_iron")
+[node name="PerchCrow0" parent="Decor" instance=ExtResource("v_crow")]
+transform = Transform3D(-0.9135, 0.0000, 0.4067, 0.0000, 1.0000, 0.0000, -0.4067, 0.0000, -0.9135, 27.000, 10.750, -0.200)
 
-[node name="PerchCrow0Head" type="CSGBox3D" parent="Decor"]
-position = Vector3(27.16, 11.03, -0.2)
-size = Vector3(0.12, 0.12, 0.11)
-material = SubResource("Mat_iron")
-
-[node name="PerchCrow1Body" type="CSGBox3D" parent="Decor"]
-position = Vector3(28.4, 10.88, -0.2)
-rotation = Vector3(0, 0, 0.35)
-size = Vector3(0.3, 0.2, 0.14)
-material = SubResource("Mat_iron")
-
-[node name="PerchCrow1Head" type="CSGBox3D" parent="Decor"]
-position = Vector3(28.56, 11.03, -0.2)
-size = Vector3(0.12, 0.12, 0.11)
-material = SubResource("Mat_iron")
+[node name="PerchCrow1" parent="Decor" instance=ExtResource("v_crow")]
+transform = Transform3D(-0.9848, 0.0000, -0.1736, 0.0000, 1.0000, 0.0000, 0.1736, 0.0000, -0.9848, 28.400, 10.750, -0.200)
 
 [node name="ShrinePost" type="CSGBox3D" parent="Decor"]
 position = Vector3(-2.0, 1.6, -1.8)
@@ -884,42 +879,8 @@ position = Vector3(40.0, 0.85, -3.8)
 size = Vector3(0.51, 0.06, 0.51)
 material = SubResource("Mat_rope")
 
-[node name="PearTreeTrunk" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(36.0, 3.75, -7.0)
-radius = 0.32
-height = 7.5
-sides = 7
-material = SubResource("Mat_wood_dark")
-
-[node name="PearTreeBranch0" type="CSGBox3D" parent="Decor"]
-position = Vector3(37.1409, 4.7483, -7.0)
-rotation = Vector3(0, 0, 0.5)
-size = Vector3(2.6, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="PearTreeBranch1" type="CSGBox3D" parent="Decor"]
-position = Vector3(35.1587, 5.8086, -7.0)
-rotation = Vector3(0, 0, -0.7)
-size = Vector3(2.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="PearTreeBranch2" type="CSGBox3D" parent="Decor"]
-position = Vector3(36.5284, 6.8158, -7.0)
-rotation = Vector3(0, 0, 0.9)
-size = Vector3(1.7, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="PearTreeBranch3" type="CSGBox3D" parent="Decor"]
-position = Vector3(35.3418, 7.2596, -7.0)
-rotation = Vector3(0, 0, -0.5)
-size = Vector3(1.5, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="PearTreeBranch4" type="CSGBox3D" parent="Decor"]
-position = Vector3(36.2174, 8.0592, -7.0)
-rotation = Vector3(0, 0, 1.2)
-size = Vector3(1.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
+[node name="PearTree" parent="Decor" instance=ExtResource("m_deadtree")]
+transform = Transform3D(-7.3473, 0.0000, -1.9687, 0.0000, 7.6065, 0.0000, 0.9844, 0.0000, -3.6737, 35.980, 3.673, -7.037)
 
 [node name="Poludnitsa" parent="Objects" instance=ExtResource("poludnitsa")]
 position = Vector3(12.0, 0.6, 0)

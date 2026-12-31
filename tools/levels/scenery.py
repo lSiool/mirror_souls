@@ -4,8 +4,55 @@
 """
 import math
 import re
+import zlib
 from pathlib import Path
 
+# Фактуры вместо плоской заливки (tools/levels/build_surfaces.py): картинка серая в среднем, цвет — из MATS комнаты. Ложатся по миру
+# (трипланар), развёртка не нужна. Имя → рисунок, метров на повтор, глубина рельефа.
+SURFACES = {
+    "mud": ("tile_mud", 4.4, 1.0), "earth_dark": ("tile_earth", 4.0, 0.8), "plaster": ("tile_plaster", 4.5, 0.7), "planks": ("tile_planks", 3.0, 1.0),
+    "boards": ("tile_boards", 2.6, 1.0), "wood": ("tile_beam", 2.0, 0.8), "wood_dark": ("tile_beam", 2.0, 0.8), "stone": ("tile_stonewall", 2.8, 1.0),
+    "stone_dark": ("tile_stonewall", 2.8, 1.0), "ashlar": ("tile_ashlar", 4.0, 1.0), "flagstones": ("tile_flagstones", 3.4, 1.0), "thatch": ("tile_thatch", 3.0, 1.0),
+    "bark": ("tile_bark", 3.0, 1.0), "root": ("tile_bark", 2.2, 1.0),
+    "wood_v": ("tile_boards", 3.4, 0.7), "wood_dark_v": ("tile_boards", 3.4, 0.7),
+}
+
+
+def linear(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def srgb(c):
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def surface_textures(used):
+    """ext_resource фактур для занятых материалов."""
+    return {f"tex_{SURFACES[name][0]}{tag}": ("Texture2D", f"res://assets/surfaces/{SURFACES[name][0]}{tag}.{kind}")
+            for name in sorted(used & set(SURFACES)) for tag, kind in (("", "jpg"), ("_n", "png"))}
+
+
+def surface_material(name, colour):
+    picture, metres, depth = SURFACES[name]
+    c = [min(1.0, round(srgb(linear(v) / linear(0.5)), 3)) for v in colour]
+    k = round(1 / metres, 4)
+    return (f'[sub_resource type="StandardMaterial3D" id="Mat_{name}"]\nalbedo_color = Color({c[0]}, {c[1]}, {c[2]}, 1)\nalbedo_texture = ExtResource("tex_{picture}")\n'
+            f'roughness = 0.95\nnormal_enabled = true\nnormal_scale = {depth}\nnormal_texture = ExtResource("tex_{picture}_n")\n'
+            f'uv1_scale = Vector3({k}, {k}, {k})\nuv1_triplanar = true\nuv1_world_triplanar = true')
+
+
+# Модели деревни, годные везде: путь, низ и высота в файле, середина по z (числа — glb_bounds.py, те же, что PROPS в build_village.py).
+MODELS = {
+    "deadtree": ("res://assets/props/deadtree/prop_deadtree.glb", -0.496, 0.986, -0.01),
+    "fence": ("res://assets/props/fence/prop_fence.glb", -0.458, 0.916, 0.01),
+    "lanternpost": ("res://assets/props/lanternpost/prop_lanternpost.glb", -0.498, 1.0, -0.032),
+    "house_hut": ("res://assets/props/house_hut/prop_house_hut.glb", -0.427, 0.856, 0.0),
+    "house_twostorey": ("res://assets/props/house_twostorey/prop_house_twostorey.glb", -0.496, 0.994, 0.002),
+    "house_narrow": ("res://assets/props/house_narrow/prop_house_narrow.glb", -0.492, 0.991, -0.003),
+    "forge": ("res://assets/props/smith/prop_smith_forge.glb", -0.5, 1.001, 0.0),
+    "block": ("res://assets/props/smith/prop_smith_block.glb", -0.329, 0.657, 0.002),
+    "anvil": ("res://assets/props/smith/prop_smith_anvil.glb", -0.216, 0.435, 0.0),
+}
 MATS = {
     "mud": (0.2, 0.17, 0.15), "stone": (0.27, 0.27, 0.29), "stone_dark": (0.15, 0.15, 0.17),
     "wood": (0.25, 0.17, 0.11), "wood_dark": (0.12, 0.09, 0.07), "thatch": (0.2, 0.16, 0.13),
@@ -17,7 +64,7 @@ MATS = {
     "stubble": (0.19, 0.16, 0.1), "straw": (0.32, 0.26, 0.14), "pumpkin": (0.34, 0.15, 0.05), "turnip": (0.42, 0.37, 0.32),
     "leaf": (0.12, 0.15, 0.07), "clay": (0.24, 0.2, 0.15), "sack": (0.3, 0.26, 0.18), "shingle": (0.08, 0.075, 0.08),
     "hide": (0.24, 0.19, 0.15), "wool": (0.42, 0.4, 0.35), "obsidian": (0.035, 0.03, 0.04), "basalt": (0.09, 0.075, 0.07),
-    "flesh_dark": (0.16, 0.06, 0.05),
+    "flesh_dark": (0.16, 0.06, 0.05), "wax": (0.5, 0.45, 0.36), "wood_v": (0.25, 0.17, 0.11), "wood_dark_v": (0.12, 0.09, 0.07),
 }
 ## Светящиеся: цвет, сила свечения.
 GLOW = {"window": ((1.0, 0.6, 0.25), 2.6), "fire": ((1.0, 0.45, 0.12), 4.0), "moonpane": ((0.45, 0.6, 0.85), 1.1),
@@ -104,6 +151,7 @@ def ladder_props(edge, y, height, exit_dir, wall=False, hurry=1.0):
 class Scene:
     def __init__(self, name, room_id, width, env, sun_color=(0.55, 0.62, 0.8), sun_energy=0.25):
         self.name, self.room_id, self.width, self.env = name, room_id, width, env
+        self.textured = False       # фактуры вместо плоской заливки (SURFACES); включает комната
         self.sun_color, self.sun_energy = sun_color, sun_energy
         self.nodes, self.subs, self.used = [], [], set()
         self.meshes = 0
@@ -127,6 +175,8 @@ class Scene:
         self.nodes.append("\n".join([f'[node name="{name}" parent="{parent}" instance=ExtResource("{scene}")]'] + props))
 
     def box(self, parent, name, pos, size, mat, collide=False, rot=None):
+        if self.textured and mat in ("wood", "wood_dark") and size[1] > max(size[0], size[2]):
+            mat += "_v"
         props = [f"position = {v3(pos)}"]
         if rot is not None:
             props.append(f"rotation = {v3(rot)}")
@@ -195,11 +245,19 @@ class Scene:
         self.node("Shape", 'type="CollisionShape3D"', f"{parent}/{name}", [f'shape = SubResource("{sid}")'])
 
     # --- декор
+    def model(self, parent, name, key, at, height, rot=0.0, depth=1.0):
+        """Модель из MODELS дном в точку at, высотой height, м. depth — сплющить по глубине мира (как Scene.prop в build_village.py)."""
+        path, y0, h0, cz = MODELS[key]
+        self.use(f"m_{key}", "PackedScene", path)
+        k, c, sn = height / h0, math.cos(rot), math.sin(rot)
+        rows = ((c * k, 0.0, sn * k), (0.0, k, 0.0), (-sn * k * depth, 0.0, c * k * depth))
+        origin = [at[i] - rows[i][1] * y0 - rows[i][2] * cz for i in range(3)]
+        self.nodes.append(f'[node name="{name}" parent="{parent}" instance=ExtResource("m_{key}")]\n'
+                          f'transform = Transform3D({", ".join(f"{v + 0.0:.4f}" for row in rows for v in row)}, {", ".join(f"{v:.3f}" for v in origin)})')
+
     def dead_tree(self, parent, name, x, z, h, ground=0.0, r=0.3, mat="wood_dark"):
-        self.cyl(parent, f"{name}Trunk", (x, ground + h / 2, z), r, h, mat, sides=7)
-        for i, (f, side, length, a) in enumerate(((0.55, 1, 2.6, 0.5), (0.68, -1, 2.2, 0.7), (0.82, 1, 1.7, 0.9), (0.92, -1, 1.5, 0.5), (1.0, 1, 1.2, 1.2))):
-            bx, by = x + side * length / 2 * math.cos(a), ground + h * f + length / 2 * math.sin(a)
-            self.box(parent, f"{name}Branch{i}", (bx, by, z), (length, 0.13, 0.13), mat, rot=(0, 0, side * a))
+        """Мёртвое дерево (модель деревни); r и mat остались от примитива и не нужны."""
+        self.model(parent, name, "deadtree", (x, ground - 0.1, z), h, rot=zlib.crc32(name.encode()) % 360 * math.pi / 180, depth=0.5)
 
     def giant_tree(self, parent, name, x, z, h, r=2.2, ground=0.0):
         """Ствол-исполин стены леса с корнями-контрфорсами."""
@@ -208,10 +266,9 @@ class Scene:
             self.box(parent, f"{name}Root{i}", (x + side * (r + 0.6), ground + 0.9, z + 0.4), (2.6, 0.9, 1.0), "root", rot=(0, 0, side * -0.55))
 
     def lantern_post(self, parent, name, x, z, ground=0.0, side=1, energy=1.3, rng=6.5):
-        self.box(parent, f"{name}Post", (x, ground + 2.1, z), (0.2, 4.2, 0.2), "wood_dark")
-        self.box(parent, f"{name}Arm", (x + side * 0.7, ground + 4.0, z), (1.6, 0.14, 0.14), "wood_dark")
-        self.box(parent, f"{name}Lamp", (x + side * 1.3, ground + 3.4, z), (0.28, 0.48, 0.28), "lantern")
-        self.light(parent, f"{name}Light", (x + side * 1.3, ground + 3.2, z + 1.0), (1.0, 0.6, 0.28), energy, rng)
+        # столб в файле стоит на z = -0,032, перекладина — вдоль +Z: четверть оборота кладёт её вдоль ±X
+        self.model(parent, name, "lanternpost", (x, ground, z), 4.0, rot=side * math.pi / 2)
+        self.light(parent, f"{name}Light", (round(x + side * 1.0, 3), ground + 1.8, z + 0.8), (1.0, 0.6, 0.28), energy, rng)
 
     def hanging_cage(self, parent, name, x, y, z):
         for i in range(5):
@@ -220,31 +277,49 @@ class Scene:
         self.box(parent, f"{name}Top", (x, y + 0.5, z), (0.7, 0.06, 0.7), "iron")
         self.box(parent, f"{name}Chain", (x, y + 1.6, z), (0.04, 2.2, 0.04), "iron")
 
+    def thing(self, parent, name, key, at, turn=0.0, scale=1.0, tilt=0.0):
+        """Вещь из assets/props/village (tools/props/village): модель в метрах, середина низа — в точку at.
+        turn — поворот по Y, tilt — крен, в градусах. То же, что Scene.thing в build_village.py."""
+        self.use(f"v_{key}", "PackedScene", f"res://assets/props/village/prop_{key}.glb")
+        a, b = math.radians(turn), math.radians(tilt)
+        ca, sa, cb, sb = math.cos(a) * scale, math.sin(a) * scale, math.cos(b), math.sin(b)
+        rows = (ca * cb, -ca * sb, sa, scale * sb, scale * cb, 0.0, -sa * cb, sa * sb, ca)
+        self.nodes.append(f'[node name="{name}" parent="{parent}" instance=ExtResource("v_{key}")]\n'
+                          f'transform = Transform3D({", ".join(f"{v + 0.0:.4f}" for v in rows)}, {", ".join(f"{v:.3f}" for v in at)})')
+
     def grave(self, parent, name, x, z, ground=0.0, tilt=0.0, cross=False):
-        if cross:
-            self.box(parent, f"{name}Post", (x, ground + 0.7, z), (0.16, 1.4, 0.16), "stone", rot=(0, 0, tilt))
-            self.box(parent, f"{name}Bar", (x, ground + 1.0, z), (0.7, 0.14, 0.16), "stone", rot=(0, 0, tilt))
-        else:
-            self.box(parent, f"{name}", (x, ground + 0.5, z), (0.7, 1.0, 0.2), "stone", rot=(0, 0, tilt))
+        """Надгробие: крест или плита, у каждой третьей плиты в камне зеркальце. Поворот и рост — от имени и места."""
+        seed = zlib.crc32(f"{self.room_id}{name}{x}".encode())
+        key = "gravecross" if cross else "gravemirror" if seed % 3 == 0 else "graveslab"
+        self.thing(parent, name, key, (x, ground - 0.05, z), turn=seed // 7 % 50 - 25, scale=0.85 + seed // 400 % 30 / 100, tilt=math.degrees(tilt) * 0.6)
 
     def statue(self, parent, name, x, z, ground=0.0, scale=1.0, broken=False):
-        s = scale
-        self.box(parent, f"{name}Plinth", (x, ground + 0.5 * s, z), (1.4 * s, 1.0 * s, 1.2 * s), "stone")
-        self.box(parent, f"{name}Body", (x, ground + 2.3 * s, z), (0.8 * s, 2.6 * s, 0.6 * s), "statue")
-        self.sphere(parent, f"{name}Head", (x + (0.12 * s if broken else 0), ground + 3.85 * s, z), 0.32 * s, "statue")
-        if not broken:
-            self.box(parent, f"{name}ArmA", (x + 0.55 * s, ground + 2.9 * s, z), (0.22 * s, 1.3 * s, 0.24 * s), "statue", rot=(0, 0, -0.4))
-        self.box(parent, f"{name}ArmB", (x - 0.5 * s, ground + 2.6 * s, z), (0.22 * s, 1.2 * s, 0.24 * s), "statue", rot=(0, 0, 0.2))
+        """Каменная святая на низком основании; scale 1 — около 4,2 м. broken — покосилась."""
+        self.thing(parent, name, "statue2", (x, ground - 0.05, z), turn=zlib.crc32(name.encode()) % 40 - 20, scale=round(scale * 4.2 / 2.3, 3), tilt=6.0 if broken else 0.0)
 
     def rocks(self, parent, name, x, y, z):
-        for i, (dx, s, a) in enumerate(((0.0, 0.8, 0.3), (0.8, 0.5, -0.4), (-0.7, 0.45, 0.6))):
-            self.box(parent, f"{name}{i}", (x + dx, y + s * 0.3, z), (s * 1.4, s, s * 1.1), "earth_dark", rot=(0.2, a, a * 0.5))
+        self.thing(parent, name, "rocks", (x, y, z), turn=zlib.crc32(name.encode()) % 360, scale=1.1)
 
     def tuft(self, parent, name, x, y, z, mat="wood_dark", h=0.7):
+        if self.textured:                            # рисованный пучок: кусок полосы травы
+            c = MATS["reed" if mat == "wood_dark" else mat]
+            self.use("tex_sil_grass", "Texture2D", "res://assets/surfaces/sil_grass.png")
+            sid = f"Tuft_{name}"
+            self.subs.append(f'[sub_resource type="StandardMaterial3D" id="{sid}"]\ntransparency = 4\ncull_mode = 2\nalbedo_color = Color({c[0]}, {c[1]}, {c[2]}, 1)\n'
+                             f'albedo_texture = ExtResource("tex_sil_grass")\nroughness = 1.0\nuv1_scale = Vector3(0.6, 1, 1)\nuv1_offset = Vector3({zlib.crc32(name.encode()) % 100 / 100}, 0, 0)')
+            self.subs.append(f'[sub_resource type="QuadMesh" id="{sid}_mesh"]\nmaterial = SubResource("{sid}")\nsize = Vector2({round(h * 2.0, 2)}, {round(h * 1.1, 2)})')
+            self.node(name, 'type="MeshInstance3D"', parent, [f"position = {v3((x, round(y + h * 0.5, 3), z))}", f'mesh = SubResource("{sid}_mesh")'])
+            return
         for i in range(5):
             self.box(parent, f"{name}{i}", (x + (i - 2) * 0.12, y + h / 2, z), (0.04, h, 0.04), mat, rot=(0, 0, round(-(i - 2) * 0.28, 2)))
 
     def fence(self, parent, name, x0, x1, z, y=0.0, step=0.7, mat="iron"):
+        if mat == "wood_dark":                       # деревянный забор — модель деревни, секциями
+            w = 1.45 * 0.999 / 0.916
+            count = max(1, round((x1 - x0) / w))
+            for i in range(count):
+                self.model(parent, f"{name}{i}", "fence", (round(x0 + (x1 - x0) * (i + 0.5) / count, 3), y, z), 1.45, rot=math.pi * (i % 2))
+            return
         n = int((x1 - x0) / step) + 1
         self.box(parent, f"{name}Rail", ((x0 + x1) / 2, y + 0.9, z), (x1 - x0, 0.08, 0.06), mat)
         for i in range(n):
@@ -252,24 +327,25 @@ class Scene:
                      rot=(0, 0, round((i * 7 % 5 - 2) * 0.03, 3)))
 
     def crow(self, parent, name, x, y, z):
-        self.box(parent, f"{name}Body", (x, y + 0.13, z), (0.3, 0.2, 0.14), "iron", rot=(0, 0, 0.35))
-        self.box(parent, f"{name}Head", (x + 0.16, y + 0.28, z), (0.12, 0.12, 0.11), "iron")
+        self.thing(parent, name, "crow", (x, y, z), turn=zlib.crc32(name.encode()) % 2 * 180 + zlib.crc32(name.encode()) % 50 - 25)
 
     def candles(self, parent, name, x, y, z, count=3, light=True):
+        """Огарки на полу с живыми огоньками (CandleFlames); light — светят ли вокруг."""
+        wicks = []
         for i in range(count):
-            self.box(parent, f"{name}{i}", (x + i * 0.18, y + 0.12 + (i % 2) * 0.06, z), (0.07, 0.24 + (i % 2) * 0.12, 0.07), "candle")
-        if light:
-            self.light(parent, f"{name}Light", (x + 0.2, y + 0.6, z + 0.6), (1.0, 0.68, 0.35), 0.9, 4.0)
+            h, dx, dz = 0.2 + (i * 5 % 3) * 0.05, i * 0.16, (i * 7 % 3 - 1) * 0.07
+            self.cyl(parent, f"{name}{i}", (round(x + dx, 3), round(y + h / 2, 3), round(z + dz, 3)), 0.035, round(h, 3), "wax", sides=8)
+            wicks += [round(dx, 3), round(h, 3), round(dz, 3)]
+        self.use("candle_flames", "Script", "res://world/common/candle_flames.gd")
+        self.node(f"{name}Flames", 'type="Node3D"', parent, [f"position = {v3((x, y, z))}", 'script = ExtResource("candle_flames")',
+                  f"wicks = PackedVector3Array({', '.join(str(v) for v in wicks)})", "flame_height = 0.11", f"light_energy = {0.9 if light else 0.0}", "light_range = 4.0"])
 
     def ruined_house(self, parent, name, x, z, w, h, roof_h, ground=0.0, windows=()):
-        """Брошенный дом: чёрные окна, болтающиеся ставни, мох, провалившаяся крыша."""
-        self.box(parent, f"{name}Wall", (x, ground + h / 2, z), (w, h, 3), "plaster")
-        self.roof(parent, f"{name}Roof", (x - w * 0.15, ground + h + roof_h / 2 - 0.3, z), (w * 0.8, roof_h, 3.6), "thatch", rot=(0, 0, 0.12))
-        self.box(parent, f"{name}Beam", (x + w * 0.3, ground + h + 0.4, z + 1.2), (w * 0.5, 0.2, 0.2), "wood_dark", rot=(0, 0, -0.5))
-        for i, (wx, wy) in enumerate(windows):
-            self.box(parent, f"{name}Window{i}", (x + wx, ground + wy, z + 1.53), (0.8, 1.0, 0.08), "char")
-            self.box(parent, f"{name}Shutter{i}", (x + wx + 0.6, ground + wy - 0.2, z + 1.6), (0.45, 0.9, 0.06), "wood", rot=(0, 0, 0.35 + i * 0.2))
-        self.box(parent, f"{name}Moss", (x - w * 0.25, ground + 0.4, z + 1.52), (w * 0.4, 0.8, 0.06), "moss")
+        """Брошенный дом — модель деревни, просевшая набок; w и windows остались от примитива. Глубина — 3,6 м, как у домов деревни."""
+        key, turn, deep = (("house_hut", math.pi, 0.996), ("house_twostorey", math.pi / 2, 0.934), ("house_narrow", math.pi, 0.589))[zlib.crc32(name.encode()) % 3]
+        height = h + roof_h
+        self.node(name, 'type="Node3D"', parent, [f"position = {v3((x, ground - 0.25, z))}", f"rotation = Vector3(0, 0, {0.05 if x < 0 else -0.045})"])
+        self.model(f"{parent}/{name}", "Look", key, (0, 0, 0), height, rot=turn, depth=3.6 / (deep * height / MODELS[key][2]))
 
     # --- объекты
     def door(self, name, x, y, target, spawn, prompt, extra=()):
@@ -467,10 +543,14 @@ class Scene:
                 + (f'\nfog_height = {e["fog_h"]}\nfog_height_density = {e["fog_hd"]}' if "fog_h" in e else ""))
 
     def text(self):
+        if self.textured:
+            self.ext.update(surface_textures(self.used))
         ext = [f'[ext_resource type="{kind}" path="{path}" id="{key}"]' for key, (kind, path) in self.ext.items()]
         subs = []
         for name in sorted(self.used):
-            if name in MATS:
+            if self.textured and name in SURFACES:
+                subs.append(surface_material(name, MATS[name]))
+            elif name in MATS:
                 c = MATS[name]
                 extra = {"water": "\nroughness = 0.15\nmetallic = 0.2", "obsidian": "\nroughness = 0.08\nmetallic = 0.5"}.get(name, "\nroughness = 0.95")
                 subs.append(f'[sub_resource type="StandardMaterial3D" id="Mat_{name}"]\nalbedo_color = Color({c[0]}, {c[1]}, {c[2]}, 1){extra}')

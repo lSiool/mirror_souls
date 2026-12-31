@@ -1,4 +1,4 @@
-[gd_scene load_steps=88 format=3]
+[gd_scene load_steps=90 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -53,6 +53,10 @@
 [ext_resource type="Script" path="res://world/common/flag_shown.gd" id="flagshown"]
 
 [ext_resource type="Script" path="res://world/common/spinner.gd" id="spinner"]
+
+[ext_resource type="PackedScene" path="res://assets/props/fence/prop_fence.glb" id="m_fence"]
+
+[ext_resource type="PackedScene" path="res://assets/props/deadtree/prop_deadtree.glb" id="m_deadtree"]
 
 [sub_resource type="Shader" id="Shader_mist"]
 code = "shader_type spatial;
@@ -176,9 +180,16 @@ uniform float horizon_at = 0.6;
 uniform vec4 glow : source_color = vec4(0.0);
 uniform vec2 glow_at = vec2(0.2, 0.6);
 uniform float glow_size = 0.12;
+uniform sampler2D clouds : source_color, repeat_enable, filter_linear_mipmap;
+uniform float cloud_gain = 0.0;
+uniform float cloud_width = 1.0;
 void fragment() {
 	float t = smoothstep(0.0, horizon_at, UV.y);
 	vec3 c = mix(top.rgb, horizon.rgb, t * t);
+	if (cloud_gain > 0.0) {
+		vec3 sky = texture(clouds, vec2(UV.x * cloud_width + TIME * 0.0004, clamp(UV.y / horizon_at, 0.0, 0.995))).rgb;
+		c = mix(sky * cloud_gain, c, smoothstep(0.72, 1.0, UV.y / horizon_at) * 0.75);
+	}
 	c *= mix(1.0, 0.6, clamp((UV.y - horizon_at) / (1.0 - horizon_at), 0.0, 1.0));
 	vec2 d = (UV - glow_at) * vec2(1.0, 2.4);
 	c += glow.rgb * glow.a * exp(-dot(d, d) / (glow_size * glow_size));
@@ -1752,118 +1763,35 @@ light_color = Color(1.0, 0.6, 0.28, 1)
 light_energy = 0.8
 omni_range = 5.0
 
-[node name="PenRail" type="CSGBox3D" parent="Decor"]
-position = Vector3(-6.0, 0.9, -2.8)
-size = Vector3(16, 0.08, 0.06)
-material = SubResource("Mat_wood_dark")
+[node name="Pen0" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, 0.0000, 0.0000, 1.5830, -13.200, 0.725, -2.816)
 
-[node name="Pen0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-14.0, 0.75, -2.8)
-rotation = Vector3(0, 0, -0.06)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Pen1" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(-1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, -0.0000, 0.0000, -1.5830, -11.600, 0.725, -2.784)
 
-[node name="Pen1" type="CSGBox3D" parent="Decor"]
-position = Vector3(-13.1, 0.75, -2.8)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Pen2" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, 0.0000, 0.0000, 1.5830, -10.000, 0.725, -2.816)
 
-[node name="Pen2" type="CSGBox3D" parent="Decor"]
-position = Vector3(-12.2, 0.75, -2.8)
-rotation = Vector3(0, 0, 0.06)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Pen3" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(-1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, -0.0000, 0.0000, -1.5830, -8.400, 0.725, -2.784)
 
-[node name="Pen3" type="CSGBox3D" parent="Decor"]
-position = Vector3(-11.3, 0.75, -2.8)
-rotation = Vector3(0, 0, -0.03)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Pen4" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, 0.0000, 0.0000, 1.5830, -6.800, 0.725, -2.816)
 
-[node name="Pen4" type="CSGBox3D" parent="Decor"]
-position = Vector3(-10.4, 0.75, -2.8)
-rotation = Vector3(0, 0, 0.03)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Pen5" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(-1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, -0.0000, 0.0000, -1.5830, -5.200, 0.725, -2.784)
 
-[node name="Pen5" type="CSGBox3D" parent="Decor"]
-position = Vector3(-9.5, 0.75, -2.8)
-rotation = Vector3(0, 0, -0.06)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Pen6" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, 0.0000, 0.0000, 1.5830, -3.600, 0.725, -2.816)
 
-[node name="Pen6" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.6, 0.75, -2.8)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Pen7" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(-1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, -0.0000, 0.0000, -1.5830, -2.000, 0.725, -2.784)
 
-[node name="Pen7" type="CSGBox3D" parent="Decor"]
-position = Vector3(-7.7, 0.75, -2.8)
-rotation = Vector3(0, 0, 0.06)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Pen8" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, 0.0000, 0.0000, 1.5830, -0.400, 0.725, -2.816)
 
-[node name="Pen8" type="CSGBox3D" parent="Decor"]
-position = Vector3(-6.8, 0.75, -2.8)
-rotation = Vector3(0, 0, -0.03)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Pen9" type="CSGBox3D" parent="Decor"]
-position = Vector3(-5.9, 0.75, -2.8)
-rotation = Vector3(0, 0, 0.03)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Pen10" type="CSGBox3D" parent="Decor"]
-position = Vector3(-5.0, 0.75, -2.8)
-rotation = Vector3(0, 0, -0.06)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Pen11" type="CSGBox3D" parent="Decor"]
-position = Vector3(-4.1, 0.75, -2.8)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Pen12" type="CSGBox3D" parent="Decor"]
-position = Vector3(-3.2, 0.75, -2.8)
-rotation = Vector3(0, 0, 0.06)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Pen13" type="CSGBox3D" parent="Decor"]
-position = Vector3(-2.3, 0.75, -2.8)
-rotation = Vector3(0, 0, -0.03)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Pen14" type="CSGBox3D" parent="Decor"]
-position = Vector3(-1.4, 0.75, -2.8)
-rotation = Vector3(0, 0, 0.03)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Pen15" type="CSGBox3D" parent="Decor"]
-position = Vector3(-0.5, 0.75, -2.8)
-rotation = Vector3(0, 0, -0.06)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Pen16" type="CSGBox3D" parent="Decor"]
-position = Vector3(0.4, 0.75, -2.8)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Pen17" type="CSGBox3D" parent="Decor"]
-position = Vector3(1.3, 0.75, -2.8)
-rotation = Vector3(0, 0, 0.06)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Pen9" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(-1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, -0.0000, 0.0000, -1.5830, 1.200, 0.725, -2.784)
 
 [node name="Cow0Body" type="CSGBox3D" parent="Decor"]
 position = Vector3(-10.0, 1.05, -4.0)
@@ -2183,42 +2111,8 @@ reward = 80
 flag_id = &"farmyard_chest"
 items = Array[StringName]([&"throwing_axe", &"throwing_axe"])
 
-[node name="CharmTreeTrunk" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(19.5, 4.5, -5.0)
-radius = 0.45
-height = 9.0
-sides = 7
-material = SubResource("Mat_wood_dark")
-
-[node name="CharmTreeBranch0" type="CSGBox3D" parent="Decor"]
-position = Vector3(20.6409, 5.5733, -5.0)
-rotation = Vector3(0, 0, 0.5)
-size = Vector3(2.6, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="CharmTreeBranch1" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.6587, 6.8286, -5.0)
-rotation = Vector3(0, 0, -0.7)
-size = Vector3(2.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="CharmTreeBranch2" type="CSGBox3D" parent="Decor"]
-position = Vector3(20.0284, 8.0458, -5.0)
-rotation = Vector3(0, 0, 0.9)
-size = Vector3(1.7, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="CharmTreeBranch3" type="CSGBox3D" parent="Decor"]
-position = Vector3(18.8418, 8.6396, -5.0)
-rotation = Vector3(0, 0, -0.5)
-size = Vector3(1.5, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="CharmTreeBranch4" type="CSGBox3D" parent="Decor"]
-position = Vector3(19.7174, 9.5592, -5.0)
-rotation = Vector3(0, 0, 1.2)
-size = Vector3(1.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
+[node name="CharmTree" parent="Decor" instance=ExtResource("m_deadtree")]
+transform = Transform3D(-3.8576, 0.0000, 8.2726, 0.0000, 9.1278, 0.0000, -4.1363, 0.0000, -1.9288, 19.583, 4.427, -5.019)
 
 [node name="CharmChain0" type="CSGBox3D" parent="Decor"]
 position = Vector3(17.9, 6.65, -4.6)

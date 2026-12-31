@@ -1,4 +1,4 @@
-[gd_scene load_steps=70 format=3]
+[gd_scene load_steps=71 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -53,6 +53,8 @@
 [ext_resource type="Script" path="res://world/common/flag_shown.gd" id="flagshown"]
 
 [ext_resource type="Script" path="res://world/common/spinner.gd" id="spinner"]
+
+[ext_resource type="PackedScene" path="res://assets/props/deadtree/prop_deadtree.glb" id="m_deadtree"]
 
 [sub_resource type="Shader" id="Shader_mist"]
 code = "shader_type spatial;
@@ -152,9 +154,16 @@ uniform float horizon_at = 0.6;
 uniform vec4 glow : source_color = vec4(0.0);
 uniform vec2 glow_at = vec2(0.2, 0.6);
 uniform float glow_size = 0.12;
+uniform sampler2D clouds : source_color, repeat_enable, filter_linear_mipmap;
+uniform float cloud_gain = 0.0;
+uniform float cloud_width = 1.0;
 void fragment() {
 	float t = smoothstep(0.0, horizon_at, UV.y);
 	vec3 c = mix(top.rgb, horizon.rgb, t * t);
+	if (cloud_gain > 0.0) {
+		vec3 sky = texture(clouds, vec2(UV.x * cloud_width + TIME * 0.0004, clamp(UV.y / horizon_at, 0.0, 0.995))).rgb;
+		c = mix(sky * cloud_gain, c, smoothstep(0.72, 1.0, UV.y / horizon_at) * 0.75);
+	}
 	c *= mix(1.0, 0.6, clamp((UV.y - horizon_at) / (1.0 - horizon_at), 0.0, 1.0));
 	vec2 d = (UV - glow_at) * vec2(1.0, 2.4);
 	c += glow.rgb * glow.a * exp(-dot(d, d) / (glow_size * glow_size));
@@ -962,79 +971,11 @@ position = Vector3(-19.0, 4.0, -1.5)
 size = Vector3(2.4, 0.06, 1.6)
 material = SubResource("Mat_statue")
 
-[node name="BurntTree0Trunk" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(30.0, 3.0, -3.2)
-radius = 0.22
-height = 6.0
-sides = 7
-material = SubResource("Mat_char")
+[node name="BurntTree0" parent="Decor" instance=ExtResource("m_deadtree")]
+transform = Transform3D(-6.0815, 0.0000, 0.2124, 0.0000, 6.0852, 0.0000, -0.1062, 0.0000, -3.0407, 30.002, 2.918, -3.230)
 
-[node name="BurntTree0Branch0" type="CSGBox3D" parent="Decor"]
-position = Vector3(31.1409, 3.9233, -3.2)
-rotation = Vector3(0, 0, 0.5)
-size = Vector3(2.6, 0.13, 0.13)
-material = SubResource("Mat_char")
-
-[node name="BurntTree0Branch1" type="CSGBox3D" parent="Decor"]
-position = Vector3(29.1587, 4.7886, -3.2)
-rotation = Vector3(0, 0, -0.7)
-size = Vector3(2.2, 0.13, 0.13)
-material = SubResource("Mat_char")
-
-[node name="BurntTree0Branch2" type="CSGBox3D" parent="Decor"]
-position = Vector3(30.5284, 5.5858, -3.2)
-rotation = Vector3(0, 0, 0.9)
-size = Vector3(1.7, 0.13, 0.13)
-material = SubResource("Mat_char")
-
-[node name="BurntTree0Branch3" type="CSGBox3D" parent="Decor"]
-position = Vector3(29.3418, 5.8796, -3.2)
-rotation = Vector3(0, 0, -0.5)
-size = Vector3(1.5, 0.13, 0.13)
-material = SubResource("Mat_char")
-
-[node name="BurntTree0Branch4" type="CSGBox3D" parent="Decor"]
-position = Vector3(30.2174, 6.5592, -3.2)
-rotation = Vector3(0, 0, 1.2)
-size = Vector3(1.2, 0.13, 0.13)
-material = SubResource("Mat_char")
-
-[node name="BurntTree1Trunk" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(14.0, 5.8571, -3.2)
-radius = 0.22
-height = 6.0
-sides = 7
-material = SubResource("Mat_char")
-
-[node name="BurntTree1Branch0" type="CSGBox3D" parent="Decor"]
-position = Vector3(15.1409, 6.7804, -3.2)
-rotation = Vector3(0, 0, 0.5)
-size = Vector3(2.6, 0.13, 0.13)
-material = SubResource("Mat_char")
-
-[node name="BurntTree1Branch1" type="CSGBox3D" parent="Decor"]
-position = Vector3(13.1587, 7.6458, -3.2)
-rotation = Vector3(0, 0, -0.7)
-size = Vector3(2.2, 0.13, 0.13)
-material = SubResource("Mat_char")
-
-[node name="BurntTree1Branch2" type="CSGBox3D" parent="Decor"]
-position = Vector3(14.5284, 8.443, -3.2)
-rotation = Vector3(0, 0, 0.9)
-size = Vector3(1.7, 0.13, 0.13)
-material = SubResource("Mat_char")
-
-[node name="BurntTree1Branch3" type="CSGBox3D" parent="Decor"]
-position = Vector3(13.3418, 8.7367, -3.2)
-rotation = Vector3(0, 0, -0.5)
-size = Vector3(1.5, 0.13, 0.13)
-material = SubResource("Mat_char")
-
-[node name="BurntTree1Branch4" type="CSGBox3D" parent="Decor"]
-position = Vector3(14.2174, 9.4164, -3.2)
-rotation = Vector3(0, 0, 1.2)
-size = Vector3(1.2, 0.13, 0.13)
-material = SubResource("Mat_char")
+[node name="BurntTree1" parent="Decor" instance=ExtResource("m_deadtree")]
+transform = Transform3D(5.3729, 0.0000, 2.8568, 0.0000, 6.0852, 0.0000, -1.4284, 0.0000, 2.6865, 14.029, 5.775, -3.173)
 
 [node name="Ash0" type="MeshInstance3D" parent="Decor"]
 position = Vector3(28.0, 3.0, -1.6)

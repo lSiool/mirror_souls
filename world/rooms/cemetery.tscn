@@ -1,4 +1,4 @@
-[gd_scene load_steps=69 format=3]
+[gd_scene load_steps=103 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -42,6 +42,52 @@
 
 [ext_resource type="Script" path="res://world/common/hook_point.gd" id="hookpoint"]
 
+[ext_resource type="Texture2D" path="res://assets/surfaces/sky_night.jpg" id="tex_sky_night"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/sil_ridge.png" id="tex_sil_ridge"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/sil_firs.png" id="tex_sil_firs"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/sil_trees.png" id="tex_sil_trees"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/sil_grass.png" id="tex_sil_grass"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_crypt.glb" id="v_crypt"]
+
+[ext_resource type="Script" path="res://world/common/candle_flames.gd" id="candle_flames"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_statue2.glb" id="v_statue2"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_gravemirror.glb" id="v_gravemirror"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_gravecross.glb" id="v_gravecross"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_graveslab.glb" id="v_graveslab"]
+
+[ext_resource type="PackedScene" path="res://assets/props/deadtree/prop_deadtree.glb" id="m_deadtree"]
+
+[ext_resource type="PackedScene" path="res://assets/props/lanternpost/prop_lanternpost.glb" id="m_lanternpost"]
+
+[ext_resource type="PackedScene" path="res://assets/props/fence/prop_fence.glb" id="m_fence"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_rocks.glb" id="v_rocks"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_earth.jpg" id="tex_tile_earth"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_earth_n.png" id="tex_tile_earth_n"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_mud.jpg" id="tex_tile_mud"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_mud_n.png" id="tex_tile_mud_n"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_stonewall.jpg" id="tex_tile_stonewall"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_stonewall_n.png" id="tex_tile_stonewall_n"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_beam.jpg" id="tex_tile_beam"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_beam_n.png" id="tex_tile_beam_n"]
+
 [sub_resource type="Shader" id="Shader_mist"]
 code = "shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
@@ -68,19 +114,16 @@ void fragment() {
 }
 "
 
-[sub_resource type="StandardMaterial3D" id="Mat_candle"]
-albedo_color = Color(1.0, 0.7, 0.35, 1)
-emission_enabled = true
-emission = Color(1.0, 0.7, 0.35, 1)
-emission_energy_multiplier = 3.0
-
-[sub_resource type="StandardMaterial3D" id="Mat_char"]
-albedo_color = Color(0.035, 0.03, 0.03, 1)
-roughness = 0.95
-
 [sub_resource type="StandardMaterial3D" id="Mat_earth_dark"]
-albedo_color = Color(0.05, 0.045, 0.05, 1)
+albedo_color = Color(0.145, 0.135, 0.145, 1)
+albedo_texture = ExtResource("tex_tile_earth")
 roughness = 0.95
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("tex_tile_earth_n")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="ShaderMaterial" id="Mat_fog_veil"]
 render_priority = 0
@@ -91,35 +134,42 @@ shader_parameter/tint = Color(0.42, 0.45, 0.5, 0.2)
 albedo_color = Color(0.09, 0.09, 0.1, 1)
 roughness = 0.95
 
-[sub_resource type="StandardMaterial3D" id="Mat_lantern"]
-albedo_color = Color(1.0, 0.68, 0.3, 1)
-emission_enabled = true
-emission = Color(1.0, 0.68, 0.3, 1)
-emission_energy_multiplier = 5.0
-
 [sub_resource type="StandardMaterial3D" id="Mat_mud"]
-albedo_color = Color(0.2, 0.17, 0.15, 1)
+albedo_color = Color(0.43, 0.373, 0.335, 1)
+albedo_texture = ExtResource("tex_tile_mud")
 roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_statue"]
-albedo_color = Color(0.3, 0.32, 0.36, 1)
-roughness = 0.95
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("tex_tile_mud_n")
+uv1_scale = Vector3(0.2273, 0.2273, 0.2273)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone"]
-albedo_color = Color(0.27, 0.27, 0.29, 1)
+albedo_color = Color(0.563, 0.563, 0.601, 1)
+albedo_texture = ExtResource("tex_tile_stonewall")
 roughness = 0.95
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("tex_tile_stonewall_n")
+uv1_scale = Vector3(0.3571, 0.3571, 0.3571)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
-[sub_resource type="StandardMaterial3D" id="Mat_stone_dark"]
-albedo_color = Color(0.15, 0.15, 0.17, 1)
+[sub_resource type="StandardMaterial3D" id="Mat_wax"]
+albedo_color = Color(0.5, 0.45, 0.36, 1)
 roughness = 0.95
 
 [sub_resource type="StandardMaterial3D" id="Mat_wood"]
-albedo_color = Color(0.25, 0.17, 0.11, 1)
+albedo_color = Color(0.525, 0.373, 0.259, 1)
+albedo_texture = ExtResource("tex_tile_beam")
 roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_wood_dark"]
-albedo_color = Color(0.12, 0.09, 0.07, 1)
-roughness = 0.95
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("tex_tile_beam_n")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="Environment" id="Env_room"]
 background_mode = 1
@@ -150,9 +200,16 @@ uniform float horizon_at = 0.6;
 uniform vec4 glow : source_color = vec4(0.0);
 uniform vec2 glow_at = vec2(0.2, 0.6);
 uniform float glow_size = 0.12;
+uniform sampler2D clouds : source_color, repeat_enable, filter_linear_mipmap;
+uniform float cloud_gain = 0.0;
+uniform float cloud_width = 1.0;
 void fragment() {
 	float t = smoothstep(0.0, horizon_at, UV.y);
 	vec3 c = mix(top.rgb, horizon.rgb, t * t);
+	if (cloud_gain > 0.0) {
+		vec3 sky = texture(clouds, vec2(UV.x * cloud_width + TIME * 0.0004, clamp(UV.y / horizon_at, 0.0, 0.995))).rgb;
+		c = mix(sky * cloud_gain, c, smoothstep(0.72, 1.0, UV.y / horizon_at) * 0.75);
+	}
 	c *= mix(1.0, 0.6, clamp((UV.y - horizon_at) / (1.0 - horizon_at), 0.0, 1.0));
 	vec2 d = (UV - glow_at) * vec2(1.0, 2.4);
 	c += glow.rgb * glow.a * exp(-dot(d, d) / (glow_size * glow_size));
@@ -168,6 +225,9 @@ shader_parameter/horizon_at = 0.6
 shader_parameter/glow = Color(0.75, 0.38, 0.14, 0.55)
 shader_parameter/glow_at = Vector2(0.18, 0.6)
 shader_parameter/glow_size = 0.12
+shader_parameter/clouds = ExtResource("tex_sky_night")
+shader_parameter/cloud_gain = 0.6
+shader_parameter/cloud_width = 2.467
 
 [sub_resource type="QuadMesh" id="BD_quad_296x100"]
 size = Vector2(296, 100)
@@ -179,24 +239,41 @@ roughness = 1.0
 [sub_resource type="BoxMesh" id="BD_box_earth"]
 material = SubResource("BD_mat_earth")
 
-[sub_resource type="StandardMaterial3D" id="BD_mat_ridge"]
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_ridge_ridge_216x26_0_35"]
+transparency = 4
+cull_mode = 2
 albedo_color = Color(0.07, 0.075, 0.09, 1)
+albedo_texture = ExtResource("tex_sil_ridge")
 roughness = 1.0
+uv1_scale = Vector3(2.013, 1, 1)
+uv1_offset = Vector3(0.35, 0, 0)
 
-[sub_resource type="PrismMesh" id="BD_prism_ridge"]
-material = SubResource("BD_mat_ridge")
+[sub_resource type="QuadMesh" id="BD_quad_216x26"]
+size = Vector2(216, 26)
 
-[sub_resource type="StandardMaterial3D" id="BD_mat_fir"]
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_firs_fir_176x18_0_7"]
+transparency = 4
+cull_mode = 2
 albedo_color = Color(0.045, 0.06, 0.065, 1)
+albedo_texture = ExtResource("tex_sil_firs")
 roughness = 1.0
+uv1_scale = Vector3(3.297, 1, 1)
+uv1_offset = Vector3(0.7, 0, 0)
 
-[sub_resource type="CylinderMesh" id="BD_cone_fir"]
-material = SubResource("BD_mat_fir")
-top_radius = 0.0
-bottom_radius = 0.5
-height = 1.0
-radial_segments = 7
-rings = 1
+[sub_resource type="QuadMesh" id="BD_quad_176x18"]
+size = Vector2(176, 18)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_trees_sil_136x12_0_1"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.035, 0.035, 0.042, 1)
+albedo_texture = ExtResource("tex_sil_trees")
+roughness = 1.0
+uv1_scale = Vector3(3.97, 1, 1)
+uv1_offset = Vector3(0.1, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_136x12"]
+size = Vector2(136, 12)
 
 [sub_resource type="SphereMesh" id="BD_ball_earth"]
 material = SubResource("BD_mat_earth")
@@ -303,19 +380,107 @@ orientation = 1
 size = Vector2(13, 3.6)
 orientation = 1
 
-[sub_resource type="PrismMesh" id="Roof_3"]
-material = SubResource("Mat_stone_dark")
-size = Vector3(5.8, 1.6, 1.6)
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_reed_8_95x1_49_0_05"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.09, 0.085, 0.05, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(1.998, 1, 1)
+uv1_offset = Vector3(0.05, 0, 0)
 
-[sub_resource type="PrismMesh" id="Roof_4"]
-material = SubResource("Mat_stone_dark")
-size = Vector3(5.8, 1.6, 2.0)
+[sub_resource type="QuadMesh" id="BD_quad_8_95x1_49"]
+size = Vector2(8.95, 1.49)
 
-[sub_resource type="QuadMesh" id="Veil_5"]
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_reed_8_09x1_33_0_47"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.09, 0.085, 0.05, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(2.023, 1, 1)
+uv1_offset = Vector3(0.47, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_8_09x1_33"]
+size = Vector2(8.09, 1.33)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_reed_7_49x1_16_0_91"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.09, 0.085, 0.05, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(2.147, 1, 1)
+uv1_offset = Vector3(0.91, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_7_49x1_16"]
+size = Vector2(7.49, 1.16)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_reed_6_04x1_47_0_48"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.09, 0.085, 0.05, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(1.366, 1, 1)
+uv1_offset = Vector3(0.48, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_6_04x1_47"]
+size = Vector2(6.04, 1.47)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_reed_7_21x1_46_0_14"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.09, 0.085, 0.05, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(1.642, 1, 1)
+uv1_offset = Vector3(0.14, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_7_21x1_46"]
+size = Vector2(7.21, 1.46)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_reed_5_14x1_26_0_19"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.09, 0.085, 0.05, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(1.357, 1, 1)
+uv1_offset = Vector3(0.19, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_5_14x1_26"]
+size = Vector2(5.14, 1.26)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_reed_5_67x1_02_0_97"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.09, 0.085, 0.05, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(1.849, 1, 1)
+uv1_offset = Vector3(0.97, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_5_67x1_02"]
+size = Vector2(5.67, 1.02)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_reed_6_5x1_09_0_39"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.09, 0.085, 0.05, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(1.983, 1, 1)
+uv1_offset = Vector3(0.39, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_6_5x1_09"]
+size = Vector2(6.5, 1.09)
+
+[sub_resource type="QuadMesh" id="Veil_3"]
 material = SubResource("Mat_fog_veil")
 size = Vector2(56, 6)
 
-[sub_resource type="QuadMesh" id="Veil_6"]
+[sub_resource type="QuadMesh" id="Veil_4"]
 material = SubResource("Mat_fog_veil")
 size = Vector2(30, 1.6)
 
@@ -379,933 +544,756 @@ transform = Transform3D(256, 0, 0, 0, 4, 0, 0, 0, 44, 0, -2, -58)
 mesh = SubResource("BD_box_earth")
 cast_shadow = 0
 
-[node name="Peak0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(57.201, 0, 0, 0, 22.219, 0, 0, 0, 6, -88, 10.11, -76.806)
-mesh = SubResource("BD_prism_ridge")
+[node name="Card0" type="MeshInstance3D" parent="Decor/Backdrop"]
+position = Vector3(0, 11, -72)
+mesh = SubResource("BD_quad_216x26")
+material_override = SubResource("BD_card_sil_ridge_ridge_216x26_0_35")
 cast_shadow = 0
 
-[node name="Peak1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(54.368, 0, 0, 0, 22.399, 0, 0, 0, 6, -56.06, 10.199, -76.654)
-mesh = SubResource("BD_prism_ridge")
+[node name="Card1" type="MeshInstance3D" parent="Decor/Backdrop"]
+position = Vector3(0, 7, -52)
+mesh = SubResource("BD_quad_176x18")
+material_override = SubResource("BD_card_sil_firs_fir_176x18_0_7")
 cast_shadow = 0
 
-[node name="Fir0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.777, 0, 0, 0, 14.927, 0, 0, 0, 4.777, -48, 7.064, -54.252)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.6, 0, 0, 0, 11.25, 0, 0, 0, 3.6, -43.636, 5.225, -51.843)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.867, 0, 0, 0, 12.084, 0, 0, 0, 3.867, -40.437, 5.642, -50.792)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.498, 0, 0, 0, 10.932, 0, 0, 0, 3.498, -36.399, 5.066, -54.503)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.167, 0, 0, 0, 13.022, 0, 0, 0, 4.167, -33.155, 6.111, -48.021)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(6.111, 0, 0, 0, 19.096, 0, 0, 0, 6.111, -28.882, 9.148, -45.857)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.115, 0, 0, 0, 15.983, 0, 0, 0, 5.115, -26.145, 7.592, -46.67)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.786, 0, 0, 0, 14.957, 0, 0, 0, 4.786, -22.218, 7.078, -46.502)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir8" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.402, 0, 0, 0, 16.881, 0, 0, 0, 5.402, -18.297, 8.04, -54.18)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir9" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.328, 0, 0, 0, 13.524, 0, 0, 0, 4.328, -14.892, 6.362, -45.227)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir10" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.561, 0, 0, 0, 14.252, 0, 0, 0, 4.561, -11.924, 6.726, -53.842)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir11" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(6.328, 0, 0, 0, 19.776, 0, 0, 0, 6.328, -9.353, 9.488, -52.146)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir12" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.782, 0, 0, 0, 11.819, 0, 0, 0, 3.782, -5.564, 5.509, -51.826)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir13" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.614, 0, 0, 0, 14.419, 0, 0, 0, 4.614, -1.563, 6.809, -53.219)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir14" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.823, 0, 0, 0, 15.071, 0, 0, 0, 4.823, 1.72, 7.135, -45.985)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir15" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.283, 0, 0, 0, 10.26, 0, 0, 0, 3.283, 6.028, 4.73, -52.715)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir16" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.12, 0, 0, 0, 15.999, 0, 0, 0, 5.12, 9.56, 7.6, -53.959)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir17" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.484, 0, 0, 0, 17.138, 0, 0, 0, 5.484, 12.236, 8.169, -51.888)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir18" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.971, 0, 0, 0, 12.409, 0, 0, 0, 3.971, 16.677, 5.805, -51.589)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir19" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.541, 0, 0, 0, 11.067, 0, 0, 0, 3.541, 20.974, 5.133, -49.653)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir20" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.054, 0, 0, 0, 15.795, 0, 0, 0, 5.054, 25.301, 7.497, -53.14)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir21" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.612, 0, 0, 0, 14.412, 0, 0, 0, 4.612, 28.645, 6.806, -44.793)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir22" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.236, 0, 0, 0, 13.237, 0, 0, 0, 4.236, 31.243, 6.218, -54.15)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir23" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.233, 0, 0, 0, 13.227, 0, 0, 0, 4.233, 35.558, 6.214, -47.978)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir24" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.263, 0, 0, 0, 10.197, 0, 0, 0, 3.263, 39.904, 4.699, -48.439)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir25" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.347, 0, 0, 0, 16.708, 0, 0, 0, 5.347, 44.36, 7.954, -46.558)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir26" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.293, 0, 0, 0, 13.417, 0, 0, 0, 4.293, 48.383, 6.308, -44.316)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir27" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.829, 0, 0, 0, 15.091, 0, 0, 0, 4.829, 51.384, 7.146, -46.242)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir28" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.221, 0, 0, 0, 13.19, 0, 0, 0, 4.221, 54.722, 6.195, -47.751)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir29" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.702, 0, 0, 0, 17.82, 0, 0, 0, 5.702, 58.139, 8.51, -46.585)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir30" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(6.236, 0, 0, 0, 19.489, 0, 0, 0, 6.236, 60.72, 9.344, -49.235)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir31" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.32, 0, 0, 0, 16.624, 0, 0, 0, 5.32, 64.737, 7.912, -46.168)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir32" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5, 0, 0, 0, 15.624, 0, 0, 0, 5, 69.04, 7.412, -44.28)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir33" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.172, 0, 0, 0, 16.164, 0, 0, 0, 5.172, 72.471, 7.682, -46.162)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir34" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.216, 0, 0, 0, 13.175, 0, 0, 0, 4.216, 76.639, 6.187, -55.01)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir35" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.292, 0, 0, 0, 16.538, 0, 0, 0, 5.292, 79.196, 7.869, -45.585)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir36" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.133, 0, 0, 0, 12.915, 0, 0, 0, 4.133, 83.514, 6.057, -53.867)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir37" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.715, 0, 0, 0, 17.859, 0, 0, 0, 5.715, 86.379, 8.529, -51.283)
-mesh = SubResource("BD_cone_fir")
+[node name="Card2" type="MeshInstance3D" parent="Decor/Backdrop"]
+position = Vector3(0, 5.6, -30)
+mesh = SubResource("BD_quad_136x12")
+material_override = SubResource("BD_card_sil_trees_sil_136x12_0_1")
 cast_shadow = 0
 
 [node name="Hill0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(21.206, 0, 0, 0, 6.232, 0, 0, 0, 14, -38, -1.5, -21.024)
+transform = Transform3D(31.151, 0, 0, 0, 6.923, 0, 0, 0, 14, -38, -1.5, -26.104)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(33.675, 0, 0, 0, 5.863, 0, 0, 0, 14, -25.276, -1.5, -21.497)
+transform = Transform3D(31.337, 0, 0, 0, 6.52, 0, 0, 0, 14, -19.31, -1.5, -22.036)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(22.105, 0, 0, 0, 4.735, 0, 0, 0, 14, -5.071, -1.5, -26.797)
+transform = Transform3D(20.691, 0, 0, 0, 6.513, 0, 0, 0, 14, -0.507, -1.5, -24.044)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(20.137, 0, 0, 0, 4.315, 0, 0, 0, 14, 8.192, -1.5, -24.423)
+transform = Transform3D(20.331, 0, 0, 0, 6.796, 0, 0, 0, 14, 11.907, -1.5, -26.25)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(22.298, 0, 0, 0, 6.549, 0, 0, 0, 14, 20.274, -1.5, -24.149)
+transform = Transform3D(23.542, 0, 0, 0, 5.049, 0, 0, 0, 14, 24.106, -1.5, -25.749)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
 [node name="Hill5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(30.063, 0, 0, 0, 5.034, 0, 0, 0, 14, 33.653, -1.5, -26.065)
+transform = Transform3D(24.944, 0, 0, 0, 6.307, 0, 0, 0, 14, 38.231, -1.5, -26.441)
 mesh = SubResource("BD_ball_earth")
 cast_shadow = 0
 
-[node name="Cross0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.158, -0.212, 0, 0.024, 1.425, 0, 0, 0, 0.16, -48, 0.72, -9.54)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.713, -0.021, 0, 0.106, 0.138, 0, 0, 0, 0.16, -48.042, 1.009, -9.54)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
 [node name="Stone0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.714, -0.054, 0, 0.039, 1, 0, 0, 0, 0.2, -45.717, 0.501, -12.778)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, 0.065, 0, -0.011, 0.935, 0, 0, 0, 0.16, -44.043, 0.468, -11.201)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.467, 0.01, 0, -0.032, 0.14, 0, 0, 0, 0.16, -44.03, 0.656, -11.201)
+transform = Transform3D(0.547, 0.061, 0, -0.043, 0.766, 0, 0, 0, 0.2, -48, 0.384, -12.501)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.401, -0.006, 0, 0.004, 0.561, 0, 0, 0, 0.2, -42.822, 0.281, -12.357)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.158, -0.115, 0, 0.022, 0.825, 0, 0, 0, 0.16, -41.168, 0.417, -9.684)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.413, -0.019, 0, 0.058, 0.139, 0, 0, 0, 0.16, -41.191, 0.583, -9.684)
+transform = Transform3D(0.73, 0.157, 0, -0.112, 1.021, 0, 0, 0, 0.2, -45.204, 0.517, -9.361)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.572, 0.091, 0, -0.065, 0.801, 0, 0, 0, 0.2, -38.546, 0.403, -11.395)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, 0.178, 0, -0.02, 1.396, 0, 0, 0, 0.16, -36.152, 0.704, -9.151)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.698, 0.018, 0, -0.089, 0.139, 0, 0, 0, 0.16, -36.116, 0.985, -9.151)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, -0.061, 0, 0.006, 1.559, 0, 0, 0, 0.16, -33.32, 0.78, -12.112)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.779, -0.006, 0, 0.031, 0.14, 0, 0, 0, 0.16, -33.333, 1.092, -12.112)
+transform = Transform3D(0.594, -0.097, 0, 0.07, 0.832, 0, 0, 0, 0.2, -42.604, 0.419, -10.146)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.46, 0.075, 0, -0.053, 0.643, 0, 0, 0, 0.2, -32.006, 0.324, -12.014)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, -0.087, 0, 0.011, 1.308, 0, 0, 0, 0.16, -29.338, 0.655, -11.321)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.654, -0.009, 0, 0.044, 0.14, 0, 0, 0, 0.16, -29.355, 0.917, -11.321)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.158, 0.236, 0, -0.024, 1.549, 0, 0, 0, 0.16, -27.094, 0.783, -9.587)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.774, 0.021, 0, -0.118, 0.138, 0, 0, 0, 0.16, -27.047, 1.097, -9.587)
+transform = Transform3D(0.58, 0.048, 0, -0.034, 0.812, 0, 0, 0, 0.2, -40.166, 0.407, -12.393)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.764, -0.171, 0, 0.122, 1.07, 0, 0, 0, 0.2, -25.3, 0.542, -11.084)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, 0.071, 0, -0.014, 0.809, 0, 0, 0, 0.16, -23.622, 0.406, -12.673)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.404, 0.012, 0, -0.036, 0.139, 0, 0, 0, 0.16, -23.607, 0.568, -12.673)
+transform = Transform3D(0.464, 0.122, 0, -0.087, 0.649, 0, 0, 0, 0.2, -38.545, 0.33, -11.299)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.557, 0.005, 0, -0.003, 0.779, 0, 0, 0, 0.2, -21.153, 0.39, -12.293)
+transform = Transform3D(0.472, 0.04, 0, -0.029, 0.661, 0, 0, 0, 0.2, -36.767, 0.331, -10.423)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.616, -0.094, 0, 0.067, 0.862, 0, 0, 0, 0.2, -19.327, 0.434, -11.299)
+transform = Transform3D(0.557, -0.002, 0, 0.002, 0.779, 0, 0, 0, 0.2, -34.772, 0.39, -12.073)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.511, 0.013, 0, -0.009, 0.715, 0, 0, 0, 0.2, -16.624, 0.358, -9.759)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross8" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, 0.135, 0, -0.014, 1.52, 0, 0, 0, 0.16, -13.804, 0.763, -12.254)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar8" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.76, 0.012, 0, -0.068, 0.139, 0, 0, 0, 0.16, -13.777, 1.068, -12.254)
+transform = Transform3D(0.509, -0.005, 0, 0.003, 0.713, 0, 0, 0, 0.2, -31.945, 0.357, -12.896)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone8" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.601, -0.112, 0, 0.08, 0.841, 0, 0, 0, 0.2, -12.258, 0.424, -9.972)
+transform = Transform3D(0.684, 0.06, 0, -0.043, 0.958, 0, 0, 0, 0.2, -30.438, 0.48, -12.648)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross0" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.158, 0.238, 0, -0.025, 1.5, 0, 0, 0, 0.16, -28.805, 0.759, -11.53)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar0" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.75, 0.022, 0, -0.119, 0.138, 0, 0, 0, 0.16, -28.757, 1.063, -11.53)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross1" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.16, 0.031, 0, -0.005, 0.99, 0, 0, 0, 0.16, -25.96, 0.495, -10.682)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar1" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.495, 0.004, 0, -0.015, 0.14, 0, 0, 0, 0.16, -25.954, 0.693, -10.682)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone9" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.672, -0.147, 0, 0.105, 0.941, 0, 0, 0, 0.2, -10.661, 0.476, -9.533)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross9" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.157, -0.214, 0, 0.029, 1.152, 0, 0, 0, 0.16, -8.429, 0.586, -9.279)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar9" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.576, -0.026, 0, 0.107, 0.138, 0, 0, 0, 0.16, -8.472, 0.82, -9.279)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross10" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, 0.042, 0, -0.005, 1.261, 0, 0, 0, 0.16, -6.324, 0.631, -9.716)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar10" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.631, 0.005, 0, -0.021, 0.14, 0, 0, 0, 0.16, -6.316, 0.883, -9.716)
+transform = Transform3D(0.524, 0.102, 0, -0.073, 0.734, 0, 0, 0, 0.2, -23.079, 0.371, -12.804)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone10" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.423, 0.077, 0, -0.055, 0.592, 0, 0, 0, 0.2, -4.511, 0.299, -11.08)
+transform = Transform3D(0.755, 0.206, 0, -0.147, 1.057, 0, 0, 0, 0.2, -21.298, 0.538, -10.326)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Cross11" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, 0.078, 0, -0.013, 0.988, 0, 0, 0, 0.16, -3.198, 0.496, -10.146)
+[node name="Cross2" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.159, -0.149, 0, 0.017, 1.422, 0, 0, 0, 0.16, -18.337, 0.715, -10.317)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="CrossBar11" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.494, 0.011, 0, -0.039, 0.14, 0, 0, 0, 0.16, -3.182, 0.694, -10.146)
+[node name="CrossBar2" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.711, -0.015, 0, 0.074, 0.139, 0, 0, 0, 0.16, -18.367, 1.001, -10.317)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross3" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.159, -0.151, 0, 0.02, 1.198, 0, 0, 0, 0.16, -15.385, 0.604, -11.998)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar3" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.599, -0.017, 0, 0.075, 0.139, 0, 0, 0, 0.16, -15.415, 0.845, -11.998)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone11" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.736, 0.018, 0, -0.013, 1.031, 0, 0, 0, 0.2, -1.227, 0.516, -9.718)
+transform = Transform3D(0.58, -0.092, 0, 0.066, 0.812, 0, 0, 0, 0.2, -13.61, 0.408, -10.25)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone12" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.611, 0.034, 0, -0.024, 0.855, 0, 0, 0, 0.2, 0.528, 0.428, -12.234)
+transform = Transform3D(0.622, -0.09, 0, 0.065, 0.871, 0, 0, 0, 0.2, -12.338, 0.438, -9.204)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Cross12" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.158, 0.202, 0, -0.028, 1.129, 0, 0, 0, 0.16, 3.102, 0.573, -11.912)
+[node name="Cross4" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.157, -0.237, 0, 0.03, 1.227, 0, 0, 0, 0.16, -9.663, 0.625, -9.394)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="CrossBar12" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.564, 0.025, 0, -0.101, 0.138, 0, 0, 0, 0.16, 3.142, 0.803, -11.912)
+[node name="CrossBar4" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.614, -0.027, 0, 0.118, 0.137, 0, 0, 0, 0.16, -9.71, 0.875, -9.394)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross5" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.16, 0.107, 0, -0.012, 1.463, 0, 0, 0, 0.16, -7.353, 0.734, -9.721)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar5" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.732, 0.01, 0, -0.054, 0.14, 0, 0, 0, 0.16, -7.332, 1.027, -9.721)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross6" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.158, -0.244, 0, 0.026, 1.474, 0, 0, 0, 0.16, -6.103, 0.747, -10.385)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar6" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.737, -0.023, 0, 0.122, 0.138, 0, 0, 0, 0.16, -6.151, 1.046, -10.385)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross7" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.16, 0.061, 0, -0.007, 1.427, 0, 0, 0, 0.16, -4.583, 0.714, -12.269)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar7" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.714, 0.006, 0, -0.031, 0.14, 0, 0, 0, 0.16, -4.57, 1, -12.269)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone13" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.678, 0.04, 0, -0.029, 0.95, 0, 0, 0, 0.2, 4.62, 0.475, -11.293)
+transform = Transform3D(0.784, -0.213, 0, 0.152, 1.097, 0, 0, 0, 0.2, -3.022, 0.559, -10.025)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross8" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.157, 0.185, 0, -0.03, 0.979, 0, 0, 0, 0.16, -0.171, 0.498, -11.974)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar8" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.489, 0.026, 0, -0.092, 0.138, 0, 0, 0, 0.16, -0.134, 0.697, -11.974)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross9" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.158, -0.141, 0, 0.022, 1.005, 0, 0, 0, 0.16, 1.218, 0.507, -11.282)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar9" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.503, -0.02, 0, 0.071, 0.139, 0, 0, 0, 0.16, 1.189, 0.71, -11.282)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone14" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.476, 0.078, 0, -0.056, 0.666, 0, 0, 0, 0.2, 6.17, 0.335, -10.622)
+transform = Transform3D(0.457, -0.094, 0, 0.067, 0.64, 0, 0, 0, 0.2, 3.775, 0.324, -11.622)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone15" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.529, -0.073, 0, 0.052, 0.74, 0, 0, 0, 0.2, 8.917, 0.372, -9.563)
+transform = Transform3D(0.631, 0.159, 0, -0.113, 0.883, 0, 0, 0, 0.2, 6.54, 0.449, -11.508)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Stone16" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.428, -0.089, 0, 0.064, 0.599, 0, 0, 0, 0.2, 11.065, 0.303, -10.506)
+[node name="Cross10" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.16, 0.02, 0, -0.003, 1.011, 0, 0, 0, 0.16, 8.883, 0.505, -10.379)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar10" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.505, 0.003, 0, -0.01, 0.14, 0, 0, 0, 0.16, 8.887, 0.707, -10.379)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross11" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.159, 0.11, 0, -0.022, 0.802, 0, 0, 0, 0.16, 10.673, 0.405, -12.172)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar11" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.401, 0.019, 0, -0.055, 0.139, 0, 0, 0, 0.16, 10.695, 0.567, -12.172)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross12" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.159, -0.131, 0, 0.021, 0.993, 0, 0, 0, 0.16, 12.82, 0.501, -10.251)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar12" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.497, -0.018, 0, 0.066, 0.139, 0, 0, 0, 0.16, 12.794, 0.701, -10.251)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross13" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, -0.01, 0, 0.001, 1.195, 0, 0, 0, 0.16, 13.355, 0.598, -10.767)
+transform = Transform3D(0.16, 0.057, 0, -0.006, 1.431, 0, 0, 0, 0.16, 15.545, 0.716, -11.987)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar13" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.598, -0.001, 0, 0.005, 0.14, 0, 0, 0, 0.16, 13.353, 0.837, -10.767)
+transform = Transform3D(0.716, 0.006, 0, -0.028, 0.14, 0, 0, 0, 0.16, 15.556, 1.002, -11.987)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone16" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.654, -0.171, 0, 0.122, 0.916, 0, 0, 0, 0.2, 17.134, 0.466, -9.15)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone17" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.62, 0.029, 0, -0.021, 0.868, 0, 0, 0, 0.2, 14.76, 0.434, -10.958)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Stone18" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.578, -0.152, 0, 0.108, 0.809, 0, 0, 0, 0.2, 17.242, 0.412, -12.734)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Stone19" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.538, 0.136, 0, -0.097, 0.753, 0, 0, 0, 0.2, 19.561, 0.382, -12.537)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Stone20" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.785, -0.143, 0, 0.102, 1.098, 0, 0, 0, 0.2, 22.52, 0.554, -11.242)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Stone21" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.613, 0.009, 0, -0.007, 0.858, 0, 0, 0, 0.2, 23.846, 0.429, -9.415)
+transform = Transform3D(0.758, 0.118, 0, -0.085, 1.061, 0, 0, 0, 0.2, 18.663, 0.534, -12.567)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross14" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, -0.069, 0, 0.008, 1.343, 0, 0, 0, 0.16, 26.403, 0.672, -12.622)
+transform = Transform3D(0.159, 0.086, 0, -0.016, 0.846, 0, 0, 0, 0.16, 20.94, 0.425, -12.665)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar14" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.672, -0.007, 0, 0.034, 0.14, 0, 0, 0, 0.16, 26.389, 0.941, -12.622)
+transform = Transform3D(0.423, 0.014, 0, -0.043, 0.139, 0, 0, 0, 0.16, 20.957, 0.596, -12.665)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone18" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.726, 0.033, 0, -0.023, 1.016, 0, 0, 0, 0.2, 22.521, 0.508, -10.498)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone19" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.626, -0.125, 0, 0.089, 0.876, 0, 0, 0, 0.2, 24.92, 0.442, -11.157)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone20" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.532, 0.006, 0, -0.004, 0.745, 0, 0, 0, 0.2, 26.338, 0.372, -10.859)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross15" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, -0.084, 0, 0.015, 0.875, 0, 0, 0, 0.16, 29.389, 0.44, -10.331)
+transform = Transform3D(0.158, 0.169, 0, -0.027, 0.999, 0, 0, 0, 0.16, 29.152, 0.506, -10.133)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar15" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.438, -0.013, 0, 0.042, 0.139, 0, 0, 0, 0.16, 29.372, 0.615, -10.331)
+transform = Transform3D(0.499, 0.023, 0, -0.084, 0.138, 0, 0, 0, 0.16, 29.186, 0.709, -10.133)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross16" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, 0.107, 0, -0.012, 1.43, 0, 0, 0, 0.16, 32.349, 0.717, -9.681)
+transform = Transform3D(0.159, 0.176, 0, -0.021, 1.352, 0, 0, 0, 0.16, 30.857, 0.682, -12.376)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar16" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.715, 0.01, 0, -0.053, 0.14, 0, 0, 0, 0.16, 32.371, 1.004, -9.681)
+transform = Transform3D(0.676, 0.018, 0, -0.088, 0.139, 0, 0, 0, 0.16, 30.892, 0.955, -12.376)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross17" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, 0.108, 0, -0.017, 1.032, 0, 0, 0, 0.16, 33.565, 0.519, -9.933)
+transform = Transform3D(0.16, 0.032, 0, -0.005, 1.078, 0, 0, 0, 0.16, 32.93, 0.539, -10.078)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar17" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.516, 0.015, 0, -0.054, 0.139, 0, 0, 0, 0.16, 33.586, 0.726, -9.933)
+transform = Transform3D(0.539, 0.004, 0, -0.016, 0.14, 0, 0, 0, 0.16, 32.937, 0.755, -10.078)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross18" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.157, -0.267, 0, 0.031, 1.358, 0, 0, 0, 0.16, 36.407, 0.692, -10.076)
+transform = Transform3D(0.159, -0.182, 0, 0.02, 1.457, 0, 0, 0, 0.16, 35.516, 0.734, -10.599)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar18" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.679, -0.027, 0, 0.134, 0.137, 0, 0, 0, 0.16, 36.353, 0.969, -10.076)
+transform = Transform3D(0.728, -0.017, 0, 0.091, 0.139, 0, 0, 0, 0.16, 35.48, 1.028, -10.599)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Stone22" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.642, 0.182, 0, -0.13, 0.899, 0, 0, 0, 0.2, 38.84, 0.458, -10.42)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Stone23" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.724, 0.082, 0, -0.059, 1.014, 0, 0, 0, 0.2, 40.832, 0.509, -12.831)
+[node name="Stone21" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.754, 0.133, 0, -0.095, 1.056, 0, 0, 0, 0.2, 37.537, 0.532, -9.112)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross19" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, 0.014, 0, -0.003, 0.812, 0, 0, 0, 0.16, 43.661, 0.406, -9.925)
+transform = Transform3D(0.159, -0.098, 0, 0.016, 0.949, 0, 0, 0, 0.16, 39.238, 0.477, -11.79)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar19" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.406, 0.002, 0, -0.007, 0.14, 0, 0, 0, 0.16, 43.664, 0.569, -9.925)
+transform = Transform3D(0.474, -0.014, 0, 0.049, 0.139, 0, 0, 0, 0.16, 39.218, 0.668, -11.79)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Stone24" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.756, 0.189, 0, -0.135, 1.058, 0, 0, 0, 0.2, 45.731, 0.537, -11.018)
+[node name="Stone22" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.483, -0.1, 0, 0.071, 0.676, 0, 0, 0, 0.2, 41.934, 0.342, -9.258)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross20" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, -0.062, 0, 0.006, 1.574, 0, 0, 0, 0.16, 47.271, 0.788, -10.7)
+transform = Transform3D(0.158, -0.216, 0, 0.027, 1.24, 0, 0, 0, 0.16, 44.733, 0.629, -10.43)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar20" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.787, -0.006, 0, 0.031, 0.14, 0, 0, 0, 0.16, 47.259, 1.103, -10.7)
+transform = Transform3D(0.62, -0.024, 0, 0.108, 0.138, 0, 0, 0, 0.16, 44.69, 0.881, -10.43)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Stone25" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.678, -0.151, 0, 0.108, 0.949, 0, 0, 0, 0.2, -58, 1.08, -18.852)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Stone26" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.648, -0.015, 0, 0.011, 0.908, 0, 0, 0, 0.2, -55.621, 1.054, -18.759)
+[node name="Stone23" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.596, -0.108, 0, 0.077, 0.835, 0, 0, 0, 0.2, 47.659, 0.421, -11.607)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross21" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, -0.145, 0, 0.017, 1.353, 0, 0, 0, 0.16, -53.185, 1.28, -16.422)
+transform = Transform3D(0.16, 0.009, 0, -0.001, 1.073, 0, 0, 0, 0.16, -58, 1.136, -19.127)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar21" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.676, -0.015, 0, 0.073, 0.139, 0, 0, 0, 0.16, -53.214, 1.552, -16.422)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Stone27" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.586, -0.081, 0, 0.058, 0.821, 0, 0, 0, 0.2, -51.324, 1.012, -18.477)
+transform = Transform3D(0.536, 0.001, 0, -0.004, 0.14, 0, 0, 0, 0.16, -57.998, 1.351, -19.127)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross22" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, -0.071, 0, 0.012, 0.915, 0, 0, 0, 0.16, -48.035, 1.059, -18.047)
+transform = Transform3D(0.159, -0.073, 0, 0.014, 0.847, 0, 0, 0, 0.16, -56.081, 1.025, -17.87)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar22" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.457, -0.011, 0, 0.036, 0.14, 0, 0, 0, 0.16, -48.05, 1.242, -18.047)
+transform = Transform3D(0.423, -0.012, 0, 0.036, 0.139, 0, 0, 0, 0.16, -56.096, 1.195, -17.87)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone24" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.567, -0.102, 0, 0.073, 0.793, 0, 0, 0, 0.2, -53.937, 1, -19.924)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross23" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, 0.023, 0, -0.005, 0.823, 0, 0, 0, 0.16, -45.102, 1.012, -18.004)
+transform = Transform3D(0.159, 0.129, 0, -0.02, 1.039, 0, 0, 0, 0.16, -51.516, 1.123, -16.606)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar23" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.412, 0.004, 0, -0.012, 0.14, 0, 0, 0, 0.16, -45.098, 1.176, -18.004)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Stone28" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.538, -0.15, 0, 0.107, 0.753, 0, 0, 0, 0.2, -42.821, 0.984, -18.692)
+transform = Transform3D(0.519, 0.017, 0, -0.064, 0.139, 0, 0, 0, 0.16, -51.49, 1.333, -16.606)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross24" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, -0.159, 0, 0.018, 1.436, 0, 0, 0, 0.16, -41.13, 1.323, -20.416)
+transform = Transform3D(0.159, 0.129, 0, -0.015, 1.405, 0, 0, 0, 0.16, -49.196, 1.305, -18.218)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar24" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.718, -0.015, 0, 0.08, 0.139, 0, 0, 0, 0.16, -41.162, 1.612, -20.416)
+transform = Transform3D(0.702, 0.013, 0, -0.064, 0.139, 0, 0, 0, 0.16, -49.171, 1.587, -18.218)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone25" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.47, 0.019, 0, -0.014, 0.659, 0, 0, 0, 0.2, -47.492, 0.929, -18.299)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross25" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.157, 0.161, 0, -0.031, 0.81, 0, 0, 0, 0.16, -38.96, 1.013, -16.194)
+transform = Transform3D(0.16, -0.036, 0, 0.006, 0.955, 0, 0, 0, 0.16, -45.183, 1.078, -17.418)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar25" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.405, 0.027, 0, -0.08, 0.137, 0, 0, 0, 0.16, -38.928, 1.178, -16.194)
+transform = Transform3D(0.478, -0.005, 0, 0.018, 0.14, 0, 0, 0, 0.16, -45.19, 1.269, -17.418)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross26" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, -0.068, 0, 0.009, 1.218, 0, 0, 0, 0.16, -36.009, 1.21, -19.767)
+transform = Transform3D(0.158, -0.213, 0, 0.023, 1.472, 0, 0, 0, 0.16, -43.209, 1.344, -16.759)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar26" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.609, -0.008, 0, 0.034, 0.14, 0, 0, 0, 0.16, -36.022, 1.454, -19.767)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Stone29" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.701, -0.012, 0, 0.008, 0.982, 0, 0, 0, 0.2, -33.032, 1.091, -16.157)
+transform = Transform3D(0.736, -0.02, 0, 0.106, 0.139, 0, 0, 0, 0.16, -43.251, 1.641, -16.759)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross27" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, 0.11, 0, -0.014, 1.213, 0, 0, 0, 0.16, -30.935, 1.209, -17.8)
+transform = Transform3D(0.16, -0.06, 0, 0.008, 1.22, 0, 0, 0, 0.16, -40.267, 1.211, -17.225)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar27" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.606, 0.013, 0, -0.055, 0.139, 0, 0, 0, 0.16, -30.913, 1.453, -17.8)
+transform = Transform3D(0.61, -0.007, 0, 0.03, 0.14, 0, 0, 0, 0.16, -40.279, 1.455, -17.225)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross28" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.158, 0.17, 0, -0.023, 1.17, 0, 0, 0, 0.16, -27.561, 1.191, -17.107)
+transform = Transform3D(0.16, -0.03, 0, 0.004, 1.284, 0, 0, 0, 0.16, -37.104, 1.242, -17.281)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar28" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.585, 0.02, 0, -0.085, 0.139, 0, 0, 0, 0.16, -27.527, 1.428, -17.107)
+transform = Transform3D(0.642, -0.003, 0, 0.015, 0.14, 0, 0, 0, 0.16, -37.11, 1.499, -17.281)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone26" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.445, -0.003, 0, 0.002, 0.624, 0, 0, 0, 0.2, -34.565, 0.912, -20.659)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross29" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, -0.148, 0, 0.019, 1.208, 0, 0, 0, 0.16, -24.249, 1.209, -18.153)
+transform = Transform3D(0.158, 0.236, 0, -0.028, 1.349, 0, 0, 0, 0.16, -32.217, 1.285, -16.852)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar29" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.604, -0.017, 0, 0.074, 0.139, 0, 0, 0, 0.16, -24.278, 1.452, -18.153)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Stone30" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.716, 0.112, 0, -0.08, 1.002, 0, 0, 0, 0.2, -21.043, 1.104, -16.273)
+transform = Transform3D(0.675, 0.024, 0, -0.118, 0.138, 0, 0, 0, 0.16, -32.17, 1.559, -16.852)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross30" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, 0.103, 0, -0.02, 0.823, 0, 0, 0, 0.16, -19.034, 1.015, -19.989)
+transform = Transform3D(0.158, 0.199, 0, -0.024, 1.282, 0, 0, 0, 0.16, -28.883, 1.249, -16.594)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar30" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.412, 0.017, 0, -0.052, 0.139, 0, 0, 0, 0.16, -19.014, 1.181, -19.989)
+transform = Transform3D(0.641, 0.021, 0, -0.099, 0.138, 0, 0, 0, 0.16, -28.844, 1.508, -16.594)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Stone31" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.78, -0.032, 0, 0.023, 1.092, 0, 0, 0, 0.2, -16.114, 1.146, -19.611)
+[node name="Stone27" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.791, 0.027, 0, -0.019, 1.107, 0, 0, 0, 0.2, -27.186, 1.154, -17.948)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross31" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, 0.132, 0, -0.016, 1.319, 0, 0, 0, 0.16, -13.398, 1.263, -19.533)
+transform = Transform3D(0.158, -0.135, 0, 0.025, 0.845, 0, 0, 0, 0.16, -24.104, 1.028, -17.893)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar31" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.66, 0.014, 0, -0.066, 0.139, 0, 0, 0, 0.16, -13.372, 1.528, -19.533)
+transform = Transform3D(0.423, -0.022, 0, 0.068, 0.138, 0, 0, 0, 0.16, -24.131, 1.199, -17.893)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Stone32" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.403, 0.112, 0, -0.08, 0.564, 0, 0, 0, 0.2, -11.146, 0.887, -18.849)
+[node name="Stone28" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.692, 0.159, 0, -0.113, 0.969, 0, 0, 0, 0.2, -21.653, 1.091, -17.946)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross32" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, 0.067, 0, -0.007, 1.463, 0, 0, 0, 0.16, -8.715, 1.332, -16.548)
+transform = Transform3D(0.16, -0.107, 0, 0.011, 1.59, 0, 0, 0, 0.16, -18.923, 1.397, -20.997)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar32" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.732, 0.006, 0, -0.033, 0.14, 0, 0, 0, 0.16, -8.702, 1.625, -16.548)
+transform = Transform3D(0.795, -0.009, 0, 0.053, 0.14, 0, 0, 0, 0.16, -18.944, 1.716, -20.997)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone29" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.784, -0.146, 0, 0.104, 1.098, 0, 0, 0, 0.2, -15.994, 1.154, -20.979)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross33" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, -0.127, 0, 0.019, 1.055, 0, 0, 0, 0.16, -6.004, 1.131, -16.832)
+transform = Transform3D(0.159, -0.086, 0, 0.017, 0.802, 0, 0, 0, 0.16, -13.829, 1.003, -20.12)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar33" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.528, -0.017, 0, 0.064, 0.139, 0, 0, 0, 0.16, -6.029, 1.344, -16.832)
+transform = Transform3D(0.401, -0.015, 0, 0.043, 0.139, 0, 0, 0, 0.16, -13.846, 1.165, -20.12)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone30" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.762, -0.099, 0, 0.071, 1.066, 0, 0, 0, 0.2, -11.799, 1.135, -19.271)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone31" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.673, -0.055, 0, 0.039, 0.942, 0, 0, 0, 0.2, -8.426, 1.072, -19.419)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone32" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.566, 0.147, 0, -0.105, 0.793, 0, 0, 0, 0.2, -6.823, 1.003, -17.157)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross34" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, -0.166, 0, 0.021, 1.276, 0, 0, 0, 0.16, -4.05, 1.244, -18.64)
+transform = Transform3D(0.159, -0.164, 0, 0.017, 1.516, 0, 0, 0, 0.16, -4.686, 1.362, -16.452)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar34" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.638, -0.018, 0, 0.083, 0.139, 0, 0, 0, 0.16, -4.083, 1.501, -18.64)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross35" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, -0.048, 0, 0.009, 0.869, 0, 0, 0, 0.16, -1.409, 1.035, -18.734)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar35" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.434, -0.008, 0, 0.024, 0.14, 0, 0, 0, 0.16, -1.419, 1.209, -18.734)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross36" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, -0.126, 0, 0.016, 1.227, 0, 0, 0, 0.16, 1.462, 1.217, -20.859)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar36" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.614, -0.014, 0, 0.063, 0.139, 0, 0, 0, 0.16, 1.437, 1.464, -20.859)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross37" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, 0.078, 0, -0.012, 1.064, 0, 0, 0, 0.16, 3.921, 1.134, -16.635)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar37" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.532, 0.01, 0, -0.039, 0.14, 0, 0, 0, 0.16, 3.936, 1.347, -16.635)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross38" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, -0.004, 0, 0.001, 0.87, 0, 0, 0, 0.16, 6.737, 1.035, -20.272)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar38" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.435, -0.001, 0, 0.002, 0.14, 0, 0, 0, 0.16, 6.737, 1.209, -20.272)
+transform = Transform3D(0.758, -0.015, 0, 0.082, 0.139, 0, 0, 0, 0.16, -4.719, 1.667, -16.452)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone33" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.596, -0.111, 0, 0.08, 0.834, 0, 0, 0, 0.2, 8.377, 1.021, -18.241)
+transform = Transform3D(0.593, 0.001, 0, -0.001, 0.831, 0, 0, 0, 0.2, -2.263, 1.015, -18.784)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone34" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.441, -0.089, 0, 0.064, 0.617, 0, 0, 0, 0.2, 10.382, 0.912, -17.679)
+transform = Transform3D(0.475, -0.02, 0, 0.014, 0.665, 0, 0, 0, 0.2, -0.559, 0.933, -16.004)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone35" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.481, 0.131, 0, -0.093, 0.673, 0, 0, 0, 0.2, 12.52, 0.943, -20.357)
+transform = Transform3D(0.484, 0.019, 0, -0.014, 0.677, 0, 0, 0, 0.2, 2.118, 0.939, -18.365)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone36" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.486, 0.015, 0, -0.011, 0.68, 0, 0, 0, 0.2, 14.633, 0.94, -19.598)
+transform = Transform3D(0.573, 0.017, 0, -0.012, 0.802, 0, 0, 0, 0.2, 5.327, 1.001, -17.364)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone37" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.658, -0.14, 0, 0.1, 0.922, 0, 0, 0, 0.2, 16.542, 1.066, -20.442)
+transform = Transform3D(0.578, -0.136, 0, 0.097, 0.809, 0, 0, 0, 0.2, 7.901, 1.01, -17.466)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Cross39" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, -0.166, 0, 0.02, 1.285, 0, 0, 0, 0.16, 18.648, 1.248, -20.388)
+[node name="Cross35" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.16, -0.002, 0, 0, 0.916, 0, 0, 0, 0.16, 10.882, 1.058, -19.052)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="CrossBar39" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.642, -0.018, 0, 0.083, 0.139, 0, 0, 0, 0.16, 18.615, 1.507, -20.388)
+[node name="CrossBar35" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.458, 0, 0, 0.001, 0.14, 0, 0, 0, 0.16, 10.882, 1.241, -19.052)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Cross40" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.157, -0.235, 0, 0.03, 1.226, 0, 0, 0, 0.16, 21.238, 1.224, -16.803)
+[node name="Cross36" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.16, -0.056, 0, 0.006, 1.549, 0, 0, 0, 0.16, 13.822, 1.375, -17.402)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="CrossBar40" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.613, -0.026, 0, 0.118, 0.137, 0, 0, 0, 0.16, 21.191, 1.474, -16.803)
+[node name="CrossBar36" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.775, -0.005, 0, 0.028, 0.14, 0, 0, 0, 0.16, 13.811, 1.685, -17.402)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Cross41" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.157, 0.209, 0, -0.031, 1.051, 0, 0, 0, 0.16, 24.431, 1.136, -17.888)
+[node name="Cross37" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.16, -0.055, 0, 0.006, 1.391, 0, 0, 0, 0.16, 16.673, 1.296, -19.474)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="CrossBar41" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.525, 0.027, 0, -0.104, 0.137, 0, 0, 0, 0.16, 24.473, 1.35, -17.888)
+[node name="CrossBar37" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.696, -0.006, 0, 0.028, 0.14, 0, 0, 0, 0.16, 16.661, 1.575, -19.474)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Cross42" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, 0.023, 0, -0.003, 1.064, 0, 0, 0, 0.16, 27.114, 1.132, -17.783)
+[node name="Cross38" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.16, 0.017, 0, -0.002, 1.103, 0, 0, 0, 0.16, 19.044, 1.151, -18.344)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="CrossBar42" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.532, 0.003, 0, -0.011, 0.14, 0, 0, 0, 0.16, 27.118, 1.345, -17.783)
+[node name="CrossBar38" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.551, 0.002, 0, -0.008, 0.14, 0, 0, 0, 0.16, 19.048, 1.372, -18.344)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone38" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.798, -0.033, 0, 0.024, 1.118, 0, 0, 0, 0.2, 30.105, 1.159, -19.176)
+transform = Transform3D(0.415, 0.09, 0, -0.064, 0.581, 0, 0, 0, 0.2, 22.426, 0.894, -16.483)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross39" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.157, -0.193, 0, 0.029, 1.035, 0, 0, 0, 0.16, 25.424, 1.127, -20.163)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar39" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.518, -0.026, 0, 0.097, 0.138, 0, 0, 0, 0.16, 25.385, 1.337, -20.163)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross40" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.159, 0.142, 0, -0.016, 1.393, 0, 0, 0, 0.16, 27.042, 1.3, -19.526)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar40" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.697, 0.014, 0, -0.071, 0.139, 0, 0, 0, 0.16, 27.07, 1.58, -19.526)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone39" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.52, 0.054, 0, -0.039, 0.728, 0, 0, 0, 0.2, 33.454, 0.965, -20.069)
+transform = Transform3D(0.694, -0.184, 0, 0.132, 0.971, 0, 0, 0, 0.2, 29.792, 1.094, -20.147)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Stone40" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.543, 0.004, 0, -0.003, 0.76, 0, 0, 0, 0.2, 36.221, 0.98, -16.867)
+[node name="Cross41" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.16, -0.057, 0, 0.009, 1.019, 0, 0, 0, 0.16, 32.346, 1.11, -16.894)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar41" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.509, -0.008, 0, 0.029, 0.14, 0, 0, 0, 0.16, 32.335, 1.314, -16.894)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross42" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.159, -0.177, 0, 0.018, 1.579, 0, 0, 0, 0.16, 34.439, 1.394, -19.303)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar42" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.789, -0.016, 0, 0.088, 0.139, 0, 0, 0, 0.16, 34.404, 1.712, -19.303)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross43" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.16, 0.08, 0, -0.008, 1.558, 0, 0, 0, 0.16, 38.424, 1.38, -16.609)
+transform = Transform3D(0.16, -0.043, 0, 0.004, 1.561, 0, 0, 0, 0.16, 36.29, 1.381, -18.888)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar43" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.779, 0.007, 0, -0.04, 0.14, 0, 0, 0, 0.16, 38.44, 1.692, -16.609)
+transform = Transform3D(0.78, -0.004, 0, 0.022, 0.14, 0, 0, 0, 0.16, 36.282, 1.693, -18.888)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Stone41" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.723, 0.103, 0, -0.074, 1.012, 0, 0, 0, 0.2, 40.544, 1.109, -19.809)
+[node name="Stone40" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.745, -0.188, 0, 0.134, 1.043, 0, 0, 0, 0.2, 39.337, 1.13, -19.274)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross44" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.158, -0.151, 0, 0.023, 1.034, 0, 0, 0, 0.16, 42.61, 1.122, -17.466)
+transform = Transform3D(0.159, 0.117, 0, -0.019, 0.975, 0, 0, 0, 0.16, 41.338, 1.091, -16.704)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar44" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.517, -0.02, 0, 0.076, 0.139, 0, 0, 0, 0.16, 42.579, 1.331, -17.466)
+transform = Transform3D(0.487, 0.017, 0, -0.058, 0.139, 0, 0, 0, 0.16, 41.361, 1.287, -16.704)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
-[node name="Cross45" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, 0.081, 0, -0.015, 0.867, 0, 0, 0, 0.16, 44.503, 1.035, -18.538)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar45" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.433, 0.013, 0, -0.041, 0.139, 0, 0, 0, 0.16, 44.519, 1.209, -18.538)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="Cross46" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.157, -0.254, 0, 0.029, 1.355, 0, 0, 0, 0.16, 47.472, 1.29, -20.355)
-mesh = SubResource("BD_box_stone")
-cast_shadow = 0
-
-[node name="CrossBar46" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.678, -0.026, 0, 0.127, 0.138, 0, 0, 0, 0.16, 47.421, 1.565, -20.355)
+[node name="Stone41" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.691, 0.086, 0, -0.062, 0.967, 0, 0, 0, 0.2, 43.277, 1.085, -20.52)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone42" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.738, 0.024, 0, -0.017, 1.033, 0, 0, 0, 0.2, 50.452, 1.117, -18.85)
+transform = Transform3D(0.646, 0.075, 0, -0.053, 0.904, 0, 0, 0, 0.2, 45.911, 1.054, -17.227)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross45" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.16, 0.03, 0, -0.004, 1.089, 0, 0, 0, 0.16, 47.963, 1.145, -19.95)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar45" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.545, 0.004, 0, -0.015, 0.14, 0, 0, 0, 0.16, 47.97, 1.363, -19.95)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Stone43" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.499, -0.013, 0, 0.009, 0.699, 0, 0, 0, 0.2, 53.699, 0.95, -17.35)
+transform = Transform3D(0.577, -0.127, 0, 0.091, 0.808, 0, 0, 0, 0.2, 49.581, 1.009, -16.199)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Cross46" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.159, -0.172, 0, 0.021, 1.282, 0, 0, 0, 0.16, 51.876, 1.247, -18.874)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="CrossBar46" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.641, -0.019, 0, 0.086, 0.139, 0, 0, 0, 0.16, 51.842, 1.506, -18.874)
+mesh = SubResource("BD_box_stone")
+cast_shadow = 0
+
+[node name="Stone44" type="MeshInstance3D" parent="Decor/Backdrop"]
+transform = Transform3D(0.479, 0.008, 0, -0.005, 0.67, 0, 0, 0, 0.2, 54.915, 0.935, -20.628)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="Cross47" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.159, -0.106, 0, 0.014, 1.195, 0, 0, 0, 0.16, 56.753, 1.2, -20.289)
+transform = Transform3D(0.16, 0.024, 0, -0.003, 1.262, 0, 0, 0, 0.16, 57.998, 1.231, -19.172)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
 [node name="CrossBar47" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.598, -0.012, 0, 0.053, 0.139, 0, 0, 0, 0.16, 56.732, 1.44, -20.289)
+transform = Transform3D(0.631, 0.003, 0, -0.012, 0.14, 0, 0, 0, 0.16, 58.003, 1.484, -19.172)
 mesh = SubResource("BD_box_stone")
 cast_shadow = 0
 
@@ -1329,206 +1317,6 @@ transform = Transform3D(4.94, 0, 0, 0, 2.08, 0, 0, 0, 2.86, 16.86, 8.74, -27)
 mesh = SubResource("BD_prism_sil")
 cast_shadow = 0
 
-[node name="Trunk0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.752, 0.829, 0, -0.058, 10.739, 0, 0, 0, 0.754, -48, 5.386, -20.077)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.247, 1.663, 0, -0.233, 1.76, 0, 0, 0, 0.339, -47.169, 6.266, -20.077)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.189, -2.4, 0, 0.282, 1.61, 0, 0, 0, 0.339, -49.2, 8.022, -20.077)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.272, 1.818, 0, -0.202, 2.448, 0, 0, 0, 0.339, -47.091, 10.272, -20.077)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Trunk1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.826, -0.91, 0, 0.064, 11.796, 0, 0, 0, 0.828, -38.107, 5.915, -14.663)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.273, 1.773, 0, -0.254, 1.902, 0, 0, 0, 0.373, -37.22, 6.866, -14.663)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.304, -1.47, 0, 0.215, 2.076, 0, 0, 0, 0.373, -38.842, 8.965, -14.663)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.278, 2.217, 0, -0.249, 2.477, 0, 0, 0, 0.373, -36.998, 11.177, -14.663)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Trunk2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.668, -0.4, 0, 0.028, 9.55, 0, 0, 0, 0.669, -26.465, 4.779, -14.373)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.171, 1.52, 0, -0.247, 1.053, 0, 0, 0, 0.301, -25.705, 5.306, -14.373)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.238, -1.709, 0, 0.185, 2.194, 0, 0, 0, 0.301, -27.319, 7.501, -14.373)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch8" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.195, 1.619, 0, -0.229, 1.376, 0, 0, 0, 0.301, -25.655, 8.717, -14.373)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Trunk3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.674, 0.704, 0, -0.049, 9.629, 0, 0, 0, 0.676, -15.058, 4.827, -18.526)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch9" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.173, -1.921, 0, 0.25, 1.328, 0, 0, 0, 0.304, -16.018, 5.491, -18.526)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch10" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.167, 2.35, 0, -0.254, 1.542, 0, 0, 0, 0.304, -13.883, 7.24, -18.526)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch11" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.18, -2.007, 0, 0.245, 1.479, 0, 0, 0, 0.304, -16.061, 8.85, -18.526)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Trunk4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.715, -0.423, 0, 0.03, 10.214, 0, 0, 0, 0.716, -5.391, 5.111, -18.792)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch12" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.181, -1.697, 0, 0.266, 1.156, 0, 0, 0, 0.322, -6.239, 5.69, -18.792)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch13" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.251, 1.733, 0, -0.202, 2.147, 0, 0, 0, 0.322, -4.524, 7.923, -18.792)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch14" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.259, -1.226, 0, 0.191, 1.663, 0, 0, 0, 0.322, -6.004, 9.419, -18.792)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Trunk5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.509, -0.068, 0, 0.005, 7.278, 0, 0, 0, 0.509, 2.897, 3.639, -17.153)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch15" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.173, 1.113, 0, -0.151, 1.276, 0, 0, 0, 0.229, 3.453, 4.277, -17.153)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch16" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.132, -1.202, 0, 0.187, 0.847, 0, 0, 0, 0.229, 2.296, 5.3, -17.153)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch17" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.188, 0.945, 0, -0.131, 1.359, 0, 0, 0, 0.229, 3.37, 6.794, -17.153)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Trunk6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.526, 0.362, 0, -0.025, 7.519, 0, 0, 0, 0.527, 14.7, 3.764, -21.995)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch18" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.152, 1.489, 0, -0.182, 1.244, 0, 0, 0, 0.237, 15.444, 4.386, -21.995)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch19" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.171, -1.29, 0, 0.164, 1.342, 0, 0, 0, 0.237, 14.054, 5.715, -21.995)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch20" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.193, 0.824, 0, -0.138, 1.15, 0, 0, 0, 0.237, 15.112, 6.898, -21.995)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Trunk7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.818, -0.02, 0, 0.001, 11.683, 0, 0, 0, 0.818, 26.458, 5.842, -21.354)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch21" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.259, 1.694, 0, -0.262, 1.678, 0, 0, 0, 0.368, 27.305, 6.68, -21.354)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch22" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.206, -2.796, 0, 0.305, 1.891, 0, 0, 0, 0.368, 25.06, 8.773, -21.354)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch23" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.226, 2.179, 0, -0.29, 1.698, 0, 0, 0, 0.368, 27.547, 10.663, -21.354)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Trunk8" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.655, 0.662, 0, -0.046, 9.357, 0, 0, 0, 0.657, 37.19, 4.69, -14.449)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch24" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.227, -1.087, 0, 0.189, 1.306, 0, 0, 0, 0.295, 36.647, 5.344, -14.449)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch25" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.204, 1.941, 0, -0.214, 1.858, 0, 0, 0, 0.295, 38.161, 7.214, -14.449)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch26" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.167, -1.786, 0, 0.244, 1.218, 0, 0, 0, 0.295, 36.298, 8.489, -14.449)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Trunk9" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.725, 0.446, 0, -0.031, 10.364, 0, 0, 0, 0.726, 46.533, 5.187, -21.602)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch27" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.231, 1.373, 0, -0.231, 1.375, 0, 0, 0, 0.327, 47.22, 5.874, -21.602)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch28" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.192, -2.407, 0, 0.264, 1.748, 0, 0, 0, 0.327, 45.33, 7.824, -21.602)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Branch29" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.196, 1.539, 0, -0.261, 1.153, 0, 0, 0, 0.327, 47.303, 9.291, -21.602)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
 [node name="Haze0" type="MeshInstance3D" parent="Decor/Backdrop"]
 position = Vector3(0, 2, -12)
 mesh = SubResource("BD_quad_176x6")
@@ -1547,10 +1335,10 @@ mesh = SubResource("BD_quad_176x22")
 material_override = SubResource("BD_haze_0p13_0p14_0p18_0p5")
 cast_shadow = 0
 
-[node name="NearLand0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(116, 0, 0, 0, 2, 0, 0, 0, 15.8, 0, -1.25, 10.1)
-mesh = SubResource("BD_box_earth")
-cast_shadow = 0
+[node name="NearLand0" type="CSGBox3D" parent="Decor/Foreground"]
+position = Vector3(0.0, -1.25, 10.1)
+size = Vector3(116.0, 2.0, 15.8)
+material = SubResource("Mat_earth_dark")
 
 [node name="PathLight0" type="MeshInstance3D" parent="Decor/Backdrop"]
 position = Vector3(0, 0.015, 0.2)
@@ -1564,113 +1352,101 @@ mesh = SubResource("BD_plane_13x3_6")
 material_override = SubResource("BD_path_0p06_0p07_0p09_1")
 cast_shadow = 0
 
-[node name="Bar0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 0.616, 0, 0, 0, 0.05, -29.051, 0.1, 4.569)
-mesh = SubResource("BD_box_sil")
+[node name="Card3" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(-28.525, 0.295, 3.26)
+mesh = SubResource("BD_quad_8_95x1_49")
+material_override = SubResource("BD_card_sil_grass_reed_8_95x1_49_0_05")
 cast_shadow = 0
 
-[node name="Bar1" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 0.7, 0, 0, 0, 0.05, -28.831, 0.1, 4.569)
-mesh = SubResource("BD_box_sil")
+[node name="Card4" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(-18.095, 0.215, 3.02)
+mesh = SubResource("BD_quad_8_09x1_33")
+material_override = SubResource("BD_card_sil_grass_reed_8_09x1_33_0_47")
 cast_shadow = 0
 
-[node name="Bar2" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 0.616, 0, 0, 0, 0.05, -28.611, 0.1, 4.569)
-mesh = SubResource("BD_box_sil")
+[node name="Card5" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(-8.475, 0.13, 2.73)
+mesh = SubResource("BD_quad_7_49x1_16")
+material_override = SubResource("BD_card_sil_grass_reed_7_49x1_16_0_91")
 cast_shadow = 0
 
-[node name="Bar3" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 0.7, 0, 0, 0, 0.05, -28.391, 0.1, 4.569)
-mesh = SubResource("BD_box_sil")
+[node name="Card6" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(1.32, 0.285, 2.78)
+mesh = SubResource("BD_quad_6_04x1_47")
+material_override = SubResource("BD_card_sil_grass_reed_6_04x1_47_0_48")
 cast_shadow = 0
 
-[node name="Bar4" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 0.616, 0, 0, 0, 0.05, -28.171, 0.1, 4.569)
-mesh = SubResource("BD_box_sil")
+[node name="Card7" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(8.295, 0.28, 2.86)
+mesh = SubResource("BD_quad_7_21x1_46")
+material_override = SubResource("BD_card_sil_grass_reed_7_21x1_46_0_14")
 cast_shadow = 0
 
-[node name="BarRail0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(1.098, -0.003, 0, 0.066, 0.05, 0, 0, 0, 0.05, -28.611, 0.275, 4.569)
-mesh = SubResource("BD_box_sil")
+[node name="Card8" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(17.39, 0.18, 3.11)
+mesh = SubResource("BD_quad_5_14x1_26")
+material_override = SubResource("BD_card_sil_grass_reed_5_14x1_26_0_19")
+cast_shadow = 0
+
+[node name="Card9" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(23.925, 0.06, 3.16)
+mesh = SubResource("BD_quad_5_67x1_02")
+material_override = SubResource("BD_card_sil_grass_reed_5_67x1_02_0_97")
+cast_shadow = 0
+
+[node name="Card10" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(31.35, 0.095, 3.24)
+mesh = SubResource("BD_quad_6_5x1_09")
+material_override = SubResource("BD_card_sil_grass_reed_6_5x1_09_0_39")
 cast_shadow = 0
 
 [node name="Cross48" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.14, -0.019, 0, 0.002, 1.3, 0, 0, 0, 0.12, -14.383, 0.4, 4.634)
+transform = Transform3D(0.133, -0.415, 0, 0.045, 1.232, 0, 0, 0, 0.12, -31.254, 0.4, 5.071)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
 [node name="CrossBar48" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.65, -0.002, 0, 0.01, 0.12, 0, 0, 0, 0.12, -14.387, 0.66, 4.634)
+transform = Transform3D(0.616, -0.038, 0, 0.208, 0.114, 0, 0, 0, 0.12, -31.337, 0.66, 5.071)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
 [node name="Cross49" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.14, -0.006, 0, 0.001, 1.3, 0, 0, 0, 0.12, 1.501, 0.4, 4.713)
+transform = Transform3D(0.14, 0.021, 0, -0.002, 1.3, 0, 0, 0, 0.12, -15.872, 0.4, 5.163)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
 [node name="CrossBar49" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.65, -0.001, 0, 0.003, 0.12, 0, 0, 0, 0.12, 1.5, 0.66, 4.713)
+transform = Transform3D(0.65, 0.002, 0, -0.01, 0.12, 0, 0, 0, 0.12, -15.868, 0.66, 5.163)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
-[node name="Bar5" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 0.616, 0, 0, 0, 0.05, 16.149, 0.1, 4.113)
+[node name="Cross50" type="MeshInstance3D" parent="Decor/Foreground"]
+transform = Transform3D(0.134, -0.204, 0, 0.041, 0.67, 0, 0, 0, 0.12, -0.761, 0.1, 4.401)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
-[node name="Bar6" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 0.7, 0, 0, 0, 0.05, 16.369, 0.1, 4.113)
+[node name="CrossBar50" type="MeshInstance3D" parent="Decor/Foreground"]
+transform = Transform3D(0.335, -0.035, 0, 0.102, 0.115, 0, 0, 0, 0.12, -0.802, 0.24, 4.401)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
-[node name="Bar7" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 0.616, 0, 0, 0, 0.05, 16.589, 0.1, 4.113)
+[node name="Cross51" type="MeshInstance3D" parent="Decor/Foreground"]
+transform = Transform3D(0.134, 0.37, 0, -0.04, 1.246, 0, 0, 0, 0.12, 11.193, 0.4, 4.698)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
-[node name="Bar8" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 0.7, 0, 0, 0, 0.05, 16.809, 0.1, 4.113)
+[node name="CrossBar51" type="MeshInstance3D" parent="Decor/Foreground"]
+transform = Transform3D(0.623, 0.034, 0, -0.185, 0.115, 0, 0, 0, 0.12, 11.267, 0.66, 4.698)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
-[node name="Bar9" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 0.616, 0, 0, 0, 0.05, 17.029, 0.1, 4.113)
+[node name="Cross52" type="MeshInstance3D" parent="Decor/Foreground"]
+transform = Transform3D(0.136, 0.167, 0, -0.033, 0.68, 0, 0, 0, 0.12, 23.779, 0.1, 4.114)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
-[node name="BarRail1" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(1.098, -0.003, 0, 0.066, 0.05, 0, 0, 0, 0.05, 16.589, 0.275, 4.113)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Bar10" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 1.144, 0, 0, 0, 0.05, 30.284, 0.4, 5.152)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Bar11" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 1.3, 0, 0, 0, 0.05, 30.504, 0.4, 5.152)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Bar12" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 1.144, 0, 0, 0, 0.05, 30.724, 0.4, 5.152)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Bar13" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 1.3, 0, 0, 0, 0.05, 30.944, 0.4, 5.152)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Bar14" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.05, 0, 0, 0, 1.144, 0, 0, 0, 0.05, 31.164, 0.4, 5.152)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="BarRail2" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(1.098, -0.003, 0, 0.066, 0.05, 0, 0, 0, 0.05, 30.724, 0.725, 5.152)
+[node name="CrossBar52" type="MeshInstance3D" parent="Decor/Foreground"]
+transform = Transform3D(0.34, 0.029, 0, -0.084, 0.117, 0, 0, 0, 0.12, 23.812, 0.24, 4.114)
 mesh = SubResource("BD_box_sil")
 cast_shadow = 0
 
@@ -1694,27 +1470,11 @@ use_collision = true
 size = Vector3(4.7, 0.6, 4.4)
 material = SubResource("Mat_stone")
 
-[node name="CryptBack" type="CSGBox3D" parent="Decor"]
-position = Vector3(11.0, 4.6, -3.0)
-size = Vector3(5.0, 4.4, 1.2)
-material = SubResource("Mat_stone_dark")
-
-[node name="CryptRoof" type="MeshInstance3D" parent="Decor"]
-position = Vector3(11.0, 7.5, -3.0)
-mesh = SubResource("Roof_3")
-
-[node name="CryptDark" type="CSGBox3D" parent="Decor"]
-position = Vector3(11.0, 3.6, -2.38)
-size = Vector3(1.8, 2.4, 0.05)
-material = SubResource("Mat_char")
+[node name="Crypt" parent="Decor" instance=ExtResource("v_crypt")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 11.000, 2.350, -3.300)
 
 [node name="CryptDoor" type="Node3D" parent="Decor"]
 position = Vector3(10.1, 2.4, -2.3)
-
-[node name="Leaf" type="CSGBox3D" parent="Decor/CryptDoor"]
-position = Vector3(0.9, 1.2, 0)
-size = Vector3(1.8, 2.4, 0.12)
-material = SubResource("Mat_wood_dark")
 
 [node name="Sarcophagus" type="CSGBox3D" parent="Decor"]
 position = Vector3(8.3, 2.8, -1.3)
@@ -1728,36 +1488,56 @@ rotation = Vector3(0.4, -0.3, 0)
 size = Vector3(1.9, 0.5, 0.7)
 material = SubResource("Mat_wood")
 
-[node name="CryptCandles0" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.4, 2.52, -1.9)
-size = Vector3(0.07, 0.24, 0.07)
-material = SubResource("Mat_candle")
+[node name="CryptCandles0" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(9.4, 2.5, -1.97)
+radius = 0.035
+height = 0.2
+sides = 8
+material = SubResource("Mat_wax")
 
-[node name="CryptCandles1" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.58, 2.58, -1.9)
-size = Vector3(0.07, 0.36, 0.07)
-material = SubResource("Mat_candle")
+[node name="CryptCandles1" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(9.56, 2.55, -1.9)
+radius = 0.035
+height = 0.3
+sides = 8
+material = SubResource("Mat_wax")
 
-[node name="CryptCandles2" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.76, 2.52, -1.9)
-size = Vector3(0.07, 0.24, 0.07)
-material = SubResource("Mat_candle")
+[node name="CryptCandles2" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(9.72, 2.525, -1.83)
+radius = 0.035
+height = 0.25
+sides = 8
+material = SubResource("Mat_wax")
 
-[node name="CryptCandlesLight" type="OmniLight3D" parent="Decor"]
-position = Vector3(9.6, 3.0, -1.3)
-light_color = Color(1.0, 0.68, 0.35, 1)
+[node name="CryptCandlesFlames" type="Node3D" parent="Decor"]
+position = Vector3(9.4, 2.4, -1.9)
+script = ExtResource("candle_flames")
+wicks = PackedVector3Array(0.0, 0.2, -0.07, 0.16, 0.3, 0.0, 0.32, 0.25, 0.07)
+flame_height = 0.11
 light_energy = 0.9
-omni_range = 4.0
+light_range = 4.0
 
-[node name="CryptCandles20" type="CSGBox3D" parent="Decor"]
-position = Vector3(12.4, 2.52, -1.9)
-size = Vector3(0.07, 0.24, 0.07)
-material = SubResource("Mat_candle")
+[node name="CryptCandles20" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(12.4, 2.5, -1.97)
+radius = 0.035
+height = 0.2
+sides = 8
+material = SubResource("Mat_wax")
 
-[node name="CryptCandles21" type="CSGBox3D" parent="Decor"]
-position = Vector3(12.58, 2.58, -1.9)
-size = Vector3(0.07, 0.36, 0.07)
-material = SubResource("Mat_candle")
+[node name="CryptCandles21" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(12.56, 2.55, -1.9)
+radius = 0.035
+height = 0.3
+sides = 8
+material = SubResource("Mat_wax")
+
+[node name="CryptCandles2Flames" type="Node3D" parent="Decor"]
+position = Vector3(12.4, 2.4, -1.9)
+script = ExtResource("candle_flames")
+wicks = PackedVector3Array(0.0, 0.2, -0.07, 0.16, 0.3, 0.0)
+flame_height = 0.11
+light_energy = 0.0
+light_range = 4.0
 
 [node name="RobberHeavy" parent="Objects" instance=ExtResource("bandit_heavy")]
 position = Vector3(9.5, 2.4, -2.0)
@@ -1776,19 +1556,8 @@ trigger_x = 2.0
 landing = Vector2(-1.5, 2.0)
 door_path = NodePath("../../Decor/CryptDoor")
 
-[node name="SealedCrypt" type="CSGBox3D" parent="Decor"]
-position = Vector3(-10.0, 2.2, -3.0)
-size = Vector3(5.0, 4.4, 1.6)
-material = SubResource("Mat_stone_dark")
-
-[node name="SealedRoof" type="MeshInstance3D" parent="Decor"]
-position = Vector3(-10.0, 5.2, -3.0)
-mesh = SubResource("Roof_4")
-
-[node name="SealedSlab" type="CSGBox3D" parent="Decor"]
-position = Vector3(-10.0, 1.2, -2.15)
-size = Vector3(1.8, 2.4, 0.1)
-material = SubResource("Mat_iron")
+[node name="SealedCrypt" parent="Decor" instance=ExtResource("v_crypt")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -10.000, -0.050, -3.300)
 
 [node name="SealedCryptDoor" type="Area3D" parent="Objects"]
 position = Vector3(-10.0, 0, 0)
@@ -1799,279 +1568,67 @@ open_prompt = "Отпереть склеп"
 required_flag = &"crypt_key"
 locked_text = "Склеп заперт: на плите тяжёлый замок. Нужен ключ."
 door_size = Vector3(1.6, 2.4, 0.15)
-door_color = Color(0.08, 0.08, 0.09, 1)
+slab = false
 
-[node name="AngelPlinth" type="CSGBox3D" parent="Decor"]
-position = Vector3(-20.0, 0.45, -3.4)
-size = Vector3(1.26, 0.9, 1.08)
-material = SubResource("Mat_stone")
+[node name="Angel" parent="Decor" instance=ExtResource("v_statue2")]
+transform = Transform3D(1.6071, 0.0000, -0.3416, 0.0000, 1.6430, 0.0000, 0.3416, 0.0000, 1.6071, -20.000, -0.050, -3.400)
 
-[node name="AngelBody" type="CSGBox3D" parent="Decor"]
-position = Vector3(-20.0, 2.07, -3.4)
-size = Vector3(0.72, 2.34, 0.54)
-material = SubResource("Mat_statue")
+[node name="Saint" parent="Decor" instance=ExtResource("v_statue2")]
+transform = Transform3D(1.9405, 0.0000, 0.5200, 0.0000, 2.0090, 0.0000, -0.5200, 0.0000, 1.9405, 22.500, -0.050, -4.500)
 
-[node name="AngelHead" type="CSGSphere3D" parent="Decor"]
-position = Vector3(-20.0, 3.465, -3.4)
-radius = 0.28800000000000003
-material = SubResource("Mat_statue")
+[node name="Grave0" parent="Decor" instance=ExtResource("v_gravemirror")]
+transform = Transform3D(1.0318, 0.0931, 0.0906, -0.0935, 1.0358, 0.0000, -0.0903, -0.0081, 1.0360, -24.000, -0.050, -1.700)
 
-[node name="AngelArmA" type="CSGBox3D" parent="Decor"]
-position = Vector3(-19.505, 2.61, -3.4)
-rotation = Vector3(0, 0, -0.4)
-size = Vector3(0.198, 1.17, 0.216)
-material = SubResource("Mat_statue")
+[node name="Grave1" parent="Decor" instance=ExtResource("v_gravecross")]
+transform = Transform3D(0.9547, 0.0000, 0.1003, 0.0000, 0.9600, 0.0000, -0.1003, 0.0000, 0.9547, -21.500, -0.050, -2.900)
 
-[node name="AngelArmB" type="CSGBox3D" parent="Decor"]
-position = Vector3(-20.45, 2.34, -3.4)
-rotation = Vector3(0, 0, 0.2)
-size = Vector3(0.198, 1.08, 0.216)
-material = SubResource("Mat_statue")
+[node name="Grave2" parent="Decor" instance=ExtResource("v_graveslab")]
+transform = Transform3D(0.8768, -0.0791, -0.1871, 0.0809, 0.8964, 0.0000, 0.1864, -0.0168, 0.8803, -16.000, -0.050, -4.100)
 
-[node name="SaintPlinth" type="CSGBox3D" parent="Decor"]
-position = Vector3(22.5, 0.55, -4.5)
-size = Vector3(1.54, 1.1, 1.32)
-material = SubResource("Mat_stone")
+[node name="Grave3" parent="Decor" instance=ExtResource("v_gravecross")]
+transform = Transform3D(0.8504, 0.0767, -0.2129, -0.0791, 0.8764, 0.0000, 0.2120, 0.0191, 0.8539, -13.500, -0.050, -1.700)
 
-[node name="SaintBody" type="CSGBox3D" parent="Decor"]
-position = Vector3(22.5, 2.53, -4.5)
-size = Vector3(0.88, 2.86, 0.66)
-material = SubResource("Mat_statue")
+[node name="Grave4" parent="Decor" instance=ExtResource("v_graveslab")]
+transform = Transform3D(0.9550, 0.0000, -0.3858, 0.0000, 1.0300, 0.0000, 0.3858, 0.0000, 0.9550, -5.500, -0.050, -2.900)
 
-[node name="SaintHead" type="CSGSphere3D" parent="Decor"]
-position = Vector3(22.5, 4.235, -4.5)
-radius = 0.35200000000000004
-material = SubResource("Mat_statue")
+[node name="Grave5" parent="Decor" instance=ExtResource("v_gravecross")]
+transform = Transform3D(0.9874, -0.0891, 0.1927, 0.0908, 1.0059, 0.0000, -0.1919, 0.0173, 0.9914, -2.000, -0.050, -4.100)
 
-[node name="SaintArmA" type="CSGBox3D" parent="Decor"]
-position = Vector3(23.105, 3.19, -4.5)
-rotation = Vector3(0, 0, -0.4)
-size = Vector3(0.242, 1.43, 0.264)
-material = SubResource("Mat_statue")
+[node name="Grave6" parent="Decor" instance=ExtResource("v_graveslab")]
+transform = Transform3D(0.8664, 0.0782, 0.2995, -0.0827, 0.9163, 0.0000, -0.2983, -0.0269, 0.8699, 5.000, -0.050, -1.700)
 
-[node name="SaintArmB" type="CSGBox3D" parent="Decor"]
-position = Vector3(21.95, 2.86, -4.5)
-rotation = Vector3(0, 0, 0.2)
-size = Vector3(0.242, 1.32, 0.264)
-material = SubResource("Mat_statue")
+[node name="Grave7" parent="Decor" instance=ExtResource("v_gravecross")]
+transform = Transform3D(0.9796, 0.0000, 0.3183, 0.0000, 1.0300, 0.0000, -0.3183, 0.0000, 0.9796, 16.500, -0.050, -2.900)
 
-[node name="Grave0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-24.0, 0.5, -1.7)
-rotation = Vector3(0, 0, -0.15)
-size = Vector3(0.7, 1.0, 0.2)
-material = SubResource("Mat_stone")
+[node name="Grave8" parent="Decor" instance=ExtResource("v_graveslab")]
+transform = Transform3D(0.9134, -0.0824, -0.3158, 0.0872, 0.9661, 0.0000, 0.3145, -0.0284, 0.9172, 24.500, -0.050, -4.100)
 
-[node name="Grave1Post" type="CSGBox3D" parent="Decor"]
-position = Vector3(-21.5, 0.7, -2.9)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.16, 1.4, 0.16)
-material = SubResource("Mat_stone")
+[node name="Grave9" parent="Decor" instance=ExtResource("v_gravecross")]
+transform = Transform3D(0.9810, 0.0885, -0.4181, -0.0962, 1.0657, 0.0000, 0.4164, 0.0376, 0.9849, 26.500, -0.050, -1.700)
 
-[node name="Grave1Bar" type="CSGBox3D" parent="Decor"]
-position = Vector3(-21.5, 1.0, -2.9)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.7, 0.14, 0.16)
-material = SubResource("Mat_stone")
+[node name="TerraceGrave0" parent="Decor" instance=ExtResource("v_gravecross")]
+transform = Transform3D(1.0124, 0.0000, 0.1243, 0.0000, 1.0200, 0.0000, -0.1243, 0.0000, 1.0124, 6.000, 2.350, -4.200)
 
-[node name="Grave2" type="CSGBox3D" parent="Decor"]
-position = Vector3(-16.0, 0.5, -4.1)
-rotation = Vector3(0, 0, 0.15)
-size = Vector3(0.7, 1.0, 0.2)
-material = SubResource("Mat_stone")
+[node name="TerraceGrave1" parent="Decor" instance=ExtResource("v_graveslab")]
+transform = Transform3D(0.9454, 0.0000, 0.1667, 0.0000, 0.9600, 0.0000, -0.1667, 0.0000, 0.9454, 9.000, 2.350, -4.200)
 
-[node name="Grave3Post" type="CSGBox3D" parent="Decor"]
-position = Vector3(-13.5, 0.7, -1.7)
-rotation = Vector3(0, 0, -0.15)
-size = Vector3(0.16, 1.4, 0.16)
-material = SubResource("Mat_stone")
+[node name="TerraceGrave2" parent="Decor" instance=ExtResource("v_gravecross")]
+transform = Transform3D(0.8377, 0.0000, -0.3556, 0.0000, 0.9100, 0.0000, 0.3556, 0.0000, 0.8377, 13.000, 2.350, -4.200)
 
-[node name="Grave3Bar" type="CSGBox3D" parent="Decor"]
-position = Vector3(-13.5, 1.0, -1.7)
-rotation = Vector3(0, 0, -0.15)
-size = Vector3(0.7, 0.14, 0.16)
-material = SubResource("Mat_stone")
+[node name="TerraceGrave3" parent="Decor" instance=ExtResource("v_gravemirror")]
+transform = Transform3D(0.9044, 0.0000, 0.4027, 0.0000, 0.9900, 0.0000, -0.4027, 0.0000, 0.9044, 16.000, 2.350, -4.200)
 
-[node name="Grave4" type="CSGBox3D" parent="Decor"]
-position = Vector3(-5.5, 0.5, -2.9)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.7, 1.0, 0.2)
-material = SubResource("Mat_stone")
+[node name="TreeA" parent="Decor" instance=ExtResource("m_deadtree")]
+transform = Transform3D(-10.1358, 0.0000, -0.3540, 0.0000, 10.1420, 0.0000, 0.1770, 0.0000, -5.0679, -26.004, 4.930, -3.051)
 
-[node name="Grave5Post" type="CSGBox3D" parent="Decor"]
-position = Vector3(-2.0, 0.7, -4.1)
-rotation = Vector3(0, 0, 0.15)
-size = Vector3(0.16, 1.4, 0.16)
-material = SubResource("Mat_stone")
+[node name="TreeB" parent="Decor" instance=ExtResource("m_deadtree")]
+transform = Transform3D(7.3845, 0.0000, 5.3652, 0.0000, 9.1278, 0.0000, -2.6826, 0.0000, 3.6923, 0.054, 4.427, -5.463)
 
-[node name="Grave5Bar" type="CSGBox3D" parent="Decor"]
-position = Vector3(-2.0, 1.0, -4.1)
-rotation = Vector3(0, 0, 0.15)
-size = Vector3(0.7, 0.14, 0.16)
-material = SubResource("Mat_stone")
-
-[node name="Grave6" type="CSGBox3D" parent="Decor"]
-position = Vector3(5.0, 0.5, -1.7)
-rotation = Vector3(0, 0, -0.15)
-size = Vector3(0.7, 1.0, 0.2)
-material = SubResource("Mat_stone")
-
-[node name="Grave7Post" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.5, 0.7, -2.9)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.16, 1.4, 0.16)
-material = SubResource("Mat_stone")
-
-[node name="Grave7Bar" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.5, 1.0, -2.9)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.7, 0.14, 0.16)
-material = SubResource("Mat_stone")
-
-[node name="Grave8" type="CSGBox3D" parent="Decor"]
-position = Vector3(24.5, 0.5, -4.1)
-rotation = Vector3(0, 0, 0.15)
-size = Vector3(0.7, 1.0, 0.2)
-material = SubResource("Mat_stone")
-
-[node name="Grave9Post" type="CSGBox3D" parent="Decor"]
-position = Vector3(26.5, 0.7, -1.7)
-rotation = Vector3(0, 0, -0.15)
-size = Vector3(0.16, 1.4, 0.16)
-material = SubResource("Mat_stone")
-
-[node name="Grave9Bar" type="CSGBox3D" parent="Decor"]
-position = Vector3(26.5, 1.0, -1.7)
-rotation = Vector3(0, 0, -0.15)
-size = Vector3(0.7, 0.14, 0.16)
-material = SubResource("Mat_stone")
-
-[node name="TerraceGrave0Post" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.0, 3.1, -4.2)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.16, 1.4, 0.16)
-material = SubResource("Mat_stone")
-
-[node name="TerraceGrave0Bar" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.0, 3.4, -4.2)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.7, 0.14, 0.16)
-material = SubResource("Mat_stone")
-
-[node name="TerraceGrave1" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.0, 2.9, -4.2)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.7, 1.0, 0.2)
-material = SubResource("Mat_stone")
-
-[node name="TerraceGrave2Post" type="CSGBox3D" parent="Decor"]
-position = Vector3(13.0, 3.1, -4.2)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.16, 1.4, 0.16)
-material = SubResource("Mat_stone")
-
-[node name="TerraceGrave2Bar" type="CSGBox3D" parent="Decor"]
-position = Vector3(13.0, 3.4, -4.2)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.7, 0.14, 0.16)
-material = SubResource("Mat_stone")
-
-[node name="TerraceGrave3" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.0, 2.9, -4.2)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.7, 1.0, 0.2)
-material = SubResource("Mat_stone")
-
-[node name="TreeATrunk" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(-26.0, 5.0, -3.0)
-radius = 0.5
-height = 10.0
-sides = 7
-material = SubResource("Mat_wood_dark")
-
-[node name="TreeABranch0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-24.8591, 6.1233, -3.0)
-rotation = Vector3(0, 0, 0.5)
-size = Vector3(2.6, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="TreeABranch1" type="CSGBox3D" parent="Decor"]
-position = Vector3(-26.8413, 7.5086, -3.0)
-rotation = Vector3(0, 0, -0.7)
-size = Vector3(2.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="TreeABranch2" type="CSGBox3D" parent="Decor"]
-position = Vector3(-25.4716, 8.8658, -3.0)
-rotation = Vector3(0, 0, 0.9)
-size = Vector3(1.7, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="TreeABranch3" type="CSGBox3D" parent="Decor"]
-position = Vector3(-26.6582, 9.5596, -3.0)
-rotation = Vector3(0, 0, -0.5)
-size = Vector3(1.5, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="TreeABranch4" type="CSGBox3D" parent="Decor"]
-position = Vector3(-25.7826, 10.5592, -3.0)
-rotation = Vector3(0, 0, 1.2)
-size = Vector3(1.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="TreeBTrunk" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(0.0, 4.5, -5.5)
-radius = 0.3
-height = 9.0
-sides = 7
-material = SubResource("Mat_wood_dark")
-
-[node name="TreeBBranch0" type="CSGBox3D" parent="Decor"]
-position = Vector3(1.1409, 5.5733, -5.5)
-rotation = Vector3(0, 0, 0.5)
-size = Vector3(2.6, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="TreeBBranch1" type="CSGBox3D" parent="Decor"]
-position = Vector3(-0.8413, 6.8286, -5.5)
-rotation = Vector3(0, 0, -0.7)
-size = Vector3(2.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="TreeBBranch2" type="CSGBox3D" parent="Decor"]
-position = Vector3(0.5284, 8.0458, -5.5)
-rotation = Vector3(0, 0, 0.9)
-size = Vector3(1.7, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="TreeBBranch3" type="CSGBox3D" parent="Decor"]
-position = Vector3(-0.6582, 8.6396, -5.5)
-rotation = Vector3(0, 0, -0.5)
-size = Vector3(1.5, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="TreeBBranch4" type="CSGBox3D" parent="Decor"]
-position = Vector3(0.2174, 9.5592, -5.5)
-rotation = Vector3(0, 0, 1.2)
-size = Vector3(1.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="LampPost" type="CSGBox3D" parent="Decor"]
-position = Vector3(-23.5, 2.1, -1.2)
-size = Vector3(0.2, 4.2, 0.2)
-material = SubResource("Mat_wood_dark")
-
-[node name="LampArm" type="CSGBox3D" parent="Decor"]
-position = Vector3(-22.8, 4.0, -1.2)
-size = Vector3(1.6, 0.14, 0.14)
-material = SubResource("Mat_wood_dark")
-
-[node name="LampLamp" type="CSGBox3D" parent="Decor"]
-position = Vector3(-22.2, 3.4, -1.2)
-size = Vector3(0.28, 0.48, 0.28)
-material = SubResource("Mat_lantern")
+[node name="Lamp" parent="Decor" instance=ExtResource("m_lanternpost")]
+transform = Transform3D(0.0000, 0.0000, 4.0000, 0.0000, 4.0000, 0.0000, -4.0000, 0.0000, 0.0000, -23.372, 1.992, -1.200)
 
 [node name="LampLight" type="OmniLight3D" parent="Decor"]
-position = Vector3(-22.2, 3.2, -0.2)
+position = Vector3(-22.5, 1.8, -0.4)
 light_color = Color(1.0, 0.6, 0.28, 1)
 light_energy = 1.3
 omni_range = 6.5
@@ -2215,118 +1772,32 @@ material = SubResource("Mat_iron")
 
 [node name="Fog" type="MeshInstance3D" parent="Decor"]
 position = Vector3(0.0, 3.0, -2.72)
-mesh = SubResource("Veil_5")
+mesh = SubResource("Veil_3")
 
 [node name="FogLow" type="MeshInstance3D" parent="Decor"]
 position = Vector3(6.0, 0.8, 1.2)
-mesh = SubResource("Veil_6")
+mesh = SubResource("Veil_4")
 
-[node name="FrontFenceRail" type="CSGBox3D" parent="Decor"]
-position = Vector3(-22.0, 0.9, 2.5)
-size = Vector3(8.0, 0.08, 0.06)
-material = SubResource("Mat_wood_dark")
+[node name="FrontFence0" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, 0.0000, 0.0000, 1.5830, -25.200, 0.725, 2.484)
 
-[node name="FrontFence0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-26.0, 0.75, 2.5)
-rotation = Vector3(0, 0, -0.06)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="FrontFence1" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(-1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, -0.0000, 0.0000, -1.5830, -23.600, 0.725, 2.516)
 
-[node name="FrontFence1" type="CSGBox3D" parent="Decor"]
-position = Vector3(-25.3, 0.75, 2.5)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="FrontFence2" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, 0.0000, 0.0000, 1.5830, -22.000, 0.725, 2.484)
 
-[node name="FrontFence2" type="CSGBox3D" parent="Decor"]
-position = Vector3(-24.6, 0.75, 2.5)
-rotation = Vector3(0, 0, 0.06)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="FrontFence3" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(-1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, -0.0000, 0.0000, -1.5830, -20.400, 0.725, 2.516)
 
-[node name="FrontFence3" type="CSGBox3D" parent="Decor"]
-position = Vector3(-23.9, 0.75, 2.5)
-rotation = Vector3(0, 0, -0.03)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="FrontFence4" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, 0.0000, 0.0000, 1.5830, -18.800, 0.725, 2.484)
 
-[node name="FrontFence4" type="CSGBox3D" parent="Decor"]
-position = Vector3(-23.2, 0.75, 2.5)
-rotation = Vector3(0, 0, 0.03)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="FrontCross" parent="Decor" instance=ExtResource("v_gravecross")]
+transform = Transform3D(1.0449, 0.1901, 0.2452, -0.1951, 1.0724, 0.0000, -0.2412, -0.0439, 1.0621, -6.000, -0.250, 3.000)
 
-[node name="FrontFence5" type="CSGBox3D" parent="Decor"]
-position = Vector3(-22.5, 0.75, 2.5)
-rotation = Vector3(0, 0, -0.06)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontFence6" type="CSGBox3D" parent="Decor"]
-position = Vector3(-21.8, 0.75, 2.5)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontFence7" type="CSGBox3D" parent="Decor"]
-position = Vector3(-21.1, 0.75, 2.5)
-rotation = Vector3(0, 0, 0.06)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontFence8" type="CSGBox3D" parent="Decor"]
-position = Vector3(-20.4, 0.75, 2.5)
-rotation = Vector3(0, 0, -0.03)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontFence9" type="CSGBox3D" parent="Decor"]
-position = Vector3(-19.7, 0.75, 2.5)
-rotation = Vector3(0, 0, 0.03)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontFence10" type="CSGBox3D" parent="Decor"]
-position = Vector3(-19.0, 0.75, 2.5)
-rotation = Vector3(0, 0, -0.06)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontFence11" type="CSGBox3D" parent="Decor"]
-position = Vector3(-18.3, 0.75, 2.5)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontCrossPost" type="CSGBox3D" parent="Decor"]
-position = Vector3(-6.0, 0.5, 3.0)
-rotation = Vector3(0, 0, -0.3)
-size = Vector3(0.16, 1.4, 0.16)
-material = SubResource("Mat_stone")
-
-[node name="FrontCrossBar" type="CSGBox3D" parent="Decor"]
-position = Vector3(-6.0, 0.8, 3.0)
-rotation = Vector3(0, 0, -0.3)
-size = Vector3(0.7, 0.14, 0.16)
-material = SubResource("Mat_stone")
-
-[node name="FrontRocks0" type="CSGBox3D" parent="Decor"]
-position = Vector3(14.0, 0.04, 3.4)
-rotation = Vector3(0.2, 0.3, 0.15)
-size = Vector3(1.12, 0.8, 0.88)
-material = SubResource("Mat_earth_dark")
-
-[node name="FrontRocks1" type="CSGBox3D" parent="Decor"]
-position = Vector3(14.8, -0.05, 3.4)
-rotation = Vector3(0.2, -0.4, -0.2)
-size = Vector3(0.7, 0.5, 0.55)
-material = SubResource("Mat_earth_dark")
-
-[node name="FrontRocks2" type="CSGBox3D" parent="Decor"]
-position = Vector3(13.3, -0.065, 3.4)
-rotation = Vector3(0.2, 0.6, 0.3)
-size = Vector3(0.63, 0.45, 0.495)
-material = SubResource("Mat_earth_dark")
+[node name="FrontRocks" parent="Decor" instance=ExtResource("v_rocks")]
+transform = Transform3D(-0.8785, 0.0000, 0.6620, 0.0000, 1.1000, 0.0000, -0.6620, 0.0000, -0.8785, 14.000, -0.200, 3.400)
 
 [node name="MirrorShard" parent="Objects" instance=ExtResource("shard")]
 position = Vector3(24.0, 0.0, 0)

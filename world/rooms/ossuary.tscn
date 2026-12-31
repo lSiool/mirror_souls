@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -46,6 +46,14 @@
 
 [ext_resource type="Script" path="res://world/common/say_line.gd" id="sayline"]
 
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_earth.jpg" id="tex_tile_earth"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_earth_n.png" id="tex_tile_earth_n"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_stonewall.jpg" id="tex_tile_stonewall"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_stonewall_n.png" id="tex_tile_stonewall_n"]
+
 [sub_resource type="StandardMaterial3D" id="Mat_bone"]
 albedo_color = Color(0.62, 0.58, 0.5, 1)
 roughness = 0.95
@@ -55,16 +63,30 @@ albedo_color = Color(0.035, 0.03, 0.03, 1)
 roughness = 0.95
 
 [sub_resource type="StandardMaterial3D" id="Mat_earth_dark"]
-albedo_color = Color(0.05, 0.045, 0.05, 1)
+albedo_color = Color(0.145, 0.135, 0.145, 1)
+albedo_texture = ExtResource("tex_tile_earth")
 roughness = 0.95
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("tex_tile_earth_n")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="Mat_iron"]
 albedo_color = Color(0.09, 0.09, 0.1, 1)
 roughness = 0.95
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone_dark"]
-albedo_color = Color(0.15, 0.15, 0.17, 1)
+albedo_color = Color(0.335, 0.335, 0.373, 1)
+albedo_texture = ExtResource("tex_tile_stonewall")
 roughness = 0.95
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("tex_tile_stonewall_n")
+uv1_scale = Vector3(0.3571, 0.3571, 0.3571)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="Mat_water"]
 albedo_color = Color(0.02, 0.025, 0.025, 1)
