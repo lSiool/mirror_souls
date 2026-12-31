@@ -8,6 +8,9 @@ const TURN := 6.0
 const SEAT_DROP := 0.42
 const SAY_FADE := 0.35
 const SAY_COLOR := Color(0.93, 0.89, 0.8)
+const SAY_SIZE := 22
+const CLIP_SIZE := 15
+const LINE_WIDTH := 360.0
 const CLIP_COLOR := Color(0.62, 0.74, 0.85, 0.75)
 
 ## Имена клипов над головами: видны в отладочной сборке, F6 — показать или спрятать.
@@ -20,8 +23,10 @@ var yaw := 0.0
 
 var _figure: Node3D
 var _prop: MeshInstance3D
-var _clip_label: Label3D
-var _speech: Label3D
+var _over: CanvasLayer
+var _tall := 1.8
+var _clip_label: Label
+var _speech: Label
 var _speech_tween: Tween
 var _seat := 0.0
 
@@ -56,12 +61,13 @@ func setup(data: VillagerData) -> void:
 		light.light_energy = 1.1
 		light.omni_range = 5.0
 		lamp.add_child(light)
-	_clip_label = _label(34, CLIP_COLOR, data.height + 0.22)
-	_speech = _label(52, SAY_COLOR, data.height + 0.42)
+	_tall = data.height
+	_over = CanvasLayer.new()
+	_over.layer = 0
+	add_child(_over)
+	_clip_label = _label(CLIP_COLOR)
+	_speech = _label(SAY_COLOR)
 	_speech.modulate.a = 0.0
-	# Реплика — поверх имён клипов соседей.
-	_speech.render_priority = 4
-	_speech.outline_render_priority = 3
 
 
 ## Включить клип: пока — только его имя над головой.
@@ -69,7 +75,7 @@ func play(id: StringName) -> void:
 	if id == clip:
 		return
 	clip = id
-	_clip_label.text = "%s · %s" % [id, VillagerActs.title(id)]
+	_write(_clip_label, "%s · %s" % [id, VillagerActs.title(id)], CLIP_SIZE)
 
 
 ## Вещь в руках (VillagerActs.PROPS); пусто — руки свободны.
@@ -96,7 +102,7 @@ func face(angle: float, delta := 0.0) -> void:
 
 ## Реплика над головой: проявляется, держится по длине текста и гаснет.
 func say(text: String) -> void:
-	_speech.text = text
+	_write(_speech, text, SAY_SIZE)
 	if _speech_tween:
 		_speech_tween.kill()
 	_speech_tween = create_tween()
@@ -121,9 +127,8 @@ static func say_time(text: String) -> float:
 
 func _process(delta: float) -> void:
 	_figure.position.y = move_toward(_figure.position.y, -_seat, delta * 1.6)
-	_clip_label.visible = show_clips and not is_saying()
-	# Контур Label3D гаснет отдельно от букв.
-	_speech.outline_modulate.a = _speech.modulate.a
+	_clip_label.visible = show_clips and not is_saying() and Story.viewing == null
+	_place_labels()
 
 
 func _part(mesh: Mesh, at: Vector3) -> MeshInstance3D:
@@ -152,19 +157,36 @@ func _paint(color: Color) -> StandardMaterial3D:
 	return material
 
 
-func _label(size: int, color: Color, at: float) -> Label3D:
-	var label := Label3D.new()
-	label.font_size = size
-	label.pixel_size = 0.006
-	label.modulate = color
-	label.outline_size = 12
-	label.outline_modulate = Color(0.0, 0.0, 0.02, color.a)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.shaded = false
-	label.width = 780.0
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	label.position.y = at
-	add_child(label)
+## Надписи — поверх кадра, а не в мире: там размытие дальнего плана съедало буквы на фоне неба.
+func _label(color: Color) -> Label:
+	var label := Label.new()
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.02, 0.9))
+	label.add_theme_constant_override("outline_size", 6)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.add_child(label)
 	return label
+
+
+## Написать: длинное — в несколько строк.
+func _write(label: Label, text: String, size: int) -> void:
+	label.add_theme_font_size_override("font_size", Settings.text_size(size))
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size.x = 0.0
+	label.text = text
+	if label.get_minimum_size().x > LINE_WIDTH:
+		label.custom_minimum_size.x = LINE_WIDTH
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+## Надписи идут за головой.
+func _place_labels() -> void:
+	var camera := get_viewport().get_camera_3d()
+	_over.visible = camera != null and is_visible_in_tree() and not camera.is_position_behind(global_position)
+	if not _over.visible:
+		return
+	for pair: Array in [[_clip_label, _tall + 0.22], [_speech, _tall + 0.3]]:
+		var label: Label = pair[0]
+		label.reset_size()
+		label.position = camera.unproject_position(global_position + Vector3.UP * (pair[1] as float)) - Vector2(label.size.x * 0.5, label.size.y)
