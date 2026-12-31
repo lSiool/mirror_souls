@@ -1,10 +1,9 @@
 class_name EquipmentScreen
-extends HBoxContainer
+extends Control
 ## Экран «Снаряжение» (§8.12, 2026-11-09) — в духе Dark Souls 3: слева ряды ячеек (правая рука —
-## оружие I и II, левая — щиты I и II, отдельно лук и стрелы), справа герой
-## в том, что надето. Ячейка выбрана — внизу имя и описание; нажата — рядом список того, что можно
-## надеть. Меняется где угодно, кроме стрел: их гнёзда выбираются только у осколка (§6.2).
-## Броня — пустые ячейки на будущее.
+## оружие I и II, левая — щиты I и II, отдельно лук и стрелы), посередине герой в том, что надето, справа — что
+## выбрано: картинка, имя, описание, у оружия числа. Нажата ячейка — на месте рядов список того, что можно надеть.
+## Меняется где угодно, кроме стрел: их гнёзда выбираются только у осколка (§6.2).
 
 enum Slot { WEAPON_1, WEAPON_2, SHIELD, BOW, ARROW_1, ARROW_2, ITEM_1, ITEM_2, ITEM_3, ITEM_4, HEAD, BODY, HANDS, LEGS, SHIELD_2, RING_1, RING_2 }
 
@@ -29,30 +28,27 @@ const SLOT_TAGS := {
 	Slot.WEAPON_1: "I", Slot.WEAPON_2: "II", Slot.SHIELD: "I", Slot.SHIELD_2: "II", Slot.ARROW_1: "I", Slot.ARROW_2: "II",
 	Slot.ITEM_1: "1", Slot.ITEM_2: "2", Slot.ITEM_3: "3", Slot.ITEM_4: "4", Slot.RING_1: "I", Slot.RING_2: "II",
 }
-## Значок пустой ячейки.
-const EMPTY_ICONS := {
-	Slot.WEAPON_1: &"slot_weapon", Slot.WEAPON_2: &"slot_weapon", Slot.SHIELD: &"slot_shield",
-	Slot.SHIELD_2: &"slot_shield", Slot.BOW: &"slot_bow",
-	Slot.ARROW_1: &"slot_arrow", Slot.ARROW_2: &"slot_arrow", Slot.ITEM_1: &"slot_item", Slot.ITEM_2: &"slot_item",
-	Slot.ITEM_3: &"slot_item", Slot.ITEM_4: &"slot_item", Slot.HEAD: &"slot_head", Slot.BODY: &"slot_body",
-	Slot.HANDS: &"slot_hands", Slot.LEGS: &"slot_legs", Slot.RING_1: &"slot_ring", Slot.RING_2: &"slot_ring",
-}
 const ARMOR: Array[Slot] = [Slot.HEAD, Slot.BODY, Slot.HANDS, Slot.LEGS]
 ## Ячейка экрана → ячейка брони героя (GameState.armor_slots).
 const ARMOR_KEY := {Slot.HEAD: &"head", Slot.BODY: &"body", Slot.HANDS: &"hands", Slot.LEGS: &"legs"}
 ## Кольца (GameState.ring_slots); пустые ячейки брони и колец — бледные.
 const RINGS: Array[Slot] = [Slot.RING_1, Slot.RING_2]
-const CELL := 84
+const CELL := 104.0
 ## Пусто в списке выбора.
 const NONE := &"-"
+const ABOUT := Rect2(1110, 24, 330, 640)
+const FIGURE := Rect2(560, -36, 580, 724)
 ## Плашка урока — от угла экрана ячеек.
-const LESSON_AT := Vector2(600, -74)
+const LESSON_AT := Vector2(556, -20)
 
 var menu: LevelMenu
 var _player: Player
 var _cells := {}
+var _rows: VBoxContainer
+var _picture: TextureRect
 var _name: Label
 var _text: Label
+var _facts: VBoxContainer
 var _list_box: VBoxContainer
 var _list_title: Label
 var _list: VBoxContainer
@@ -65,72 +61,83 @@ var _lesson: LessonCard
 
 func setup(owner_menu: LevelMenu) -> void:
 	menu = owner_menu
-	add_theme_constant_override("separation", 40)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 8)
-	left.custom_minimum_size.x = 560
-	add_child(left)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_figure()
+	_rows = VBoxContainer.new()
+	_rows.position.y = 8
+	_rows.add_theme_constant_override("separation", 9)
+	add_child(_rows)
 	for row: Array in ROWS:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 10)
-		left.add_child(line)
-		var tag := menu._label(line, row[0], 20, LevelMenu.MUTED)
-		tag.custom_minimum_size.x = 150
-		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_rows.add_child(line)
+		var caption := menu._label(line, row[0], 20, LevelMenu.BODY)
+		caption.custom_minimum_size.x = 138
+		caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		for slot: Slot in row[1]:
 			_cells[slot] = _cell(line, slot)
 	_lesson = LessonCard.new()
-	# Поверх экрана, справа от заголовка: в столбце она выдавила бы описание вещи за край.
+	# Поверх экрана, над героем: в столбце она выдавила бы описание вещи за край.
 	_lesson.top_level = true
 	_lesson.visible = false
 	add_child(_lesson)
-	left.add_child(menu._spacer(2))
-	_name = menu._label(left, "", 32, LevelMenu.TEXT)
-	_name.add_theme_font_override("font", menu._serif_font)
-	_text = menu._label(left, "", 19, Color(0.83, 0.85, 0.87))
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size.x = 540
-	# Список выбора — между ячейками и героем, виден, пока выбирают.
+	var about := VBoxContainer.new()
+	about.position = ABOUT.position
+	about.size = ABOUT.size
+	about.add_theme_constant_override("separation", 8)
+	add_child(about)
+	_picture = menu._big_picture(about, 170.0)
+	_name = menu._paragraph(about, 29, MenuKit.GOLD)
+	_text = menu._paragraph(about, 20, LevelMenu.BODY)
+	for words: Label in [_name, _text]:
+		words.custom_minimum_size.x = ABOUT.size.x
+	_facts = VBoxContainer.new()
+	_facts.add_theme_constant_override("separation", 0)
+	about.add_child(_facts)
+	# Список выбора — на месте рядов, пока выбирают.
 	_list_box = VBoxContainer.new()
-	_list_box.custom_minimum_size.x = 340
-	_list_box.add_theme_constant_override("separation", 6)
+	_list_box.position.y = 8
+	_list_box.custom_minimum_size.x = 540
+	_list_box.add_theme_constant_override("separation", 8)
 	_list_box.visible = false
 	add_child(_list_box)
-	_list_title = menu._label(_list_box, "", 22, LevelMenu.BRONZE)
-	_list_title.add_theme_font_override("font", menu._serif_font)
+	_list_title = menu._section(_list_box, "", 24)
 	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 2)
+	_list.add_theme_constant_override("separation", 0)
 	_list_box.add_child(_list)
-	_build_figure()
 
 
-func _cell(parent: Control, slot: Slot) -> Button:
-	var button := menu._icon_button(parent, null, CELL)
+func _cell(parent: Control, slot: Slot) -> ItemCell:
+	var button := ItemCell.new(CELL)
+	parent.add_child(button)
 	button.focus_entered.connect(_describe.bind(slot))
 	button.mouse_entered.connect(_describe.bind(slot))
 	button.pressed.connect(_choose.bind(slot))
-	if SLOT_TAGS.has(slot):
-		var tag := menu._label(button, SLOT_TAGS[slot], 17, LevelMenu.BRONZE)
-		tag.position = Vector2(8, 4)
-		_outline(tag)
-	var count := menu._label(button, "", 17, LevelMenu.TEXT)
-	_outline(count)
-	count.name = &"Count"
-	count.position = Vector2(CELL - 30, CELL - 26)
+	button.tag(SLOT_TAGS.get(slot, ""))
 	return button
-
-
-## Подпись поверх значка: тёмная обводка, чтобы читалась на любом рисунке.
-static func _outline(label: Label) -> void:
-	label.add_theme_constant_override("outline_size", 5)
-	label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
 
 
 ## Герой в том, что надето: витрина со своей сценой, светом и камерой (HeroFigure).
 func _build_figure() -> void:
-	var holder := HeroFigure.new()
-	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL | Control.SIZE_SHRINK_END
+	# Тёплый отсвет на полу: герой стоит, а не висит.
+	var ground := TextureRect.new()
+	var ramp := Gradient.new()
+	ramp.colors = PackedColorArray([Color(0.54, 0.23, 0.11, 0.42), Color(0.54, 0.23, 0.11, 0.0)])
+	var glow := GradientTexture2D.new()
+	glow.gradient = ramp
+	glow.fill = GradientTexture2D.FILL_RADIAL
+	glow.fill_from = Vector2(0.5, 0.5)
+	glow.fill_to = Vector2(1.0, 0.5)
+	ground.texture = glow
+	ground.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ground.position = Vector2(FIGURE.position.x + 70.0, FIGURE.end.y - 150.0)
+	ground.size = Vector2(FIGURE.size.x - 140.0, 150)
+	add_child(ground)
+	var holder := HeroFigure.new(FIGURE.size)
+	holder.position = FIGURE.position
+	holder.size = FIGURE.size
 	add_child(holder)
 	_viewport = holder.viewport
 	_holder = holder
@@ -141,14 +148,11 @@ func _build_figure() -> void:
 func refresh(player: Player) -> void:
 	_player = player
 	for slot: Slot in _cells:
-		var button: Button = _cells[slot]
+		var button: ItemCell = _cells[slot]
 		var id := _item_in(slot)
 		var empty := id == &"" or id == NONE
-		var locked := _locked(slot)
-		button.icon = ItemCatalog.icon(EMPTY_ICONS[slot] if empty else id)
-		button.modulate = Color(1, 1, 1, 0.55) if ((slot in ARMOR or slot in RINGS) and empty) or locked else Color.WHITE
-		var count := button.get_node("Count") as Label
-		count.text = str(GameState.item_count(id)) if not empty and _counts(slot) else ""
+		button.put(null if empty else ItemCatalog.icon(id), str(GameState.item_count(id)) if not empty and _counts(slot) else "")
+		button.faded = _locked(slot)
 	_teach()
 	_dress_figure()
 	if _choosing >= 0:
@@ -196,7 +200,9 @@ func close_list() -> void:
 	var slot := _choosing
 	_choosing = -1
 	_list_box.visible = false
+	_rows.visible = true
 	_teach()
+	menu._refresh_hint()
 	if slot >= 0:
 		(_cells[slot] as Button).grab_focus()
 
@@ -283,25 +289,56 @@ func _choices(slot: Slot) -> Array[StringName]:
 
 func _describe(slot: Slot) -> void:
 	var id := _item_in(slot)
-	if slot in ARMOR and id == &"":
-		_name.text = SLOT_NAMES[slot]
-		_text.text = "Пусто. Найденные доспехи надеваются здесь." if _choices(slot).size() > 1 else "Брони пока нет. Найденные доспехи будут надеваться здесь."
-		return
-	if slot in RINGS and id == &"":
-		_name.text = SLOT_NAMES[slot]
-		_text.text = "Пусто. Найденные кольца надеваются здесь." if _choices(slot).size() > 1 else "Колец пока нет. Найденные кольца будут надеваться здесь."
-		return
 	if id == &"":
-		_name.text = SLOT_NAMES[slot]
-		_text.text = "Пусто."
+		var text := "Пусто."
+		if slot in ARMOR:
+			text = "Пусто. Найденные доспехи надеваются здесь." if _choices(slot).size() > 1 else "Брони пока нет. Найденные доспехи будут надеваться здесь."
+		elif slot in RINGS:
+			text = "Пусто. Найденные кольца надеваются здесь." if _choices(slot).size() > 1 else "Колец пока нет. Найденные кольца будут надеваться здесь."
+		_tell(&"", SLOT_NAMES[slot], text)
 		return
-	_name.text = "%s — %s" % [SLOT_NAMES[slot], ItemCatalog.display_name(id) if id != ItemCatalog.ARROW else "Обычные стрелы"]
-	var text := ItemCatalog.description(id) if id != ItemCatalog.ARROW else "Бесконечные. Лежат в гнезде, когда в нём нет особых."
+	var note := ""
 	if _counts(slot):
-		text += "\n\nОсталось: %d" % GameState.item_count(id)
+		note += "\n\nОсталось: %d" % GameState.item_count(id)
 	if _locked(slot):
-		text += "\n\nГнёзда стрел выбираются у осколка; в бою — смена I / II (T, крестовина вправо)."
+		note += "\n\nГнёзда стрел выбираются у осколка; в бою — смена I / II (T, крестовина вправо)."
+	_tell_item(id, note)
+
+
+func _tell_item(id: StringName, note := "") -> void:
+	if id == ItemCatalog.ARROW:
+		_tell(id, "Обычные стрелы", "Бесконечные. Лежат в гнезде, когда в нём нет особых." + note)
+	else:
+		_tell(id, ItemCatalog.display_name(id), ItemCatalog.description(id) + note)
+
+
+## Справа: картинка, имя, описание; у оружия — урон, вес, скалирование и закалка.
+func _tell(id: StringName, title: String, text: String) -> void:
+	_picture.texture = ItemCatalog.icon(id) if id != &"" else null
+	_name.text = title
 	_text.text = text
+	for child in _facts.get_children():
+		_facts.remove_child(child)
+		child.queue_free()
+	if not GameState.WEAPONS.has(id) or _player == null:
+		return
+	var weapon := WeaponData.by_id(id)
+	var level := GameState.glass_level(id)
+	_facts.add_child(menu._spacer(6))
+	_fact("Урон", "%.0f" % _player.weapon_damage(weapon, level))
+	_fact("Вес", "%.1f" % weapon.weight)
+	for param: PlayerStats.Param in LevelMenu.SCALING_SHOWN:
+		var grade: String = weapon.scaling.get(PlayerStats.PARAM_IDS[param], "")
+		if grade != "":
+			_fact(LevelMenu.PARAMS[param][0], grade)
+	_fact("Закалка", "+%d" % level if level > 0 else "нет")
+
+
+func _fact(caption: String, value: String) -> void:
+	var line := HBoxContainer.new()
+	_facts.add_child(line)
+	menu._label(line, caption, 20, LevelMenu.MUTED.lightened(0.15)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu._label(line, value, 20, LevelMenu.TEXT)
 
 
 func _choose(slot: Slot) -> void:
@@ -312,7 +349,9 @@ func _choose(slot: Slot) -> void:
 		return
 	_choosing = slot
 	_list_box.visible = true
+	_rows.visible = false
 	_fill_list(slot)
+	menu._refresh_hint()
 
 
 func _fill_list(slot: Slot) -> void:
@@ -329,15 +368,20 @@ func _fill_list(slot: Slot) -> void:
 		var title := "Снять" if id == NONE else ("Обычные стрелы" if id == ItemCatalog.ARROW else ItemCatalog.display_name(id))
 		if id != NONE and (GameState.is_consumable(id) or GameState.is_arrow(id)):
 			title += "  ×%d" % GameState.item_count(id)
-		var button := menu._menu_button(_list, title, 22)
+		var button := menu._menu_button(_list, title, 24)
+		button.custom_minimum_size.y = 56
+		MenuKit.bare(button, 76.0)
 		if id != NONE:
-			button.icon = ItemCatalog.icon(id)
-			button.expand_icon = false
-			button.add_theme_constant_override("icon_max_width", 36)
+			var small := menu._big_picture(button, 50.0)
+			small.texture = ItemCatalog.icon(id)
+			small.position = Vector2(14, 3)
+			small.size = Vector2(50, 50)
+		button.focus_entered.connect(_tell_item.bind(id) if id != NONE else _tell.bind(&"", SLOT_NAMES[slot], "Оставить пустым."))
 		if id == now or (id == NONE and now == &""):
 			button.add_theme_color_override("font_color", LevelMenu.ACCENT)
 		button.pressed.connect(_put.bind(slot, id))
-		if first == null:
+		# Начинаем с того, что лежит сейчас.
+		if first == null or id == now:
 			first = button
 		if lesson != &"" and id == lesson:
 			wanted = button
@@ -399,7 +443,5 @@ func _dress_figure() -> void:
 		(_figure.shield_mount if on_arm else _figure.back_mount).add_child(shield)
 		shield.transform = Transform3D.IDENTITY
 		shield.visible = true
-	if on_arm:
-		_figure.play(&"Idle_Shield")
-	else:
-		_figure.play(&"Sword_Idle" if _player.weapon else &"Idle")
+	# Стойка со щитом закрывает героя целиком — здесь он держит щит опущенным.
+	_figure.play(&"Sword_Idle" if _player.weapon else &"Idle")

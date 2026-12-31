@@ -56,7 +56,7 @@ var _labels: Array[Rect2] = []
 func setup(menu: LevelMenu) -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 10)
-	_serif = menu._serif_font
+	_serif = MenuKit.font()
 	var frame := PanelContainer.new()
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var plate := StyleBoxFlat.new()
@@ -74,8 +74,8 @@ func setup(menu: LevelMenu) -> void:
 	frame.add_child(_canvas)
 	_canvas.draw.connect(_draw_map)
 	_canvas.gui_input.connect(_on_input)
-	_legend = menu._label(self, "", 17, LevelMenu.MUTED)
-	_font = get_theme_default_font()
+	_legend = menu._label(self, "", 19, LevelMenu.MUTED.lightened(0.1))
+	_font = MenuKit.font()
 
 
 ## Открыть карту: комната героя — посередине окна.

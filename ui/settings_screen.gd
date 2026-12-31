@@ -391,7 +391,7 @@ class Row extends Control:
 	func _ready() -> void:
 		custom_minimum_size = Vector2(0, HEIGHT)
 		mouse_filter = Control.MOUSE_FILTER_PASS
-		_strip = MenuKit.strip(self)
+		_strip = MenuKit.embers_strip(self)
 		_strip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_strip.offset_top = 5
 		_strip.offset_bottom = -5

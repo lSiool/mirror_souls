@@ -8,8 +8,10 @@ extends Control
 ## «Грани» — надеть и снять; «Оружие» — наборы I и II, закалка, мастерство, приёмы; «Предметы».
 ##
 ## То же меню — меню паузы (open_pause, §8.12): мир не останавливается, как в Dark Souls и Elden Ring.
-## Корень: Снаряжение · Предметы · Статус · Настройки · Выйти в главное меню. Что требует отдыха —
-## уровень, грани, закалка, стрелы в гнёздах лука — только у осколка.
+## Корень — PausePanel. Что требует отдыха — уровень, грани, закалка, стрелы в гнёздах лука — только у осколка.
+##
+## Вид (автор, 2026-12-31) — без рамы, как в Souls: мир размыт под дымкой (MenuKit.veil), заголовок на винной полосе
+## над кованой линией, выбранное — в углях (CellGlow); у списка осколка и характеристик полоса бледнее и без верха.
 
 signal closed
 ## Перенестись к главному осколку у часовни (хаб).
@@ -63,23 +65,22 @@ const SCALING_SHOWN: Array[PlayerStats.Param] = [PlayerStats.Param.STRENGTH, Pla
 const SCALING_SHORT := {PlayerStats.Param.STRENGTH: "Сил", PlayerStats.Param.DEXTERITY: "Лов",
 	PlayerStats.Param.INTELLIGENCE: "Инт", PlayerStats.Param.LUCK: "Удч"}
 
-const TEXT := Color(0.93, 0.94, 0.95)
-const MUTED := Color(0.6, 0.63, 0.67)
-const ACCENT := Color(0.72, 0.86, 1.0)
-const BRONZE := Color(0.79, 0.73, 0.61)
+const TEXT := Color(0.94, 0.89, 0.81)
+const BODY := Color(0.79, 0.76, 0.70)
+const MUTED := Color(0.56, 0.53, 0.49)
+## Изменилось, надето, стоит сейчас.
+const ACCENT := MenuKit.GOLD
 const WARN := Color(0.88, 0.47, 0.42)
 ## Ячейки крестовины расходников (§8.12) по порядку GameState.quick_slots.
 const QUICK_SLOT_NAMES: Array[String] = ["Верх · 1", "Лево · 2", "Право · 3", "Низ · 4"]
-const DIVIDER := preload("res://assets/ui/hud/divider.svg")
 const MARK := preload("res://assets/ui/hud/mark.svg")
 const MARK_EMPTY := preload("res://assets/ui/hud/mark_empty.svg")
-const BUTTON := preload("res://assets/ui/hud/button.svg")
-const SECTION := preload("res://assets/ui/hud/section.svg")
-const BUTTON_LIT := preload("res://assets/ui/hud/button_lit.svg")
-const BUTTON_OFF := preload("res://assets/ui/hud/button_off.svg")
+const ITEM_CELL := 132.0
+const ITEM_COLUMNS := 6
+## Ряды блюдец видны всегда, и пустые.
+const ITEM_ROWS := 4
+const FACET_CELL := 116.0
 
-## Шрифт с засечками из системы, пока в проекте нет своего (OFL-шрифт — позже).
-var _serif_font := _serif()
 var is_open := false
 ## Открыто у осколка (true) или как меню паузы (false).
 var at_shard := true
@@ -91,12 +92,14 @@ var reflection: ShardReflection
 var _player: Player
 var _animating := false
 var _page := Page.ROOT
-var _backdrop: TextureRect
-## На страницах экран почти закрыт: мир за ними не мешает читать числа.
+## Список у осколка: темно слева, справа видно отражение; на страницах мир размыт и почти закрыт.
+var _backdrop: ColorRect
 var _veil: ColorRect
+## Заголовок и подсказки клавиш — вместе с _margin.
+var _head: Control
 var _caption: Label
 var _title: Label
-var _hint: Label
+var _hints: HBoxContainer
 var _pages := {}
 var _root_buttons: Array[Button] = []
 var _hub: Button
@@ -132,12 +135,13 @@ var _confirm: Button
 var _respec: Button
 ## Набранные, но ещё не подтверждённые очки: характеристика → сколько.
 var _pending := {}
-var _dialog: PanelContainer
+var _dialog: Control
 var _dialog_label: Label
 var _yes: Button
 # Грани.
 var _slots_row: HBoxContainer
 var _facet_grid: GridContainer
+var _facet_picture: TextureRect
 var _facet_name: Label
 var _facet_text: Label
 var _facet_picked: Facet
@@ -161,10 +165,11 @@ var _moves_label: Label
 var _item_kind := ItemCatalog.Kind.WEAPON
 var _item_tabs: HBoxContainer
 var _item_grid: GridContainer
+var _item_picture: TextureRect
 var _item_name: Label
 var _item_text: Label
 ## Расходник — в какую ячейку крестовины его положить.
-var _slot_row: HBoxContainer
+var _slot_row: VBoxContainer
 var _slot_buttons: Array[Button] = []
 var _item_shown: StringName
 
@@ -173,49 +178,25 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	_backdrop = TextureRect.new()
-	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	var gradient := Gradient.new()
-	gradient.set_color(0, Color(0.02, 0.025, 0.035, 0.93))
-	gradient.set_color(1, Color(0.02, 0.025, 0.035, 0.0))
-	gradient.add_point(0.42, Color(0.02, 0.025, 0.035, 0.8))
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.width = 256
-	texture.height = 4
-	_backdrop.texture = texture
-	add_child(_backdrop)
-	_veil = ColorRect.new()
-	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_veil.color = Color(0.02, 0.025, 0.035, 0.78)
-	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_veil)
-	var margin := MarginContainer.new()
-	_margin = margin
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 96)
-	margin.add_theme_constant_override("margin_top", 56)
-	margin.add_theme_constant_override("margin_bottom", 40)
-	add_child(margin)
-	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override("separation", 14)
-	margin.add_child(column)
-	_caption = _label(column, "Осколок Главного Зеркала", 16, MUTED)
-	_title = _label(column, "", 50, TEXT)
-	_title.add_theme_font_override("font", _serif_font)
-	var divider := TextureRect.new()
-	divider.texture = DIVIDER
-	divider.stretch_mode = TextureRect.STRETCH_KEEP
-	column.add_child(divider)
+	_backdrop = MenuKit.veil(self, 0.95, true)
+	_veil = MenuKit.veil(self)
+	_margin = MarginContainer.new()
+	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: Array in [["left", MenuKit.LEFT], ["right", MenuKit.LEFT], ["top", MenuKit.TOP], ["bottom", 900.0 - MenuKit.FOOT + 14.0]]:
+		_margin.add_theme_constant_override("margin_" + side[0], int(side[1]))
+	add_child(_margin)
 	var pages := Control.new()
-	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(pages)
+	_margin.add_child(pages)
+	_head = Control.new()
+	_head.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_head)
+	var words := MenuKit.header(_head)
+	_title = words[0]
+	_caption = words[1]
+	_hints = MenuKit.foot(_head)
 	_build_root(_page_box(pages, Page.ROOT))
 	_build_level(_page_box(pages, Page.LEVEL))
 	_build_facets(_page_box(pages, Page.FACETS))
@@ -229,19 +210,15 @@ func _ready() -> void:
 	_page_box(pages, Page.MAP).add_child(world_map)
 	world_map.setup(self)
 	world_map.shard_chosen.connect(_on_map_shard)
-	var footer := HBoxContainer.new()
-	footer.alignment = BoxContainer.ALIGNMENT_END
-	footer.add_theme_constant_override("separation", 36)
-	column.add_child(footer)
-	_hint = _label(footer, "", 18, MUTED)
-	_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# «Подтвердить» — справа внизу, как в макете; видна только на «Поднять уровень».
-	_confirm = _frame_button(footer, "Подтвердить", 30)
+	# «Подтвердить» — справа внизу; видна только на «Поднять уровень».
+	_confirm = MenuKit.item(_head, "Подтвердить", 30)
+	_confirm.add_theme_color_override("font_color", MenuKit.GOLD)
+	_confirm.position = Vector2(1230, 772)
 	_confirm.custom_minimum_size.x = 280
 	_confirm.pressed.connect(confirm)
 	pause_panel = PausePanel.new()
 	add_child(pause_panel)
-	pause_panel.setup(self)
+	pause_panel.setup()
 	pause_panel.page_chosen.connect(show_page)
 	pause_panel.exit_to_title.connect(leave_to_title)
 	pause_panel.resume.connect(close)
@@ -269,29 +246,34 @@ func _page_box(parent: Control, page: Page) -> VBoxContainer:
 # ---------------------------------------------------------------- Корень
 
 func _build_root(page: VBoxContainer) -> void:
-	page.add_theme_constant_override("separation", 4)
+	page.add_theme_constant_override("separation", 0)
+	page.add_child(_spacer(26))
 	for entry in [[Page.LEVEL, "Поднять уровень"], [Page.FACETS, "Грани"], [Page.WEAPON, "Оружие"], [Page.EQUIP, "Снаряжение"], [Page.ITEMS, "Предметы"], [Page.MAP, "Карта"]]:
-		var button := _menu_button(page, entry[1], 34)
+		var button := _list_button(page, entry[1], 31)
 		button.pressed.connect(show_page.bind(entry[0]))
 		_root_buttons.append(button)
 	page.add_child(_spacer(14))
-	_hub = _menu_button(page, "Перенестись к главному осколку", 28)
+	_hub = _list_button(page, "Перенестись к главному осколку", 25)
 	_hub.pressed.connect(go_to_hub)
-	_back = _menu_button(page, "Вернуться к осколку", 28)
+	_back = _list_button(page, "Вернуться к осколку", 25)
 	_back.pressed.connect(go_back)
-	_leave = _menu_button(page, "Отойти", 28)
+	_leave = _list_button(page, "Отойти", 25)
 	_leave.pressed.connect(close)
-	for button: Button in _root_buttons + [_hub, _back, _leave]:
-		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		button.custom_minimum_size.x = 560
-	page.add_child(_spacer(30))
-	_flavor = _label(page, "Отзвуки впитываются в отражение: оно станет старше — и ты вместе с ним.", 19, MUTED)
-	_flavor.custom_minimum_size.x = 520
-	_flavor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var push := Control.new()
 	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(push)
-	_status = _label(page, "", 21, TEXT)
+	_flavor = _label(page, "Отзвуки впитываются в отражение: оно станет старше — и ты вместе с ним.", 19, MUTED)
+	page.add_child(_spacer(6))
+	_status = _label(page, "", 23, BODY)
+	page.add_child(_spacer(8))
+
+
+## Строка списка у осколка: полоса угля бледнее и без верхней границы (автор, 2026-12-31).
+func _list_button(parent: Control, text: String, size: int) -> Button:
+	var button := MenuKit.item(parent, text, size, CellGlow.Look.EMBERS, CellGlow.Shape.FAINT, 26.0)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	button.custom_minimum_size.x = 560
+	return button
 
 
 ## Меню паузы: «Выйти в главное меню» — игра сохранится и откроется экран «Продолжить / Новая игра».
@@ -326,60 +308,82 @@ func go_to_hub() -> void:
 # ---------------------------------------------------------------- Поднять уровень
 
 func _build_level(page: VBoxContainer) -> void:
-	_level_label = _label(page, "", 22, TEXT)
+	_level_label = _label(page, "", 22, BODY)
+	page.add_child(_spacer(4))
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 56)
+	row.add_theme_constant_override("separation", 58)
 	page.add_child(row)
 	var stats := VBoxContainer.new()
-	stats.custom_minimum_size.x = 500
-	stats.add_theme_constant_override("separation", 4)
+	stats.custom_minimum_size.x = 520
+	stats.add_theme_constant_override("separation", 0)
 	row.add_child(stats)
 	_section(stats, "Характеристики")
+	stats.add_child(_spacer(6))
 	for param: PlayerStats.Param in PlayerStats.PARAM_ORDER:
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 10)
-		stats.add_child(line)
-		var names := VBoxContainer.new()
-		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		names.add_theme_constant_override("separation", -4)
-		line.add_child(names)
-		_label(names, PARAMS[param][0], 25, TEXT)
-		_label(names, PARAMS[param][1], 14, MUTED)
-		var minus := _small_button(line, "−")
-		minus.pressed.connect(func() -> void: unchoose(param))
-		_minus[param] = minus
-		var value := _label(line, "", 27, TEXT)
-		value.custom_minimum_size.x = 52
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_values[param] = value
-		var plus := _small_button(line, "+")
-		plus.pressed.connect(func() -> void: choose(param))
-		_buttons[param] = plus
-	stats.add_child(_spacer(10))
+		_param_row(stats, param)
+	stats.add_child(_spacer(8))
 	_respec = _menu_button(stats, "", 20)
 	_respec.pressed.connect(use_clear_glass)
 	# Атака и защита — рядом, на одной высоте, как в Souls; под ними — запасы героя и тело.
-	var hero := VBoxContainer.new()
-	hero.custom_minimum_size.x = 380
-	row.add_child(hero)
-	_section(hero, "Атака")
-	_attack_rows = VBoxContainer.new()
-	hero.add_child(_attack_rows)
+	var hero := _column(row)
+	_attack_rows = _numbers(hero, "Атака")
 	hero.add_child(_spacer(8))
-	_section(hero, "Герой")
-	_hero_rows = VBoxContainer.new()
-	hero.add_child(_hero_rows)
-	var side := VBoxContainer.new()
-	side.custom_minimum_size.x = 380
-	row.add_child(side)
-	_section(side, "Защита и сопротивления")
-	_defense_rows = VBoxContainer.new()
-	side.add_child(_defense_rows)
+	_hero_rows = _numbers(hero, "Герой")
+	var side := _column(row)
+	_defense_rows = _numbers(side, "Защита и сопротивления")
 	side.add_child(_spacer(8))
-	_section(side, "Тело и возраст")
-	_body_rows = VBoxContainer.new()
-	side.add_child(_body_rows)
+	_body_rows = _numbers(side, "Тело и возраст")
+
+
+func _column(row: HBoxContainer) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size.x = 392
+	column.add_theme_constant_override("separation", 0)
+	row.add_child(column)
+	return column
+
+
+func _numbers(column: VBoxContainer, title: String) -> VBoxContainer:
+	_section(column, title)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 0)
+	column.add_child(rows)
+	return rows
+
+
+## Характеристика: имя и что она даёт, «−», число, «+». Угли — под всей строкой, а не под одной кнопкой.
+func _param_row(parent: Control, param: PlayerStats.Param) -> void:
+	var row := Control.new()
+	row.custom_minimum_size.y = 58
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", 6)
+	row.add_child(line)
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = 12
+	line.offset_right = -8
+	var names := VBoxContainer.new()
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	names.add_theme_constant_override("separation", -4)
+	line.add_child(names)
+	_label(names, PARAMS[param][0], 25, TEXT)
+	_label(names, PARAMS[param][1], 15, MUTED)
+	var minus := _small_button(line, "−", row)
+	minus.pressed.connect(func() -> void: unchoose(param))
+	_minus[param] = minus
+	var value := _label(line, "", 27, TEXT)
+	value.custom_minimum_size.x = 54
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_values[param] = value
+	var plus := _small_button(line, "+", row)
+	plus.pressed.connect(func() -> void: choose(param))
+	_buttons[param] = plus
 
 
 func pending_total() -> int:
@@ -433,7 +437,7 @@ func confirm() -> void:
 	if levels > 0:
 		lines.append("Повысить уровень?")
 		lines.append("Уровень %d → %d" % [_player.stats.level, _player.stats.level + levels])
-		lines.append("Отзвуки: %d → %d" % [GameState.echoes, GameState.echoes - pending_cost()])
+		lines.append("Отзвуки: %s → %s" % [Hud._grouped(GameState.echoes), Hud._grouped(GameState.echoes - pending_cost())])
 	else:
 		lines.append("Распределить свободные очки?")
 	_dialog_label.text = "\n".join(lines)
@@ -636,19 +640,27 @@ func _body_values(next_age: float) -> Array:
 	]
 
 
-## Строки «название · было → станет»: изменившееся — голубым.
+## Строки «название · было → станет»: изменившееся — золотом.
 func _fill_rows(box: VBoxContainer, rows: Array) -> void:
 	while box.get_child_count() < rows.size():
+		# Высота строки — своя: стрелка «→» берётся из другого шрифта и раздвигала бы строки.
+		var slot := Control.new()
+		slot.custom_minimum_size.y = 27
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(slot)
 		var line := HBoxContainer.new()
-		var caption := _label(line, "", 18, Color(0.76, 0.79, 0.82))
+		slot.add_child(line)
+		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		line.grow_vertical = Control.GROW_DIRECTION_BOTH
+		var caption := _label(line, "", 19, BODY)
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_label(line, "", 19, MUTED)
-		box.add_child(line)
+		_label(line, "", 20, MUTED)
 	for i in box.get_child_count():
-		var line := box.get_child(i) as HBoxContainer
-		line.visible = i < rows.size()
-		if not line.visible:
+		var slot := box.get_child(i) as Control
+		slot.visible = i < rows.size()
+		if not slot.visible:
 			continue
+		var line := slot.get_child(0) as HBoxContainer
 		var row: Array = rows[i]
 		(line.get_child(0) as Label).text = row[0]
 		var value := line.get_child(1) as Label
@@ -657,38 +669,34 @@ func _fill_rows(box: VBoxContainer, rows: Array) -> void:
 		value.add_theme_color_override("font_color", ACCENT if changed else TEXT)
 
 
-## Окно «Повысить уровень?» поверх меню.
+## Окно «Повысить уровень?» — тёмная полоса поперёк экрана между двумя коваными линиями, как вопросы в Souls.
 func _build_dialog() -> void:
-	_dialog = PanelContainer.new()
-	_dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
-	_dialog.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_dialog.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.03, 0.035, 0.045, 0.97)
-	style.border_color = Color(0.66, 0.62, 0.55, 0.9)
-	style.set_border_width_all(1)
-	style.set_content_margin_all(28)
-	_dialog.add_theme_stylebox_override("panel", style)
+	_dialog = Control.new()
+	_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dialog.visible = false
 	add_child(_dialog)
-	var column := VBoxContainer.new()
-	column.custom_minimum_size = Vector2(400, 0)
-	column.add_theme_constant_override("separation", 16)
-	_dialog.add_child(column)
-	_dialog_label = _label(column, "", 22, TEXT)
+	var shade := ColorRect.new()
+	shade.color = Color(0.0, 0.0, 0.0, 0.72)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dialog.add_child(shade)
+	MenuKit.plank(_dialog, Rect2(300, 300, 1000, 290))
+	_dialog_label = _label(_dialog, "", 25, TEXT)
+	_dialog_label.position = Vector2(300, 338)
+	_dialog_label.size = Vector2(1000, 130)
 	_dialog_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dialog_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var buttons := HBoxContainer.new()
+	buttons.position = Vector2(300, 490)
+	buttons.size = Vector2(1000, 50)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
-	column.add_child(buttons)
-	_yes = _menu_button(buttons, "Да", 24)
-	_yes.custom_minimum_size = Vector2(120, 44)
-	_yes.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dialog.add_child(buttons)
+	_yes = _menu_button(buttons, "Да", 27)
 	_yes.pressed.connect(func() -> void: answer(true))
-	var no := _menu_button(buttons, "Нет", 24)
-	no.custom_minimum_size = Vector2(120, 44)
-	no.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var no := _menu_button(buttons, "Нет", 27)
 	no.pressed.connect(func() -> void: answer(false))
+	for button: Button in [_yes, no]:
+		button.custom_minimum_size.x = 170
 
 
 # ---------------------------------------------------------------- Грани
@@ -701,22 +709,67 @@ func _build_facets(page: VBoxContainer) -> void:
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", 64)
 	page.add_child(row)
-	_facet_grid = GridContainer.new()
-	_facet_grid.columns = 5
-	_facet_grid.custom_minimum_size.x = 620
-	_facet_grid.add_theme_constant_override("h_separation", 12)
-	_facet_grid.add_theme_constant_override("v_separation", 12)
-	row.add_child(_facet_grid)
-	var text := VBoxContainer.new()
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_theme_constant_override("separation", 12)
-	row.add_child(text)
-	_facet_name = _label(text, "", 38, TEXT)
-	_facet_text = _label(text, "", 21, Color(0.83, 0.85, 0.87))
-	_facet_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_facet_text.custom_minimum_size.x = 480
-	var note := _label(text, "Пустые ячейки — грани, которых ещё нет. Новые слоты — за стеклом и в тайниках.", 16, MUTED)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_facet_grid = _cell_grid(row, 5, 640)
+	var text := _about_column(row)
+	_facet_picture = _big_picture(text)
+	_facet_name = _label(text, "", 32, MenuKit.GOLD)
+	_facet_text = _paragraph(text, 21, BODY)
+	_paragraph(text, 18, MUTED).text = "Пустые места — грани, которых ещё нет. Новые слоты — за стеклом и в тайниках."
+
+
+## Сетка ячеек; места вокруг — под свечение выбранной.
+func _cell_grid(row: HBoxContainer, columns: int, width: float) -> GridContainer:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.x = width + 60.0
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.follow_focus = true
+	# Запас слева — под свечение: сама сетка стоит вровень с заголовком.
+	var shift := MarginContainer.new()
+	shift.add_theme_constant_override("margin_left", -30)
+	row.add_child(shift)
+	shift.add_child(scroll)
+	var room := MarginContainer.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right", "top", "bottom"]:
+		room.add_theme_constant_override("margin_" + side, 30)
+	scroll.add_child(room)
+	var grid := GridContainer.new()
+	grid.columns = columns
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	room.add_child(grid)
+	return grid
+
+
+## Справа от ячеек: крупная картинка, имя, описание.
+func _about_column(row: HBoxContainer) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 10)
+	row.add_child(column)
+	column.add_child(_spacer(16))
+	return column
+
+
+func _big_picture(parent: Control, side := 190.0) -> TextureRect:
+	var made := TextureRect.new()
+	made.custom_minimum_size = Vector2(side, side)
+	made.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	made.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	made.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	made.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(made)
+	return made
+
+
+func _paragraph(parent: Control, size: int, color: Color) -> Label:
+	var made := _label(parent, "", size, color)
+	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	made.custom_minimum_size.x = 420
+	return made
 
 
 ## Слотов всего: стартовые и найденные.
@@ -754,16 +807,17 @@ func _refresh_facets() -> void:
 		if GameState.item_count(facet.id) <= 0:
 			continue
 		var worn := facet in stats.facets
-		var button := _icon_button(_facet_grid, ItemCatalog.icon(facet.id), 108)
+		var button := ItemCell.new(FACET_CELL)
+		_facet_grid.add_child(button)
+		button.put(ItemCatalog.icon(facet.id))
 		button.name = String(facet.id)
-		button.tooltip_text = facet.display_name
-		button.modulate = Color(1, 1, 1) if worn else Color(0.62, 0.62, 0.62)
+		button.faded = not worn
 		button.disabled = not worn and stats.facet_slots_used() + facet.cost > facet_slots()
 		if worn:
 			var mark := TextureRect.new()
 			mark.texture = MARK
-			mark.position = Vector2(84, 6)
-			mark.size = Vector2(16, 22)
+			mark.position = Vector2(FACET_CELL - 26, 4)
+			mark.size = Vector2(18, 25)
 			mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			button.add_child(mark)
@@ -771,15 +825,23 @@ func _refresh_facets() -> void:
 		button.focus_entered.connect(_describe.bind(facet))
 		button.mouse_entered.connect(_describe.bind(facet))
 		shown += 1
-	for i in maxi(15 - shown, 0):
-		var empty := _icon_button(_facet_grid, null, 108)
-		empty.disabled = true
-		empty.modulate = Color(1, 1, 1, 0.25)
+	_empty_cells(_facet_grid, 15 - shown, FACET_CELL)
 	_describe(_facet_picked if _facet_picked else (Facet.by_id(_facet_grid.get_child(0).name) if shown > 0 else null))
+
+
+## Пустые блюдца: сколько ещё есть места.
+func _empty_cells(grid: GridContainer, count: int, side: float) -> void:
+	for i in count:
+		var empty := ItemCell.new(side)
+		grid.add_child(empty)
+		empty.put(null)
+		empty.disabled = true
+		empty.focus_mode = Control.FOCUS_NONE
 
 
 ## Описание грани; у возрастной — её сила сейчас.
 func _describe(facet: Facet) -> void:
+	_facet_picture.texture = ItemCatalog.icon(facet.id) if facet else null
 	if facet == null:
 		_facet_name.text = ""
 		_facet_text.text = "Граней пока нет."
@@ -815,16 +877,16 @@ func _build_weapon(page: VBoxContainer) -> void:
 	_set_rows = VBoxContainer.new()
 	sets.add_child(_set_rows)
 	sets.add_child(_spacer(6))
-	_weapon_switch = _menu_button(sets, "", 19)
+	_weapon_switch = _menu_button(sets, "", 20)
 	_weapon_switch.pressed.connect(switch_weapon)
-	_second_switch = _menu_button(sets, "", 19)
+	_second_switch = _menu_button(sets, "", 20)
 	_second_switch.pressed.connect(switch_second)
-	_bow_switch = _menu_button(sets, "", 19)
+	_bow_switch = _menu_button(sets, "", 20)
 	_bow_switch.pressed.connect(switch_bow)
 	_shard_note = _label(sets, "Закалка и стрелы в гнёздах лука — у осколка.", 16, MUTED)
 	_shard_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for slot in GameState.ARROW_SLOTS:
-		var arrows := _menu_button(sets, "", 19)
+		var arrows := _menu_button(sets, "", 20)
 		arrows.pressed.connect(switch_arrows.bind(slot))
 		_arrow_switches.append(arrows)
 	var card := VBoxContainer.new()
@@ -835,10 +897,13 @@ func _build_weapon(page: VBoxContainer) -> void:
 	head.add_theme_constant_override("separation", 22)
 	card.add_child(head)
 	_card_icon = TextureRect.new()
-	_card_icon.custom_minimum_size = Vector2(120, 120)
+	_card_icon.custom_minimum_size = Vector2(150, 150)
 	_card_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_card_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_card_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	head.add_child(_card_icon)
 	var names := VBoxContainer.new()
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_child(names)
 	_card_name = _label(names, "", 42, TEXT)
 	_card_info = _label(names, "", 19, MUTED)
@@ -850,7 +915,7 @@ func _build_weapon(page: VBoxContainer) -> void:
 	_glass_row = HBoxContainer.new()
 	_glass_row.add_theme_constant_override("separation", 8)
 	card.add_child(_glass_row)
-	_temper = _frame_button(card, "", 24)
+	_temper = _menu_button(card, "", 25)
 	_temper.pressed.connect(temper)
 	_temper_cost = _label(card, "", 17, MUTED)
 	var mastery := VBoxContainer.new()
@@ -862,7 +927,7 @@ func _build_weapon(page: VBoxContainer) -> void:
 	mastery.add_child(_mastery_rows)
 	mastery.add_child(_spacer(6))
 	_section(mastery, "Приёмы")
-	_moves_label = _label(mastery, "", 18, Color(0.76, 0.79, 0.82))
+	_moves_label = _label(mastery, "", 19, BODY)
 	_moves_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
@@ -1017,7 +1082,7 @@ func _refresh_weapon() -> void:
 		mark.custom_minimum_size = Vector2(14, 19)
 		mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		line.add_child(mark)
-		var step_label := _label(line, "%d · %s" % [i + 1, weapon.step_names[i]], 19, TEXT if i < step else (Color(0.79, 0.81, 0.84) if i == step else MUTED))
+		var step_label := _label(line, "%d · %s" % [i + 1, weapon.step_names[i]], 19, TEXT if i < step else (BODY if i == step else MUTED))
 		step_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if i == step and progress != Vector2.ZERO:
 			_label(line, "%.0f / %.0f" % [progress.x, progress.y], 16, MUTED)
@@ -1049,50 +1114,68 @@ func _set_line(tag: String, text: String, held: bool) -> void:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 12)
 	_set_rows.add_child(line)
-	var mark := _label(line, tag, 20, BRONZE)
+	var mark := _label(line, tag, 20, MenuKit.GOLD.darkened(0.2))
 	mark.custom_minimum_size.x = 76
-	_label(line, text, 24 if held else 21, TEXT if held else Color(0.79, 0.81, 0.84))
+	_label(line, text, 24 if held else 21, TEXT if held else BODY)
 
 
 # ---------------------------------------------------------------- Предметы
 
 func _build_items(page: VBoxContainer) -> void:
 	_item_tabs = HBoxContainer.new()
-	_item_tabs.add_theme_constant_override("separation", 6)
+	_item_tabs.add_theme_constant_override("separation", 0)
+	page.add_theme_constant_override("separation", 0)
 	page.add_child(_item_tabs)
 	for kind: ItemCatalog.Kind in ItemCatalog.KIND_NAMES:
-		var tab := _menu_button(_item_tabs, ItemCatalog.KIND_NAMES[kind], 22)
-		tab.toggle_mode = true
-		tab.pressed.connect(func() -> void:
-			_item_kind = kind
-			_refresh())
+		_item_tab(kind)
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 64)
+	row.add_theme_constant_override("separation", 50)
 	page.add_child(row)
-	_item_grid = GridContainer.new()
-	_item_grid.columns = 5
-	_item_grid.custom_minimum_size.x = 620
-	_item_grid.add_theme_constant_override("h_separation", 12)
-	_item_grid.add_theme_constant_override("v_separation", 12)
-	row.add_child(_item_grid)
-	var text := VBoxContainer.new()
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_theme_constant_override("separation", 12)
-	row.add_child(text)
-	_item_name = _label(text, "", 38, TEXT)
-	_item_text = _label(text, "", 21, Color(0.83, 0.85, 0.87))
-	_item_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_item_text.custom_minimum_size.x = 480
-	_slot_row = HBoxContainer.new()
-	_slot_row.add_theme_constant_override("separation", 4)
+	_item_grid = _cell_grid(row, ITEM_COLUMNS, ITEM_CELL * ITEM_COLUMNS + 50.0)
+	var text := _about_column(row)
+	_item_picture = _big_picture(text)
+	_item_name = _label(text, "", 32, MenuKit.GOLD)
+	_item_text = _paragraph(text, 21, BODY)
+	_slot_row = VBoxContainer.new()
+	_slot_row.add_theme_constant_override("separation", 0)
 	text.add_child(_slot_row)
-	_label(_slot_row, "В крестовину:", 21, MUTED)
+	_section(_slot_row, "В крестовину", 20)
+	var places := GridContainer.new()
+	places.columns = 2
+	_slot_row.add_child(places)
 	for slot in GameState.QUICK_SLOTS:
-		var button := _menu_button(_slot_row, QUICK_SLOT_NAMES[slot], 20)
-		button.toggle_mode = true
+		var button := _menu_button(places, QUICK_SLOT_NAMES[slot], 21)
+		button.custom_minimum_size.x = 180
 		button.pressed.connect(_put_in_slot.bind(slot))
 		_slot_buttons.append(button)
+
+
+## Раздел «Предметов»: слово, у открытого — золотое, с линией под ним.
+func _item_tab(kind: ItemCatalog.Kind) -> void:
+	var tab := Button.new()
+	tab.text = ItemCatalog.KIND_NAMES[kind]
+	tab.custom_minimum_size.y = 44
+	tab.add_theme_font_override("font", MenuKit.font())
+	tab.add_theme_font_size_override("font_size", 21)
+	for state in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		tab.add_theme_color_override(state, MenuKit.LIT)
+	MenuKit.bare(tab, 0.0 if kind == 0 else 16.0, 16.0)
+	_item_tabs.add_child(tab)
+	var line := MenuKit.image(tab, "tabline", Vector2.ZERO, Vector2.ZERO)
+	line.name = "Line"
+	line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	line.offset_top = -14
+	line.offset_bottom = 6
+	line.offset_left = -16 if kind == 0 else 0
+	tab.pressed.connect(show_kind.bind(kind))
+
+
+## Открыть раздел «Предметов».
+func show_kind(kind: ItemCatalog.Kind) -> void:
+	_item_kind = kind
+	_refresh()
+	_focus_first()
 
 
 ## Что в разделе: оружие — носимое, щит и луки; расходники — зелье; остальное — по каталогу.
@@ -1116,21 +1199,25 @@ func _items_of(kind: ItemCatalog.Kind) -> Array[StringName]:
 
 func _refresh_items() -> void:
 	for i in _item_tabs.get_child_count():
-		(_item_tabs.get_child(i) as Button).button_pressed = i == _item_kind
+		var tab := _item_tabs.get_child(i) as Button
+		tab.add_theme_color_override("font_color", MenuKit.GOLD if i == _item_kind else MUTED)
+		(tab.get_node("Line") as Control).visible = i == _item_kind
 	for child in _item_grid.get_children():
 		_item_grid.remove_child(child)
 		child.queue_free()
 	var list := _items_of(_item_kind)
 	for id in list:
-		var button := _icon_button(_item_grid, ItemCatalog.icon(id), 108)
-		button.tooltip_text = ItemCatalog.display_name(id)
+		var button := ItemCell.new(ITEM_CELL)
+		_item_grid.add_child(button)
 		var count := _player.max_flasks() if id == ItemCatalog.FLASK else GameState.item_count(id)
-		if count > 1:
-			var badge := _label(button, str(count), 22, TEXT)
-			badge.position = Vector2(74, 74)
+		button.put(ItemCatalog.icon(id), str(count) if count > 1 else "")
+		button.faded = GameState.is_consumable(id) and count == 0
 		button.focus_entered.connect(_describe_item.bind(id))
 		button.mouse_entered.connect(_describe_item.bind(id))
+	var rows := maxi(ITEM_ROWS, ceili(list.size() / float(ITEM_COLUMNS)))
+	_empty_cells(_item_grid, rows * ITEM_COLUMNS - list.size(), ITEM_CELL)
 	if list.is_empty():
+		_item_picture.texture = null
 		_item_name.text = ""
 		_slot_row.visible = false
 		_item_text.text = "Пока пусто. Записки, письма и надписи из мира будут здесь — их можно перечитать." \
@@ -1141,10 +1228,13 @@ func _refresh_items() -> void:
 
 func _describe_item(id: StringName) -> void:
 	_item_shown = id
+	_item_picture.texture = ItemCatalog.icon(id)
 	_slot_row.visible = GameState.is_consumable(id)
 	if _slot_row.visible:
 		for slot in GameState.QUICK_SLOTS:
-			_slot_buttons[slot].set_pressed_no_signal(GameState.quick_item(slot) == id)
+			var here := GameState.quick_item(slot) == id
+			_slot_buttons[slot].text = QUICK_SLOT_NAMES[slot] + ("  ✦" if here else "")
+			_slot_buttons[slot].add_theme_color_override("font_color", ACCENT if here else MenuKit.INK)
 	if id == ItemCatalog.FLASK:
 		_item_name.text = "Лечебное зелье"
 		_item_text.text = "Глоток лечит часть здоровья. Пополняется при отдыхе у осколка. Ударили, пока пьёшь, — пролил.\n\nГлотков: %d" % _player.max_flasks()
@@ -1193,6 +1283,7 @@ func open_pause(player: Player) -> void:
 	is_open = true
 	visible = true
 	player.in_menu = true
+	pause_panel.last = 0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_page = Page.ROOT
 	(get_parent() as Hud).prompt_label.visible = false
@@ -1233,6 +1324,20 @@ func close() -> void:
 	(get_parent() as Hud).prompt_label.visible = true
 	(get_parent() as Hud).show_gameplay(true)
 	closed.emit()
+
+
+## Tab / RB — следующий раздел «Предметов», LB — прошлый; иначе Tab двигал бы выбор по ячейкам.
+func _input(event: InputEvent) -> void:
+	if not is_open or _page != Page.ITEMS or not event.is_pressed() or event.is_echo():
+		return
+	var step := 0
+	if event is InputEventKey and event.physical_keycode == KEY_TAB:
+		step = -1 if event.shift_pressed else 1
+	elif event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER]:
+		step = 1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1
+	if step != 0:
+		get_viewport().set_input_as_handled()
+		show_kind(posmod(_item_kind + step, ItemCatalog.KIND_NAMES.size()) as ItemCatalog.Kind)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1307,8 +1412,8 @@ func _refresh() -> void:
 	if _page != Page.SETTINGS:
 		settings.visible = false
 	_margin.visible = own_page
-	_backdrop.visible = own_page
-	_backdrop.anchor_right = 0.62
+	_head.visible = own_page
+	_backdrop.visible = own_page and _page == Page.ROOT
 	_veil.visible = own_page and _page != Page.ROOT
 	_confirm.visible = _page == Page.LEVEL and at_shard
 	var room := get_tree().get_first_node_in_group(&"room") as Room
@@ -1331,7 +1436,7 @@ func _refresh() -> void:
 		button.visible = at_shard
 		button.disabled = _animating
 	var stats := _player.stats
-	_status.text = "Отзвуки %s    Уровень %d    Возраст %s" % [Hud._grouped(GameState.echoes), stats.level, _age_text(stats.current_age)]
+	_status.text = "Отзвуки %s  ·  Уровень %d  ·  Возраст %s" % [Hud._grouped(GameState.echoes), stats.level, _age_text(stats.current_age)]
 	_refresh_level()
 	match _page:
 		Page.FACETS: _refresh_facets()
@@ -1341,7 +1446,16 @@ func _refresh() -> void:
 
 
 func _refresh_hint() -> void:
-	_hint.text = KeyBindings.menu_line("выбрать", "назад" if _page != Page.ROOT else ("отойти" if at_shard else "вернуться"))
+	var list := [[&"accept", "выбрать"]]
+	match _page:
+		Page.ROOT: list = [[&"accept", "выбрать"], [&"back", "отойти"]]
+		Page.ITEMS: list.append([&"next", "раздел"])
+		Page.LEVEL: list = [[&"accept", "прибавить"]] if at_shard else []
+		Page.EQUIP: list = [[&"accept", "надеть" if equipment.list_open() else "сменить"]]
+		Page.MAP: list = []
+	if _page != Page.ROOT:
+		list.append([&"back", "назад"])
+	MenuKit.hints(_hints, list)
 
 
 func _place_name(room: Room) -> String:
@@ -1364,6 +1478,10 @@ func _focus_first() -> void:
 		Page.SETTINGS:
 			settings.open()
 		Page.LEVEL:
+			# «Статус» в паузе только показывает: выбирать нечего.
+			if not at_shard:
+				get_viewport().gui_release_focus()
+				return
 			if not _confirm.disabled:
 				_confirm.grab_focus()
 				return
@@ -1384,7 +1502,7 @@ func _focus_first() -> void:
 			elif _weapon_switch.visible:
 				_weapon_switch.grab_focus()
 		Page.ITEMS:
-			if _item_grid.get_child_count() > 0:
+			if not _items_of(_item_kind).is_empty():
 				(_item_grid.get_child(0) as Control).grab_focus()
 			else:
 				(_item_tabs.get_child(_item_kind) as Control).grab_focus()
@@ -1410,145 +1528,41 @@ func _age_text(age: float) -> String:
 
 
 func _label(parent: Control, text: String, size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(label)
-	return label
+	return MenuKit.label(parent, text, size, color)
 
 
-## Пункт меню: текст без рамки, выбранный — голубая полоса слева, как в месте благодати.
 func _menu_button(parent: Control, text: String, size: int) -> Button:
+	return MenuKit.item(parent, text, size)
+
+
+func _section(parent: Control, text: String, size := 22) -> Label:
+	return MenuKit.section(parent, text, size)
+
+
+## «−» и «+» у характеристики; угли — под всей строкой row.
+func _small_button(parent: Control, text: String, row: Control) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.custom_minimum_size.y = size + 18
-	button.add_theme_font_size_override("font_size", size)
-	button.add_theme_color_override("font_color", Color(0.79, 0.81, 0.84))
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_focus_color", Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	button.add_theme_color_override("font_disabled_color", Color(0.45, 0.47, 0.5))
-	var plain := StyleBoxEmpty.new()
-	plain.content_margin_left = 18
-	plain.content_margin_right = 18
-	var lit := StyleBoxFlat.new()
-	lit.bg_color = Color(0.72, 0.86, 1.0, 0.12)
-	lit.border_color = ACCENT
-	lit.border_width_left = 3
-	lit.content_margin_left = 18
-	lit.content_margin_right = 18
-	for state in ["normal", "disabled"]:
-		button.add_theme_stylebox_override(state, plain)
-	for state in ["hover", "focus", "pressed", "hover_pressed"]:
-		button.add_theme_stylebox_override(state, lit)
-	parent.add_child(button)
-	return button
-
-
-## Кнопка в рамке, как «Подтвердить» в макете: тёмная плашка с вертикальным градиентом в тонкой
-## серой рамке, светлый текст с засечками по центру; выбранная — рамка светлее; недоступная — бледная.
-func _frame_button(parent: Control, text: String, size: int) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	button.custom_minimum_size.y = 60
-	button.add_theme_font_override("font", _serif_font)
-	button.add_theme_font_size_override("font_size", size)
-	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		button.add_theme_color_override(state, Color(0.95, 0.95, 0.94))
-	button.add_theme_color_override("font_disabled_color", Color(0.95, 0.95, 0.94, 0.35))
-	button.add_theme_stylebox_override("normal", _plate(BUTTON))
-	for state in ["hover", "focus", "pressed"]:
-		button.add_theme_stylebox_override(state, _plate(BUTTON_LIT))
-	button.add_theme_stylebox_override("disabled", _plate(BUTTON_OFF))
-	parent.add_child(button)
-	return button
-
-
-func _plate(texture: Texture2D) -> StyleBoxTexture:
-	var plate := StyleBoxTexture.new()
-	plate.texture = texture
-	plate.set_texture_margin_all(3)
-	plate.content_margin_left = 40
-	plate.content_margin_right = 40
-	plate.content_margin_top = 6
-	plate.content_margin_bottom = 8
-	return plate
-
-
-## Заголовок раздела в рамке — как «Характеристики» и «Статус игрока» в Dark Souls: плашка
-## тёмного металла с ромбом слева, текст с засечками.
-func _section(parent: Control, text: String) -> PanelContainer:
-	var plate := StyleBoxTexture.new()
-	plate.texture = SECTION
-	plate.texture_margin_left = 24
-	plate.texture_margin_right = 4
-	plate.texture_margin_top = 4
-	plate.texture_margin_bottom = 4
-	plate.content_margin_left = 28
-	plate.content_margin_right = 12
-	plate.content_margin_top = 3
-	plate.content_margin_bottom = 4
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", plate)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(panel)
-	var label := _label(panel, text, 21, Color(0.9, 0.88, 0.84))
-	label.add_theme_font_override("font", _serif_font)
-	return panel
-
-
-func _small_button(parent: Control, text: String) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(44, 44)
+	button.custom_minimum_size = Vector2(36, 36)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.add_theme_font_override("font", MenuKit.font())
 	button.add_theme_font_size_override("font_size", 24)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.055, 0.07, 0.9)
-	style.border_color = Color(0.66, 0.62, 0.55, 0.75)
-	style.set_border_width_all(1)
-	button.add_theme_stylebox_override("normal", style)
-	var lit := style.duplicate() as StyleBoxFlat
-	lit.border_color = Color(0.86, 0.93, 1.0)
-	for state in ["hover", "focus", "pressed"]:
-		button.add_theme_stylebox_override(state, lit)
-	var off := style.duplicate() as StyleBoxFlat
-	off.border_color = Color(0.66, 0.62, 0.55, 0.25)
-	button.add_theme_stylebox_override("disabled", off)
+	button.add_theme_color_override("font_color", BODY)
+	button.add_theme_color_override("font_disabled_color", Color(MUTED, 0.5))
+	for state in ["font_hover_color", "font_focus_color", "font_pressed_color"]:
+		button.add_theme_color_override(state, MenuKit.LIT)
+	var looks := {"normal": Color(0.36, 0.29, 0.22), "disabled": Color(0.36, 0.29, 0.22, 0.4), "focus": MenuKit.GOLD,
+		"hover": MenuKit.GOLD, "pressed": MenuKit.LIT}
+	for state: String in looks:
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color(0.03, 0.03, 0.035, 0.7)
+		plate.border_color = looks[state]
+		plate.set_border_width_all(1)
+		plate.content_margin_bottom = 4
+		button.add_theme_stylebox_override(state, plate)
 	parent.add_child(button)
+	CellGlow.give(button, CellGlow.Look.EMBERS, CellGlow.Shape.FAINT, row)
 	return button
-
-
-func _icon_button(parent: Control, icon: Texture2D, size: int) -> Button:
-	var button := Button.new()
-	button.icon = icon
-	button.expand_icon = true
-	button.custom_minimum_size = Vector2(size, size)
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var plain := StyleBoxFlat.new()
-	plain.bg_color = Color(0.05, 0.05, 0.06, 0.6)
-	plain.border_color = Color(0.4, 0.39, 0.37, 0.6)
-	plain.set_border_width_all(1)
-	plain.set_content_margin_all(6)
-	var lit := plain.duplicate() as StyleBoxFlat
-	lit.border_color = Color.WHITE
-	lit.set_border_width_all(2)
-	button.add_theme_stylebox_override("normal", plain)
-	button.add_theme_stylebox_override("disabled", plain)
-	for state in ["hover", "focus", "pressed"]:
-		button.add_theme_stylebox_override(state, lit)
-	parent.add_child(button)
-	return button
-
-
-static func _serif() -> SystemFont:
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Cormorant Garamond", "EB Garamond", "Georgia", "Times New Roman", "serif"])
-	font.font_weight = 600
-	return font
 
 
 func _spacer(height: int) -> Control:

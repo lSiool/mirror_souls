@@ -14,6 +14,10 @@ const DEATH_LABEL_DELAY := 0.95
 ## Тон под надписью звучит без места в мире — убавлен до уровня звуков комнаты.
 const DEATH_STING_DB := -9.0
 const CARD_TIME := 1.9
+## Полоса босса: ширина проёма рамы и где она над нижним краем.
+const BOSS_WIDTH := 860.0
+const BOSS_BOTTOM := 118.0
+const DEATH_COLOR := Color(0.62, 0.075, 0.06)
 ## Высота чёрных полос катсцены.
 const CINEMA_BAR := 90.0
 ## Как часто HUD смотрит на свет комнаты и оружие в руках.
@@ -83,7 +87,7 @@ var _flip_arrows: Array[Label] = []
 var _next_tween: Tween
 var _gameplay_shown := true
 var _echoes_shown := 0
-var boss_bar: ProgressBar
+var boss_bar: TextureProgressBar
 var _boss_box: Control
 ## Кинополосы катсцены (вступление босса).
 var _cards_running := false
@@ -170,6 +174,7 @@ func _ready() -> void:
 	_say_label = _make_line(Control.PRESET_CENTER_BOTTOM, 170, Control.GROW_DIRECTION_BEGIN)
 	_notice_label = _make_line(Control.PRESET_CENTER_TOP, 110, Control.GROW_DIRECTION_END)
 	death_label.visible = false
+	_dress_death()
 	prompt_label.text = ""
 	fade.color.a = 1.0
 	_on_echoes_changed(GameState.echoes)
@@ -222,6 +227,44 @@ func fade_to(alpha: float, duration: float) -> Signal:
 	var tween := create_tween()
 	tween.tween_property(fade, "color:a", alpha, duration)
 	return tween.finished
+
+
+## «ТЫ ПОГИБ»: тёмная полоса через весь экран, буквы проступают и чуть растут.
+func show_death() -> void:
+	death_label.visible = true
+	death_label.modulate.a = 0.0
+	death_label.scale = Vector2.ONE * 0.96
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(death_label, "modulate:a", 1.0, 0.7)
+	tween.tween_property(death_label, "scale", Vector2.ONE, 2.4).set_trans(Tween.TRANS_SINE)
+
+
+func _dress_death() -> void:
+	death_label.label_settings = null
+	death_label.add_theme_font_override("font", MenuKit.font(1.0))
+	death_label.add_theme_font_size_override("font_size", 104)
+	death_label.add_theme_color_override("font_color", DEATH_COLOR)
+	death_label.add_theme_color_override("font_shadow_color", Color(0.35, 0.0, 0.0, 0.5))
+	death_label.add_theme_constant_override("shadow_outline_size", 22)
+	death_label.add_theme_constant_override("shadow_offset_x", 0)
+	death_label.add_theme_constant_override("shadow_offset_y", 0)
+	death_label.pivot_offset = death_label.size * 0.5
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
+	ramp.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.86), Color(0, 0, 0, 0.86), Color(0, 0, 0, 0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = ramp
+	texture.fill_to = Vector2(0, 1)
+	texture.width = 1
+	texture.height = 128
+	var band := TextureRect.new()
+	band.texture = texture
+	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.show_behind_parent = true
+	death_label.add_child(band)
+	band.position = Vector2(-1700, -95)
+	band.size = Vector2(4000, 290)
 
 
 func hide_death() -> void:
@@ -550,23 +593,27 @@ func _on_cinematic_bars(on: bool) -> void:
 
 
 func _on_boss_engaged(boss: Dummy) -> void:
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 90)
-	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	box.custom_minimum_size = Vector2(760, 0)
-	var title := Label.new()
-	title.text = boss.boss_name
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	var bar := ProgressBar.new()
-	bar.custom_minimum_size.y = 14
-	bar.show_percentage = false
+	# Та же рама с шипами, что у здоровья героя: длиннее и по середине; имя — над ней.
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(box)
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	var frame := health_frame.duplicate() as BarFrame
+	var bar := health_bar.duplicate() as TextureProgressBar
+	bar.unique_name_in_owner = false
+	box.add_child(bar)
+	box.add_child(frame)
+	_fit_bar(frame, bar, BOSS_WIDTH)
+	var opening := frame.opening_rect()
+	frame.self_modulate = Color.WHITE
+	frame.position = Vector2(-opening.x - opening.y * 0.5, -BOSS_BOTTOM)
+	bar.position = Vector2(-opening.y * 0.5, -BOSS_BOTTOM + health_bar.position.y - health_frame.position.y)
 	bar.max_value = boss.health.max_health
 	bar.value = boss.health.current
-	bar.modulate = Color(0.85, 0.3, 0.2)
-	box.add_child(bar)
-	add_child(box)
+	var title := MenuKit.label(box, boss.boss_name, 27, MenuKit.LIT)
+	title.position = Vector2(-BOSS_WIDTH * 0.5, -BOSS_BOTTOM - 22.0)
+	title.size.x = BOSS_WIDTH
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_bar = bar
 	_boss_box = box
 	boss.health.changed.connect(_on_boss_health)
@@ -813,7 +860,7 @@ func _refresh_input_hints() -> void:
 func _on_player_died() -> void:
 	await get_tree().create_timer(DEATH_LABEL_DELAY).timeout
 	if _player.is_dead():
-		death_label.visible = true
+		show_death()
 		Sfx.play_ui(&"death_sting", DEATH_STING_DB)
 
 

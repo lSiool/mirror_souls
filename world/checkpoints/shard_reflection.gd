@@ -69,7 +69,7 @@ func show_age(age: float) -> void:
 	if _hair_material:
 		_hair_material.albedo_color = AgeLook.hair_color(age)
 	if _caption:
-		_caption.text = "%d лет" % int(age)
+		_caption.text = OriginSelect.age_text(int(age))
 
 
 ## Новый уровень: миг взрослости и возврат. Закончилось — можно переносить прожитое на героя.

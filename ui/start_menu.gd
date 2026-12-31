@@ -2,6 +2,7 @@ class_name StartMenu
 extends Control
 ## Главное меню (§8.12) — первый экран игры: логотип, продолжить последним персонажем (что в сохранении — строкой
 ## ниже), загрузить другого (SlotsScreen), новая игра, настройки, титры, выход. Фон — MenuBackdrop.
+## Выбранный пункт — в «Углях в зеркале» (CellGlow, автор 2026-12-31); открыл окно — по экрану катится волна осколков.
 ## chosen(true) — продолжить место GameState.slot, chosen(false) — начать на нём новую игру.
 
 signal chosen(resume: bool)
@@ -9,6 +10,7 @@ signal chosen(resume: bool)
 const LOGO := Rect2(84, 34, 400, 380)
 const LIST_AT := Vector2(104, 426)
 const ROW := Vector2(430, 58)
+const LINE := 50.0
 
 ## Сохранение читается: без этого кнопки «Продолжить» нет (§8.9).
 var can_resume := true
@@ -24,7 +26,6 @@ var credits: CreditsScreen
 var slots_screen: SlotsScreen
 var buttons: Array[Button] = []
 var _front: Control
-var _strip: Control
 var _hints: HBoxContainer
 var _info: Label
 var _last: Button
@@ -38,8 +39,6 @@ func _ready() -> void:
 	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_front)
 	MenuKit.image(_front, "logo_mirror_souls", LOGO.position, LOGO.size)
-	_strip = MenuKit.strip(_front)
-	_strip.size = Vector2(ROW.x, 50)
 	_info = MenuKit.label(_front, "", 19, MenuKit.EMBER, 0.94)
 	_info.name = "Info"
 	_info.size = Vector2(560, 60)
@@ -93,6 +92,7 @@ func new_game() -> void:
 func open_slots(replace: bool) -> void:
 	_front.visible = false
 	slots_screen.open(replace)
+	CellGlow.burst(self, _last)
 
 
 ## Кого-то удалили — «Продолжить» может быть уже про другого.
@@ -111,11 +111,13 @@ func _back_from_slots() -> void:
 func open_settings() -> void:
 	_front.visible = false
 	settings.open()
+	CellGlow.burst(self, _last)
 
 
 func open_credits() -> void:
 	_front.visible = false
 	credits.open()
+	CellGlow.burst(self, _last)
 
 
 func _back_to_list() -> void:
@@ -128,26 +130,13 @@ func _refresh_hints() -> void:
 
 
 func _button(text: String, on_pressed: Callable) -> void:
-	var button := Button.new()
-	button.text = text
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var button := MenuKit.item(_front, text, 31, CellGlow.Look.MIRROR)
+	button.custom_minimum_size.y = LINE
+	MenuKit.bare(button, 42.0)
 	button.position = LIST_AT + Vector2(0, buttons.size() * ROW.y)
-	button.size = Vector2(ROW.x, 50)
-	button.add_theme_font_override("font", MenuKit.font())
-	button.add_theme_font_size_override("font_size", 31)
-	button.add_theme_color_override("font_color", MenuKit.INK)
-	for state in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
-		button.add_theme_color_override(state, MenuKit.LIT)
-	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
-		var plain := StyleBoxEmpty.new()
-		plain.content_margin_left = 42
-		button.add_theme_stylebox_override(state, plain)
+	button.size = Vector2(ROW.x, LINE)
 	button.pressed.connect(on_pressed)
-	button.mouse_entered.connect(button.grab_focus)
-	button.focus_entered.connect(func() -> void:
-		_last = button
-		_strip.position = button.position)
-	_front.add_child(button)
+	button.focus_entered.connect(func() -> void: _last = button)
 	buttons.append(button)
 
 

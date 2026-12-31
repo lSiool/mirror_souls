@@ -310,7 +310,7 @@ func _card(grid: GridContainer, index: int) -> Button:
 func _row(index: int) -> Button:
 	var offer := offers[index]
 	var row := _pressable(_list, index, Vector2(0, 50))
-	var strip := MenuKit.strip(row)
+	var strip := MenuKit.embers_strip(row)
 	strip.name = "Strip"
 	strip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var line := HBoxContainer.new()

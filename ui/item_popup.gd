@@ -1,14 +1,14 @@
 class_name ItemPopup
 extends Control
-## Окно находки (§8.12): витая рамка с эмблемой, значок, название, сколько, «[E] ОК».
+## Окно находки (§8.12): тёмная полоса между двумя коваными линиями, вещь в углях на блюдце, название, сколько, «E ОК».
 ## Героя не останавливает: закрывается взаимодействием или само через SHOW_TIME. Несколько находок
 ## подряд — по очереди, одинаковые — одним окном «×5». Нажатие, закрывшее окно, ничего не подбирает (Player._try_interact).
 ## Каждая находка видна (автор, 2026-12-27): в разговоре и лавке окно ждёт их конца, в меню время не идёт.
 
 const SHOW_TIME := 5.0
 const FADE_TIME := 0.18
-const FRAME := preload("res://assets/ui/hud/popup_frame.svg")
-const FRAME_SIZE := Vector2(900, 220)
+const AREA := Rect2(320, 190, 960, 158)
+const THING := 118.0
 
 ## Окно на экране: Player спрашивает его, чьё нажатие «взаимодействие».
 static var current: ItemPopup
@@ -25,13 +25,12 @@ var _left := 0.0
 var _closed_at := -1
 ## Кадр, когда показана находка (или закрылось меню): нажатие, которым её подобрали, окно не закрывает.
 var _shown_at := -1
-var _icon: TextureRect
+## Вещи находки: обычно одна, у связки — несколько.
+var _things: HBoxContainer
 var _name: Label
 var _count: Label
 var _note: Label
 var _ok: Label
-## Значки остальных вещей, когда в окне их несколько.
-var _more: Array[TextureRect] = []
 
 
 ## Это нажатие «взаимодействия» закрыло окно (или закроет): герою его не отдавать.
@@ -46,58 +45,36 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	var frame := TextureRect.new()
-	frame.texture = FRAME
-	frame.anchor_left = 0.5
-	frame.anchor_right = 0.5
-	frame.anchor_top = 0.3
-	frame.anchor_bottom = 0.3
-	frame.offset_left = -FRAME_SIZE.x * 0.5
-	frame.offset_right = FRAME_SIZE.x * 0.5
-	frame.offset_top = -FRAME_SIZE.y * 0.5
-	frame.offset_bottom = FRAME_SIZE.y * 0.5
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(frame)
+	MenuKit.plank(self, AREA, 0.9)
 	var row := HBoxContainer.new()
-	row.position = Vector2(0, 64)
-	row.size = Vector2(FRAME_SIZE.x, 92)
+	row.position = AREA.position + Vector2(0, 14)
+	row.size = Vector2(AREA.size.x, AREA.size.y - 28.0)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 22)
+	row.add_theme_constant_override("separation", 26)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(row)
-	_icon = TextureRect.new()
-	_icon.custom_minimum_size = Vector2(72, 72)
-	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_icon)
-	_name = Label.new()
-	_name.add_theme_font_size_override("font_size", 36)
-	_name.add_theme_color_override("font_color", Color(0.93, 0.9, 0.86))
+	add_child(row)
+	_things = HBoxContainer.new()
+	_things.add_theme_constant_override("separation", 4)
+	_things.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_things)
 	var text := VBoxContainer.new()
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	text.add_theme_constant_override("separation", -4)
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(text)
-	text.add_child(_name)
-	_note = Label.new()
-	_note.add_theme_font_size_override("font_size", 20)
-	_note.add_theme_color_override("font_color", Color(0.73, 0.69, 0.65))
-	text.add_child(_note)
-	_count = Label.new()
-	_count.custom_minimum_size.x = 60
-	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_count.add_theme_font_size_override("font_size", 28)
-	_count.add_theme_color_override("font_color", Color(0.73, 0.69, 0.65))
-	row.add_child(_count)
-	var ok := Label.new()
-	_ok = ok
-	ok.text = "[E]  ОК"
-	ok.position = Vector2(0, 222)
-	ok.size = Vector2(FRAME_SIZE.x, 30)
-	ok.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ok.add_theme_font_size_override("font_size", 21)
-	ok.add_theme_color_override("font_color", Color(0.89, 0.88, 0.85))
-	frame.add_child(ok)
+	_name = MenuKit.label(text, "", 36, MenuKit.LIT)
+	_note = MenuKit.label(text, "", 21, MenuKit.INK)
+	_count = MenuKit.label(row, "", 30, MenuKit.GOLD)
+	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var keys := HBoxContainer.new()
+	keys.position = Vector2(AREA.position.x, AREA.end.y + 34.0)
+	keys.size = Vector2(AREA.size.x, 30)
+	keys.alignment = BoxContainer.ALIGNMENT_CENTER
+	keys.add_theme_constant_override("separation", 8)
+	keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(keys)
+	_ok = MenuKit.key_cap(keys, "")
+	MenuKit.label(keys, "ОК", 21, MenuKit.INK)
 
 
 ## Несколько вещей сразу — одно окно: значки в ряд и общее название.
@@ -176,26 +153,25 @@ func _next() -> void:
 
 
 func _fill() -> void:
-	for old in _more:
+	for old in _things.get_children():
+		_things.remove_child(old)
 		old.queue_free()
-	_more.clear()
 	if _entry.is_empty():
 		return
-	var icons: Array = _entry.icons
-	_icon.texture = ItemCatalog.icon(icons[0])
-	for i in range(1, icons.size()):
-		var next := _icon.duplicate() as TextureRect
-		next.texture = ItemCatalog.icon(icons[i])
-		_icon.get_parent().add_child(next)
-		_icon.get_parent().move_child(next, _icon.get_index() + i)
-		_more.append(next)
+	for id: StringName in _entry.icons:
+		var cell := ItemCell.new(THING)
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.focus_mode = Control.FOCUS_NONE
+		_things.add_child(cell)
+		cell.put(ItemCatalog.icon(id))
+		CellGlow.light(cell, CellGlow.Look.EMBERS, CellGlow.Shape.CELL)
 	_name.text = _entry.title
 	_note.text = _entry.note
 	_note.visible = _entry.note != ""
 	var plus: bool = _entry.get("plus", false)
 	_count.text = "+%d" % _entry.count if plus else "×%d" % _entry.count if _entry.count > 1 else ""
 	_count.visible = _count.text != ""
-	_ok.text = "[%s]  ОК" % KeyBindings.hint(&"interact")
+	_ok.text = KeyBindings.hint(&"interact")
 
 
 ## Закрыть показанную находку; в очереди есть ещё — показать следующую.

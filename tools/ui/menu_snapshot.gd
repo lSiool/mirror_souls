@@ -2,6 +2,7 @@ extends Node
 ## Снимки меню (§8.12) в настоящей комнате: главное меню, титры, выбор героя, пауза и все её страницы, разделы
 ## настроек, меню осколка со страницами, прилавок, окно находки, полоса босса, гибель. only=bag — только сумка,
 ## снаряжение и осколок, без настроек и экранов до игры. Сохранение автора не трогает (saves_enabled = false). Нужен рендер — без --headless:
+## tour — вместо снимков пройти по меню, как игрок: для видео (--write-movie файл.avi --fixed-fps 30).
 ## timeout 180 "/c/Program Files/Godot/Godot.exe" --path . res://tools/ui/menu_snapshot.tscn -- room=chapel_yard
 ## Картинки — в user://ui_snapshots/menu_*.png.
 
@@ -12,6 +13,7 @@ const BAG := {&"fire_flask": 3, &"throwing_knife": 12, &"throwing_axe": 4, &"poi
 
 var _room := &"chapel_yard"
 var _bag_only := false
+var _tour := false
 
 
 func _ready() -> void:
@@ -19,6 +21,7 @@ func _ready() -> void:
 		if arg.begins_with("room="):
 			_room = StringName(arg.trim_prefix("room="))
 		_bag_only = _bag_only or arg == "only=bag"
+		_tour = _tour or arg == "tour"
 	GameState.saves_enabled = false
 	GameState.weapon_id = &"sword"
 	GameState.set_flag(&"got_sword")
@@ -31,6 +34,9 @@ func _ready() -> void:
 	GameState.add_item(GameState.SHIELD_ITEM)
 	for id: StringName in BAG:
 		GameState.add_item(id, BAG[id])
+	for armor: Array in [[&"body", &"armor_militia_leather"], [&"hands", &"armor_militia_bracers"], [&"legs", &"armor_militia_boots"]]:
+		GameState.add_item(armor[1])
+		GameState.set_armor(armor[0], armor[1])
 	GameState.quick_slots.assign([&"throwing_knife", &"fire_flask", &"throwing_axe", &"poison_flask"])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var main: Node = load("res://main.tscn").instantiate()
@@ -43,6 +49,10 @@ func _ready() -> void:
 	rooms.hud.popup.queue.clear()
 	rooms.hud.popup.dismiss()
 	await _wait(0.8)
+	if _tour:
+		await _walk(rooms, player)
+		get_tree().quit()
+		return
 	await _shot("hud")
 	rooms.level_menu.open_pause(player)
 	await _wait(0.4)
@@ -97,6 +107,47 @@ func _ready() -> void:
 		SaveStore.remove(GameState.slot_path(number))
 	print("snapshots: ", ProjectSettings.globalize_path(OUT))
 	get_tree().quit()
+
+
+## Прогулка по меню нажатиями: пауза, снаряжение, предметы, осколок, уровень, главное меню.
+func _walk(rooms: RoomManager, player: Player) -> void:
+	var menu := rooms.level_menu
+	menu.open_pause(player)
+	await _wait(1.6)
+	await _keys("ui_right ui_right ui_right ui_right ui_right ui_left ui_left ui_left ui_left ui_left", 0.65)
+	await _keys("ui_accept", 1.4)
+	await _keys("ui_right ui_down ui_down ui_down ui_right", 0.5)
+	await _keys("ui_accept ui_down ui_down", 0.6)
+	await _keys("ui_cancel ui_cancel ui_right ui_accept", 0.9)
+	menu.show_kind(ItemCatalog.Kind.CONSUMABLE)
+	await _wait(0.6)
+	await _keys("ui_right ui_right ui_right ui_right", 0.6)
+	menu.close()
+	menu.hub_available = true
+	menu.open(player, rooms.current_room)
+	await _wait(1.4)
+	await _keys("ui_down ui_down ui_up ui_up ui_accept", 0.6)
+	await _keys("ui_down ui_down ui_accept ui_accept", 0.6)
+	menu.close()
+	rooms.hud.show_gameplay(false)
+	rooms.hud.fade.color.a = 1.0
+	var start := StartMenu.new()
+	start.info = {"room": &"chapel_yard", "age": 17.25, "seconds": 11520.0}
+	rooms.hud.add_child(start)
+	await _wait(1.6)
+	await _keys("ui_down ui_down ui_up", 1.0)
+	await _keys("ui_down ui_accept", 1.4)
+
+
+func _keys(list: String, pause: float) -> void:
+	for key in list.split(" "):
+		for down: bool in [true, false]:
+			var event := InputEventAction.new()
+			event.action = key
+			event.pressed = down
+			Input.parse_input_event(event)
+			await get_tree().process_frame
+		await _wait(pause)
 
 
 ## Страницы паузы и осколка, прилавок и то, что игра показывает поверх мира.
@@ -158,10 +209,24 @@ func _pages(rooms: RoomManager, player: Player) -> void:
 	await _wait(0.6)
 	await _shot("found")
 	rooms.hud.popup.dismiss()
-	rooms.hud.death_label.visible = true
-	await _wait(0.3)
+	rooms.hud.show_death()
+	await _wait(1.0)
 	await _shot("death")
-	rooms.hud.death_label.visible = false
+	rooms.hud.hide_death()
+	await _boss(rooms)
+
+
+## Полоса босса: его самого в этой комнате нет — берём его сцену, только имя и здоровье.
+func _boss(rooms: RoomManager) -> void:
+	var boss := (load("res://actors/enemies/blacksmith.tscn") as PackedScene).instantiate() as Dummy
+	boss.position = Vector3(500, 0, 0)
+	boss.process_mode = Node.PROCESS_MODE_DISABLED
+	rooms.current_room.add_child(boss)
+	rooms.hud._on_boss_engaged(boss)
+	rooms.hud._on_boss_health(boss.health.max_health * 0.63, 0.0)
+	await _wait(0.3)
+	await _shot("boss")
+	boss.queue_free()
 
 
 func _wait(time: float) -> void:
