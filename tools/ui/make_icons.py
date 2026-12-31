@@ -167,29 +167,6 @@ ITEMS = {
     "armor_militia_boots": ("#1c1712", MILITIA_BOOTS), "armor_knight_cuirass": ("#1c1712", KNIGHT_CUIRASS),
 }
 
-# Вкладки меню паузы и пустые ячейки снаряжения (§8.12, 2026-11-09): светлый контур на тёмном.
-LINE = 'fill="none" stroke="#c9c3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"'
-DIM = 'fill="none" stroke="#6d6a66" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"'
-MENU = {
-    "menu_equipment": ("#16181c", f'<path d="M24 14 H 40 V 26 Q 40 40 32 48 Q 24 40 24 26 Z" {LINE}/><path d="M32 20 V 40 M27 28 H 37" {LINE}/>'),
-    "menu_items": ("#16181c", f'<path d="M20 24 H 44 L 46 50 H 18 Z" {LINE}/><path d="M26 24 Q 26 14 32 14 Q 38 14 38 24" {LINE}/>'),
-    "menu_status": ("#16181c", f'<circle cx="32" cy="20" r="6" {LINE}/><path d="M20 50 Q 20 32 32 30 Q 44 32 44 50" {LINE}/>'),
-    "menu_settings": ("#16181c", f'<circle cx="32" cy="32" r="8" {LINE}/><path d="M32 12 V 18 M32 46 V 52 M12 32 H 18 M46 32 H 52 M18 18 L 22 22 M42 42 L 46 46 M46 18 L 42 22 M22 42 L 18 46" {LINE}/>'),
-    "menu_map": ("#16181c", f'<path d="M14 18 L 26 14 L 38 18 L 50 14 V 46 L 38 50 L 26 46 L 14 50 Z" {LINE}/><path d="M26 14 V 46 M38 18 V 50" {LINE}/>'),
-    "menu_exit": ("#16181c", f'<path d="M22 14 H 42 V 50 H 22" {LINE}/><path d="M34 32 H 14 M20 26 L 14 32 L 20 38" {LINE}/>'),
-    "slot_head": ("#121315", f'<path d="M20 40 V 28 Q 20 14 32 14 Q 44 14 44 28 V 40 L 38 46 H 26 Z M26 30 H 38" {DIM}/>'),
-    "slot_body": ("#121315", f'<path d="M20 16 L 26 14 Q 32 20 38 14 L 44 16 L 46 30 L 40 30 V 50 H 24 V 30 L 18 30 Z" {DIM}/>'),
-    "slot_hands": ("#121315", f'<path d="M24 50 V 30 Q 24 26 27 26 V 16 M27 26 V 14 M32 26 V 12 M37 26 V 14 M40 50 V 26 Q 40 22 37 22" {DIM}/>'),
-    "slot_legs": ("#121315", f'<path d="M22 14 H 42 L 40 50 H 34 L 32 28 L 30 50 H 24 Z" {DIM}/>'),
-    "slot_ring": ("#121315", f'<circle cx="32" cy="38" r="12" {DIM}/><circle cx="32" cy="38" r="8" {DIM}/><path d="M27 22 L32 15 L37 22 Z" {DIM}/>'),
-    "slot_shield": ("#121315", f'<circle cx="32" cy="32" r="16" {DIM}/>'),
-    "slot_weapon": ("#121315", f'<path d="M44 16 L 24 40 M18 34 L 30 46 M24 40 L 17 49" {DIM}/>'),
-    "slot_bow": ("#121315", f'<path d="M24 14 Q 48 32 24 50 V 14" {DIM}/>'),
-    "slot_arrow": ("#121315", f'<path d="M16 48 L 46 18 M38 18 H 46 V 26" {DIM}/>'),
-    "slot_item": ("#121315", f'<path d="M28 16 H 36 V 22 A 12 12 0 1 1 28 22 Z" {DIM}/>'),
-    "slot_locked": ("#121315", f'<rect x="22" y="30" width="20" height="16" rx="2" {DIM}/><path d="M26 30 V 24 Q 26 18 32 18 Q 38 18 38 24 V 30" {DIM}/>'),
-}
-
 # Страница мастера в окне торговца (§8.12): кузнец — наковальня и молот, травница — ступка. Без рамки, цвет даёт вкладка.
 WHITE = 'fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"'
 CRAFTS = {
@@ -268,67 +245,11 @@ def bar(width, height, tip):
 </svg>
 """
 
-
-# Рамка окна находки (§8.12, референс автора): узорные линии, завитки, ромб-эмблема со звездой.
-POPUP = """<svg xmlns="http://www.w3.org/2000/svg" width="900" height="220" viewBox="0 0 900 220">
-<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#050608" stop-opacity="0"/><stop offset="0.12" stop-color="#050608" stop-opacity="0.86"/><stop offset="0.88" stop-color="#050608" stop-opacity="0.86"/><stop offset="1" stop-color="#050608" stop-opacity="0"/></linearGradient>
-<linearGradient id="e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3038"/><stop offset="1" stop-color="#0c0f13"/></linearGradient></defs>
-<rect x="40" y="46" width="820" height="128" fill="url(#b)"/>
-<g fill="none" stroke="#a99d8c" stroke-linecap="round">
-<path d="M70 46 H 410 M490 46 H 830 M70 174 H 830" stroke-width="1.6"/>
-<path d="M120 52 H 780 M120 168 H 780" stroke-width="0.6" stroke-opacity="0.55"/>
-<path d="M70 46 q -22 -14 -40 -2 q 14 2 20 12 M70 174 q -22 14 -40 2 q 14 -2 20 -12" stroke-width="1.4"/>
-<path d="M830 46 q 22 -14 40 -2 q -14 2 -20 12 M830 174 q 22 14 40 2 q -14 -2 -20 -12" stroke-width="1.4"/>
-<path d="M30 110 L 6 110 M30 110 l 18 -26 M30 110 l 18 26 M48 84 l -6 -12 M48 136 l -6 12" stroke-width="1.4"/>
-<path d="M870 110 L 894 110 M870 110 l -18 -26 M870 110 l -18 26 M852 84 l 6 -12 M852 136 l 6 12" stroke-width="1.4"/>
-<path d="M160 46 l -8 -9 M200 46 l 6 -8 M260 46 l -6 -10 M330 46 l 7 -8 M570 46 l -7 -8 M640 46 l 6 -10 M700 46 l -6 -8 M740 46 l 8 -9" stroke-width="1"/>
-<path d="M180 174 l -7 9 M290 174 l 6 10 M380 174 l -6 8 M520 174 l 6 8 M610 174 l -6 10 M720 174 l 7 9" stroke-width="1"/>
-<path d="M410 46 q 20 -6 40 -34 q 20 28 40 34" stroke-width="1.4"/>
-</g>
-<polygon points="450,4 480,36 450,68 420,36" fill="url(#e)" stroke="#a99d8c" stroke-width="1.6"/>
-<polygon points="450,16 455,32 468,36 455,40 450,56 445,40 432,36 445,32" fill="#dbeeff"/>
-<path d="M450 196 l 10 8 l -10 8 l -10 -8 z" fill="none" stroke="#a99d8c" stroke-width="1.2"/>
-<path d="M330 204 H 436 M464 204 H 570" stroke="#a99d8c" stroke-width="0.8" stroke-opacity="0.6"/>
-</svg>
-"""
-
-# Разделитель для меню осколка.
-DIVIDER = """<svg xmlns="http://www.w3.org/2000/svg" width="440" height="16" viewBox="0 0 440 16">
-<path d="M0 8 H 206 M234 8 H 440" stroke="#a99d8c" stroke-width="1"/><path d="M220 1 l 7 7 l -7 7 l -7 -7 z" fill="none" stroke="#a99d8c" stroke-width="1.2"/>
-</svg>
-"""
-
 # Ромб-маркер выбранного пункта меню и точка мастерства.
 MARK = """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="22" viewBox="0 0 16 22"><polygon points="8,1 15,11 8,21 1,11" fill="#c9b99c"/></svg>
 """
 MARK_EMPTY = """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="22" viewBox="0 0 16 22"><polygon points="8,1.5 14.5,11 8,20.5 1.5,11" fill="none" stroke="#c9b99c" stroke-opacity="0.6" stroke-width="1.4"/></svg>
 """
-
-
-def button(top, bottom, border, border_alpha):
-    """Плашка кнопки в рамке (как «Подтвердить» в макете): вертикальный градиент, тонкая рамка
-    и едва заметный блик по верхнему краю. Тянется девятью частями (StyleBoxTexture, поля 3 px)."""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient></defs>
-<rect x="0.5" y="0.5" width="63" height="63" fill="url(#g)" stroke="{border}" stroke-opacity="{border_alpha}" stroke-width="1"/>
-<path d="M2 2 H 62" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
-</svg>
-"""
-
-
-# Плашка заголовка раздела (как «Характеристики» и «Статус игрока» в Dark Souls): тёмный металл
-# с отливом слева, светлая кромка сверху, тёмная снизу, тонкая рамка, ромб у левого края.
-SECTION = """<svg xmlns="http://www.w3.org/2000/svg" width="96" height="40" viewBox="0 0 96 40">
-<defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a4250"/><stop offset="0.35" stop-color="#232830"/><stop offset="1" stop-color="#14171c"/></linearGradient>
-<linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.35"/></linearGradient></defs>
-<rect x="0.5" y="0.5" width="95" height="39" fill="url(#h)" stroke="#5e5a54" stroke-width="1"/>
-<rect x="1" y="1" width="94" height="38" fill="url(#v)"/>
-<path d="M1 1.5 H 95" stroke="#a39d94" stroke-opacity="0.7" stroke-width="1"/>
-<path d="M1 38.5 H 95" stroke="#000000" stroke-opacity="0.6" stroke-width="1"/>
-<path d="M10 14 l 6 6 l -6 6 l -6 -6 z" fill="#c9b99c" fill-opacity="0.85"/>
-</svg>
-"""
-
 
 # Знак добивания над врагом (§6.1): клинок остриём вниз в багровом ореоле, капля крови.
 FINISHER_MARK = """<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
@@ -345,19 +266,16 @@ FINISHER_MARK = """<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64
 def main():
     ICONS.mkdir(parents=True, exist_ok=True)
     HUD.mkdir(parents=True, exist_ok=True)
-    for name, (fill, art) in {**ITEMS, **FACETS, **MENU}.items():
+    for name, (fill, art) in {**ITEMS, **FACETS}.items():
         (ICONS / f"{name}.svg").write_text(icon(fill, art), encoding="utf-8")
     for name, art in {**CONSUMABLES, **CRAFTS}.items():
         (ICONS / f"{name}.svg").write_text(loose(art), encoding="utf-8")
     files = {"medallion": MEDALLION, "badge": BADGE, "flask": FLASK_BIG, "bar_long": bar(620, 34, 70),
-             "bar_short": bar(470, 26, 54), "popup_frame": POPUP, "divider": DIVIDER, "mark": MARK, "mark_empty": MARK_EMPTY,
-             "button": button("#1f2329", "#0c0e11", "#8f8a82", 0.9),
-             "button_lit": button("#2a2f37", "#12151a", "#e6eaee", 1.0),
-             "button_off": button("#15181c", "#0a0b0d", "#8f8a82", 0.35),
-             "section": SECTION, "finisher_mark": FINISHER_MARK}
+             "bar_short": bar(470, 26, 54), "mark": MARK, "mark_empty": MARK_EMPTY,
+             "finisher_mark": FINISHER_MARK}
     for name, text in files.items():
         (HUD / f"{name}.svg").write_text(text, encoding="utf-8")
-    print("icons:", len(ITEMS) + len(FACETS) + len(MENU) + len(CONSUMABLES) + len(CRAFTS), "hud:", len(files))
+    print("icons:", len(ITEMS) + len(FACETS) + len(CONSUMABLES) + len(CRAFTS), "hud:", len(files))
 
 
 if __name__ == "__main__":
