@@ -1,6 +1,8 @@
 class_name MenuKit
-## Общий вид главного меню и настроек (§8.12): шрифт, светлая полоса выбранной строки, плашка клавиши, искры.
-## Картинки — assets/ui/menu/ (tools/ui/build_menu_art.py).
+## Общий вид меню (§8.12): шрифт, полоса выбранной строки, плашка клавиши, искры. Главное меню, настройки и лавка — в
+## кованой раме (frame), остальные окна — без рамы (автор, 2026-12-31): дымка поверх мира (veil), заголовок на винной
+## полосе над кованой линией (header), пункты (item), разделы (section). Подсветка выбранного — CellGlow.
+## Картинки — assets/ui/menu/ (tools/ui/build_menu_art.py и build_window_art.py).
 
 const INK := Color(0.72, 0.70, 0.66)
 const LIT := Color(1.0, 0.93, 0.82)
@@ -11,6 +13,12 @@ const STRIP := Color(0.50, 0.17, 0.05, 0.34)
 const STRIP_LINE := Color(1.0, 0.62, 0.32, 0.85)
 const ART := "res://assets/ui/menu/%s.png"
 const FRAME := Rect2(150, 12, 1300, 831)
+## Окна без рамы: левый край текста, верх страницы под заголовком и строка подсказок внизу.
+const LEFT := 90.0
+const TOP := 142.0
+const FOOT := 846.0
+const WINE := Color(0.29, 0.055, 0.075, 0.82)
+const SHADE := Color(0.016, 0.018, 0.028)
 
 static var _fonts := {}
 static var _strip_texture: GradientTexture2D
@@ -59,7 +67,7 @@ static func image(parent: Node, file: String, at: Vector2, size: Vector2) -> Tex
 	return made
 
 
-## Полоса под выбранной строкой: тёмный жар и две светлые линии, к краям гаснут.
+## Полоса под выбранным ответом в разговоре: тёмный жар и две светлые линии, к краям гаснут. В списках — embers_strip().
 static func strip(parent: Node) -> Control:
 	if _strip_texture == null:
 		var gradient := Gradient.new()
@@ -85,6 +93,139 @@ static func strip(parent: Node) -> Control:
 		elif part[0] == Control.PRESET_BOTTOM_WIDE:
 			line.offset_top = -1.5
 	return box
+
+
+## Полоса углей под строкой списка (CellGlow); показать и спрятать — visible.
+static func embers_strip(parent: Node) -> Control:
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(box)
+	CellGlow.light(box, CellGlow.Look.EMBERS, CellGlow.Shape.ROW)
+	return box
+
+
+# ---------------------------------------------------------------- Окна без рамы
+
+## Дымка поверх мира: мир размыт и темнее; dark — насколько. Слева темнее, если left_only: справа мир виден.
+static func veil(parent: Node, dark := 0.84, left_only := false) -> ColorRect:
+	var made := ColorRect.new()
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var look := ShaderMaterial.new()
+	look.shader = preload("res://effects/ui/veil.gdshader")
+	look.set_shader_parameter(&"dark", dark)
+	look.set_shader_parameter(&"left_only", float(left_only))
+	look.set_shader_parameter(&"tint", SHADE)
+	made.material = look
+	parent.add_child(made)
+	made.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return made
+
+
+## Заголовок окна: винная полоса, кованая линия с шипами, крупные буквы; за остриём линии — тихая подпись. Возвращает
+## [заголовок, подпись].
+static func header(parent: Node, title := "", note := "") -> Array[Label]:
+	var band := TextureRect.new()
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	ramp.colors = PackedColorArray([WINE, Color(WINE.r * 0.6, WINE.g * 0.6, WINE.b * 0.8, 0.6), Color(0.0, 0.0, 0.0, 0.0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = ramp
+	texture.width = 256
+	texture.height = 1
+	band.texture = texture
+	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.position = Vector2(0, 26)
+	band.size = Vector2(980, 64)
+	parent.add_child(band)
+	image(parent, "rule", Vector2(-60, 58), Vector2(1180, 82))
+	var big := label(parent, title, 42, Color(0.94, 0.86, 0.75))
+	big.position = Vector2(LEFT, 36)
+	# Подпись — за остриём линии: рядом с заголовком её задевал бы шип.
+	var small := label(parent, note, 20, DIM.lightened(0.16))
+	small.position = Vector2(1138, 85)
+	return [big, small]
+
+
+## Вопрос или находка поверх мира: тёмная полоса, гаснущая к краям, между двумя коваными линиями.
+static func plank(parent: Node, area: Rect2, dark := 0.94) -> void:
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
+	ramp.colors = PackedColorArray([Color(SHADE, 0.0), Color(SHADE, dark), Color(SHADE, dark), Color(SHADE, 0.0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = ramp
+	texture.width = 256
+	texture.height = 1
+	var band := TextureRect.new()
+	band.texture = texture
+	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.position = area.position
+	band.size = area.size
+	parent.add_child(band)
+	var high := area.size.x * 88.0 / 1258.0
+	for y: float in [area.position.y, area.end.y]:
+		image(parent, "rule", Vector2(area.position.x, y - high * 0.5), Vector2(area.size.x, high))
+
+
+## Подсказки клавиш внизу окна без рамы.
+static func foot(parent: Node, at := Vector2(LEFT, FOOT)) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.position = at
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+	return row
+
+
+## Пункт списка — слова без плашки; выбранный подсвечен (CellGlow).
+static func item(parent: Node, text: String, size: int, look := CellGlow.Look.EMBERS, shape := CellGlow.Shape.ROW, indent := 0.0) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.custom_minimum_size.y = roundf(size * 1.75)
+	button.add_theme_font_override("font", font())
+	button.add_theme_font_size_override("font_size", size)
+	button.add_theme_color_override("font_color", INK)
+	button.add_theme_color_override("font_disabled_color", Color(DIM, 0.6))
+	for state in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		button.add_theme_color_override(state, LIT)
+	button.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.75))
+	button.add_theme_constant_override("shadow_outline_size", 6)
+	button.add_theme_constant_override("shadow_offset_x", 0)
+	bare(button, indent if indent > 0.0 else roundf(size * 0.9), 18.0)
+	parent.add_child(button)
+	CellGlow.give(button, look, shape)
+	return button
+
+
+## Кнопка без своих плашек: только отступы текста.
+static func bare(button: Button, left := 0.0, right := 0.0) -> void:
+	var plain := StyleBoxEmpty.new()
+	plain.content_margin_left = left
+	plain.content_margin_right = right
+	for state in ["normal", "hover", "pressed", "focus", "hover_pressed", "disabled"]:
+		button.add_theme_stylebox_override(state, plain)
+
+
+## Название раздела: золотые буквы, под ними тонкая линия, гаснущая вправо.
+static func section(parent: Node, text: String, size := 22) -> Label:
+	var made := label(parent, text, size, GOLD)
+	var line := TextureRect.new()
+	var ramp := Gradient.new()
+	ramp.colors = PackedColorArray([Color(0.55, 0.42, 0.26, 0.9), Color(0.55, 0.42, 0.26, 0.0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = ramp
+	texture.width = 128
+	texture.height = 1
+	line.texture = texture
+	line.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.custom_minimum_size.y = roundf(size * 1.7)
+	made.add_child(line)
+	line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	line.offset_top = -4.0
+	line.offset_bottom = -2.5
+	return made
 
 
 ## Окно в кованой раме (§8.12): затемнение, тлеющая рама, заголовок-картинка (если есть) и линия под ним.
