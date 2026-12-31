@@ -130,6 +130,10 @@ def show(result):
     for line in bad[:25]:
         print("        " + line.strip()[:200])
     print("        лог: " + log, flush=True)
+    if os.environ.get("GITHUB_ACTIONS"):
+        # Аннотация видна в сводке прогона всем, а журнал CI — только после входа в GitHub.
+        text = "%0A".join([summary] + [line.strip()[:200] for line in bad[:10]]).replace("\r", "")
+        print("::error title=%s::%s" % (label.replace(":", " "), text), flush=True)
 
 
 def main():
