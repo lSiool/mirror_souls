@@ -8,12 +8,12 @@ enum Slot { KEY, KEY_2, PAD }
 
 const SLOTS := 3
 const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"roll", &"attack",
-	&"block", &"finisher", &"shoot", &"interact", &"heal", &"quick_use", &"quick_1", &"quick_2", &"quick_3", &"quick_4",
+	&"block", &"finisher", &"shoot", &"interact", &"interact_next", &"heal", &"quick_use", &"quick_1", &"quick_2", &"quick_3", &"quick_4",
 	&"quick_hold", &"weapon_swap", &"arrow_swap", &"spell_swap", &"hook", &"lantern", &"map"]
 const NAMES := {
 	&"move_left": "Влево", &"move_right": "Вправо", &"move_up": "Вверх, лезть", &"move_down": "Вниз",
 	&"jump": "Прыжок", &"roll": "Перекат, держать — бег", &"attack": "Удар", &"block": "Блок, парирование",
-	&"finisher": "Добивание", &"shoot": "Лук", &"interact": "Взаимодействие", &"heal": "Зелье",
+	&"finisher": "Добивание", &"shoot": "Лук", &"interact": "Взаимодействие", &"interact_next": "Другое действие рядом", &"heal": "Зелье",
 	&"quick_use": "Бросить расходник", &"quick_1": "Расходник: верх", &"quick_2": "Расходник: лево",
 	&"quick_3": "Расходник: право", &"quick_4": "Расходник: низ", &"quick_hold": "Расходники на геймпаде",
 	&"weapon_swap": "Сменить оружие", &"arrow_swap": "Сменить стрелы", &"spell_swap": "Сменить заклинание",
@@ -41,7 +41,7 @@ const AXIS_NAMES := {JOY_AXIS_LEFT_X: ["Стик ←", "Стик →"], JOY_AXIS
 const KEY_NAMES := {KEY_LEFT: "←", KEY_RIGHT: "→", KEY_UP: "↑", KEY_DOWN: "↓", KEY_SPACE: "Пробел", KEY_ESCAPE: "Esc",
 	KEY_BACKSPACE: "Bksp", KEY_PAGEUP: "PgUp", KEY_PAGEDOWN: "PgDn"}
 const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "ЛКМ", MOUSE_BUTTON_RIGHT: "ПКМ", MOUSE_BUTTON_MIDDLE: "СКМ",
-	MOUSE_BUTTON_XBUTTON1: "Мышь 4", MOUSE_BUTTON_XBUTTON2: "Мышь 5"}
+	MOUSE_BUTTON_WHEEL_UP: "Колесо ↑", MOUSE_BUTTON_WHEEL_DOWN: "Колесо ↓", MOUSE_BUTTON_XBUTTON1: "Мышь 4", MOUSE_BUTTON_XBUTTON2: "Мышь 5"}
 ## Не отдаются действиям: пауза, снимок экрана и отладка (F1–F6).
 const RESERVED_KEYS: Array[Key] = [KEY_ESCAPE, KEY_PRINT, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_META]
 const STICK_PUSH := 0.6
@@ -268,6 +268,11 @@ static func keys_hint(action: StringName) -> String:
 		if event:
 			names.append(event_name(event))
 	return "/".join(names)
+
+
+## Чем листать действия рядом: на геймпаде, пока игрок не назначил своё, — тем же, чем стрелы.
+static func flip_action() -> StringName:
+	return &"arrow_swap" if pad and slots(&"interact_next")[Slot.PAD] == null else &"interact_next"
 
 
 static func menu_hint(command: StringName) -> String:

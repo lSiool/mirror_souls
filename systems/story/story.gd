@@ -36,6 +36,8 @@ var current: StringName
 var box: DialogueBox
 ## Текущая катсцена (Cutscene), если идёт.
 var cutscene: Node
+## Герой рассматривает хижину (HutView): фразы о вещах звучат поверх, камеру и героя ведёт просмотр.
+var viewing: HutView
 
 var _quiet_until := 0.0
 ## Что сделать, когда идущий диалог кончится (лавка, сцена «деревня отстроилась»): по порядку.
@@ -94,7 +96,7 @@ func tell(who: Npc, text: String) -> bool:
 func _play(what: StringName, script: DialogicTimeline, who: Npc) -> bool:
 	if not can_talk():
 		return false
-	var inside := cutscene != null
+	var inside := _is_led()
 	if not inside:
 		_begin(what)
 		_come_close(who)
@@ -115,7 +117,8 @@ func _play(what: StringName, script: DialogicTimeline, who: Npc) -> bool:
 		_end(what)
 	for action: Callable in later:
 		await action.call()
-	_hold_hero(false)
+	if viewing == null:
+		_hold_hero(false)
 	if not inside:
 		_step_back()
 	return heard
@@ -123,7 +126,38 @@ func _play(what: StringName, script: DialogicTimeline, who: Npc) -> bool:
 
 ## Можно ли начать диалог сейчас.
 func can_talk() -> bool:
-	return Dialogic.current_timeline == null and _now() >= _quiet_until and (not busy or cutscene != null)
+	return Dialogic.current_timeline == null and _now() >= _quiet_until and (not busy or _is_led())
+
+
+## Камеру и героя уже ведёт другой: катсцена или просмотр хижины.
+func _is_led() -> bool:
+	return cutscene != null or viewing != null
+
+
+## Герой думает про себя: строка без имени (HutView). Возвращает, дочитана ли.
+func think(text: String) -> bool:
+	var script := DialogicTimeline.new()
+	script.from_text("\n".join(DialogueBox.pages(text.replace(":", "\\:"))))
+	return await _play(&"think", script, null)
+
+
+## Герой рассматривает хижину: стоит, полосы и подсказки спрятаны, меню паузы не открыть.
+func begin_view(view: HutView) -> void:
+	viewing = view
+	_begin(&"hut_view")
+	_show_hud(false)
+	_hold_hero(true)
+
+
+## Отошёл. Та же кнопка («перекат») не должна сразу сработать в игре — герой свободен чуть позже.
+func end_view(at_once := false) -> void:
+	viewing = null
+	_end(&"hut_view")
+	_show_hud(true)
+	if not at_once:
+		await get_tree().create_timer(REPEAT_GUARD).timeout
+	if not busy:
+		_hold_hero(false)
 
 
 ## О чём герой решает — строка над вариантами ответа; пишется в таймлайне перед репликой с выбором.
@@ -155,6 +189,8 @@ func stop_talk() -> void:
 ## Освободить сюжет немедленно: оборвать диалог и завершить идущую катсцену (срочная сцена, гибель).
 func interrupt() -> void:
 	stop_talk()
+	if viewing != null:
+		viewing.close(true)
 	if cutscene != null and is_instance_valid(cutscene):
 		cutscene.end()
 
@@ -279,8 +315,8 @@ func _village_grows(stage: int) -> void:
 # --- Внутреннее --------------------------------------------------------------
 
 func _begin(what: StringName) -> void:
-	# Катсцена ведёт камеру сама.
-	if cutscene != null:
+	# Катсцена и просмотр ведут камеру сами.
+	if _is_led():
 		_let_go(0.3)
 	busy = true
 	current = what
@@ -345,6 +381,8 @@ func _show_hud(on: bool) -> void:
 func _on_hero_hurt(_amount: float) -> void:
 	if cutscene == null:
 		stop_talk()
+		if viewing != null:
+			viewing.close(true)
 
 
 func _hold_hero(on: bool) -> void:

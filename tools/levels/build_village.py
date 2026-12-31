@@ -635,6 +635,26 @@ def chapters(*list_):
     return f"chapters = Array[Dictionary]([{', '.join(made)}])"
 
 
+def topics(*list_):
+    """Темы жителя (Npc.topics): (что заметил герой, реплика, флаг, с которым уже поздно, или None)."""
+    made = [f'{{"flag": &"{flag}", "text": {spoken([text])}' + (f', "unless": &"{late}"' if late else "") + "}" for flag, text, late in list_]
+    return f"topics = Array[Dictionary]([{', '.join(made)}])"
+
+
+def hut_view(s, name, x, prompt, master, width, gaze, start, height, things):
+    """«Рассмотреть хижину» (HutView): things — (узел, как зовётся, место в комнате, что заметил герой или None, фразы);
+    фраза — (кто: "master" / "hero", текст, флаг, с которого она звучит, или None); звучит последняя подходящая."""
+    s.ext["hut_view"] = ("Script", "res://world/common/hut_view.gd")
+    s.ext["hut_thing"] = ("Script", "res://world/common/hut_thing.gd")
+    s.node(name, 'type="Area3D"', "Objects", [f"position = Vector3({x:.2f}, 0, 0)", 'script = ExtResource("hut_view")', f'prompt = "{prompt}"',
+           f"zone_width = {width}", f"gaze = Vector2({gaze[0] - x:.2f}, {gaze[1] - x:.2f})", f"gaze_from = {start - x:.2f}", f"gaze_height = {height}",
+           f'master = NodePath("../{master}")'])
+    for node, title, at, noticed, lines in things:
+        said = ", ".join(f'{{"by": "{by}", "text": {spoken([text])}' + (f', "flag": &"{flag}"' if flag else "") + "}" for by, text, flag in lines)
+        s.node(node, 'type="Marker3D"', f"Objects/{name}", [f"position = Vector3({at[0] - x:.2f}, {at[1]:.2f}, {at[2]:.2f})", 'script = ExtResource("hut_thing")',
+               f'title = "{title}"', f"lines = Array[Dictionary]([{said}])"] + ([f'noticed_flag = &"{noticed}"'] if noticed else []))
+
+
 def npc(s, name, x, title, lines, color, extra=()):
     """Житель (Npc): реплики по порядку, последнюю он повторяет; перевод строки внутри — новая страница."""
     quoted = spoken(lines)
@@ -804,6 +824,9 @@ npc(ch, "Smith", SMITH[0], "Кузнец",
                                             "Работы много. Оно и к лучшему: руки заняты — голова молчит."]),
               ("choice_smith_friend_hid", ["Всё думаю про тот чертёж. Не отдал бы он его. Никому.",
                                            "Услышишь о нём что — скажи. Я здесь, у горна."])),
+     # ПОМЕНЯТЬ: слова темы — черновик (2026-12-31). Герой рассмотрел инструменты; про смерть друга ещё не знает никто.
+     topics(("noticed_smith_tools", "На балку глядел? Половина там не моя. Приятель оставил, когда уходил за болото: вернусь, мол, докуём.\n"
+             "Который год висит. Чищу от ржавчины вместе со своим.", "recipe_heavy_hammer")),
      # Признался — кузнец уходит в дом горевать; у чурбака оставляет дар (автор, 2026-12-27).
      'leave_flag = &"choice_smith_friend_told"', 'left_flag = &"smith_left"', 'silent_without = Array[NodePath]([NodePath("../../Decor/Scaffold/HammerSound")])'])
 ch.node("SmithGift", 'type="Area3D"', "Objects", [f"position = Vector3({STUMP[0]:.2f}, 0, 0)", 'script = ExtResource("pickup")', 'item_id = &"tempered_glass"',
@@ -825,6 +848,9 @@ npc(ch, "Glassblower", 9.85, "Стекольщик",
      "Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать."],
     (0.26, 0.24, 0.3),
     ['look = &"glassblower"', 'look_depth = 2.5', f'look_floor = {FLOOR}', f'home_door = NodePath("../../{d}/HomeDoor")', f'home_light = NodePath("../../{d}/HomeLight")',
+     # ПОМЕНЯТЬ: слова темы — черновик (2026-12-31).
+     topics(("noticed_glass_mirror", "Разглядел моё зеркальце? Все в него первым делом на себя смотрят.\n"
+             "А ты гляди на то, что у тебя за спиной.", None)),
      'tells_rumors = true', 'after_flag = &"herbalist_rescued"',
      'lines_after = PackedStringArray("Травница вернулась! Говорит, её держали разбойники на поваленном дубе.", '
      '"Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", '
@@ -839,6 +865,26 @@ counter(ch, "SmithCounter", SX + 6.65, "Оружие кузнеца", "smith", (
         ["look_placed = true", 'closed_while = &"smith_left"', 'closed_text = "Кузнеца нет. Дверь его дома закрыта, а в окне наверху горит свет."'])
 counter(ch, "HerbCounter", -10.4, "Короб травницы", "herbalist", (1.0, 0.7, 0.6), (0.2, 0.24, 0.16), ['appear_flag = &"herbalist_rescued"'])
 counter(ch, "GlassCounter", 6.1, "Лавка стекольщика", "glassblower", (1.4, 1.0, 0.6), (0.2, 0.22, 0.28), ["look_placed = true"])
+# «Рассмотреть хижину» (автор, 2026-12-31, §8.3). Слова — автора и принятые им; хозяин говорит мимоходом, герой — про себя.
+hut_view(ch, "SmithyView", SX + 2.6, "Рассмотреть кузню", "Smith", 8.0, (SX - 0.6, SX + 5.9), SMITH[0], 1.75, [
+    ("Forge", "Горн", (SX - 0.1, 1.3, -5.6), None,
+     [("hero", "Угли едва живые. Как и все мы здесь.", None),
+      ("hero", "Разгорелся. Теперь его, наверное, и с площади видно.", "village_stage_3")]),
+    ("Helmet", "Шлем", (STUMP[0], 0.95, STUMP[1]), None,
+     [("master", "Хорошо он себя в бою показал. Ох и времена были… Никогда не забуду.", None)]),
+    ("Tools", "Инструменты", (SX + 5.25, 1.75, -6.0), "noticed_smith_tools",
+     [("hero", "Инструмента тут на двоих. А кузнец один. Взять бы крепкого мальчишку в подмастерье.", None)]),
+])
+hut_view(ch, "GlassworksView", 8.9, "Рассмотреть мастерскую", "Glassblower", 7.6, (5.9, 11.6), 8.75, 1.7, [
+    # Пока стекольщик о зеркале не обмолвился (слух или последняя реплика), герой его ни с чем не связывает.
+    ("Mirror", "Зеркало", (6.35, 1.3, -4.75), "noticed_glass_mirror",
+     [("hero", "Зеркало как зеркало… почти.", None)]
+     + [("hero", "Наверное, про него он и говорил. Зеркало как зеркало… почти.", flag)
+        for flag in ("rumor_intro", "heard_ChapelYard_Glassblower__3", "heard_ChapelYard_Glassblower_herbalist_rescued_3")]),
+    ("Furnace", "Печь", (8.75, 1.2, -4.2), None, [("hero", "Единственный огонь в деревне, от которого не хочется бежать.", None)]),
+    ("Alembic", "Перегонный куб", (10.95, 1.25, -2.44), None,
+     [("master", "Куб ещё орденский. Смотреть можно, трогать не надо.", None)]),
+])
 # Ящик пожертвований: отзвуки на восстановление деревни, выбор суммы — таймлайн donation_box.
 npc(ch, "DonationBox", 1.6, "Ящик для пожертвований", [], (0.3, 0.24, 0.14),
     ['timeline = &"donation_box"', "look_box = Vector3(0.7, 1.0, 0.5)", 'prompt_verb = "Осмотреть"'])

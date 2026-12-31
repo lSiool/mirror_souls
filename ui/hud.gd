@@ -67,11 +67,20 @@ const CONTROLS := [
 	[[&"move_down", &"jump"], "провалиться на скате с трещинами", " + "], [[&"interact"], "взаимодействие"],
 ]
 const LINE_SIZE := 16
+const NEXT_COLOR := Color(0.72, 0.74, 0.78, 0.72)
+const NEXT_FLASH := Color(1.9, 1.5, 0.9)
 
 @export var player_path: NodePath
 
 var _player: Player
 var _prompt := ""
+## Что ещё можно сделать здесь: бледная строка под подсказкой и стрелки по её бокам (PlayerReach.flip).
+var _next := ""
+var _next_row: HBoxContainer
+var _next_key: Label
+var _next_text: Label
+var _flip_arrows: Array[Label] = []
+var _next_tween: Tween
 var _gameplay_shown := true
 var _echoes_shown := 0
 var boss_bar: ProgressBar
@@ -137,6 +146,8 @@ func _ready() -> void:
 	_player.flasks_changed.connect(_on_flasks_changed)
 	Events.reality_changed.connect(_on_reality_changed)
 	Events.interact_prompt_changed.connect(_on_prompt_changed)
+	Events.interact_next_changed.connect(_on_next_changed)
+	_build_next()
 	Events.input_hints_changed.connect(_refresh_input_hints)
 	Events.player_died.connect(_on_player_died)
 	popup = ItemPopup.new()
@@ -728,11 +739,64 @@ func _on_prompt_changed(text: String) -> void:
 	prompt_label.text = "[%s]  %s" % [KeyBindings.hint(&"interact"), text] if text != "" else ""
 
 
+func _build_next() -> void:
+	_next_row = HBoxContainer.new()
+	_next_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_next_row.add_theme_constant_override("separation", 8)
+	prompt_label.add_child(_next_row)
+	_next_key = MenuKit.key_cap(_next_row, "")
+	_next_text = MenuKit.label(_next_row, "", LINE_SIZE, NEXT_COLOR)
+	for sign: String in ["‹", "›"]:
+		_flip_arrows.append(MenuKit.label(prompt_label, sign, LINE_SIZE, MenuKit.GOLD))
+	_next_row.hide()
+
+
+## Появилось второе действие или игрок пролистал: строка проступает, а клавиша на миг вспыхивает.
+func _on_next_changed(text: String) -> void:
+	_next = text
+	_place_next()
+	if text == "":
+		return
+	if _next_tween:
+		_next_tween.kill()
+	_next_row.modulate = Color(NEXT_FLASH, 0.0)
+	_next_tween = create_tween()
+	_next_tween.tween_property(_next_row, "modulate:a", 1.0, 0.15)
+	_next_tween.tween_property(_next_row, "modulate", Color.WHITE, 0.6)
+
+
+## Подсказка растёт от середины, поэтому стрелки и вторая строка встают по её ширине.
+func _place_next() -> void:
+	var shown := _next != ""
+	_next_row.visible = shown
+	for arrow in _flip_arrows:
+		arrow.visible = shown
+	if not shown:
+		return
+	_next_key.text = KeyBindings.keys_hint(KeyBindings.flip_action())
+	_next_text.text = _next
+	var size := Settings.text_size(LINE_SIZE)
+	_next_key.add_theme_font_size_override("font_size", size - 2)
+	_next_text.add_theme_font_size_override("font_size", size)
+	var words := prompt_label.get_minimum_size()
+	var width := maxf(words.x, 400.0)
+	_next_row.reset_size()
+	_next_row.position = Vector2((width - _next_row.get_combined_minimum_size().x) * 0.5, words.y + 8.0)
+	for i in 2:
+		var arrow := _flip_arrows[i]
+		arrow.add_theme_font_size_override("font_size", size + 10)
+		arrow.reset_size()
+		var side := words.x * 0.5 + 12.0
+		var mine := arrow.get_minimum_size()
+		arrow.position = Vector2(width * 0.5 + (side if i == 1 else -side - mine.x), (words.y - mine.y) * 0.5 - 2.0)
+
+
 ## Клавиши и размер надписей — из настроек игрока (§8.12).
 func _refresh_input_hints() -> void:
 	_on_prompt_changed(_prompt)
 	for label: Label in [prompt_label, _say_label, _notice_label]:
 		label.add_theme_font_size_override("font_size", Settings.text_size(LINE_SIZE))
+	_place_next()
 	var controls := $Controls as Label
 	controls.visible = _gameplay_shown and Settings.value(&"hints")
 	var parts := PackedStringArray()

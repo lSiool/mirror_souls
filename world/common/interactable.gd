@@ -7,6 +7,9 @@ const LAYER_PLAYER := 1 << 1
 
 @export var prompt := "Взаимодействовать"
 
+## Побочное действие (рассмотреть хижину): не перебивает разговор и находку рядом, до него листают (PlayerReach.flip).
+@export var aside := false
+
 var enabled := true
 
 

@@ -564,12 +564,18 @@ func _tick(delta: float) -> void:
 			_pad_picked = false
 		if Input.is_action_just_pressed("interact"):
 			_try_interact()
+		if Input.is_action_just_pressed("interact_next") and _reach.flip(global_position):
+			Sfx.play(&"glass_glint", global_position, -20.0)
 		# Крюк: своя кнопка или, как у Mandragora, перекат в воздухе.
 		if has_hook() and (Input.is_action_just_pressed("hook") or (Input.is_action_just_pressed("roll") and not is_on_floor())):
 			_hook_buffer = stats.input_buffer
 		# Крестовина геймпада — снаряжение, как в Souls; с правым курком она — расходники.
 		var quick_held := Input.is_action_pressed("quick_hold")
-		if Input.is_action_just_pressed("arrow_swap") and not quick_held and GameState.has_flag(&"has_bow"):
+		# Рядом несколько действий — «вправо» на крестовине листает их: свободной кнопки на геймпаде нет.
+		if KeyBindings.flip_action() == &"arrow_swap" and Input.is_action_just_pressed("arrow_swap") and not quick_held \
+				and _reach.flip(global_position):
+			Sfx.play(&"glass_glint", global_position, -20.0)
+		elif Input.is_action_just_pressed("arrow_swap") and not quick_held and GameState.has_flag(&"has_bow"):
 			# Как в Dark Souls: гнёзда стрел I и II переключаются в бою, выбираются у осколка.
 			GameState.swap_arrows()
 			Sfx.play(&"glass_glint", global_position, -14.0)
@@ -2759,8 +2765,9 @@ func _try_interact() -> void:
 	# Это нажатие — «ОК» окна находки: соседний предмет им не берём.
 	if ItemPopup.takes_interact():
 		return
-	var target := _reach.nearest(global_position)
+	var target := _reach.current(global_position)
 	if target:
+		_reach.forget()
 		target.interact(self)
 
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=104 format=3]
+[gd_scene load_steps=106 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -103,6 +103,10 @@
 [ext_resource type="PackedScene" path="res://assets/props/fence/prop_fence.glb" id="fence"]
 
 [ext_resource type="PackedScene" path="res://assets/props/cartwheel/prop_cartwheel.glb" id="cartwheel"]
+
+[ext_resource type="Script" path="res://world/common/hut_view.gd" id="hut_view"]
+
+[ext_resource type="Script" path="res://world/common/hut_thing.gd" id="hut_thing"]
 
 [ext_resource type="Script" path="res://world/common/flag_shown.gd" id="flagshown"]
 
@@ -1441,6 +1445,7 @@ gift_weapon = &"sword"
 gift_flag = &"got_sword"
 gift_line = "Живой… Палкой много не навоюешь. Держи, он старый, но честный."
 chapters = Array[Dictionary]([{"flag": &"herbalist_rescued", "lines": PackedStringArray("Травница вернулась. Значит, не всех лес забрал. Спасибо тебе.", "Дойдёшь за болото — погляди на деревню моего приятеля. Я сам так и не решился.")}, {"flag": &"recipe_heavy_hammer", "timeline": &"smith_friend"}, {"flag": &"choice_smith_friend_told", "lines": PackedStringArray("Ступай, парень. Дай мне побыть одному.")}, {"flag": &"smith_left", "lines": PackedStringArray("Мы начинали у одного горна. Он бил сильнее, я — точнее. Всё спорили, чей клинок дольше проживёт.\nТеперь и спорить не с кем.", "Работы много. Оно и к лучшему: руки заняты — голова молчит.")}, {"flag": &"choice_smith_friend_hid", "lines": PackedStringArray("Всё думаю про тот чертёж. Не отдал бы он его. Никому.", "Услышишь о нём что — скажи. Я здесь, у горна.")}])
+topics = Array[Dictionary]([{"flag": &"noticed_smith_tools", "text": "На балку глядел? Половина там не моя. Приятель оставил, когда уходил за болото: вернусь, мол, докуём.\nКоторый год висит. Чищу от ржавчины вместе со своим.", "unless": &"recipe_heavy_hammer"}])
 leave_flag = &"choice_smith_friend_told"
 left_flag = &"smith_left"
 silent_without = Array[NodePath]([NodePath("../../Decor/Scaffold/HammerSound")])
@@ -1479,6 +1484,7 @@ look_depth = 2.5
 look_floor = 0.12
 home_door = NodePath("../../Decor/HomeDoor")
 home_light = NodePath("../../Decor/HomeLight")
+topics = Array[Dictionary]([{"flag": &"noticed_glass_mirror", "text": "Разглядел моё зеркальце? Все в него первым делом на себя смотрят.\nА ты гляди на то, что у тебя за спиной."}])
 tells_rumors = true
 after_flag = &"herbalist_rescued"
 lines_after = PackedStringArray("Травница вернулась! Говорит, её держали разбойники на поваленном дубе.", "Витраж-то цел. Замок на нём смотрит так, будто доволен.", "То зеркало в часовне старше всех нас. Молчит, пока не вернутся его осколки.", "Моё зеркальце нынче молчит. Сходи куда подальше — ему будет что показать.")
@@ -1517,6 +1523,64 @@ shop = &"glassblower"
 look_box = Vector3(1.4, 1.0, 0.6)
 prompt_verb = "Осмотреть"
 look_placed = true
+
+[node name="SmithyView" type="Area3D" parent="Objects"]
+position = Vector3(-21.30, 0, 0)
+script = ExtResource("hut_view")
+prompt = "Рассмотреть кузню"
+zone_width = 8.0
+gaze = Vector2(-3.20, 3.30)
+gaze_from = 0.50
+gaze_height = 1.75
+master = NodePath("../Smith")
+
+[node name="Forge" type="Marker3D" parent="Objects/SmithyView"]
+position = Vector3(-2.70, 1.30, -5.60)
+script = ExtResource("hut_thing")
+title = "Горн"
+lines = Array[Dictionary]([{"by": "hero", "text": "Угли едва живые. Как и все мы здесь."}, {"by": "hero", "text": "Разгорелся. Теперь его, наверное, и с площади видно.", "flag": &"village_stage_3"}])
+
+[node name="Helmet" type="Marker3D" parent="Objects/SmithyView"]
+position = Vector3(-1.25, 0.95, -3.45)
+script = ExtResource("hut_thing")
+title = "Шлем"
+lines = Array[Dictionary]([{"by": "master", "text": "Хорошо он себя в бою показал. Ох и времена были… Никогда не забуду."}])
+
+[node name="Tools" type="Marker3D" parent="Objects/SmithyView"]
+position = Vector3(2.65, 1.75, -6.00)
+script = ExtResource("hut_thing")
+title = "Инструменты"
+lines = Array[Dictionary]([{"by": "hero", "text": "Инструмента тут на двоих. А кузнец один. Взять бы крепкого мальчишку в подмастерье."}])
+noticed_flag = &"noticed_smith_tools"
+
+[node name="GlassworksView" type="Area3D" parent="Objects"]
+position = Vector3(8.90, 0, 0)
+script = ExtResource("hut_view")
+prompt = "Рассмотреть мастерскую"
+zone_width = 7.6
+gaze = Vector2(-3.00, 2.70)
+gaze_from = -0.15
+gaze_height = 1.7
+master = NodePath("../Glassblower")
+
+[node name="Mirror" type="Marker3D" parent="Objects/GlassworksView"]
+position = Vector3(-2.55, 1.30, -4.75)
+script = ExtResource("hut_thing")
+title = "Зеркало"
+lines = Array[Dictionary]([{"by": "hero", "text": "Зеркало как зеркало… почти."}, {"by": "hero", "text": "Наверное, про него он и говорил. Зеркало как зеркало… почти.", "flag": &"rumor_intro"}, {"by": "hero", "text": "Наверное, про него он и говорил. Зеркало как зеркало… почти.", "flag": &"heard_ChapelYard_Glassblower__3"}, {"by": "hero", "text": "Наверное, про него он и говорил. Зеркало как зеркало… почти.", "flag": &"heard_ChapelYard_Glassblower_herbalist_rescued_3"}])
+noticed_flag = &"noticed_glass_mirror"
+
+[node name="Furnace" type="Marker3D" parent="Objects/GlassworksView"]
+position = Vector3(-0.15, 1.20, -4.20)
+script = ExtResource("hut_thing")
+title = "Печь"
+lines = Array[Dictionary]([{"by": "hero", "text": "Единственный огонь в деревне, от которого не хочется бежать."}])
+
+[node name="Alembic" type="Marker3D" parent="Objects/GlassworksView"]
+position = Vector3(2.05, 1.25, -2.44)
+script = ExtResource("hut_thing")
+title = "Перегонный куб"
+lines = Array[Dictionary]([{"by": "master", "text": "Куб ещё орденский. Смотреть можно, трогать не надо."}])
 
 [node name="DonationBox" type="Area3D" parent="Objects"]
 position = Vector3(1.6, 0, 0)
