@@ -10,7 +10,7 @@ const SHADER := preload("res://world/common/main_mirror.gdshader")
 const VISION := preload("res://assets/props/main_mirror/mirror_vision.jpg")
 ## Осколков в раме — на всю игру; пока в мире их меньше, остальные места пусты.
 const PANES := 20
-## Как проступает картина: 0 — по осколку, 1 — марево отступает, 2 — в замке загораются окна (main_mirror.gdshader).
+## Как проступает картина: 1 — марево отступает (выбор автора, 2027-01-01); остались для снимков: 0 — по осколку, 2 — в замке загораются окна (main_mirror.gdshader).
 const PROGRESS := 1
 ## Полное зеркало показывает героя старше на столько лет.
 const YEARS_WHOLE := 30.0
