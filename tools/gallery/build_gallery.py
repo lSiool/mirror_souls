@@ -14,7 +14,7 @@ NAMES = {
     'spirit_hand': 'Рука духа Кузнеца', 'werewolf_young': 'Молодой оборотень (модель меняем)', 'poludnitsa': 'Полудница', 'poludnitsa_sickle': 'Серп Полудницы',
     'armor_knight_cuirass': 'Кираса рыцаря', 'armor_militia_boots': 'Сапоги ополченца', 'armor_militia_bracers': 'Наручи ополченца',
     'armor_militia_leather': 'Кожаный доспех ополченца', 'armor_village_clothes': 'Деревенская рубаха', 'armor_village_trousers': 'Деревенские штаны',
-    'alembic': 'Перегонный куб', 'barrel': 'Бочка', 'cartwheel': 'Тележное колесо', 'chapel': 'Часовня', 'deadtree': 'Мёртвое дерево', 'fence': 'Забор',
+    'alembic': 'Перегонный куб', 'chapel_altar': 'Алтарь часовни (черновик)', 'main_mirror': 'Главное Зеркало', 'barrel': 'Бочка', 'cartwheel': 'Тележное колесо', 'chapel': 'Часовня', 'deadtree': 'Мёртвое дерево', 'fence': 'Забор',
     'flasks': 'Склянки', 'glass_counter': 'Прилавок стекольщика', 'glass_furnace': 'Стекольная печь', 'glass_rack': 'Полка со стеклом', 'glass_table': 'Стол стекольщика',
     'figure_tools': 'Инструменты для фигурок', 'flask': 'Склянка в руке', 'glassworks_house': 'Стекольня', 'hammer_smith': 'Молот Кузнеца', 'haystack': 'Стог сена',
     'house_hut': 'Хижина', 'house_narrow': 'Узкий дом', 'house_twostorey': 'Двухэтажный дом', 'ladder_burnt': 'Лестница обгорелая', 'ladder_crypt': 'Лестница склепа',
