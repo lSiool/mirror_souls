@@ -2,8 +2,8 @@ r"""Быстрый взмах, где подгонка пошла не тем п
 
   "$MS_BLENDER" -b <сцена.blend> --python arm_path.py -- <выход.blend> <Left|Right> <ключи.txt>
 
-Ключи снимаются глазами с двух видов ролика: «кадр  плечо  предплечье  ладонь», у каждого — в сторону, вперёд, вверх (ладонь — куда она обращена).
-«кадр =» — здесь рука остаётся как была (концы правки). Кисть вытянута вдоль предплечья, у концов плавно переходит в прежнюю.
+Ключи снимаются глазами с двух видов ролика: «кадр  плечо  предплечье  ладонь  [пальцы]», у каждого — в сторону, вперёд, вверх (ладонь — куда она обращена).
+«кадр =» — здесь рука остаётся как была (концы правки). Без пальцев кисть вытянута вдоль предплечья, у концов плавно переходит в прежнюю.
 Персонаж лицом к −Y. Потом — elbow_hinge.py: он ставит проворот плеча.
 """
 import sys
@@ -58,9 +58,9 @@ for r in rows:
         stays.append(f)
         points.append(ways(f))
     else:
-        v = [float(x) for x in r[1:10]]
-        v = [(space @ Vector((v[i] * OUT, -v[i + 1], v[i + 2]))).normalized() for i in (0, 3, 6)]
-        points.append([c for x in (*v, v[1]) for c in x])
+        v = [float(x) for x in r[1:13]]
+        v = [(space @ Vector((v[i] * OUT, -v[i + 1], v[i + 2]))).normalized() for i in range(0, len(v), 3)]
+        points.append([c for x in (*v[:3], v[3] if len(v) > 3 else v[1]) for c in x])
 t, p = np.array(frames, float), np.array(points)
 slope = np.gradient(p, t, axis=0)
 made = []

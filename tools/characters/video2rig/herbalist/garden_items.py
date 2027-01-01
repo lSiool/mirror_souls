@@ -69,7 +69,7 @@ if 'cut' in opt:
     sc.cursor.location = sum(grip, Vector()) / 3                                           # начало — где её держат пальцы
     bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
     follow(herb, 'Left', range(opt['cut'], opt['pouch'] + 1))
-    for f, size in ((opt['pouch'] - 9, 1.0), (opt['pouch'], 0.2)):                         # сминается в кулаке, пока рука в мешочке
+    for f, size in ((f0, 1.0), (opt['pouch'] - 9, 1.0), (opt['pouch'], 0.2), (opt['pouch'] + 1, 0.001)):      # сминается в кулаке, пока рука в мешочке
         herb.scale = (size,) * 3
         herb.keyframe_insert('scale', frame=f)
     for f, off in ((f0, False), (opt['pouch'], True)):
@@ -108,7 +108,7 @@ if 'lift' in opt:
     def aim(way):
         """Лист — вдоль way, лицом вверх или к ней."""
         y = way.normalized()
-        z = Vector((0, 0.35, 1)) if abs(y.z) < 0.9 else Vector((0, 1, 0.2))
+        z = Vector((0, abs(y.z) + 0.1, 1 - abs(y.z)))      # лежит — лицом вверх, поднят — лицом к ней, изнанкой к нам
         z = (z - y * z.dot(y)).normalized()
         x = y.cross(z)
         return Matrix((x, y, z)).transposed().to_quaternion()

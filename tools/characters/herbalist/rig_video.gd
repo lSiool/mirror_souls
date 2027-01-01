@@ -1,7 +1,7 @@
 extends Node3D
 ## Проба рига травницы: готовые клипы из общей библиотеки, подол на физике, фартук и земля на лице — включаются.
 ##   <godot> --path . --write-movie out.avi --fixed-fps 30 res://tools/characters/herbalist/rig_video.tscn [-- shots] [clips=tale_beast,tale_rope turn=0.9]
-## clips — свои клипы (assets/characters/herbalist/clips), каждый один раз; turn — поворот модели.
+## clips — свои клипы (assets/characters/herbalist/clips), каждый один раз; turn — поворот модели. У клипов garden_… — фартук, грядка и вещи в руках (узлы <Имя>Grip).
 
 const MODEL := "res://assets/characters/herbalist/herbalist.glb"
 const DIRT := "res://assets/characters/herbalist/herbalist_dirt.png"
@@ -11,6 +11,10 @@ const PLAN := [[&"Idle", 2.5, 0.0, false, false, 2.1, 0.9], [&"Idle_Talking", 3.
 	[&"Sitting_Enter", 1.6, 0.9, false, false, 2.1, 0.8], [&"Sitting_Talking", 2.5, 0.9, false, false, 2.1, 0.8], [&"Idle", 2.5, 0.2, true, true, 0.62, 1.58]]
 
 var _cam := Camera3D.new()
+## Вещи у грядки: сетка -> имя дорожки; клип ведёт их в метрах сцены, рядом с моделью.
+var _garden := Node3D.new()
+var _items := {}
+var _player: AnimationPlayer
 
 
 func _ready() -> void:
@@ -41,8 +45,10 @@ func _ready() -> void:
 	add_child(body)
 	var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	KeepVolume.attach(skeleton)
-	SkirtSway.attach(skeleton)
+	var sway := SkirtSway.attach(skeleton)
+	add_child(_garden)
 	var player := AnimationPlayer.new()
+	_player = player
 	body.add_child(player)
 	player.add_animation_library(&"", HeroModel.clip_library())
 	player.playback_default_blend_time = 0.3
@@ -56,12 +62,17 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("clips="):
 			plan = _own_clips(player, arg.trim_prefix("clips=").split(","), turned)
+	_put_garden()
 	for i in plan.size():
 		var s: Array = plan[i]
 		if not player.has_animation(s[0]):
 			print("НЕТ КЛИПА ", s[0], " ", player.get_animation_list())
 			continue
 		body.rotation.y = s[2]
+		_garden.rotation.y = s[2]
+		for cloth: SkeletonModifier3D in [sway, skeleton.get_node(^"SkirtSpring")]:       # на коленях подол лежит, как снято
+			cloth.active = not String(s[0]).begins_with("own/garden")
+		_garden.visible = s[3] and String(s[0]).begins_with("own/garden")
 		apron.visible = s[3]
 		_dirty(body, s[4])
 		_cam.size = s[5]
@@ -81,15 +92,56 @@ func _own_clips(player: AnimationPlayer, names: PackedStringArray, turned: float
 	for clip in names:
 		var scene := (load("res://assets/characters/herbalist/clips/%s.glb" % clip) as PackedScene).instantiate()
 		var from := scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		var moves := from.get_animation(from.get_animation_list()[0]).duplicate() as Animation
-		for t in range(moves.get_track_count() - 1, -1, -1):        # подол — за физикой, а не за клипом
-			if "Skirt" in String(moves.track_get_path(t)):
-				moves.remove_track(t)
+		var moves := Animation.new()
+		for part_name in from.get_animation_list():                 # у каждого предмета своя анимация, чужие дорожки в ней неподвижны (как в NpcModel)
+			var part := from.get_animation(part_name)
+			moves.length = part.length
+			for t in part.get_track_count():
+				var path := String(part.track_get_path(t))
+				var grip := part_name.ends_with("Grip")
+				if "Skirt" in path and not clip.begins_with("garden"):    # подол — за физикой
+					continue
+				if path == part_name if grip else not path.ends_with("Grip"):
+					part.copy_track(t, moves)
 		own.add_animation(clip, moves)
-		rows.append([StringName("own/" + clip), moves.length, turned, false, false, 2.1, 0.9])
+		rows.append([StringName("own/" + clip), moves.length, turned, clip.begins_with("garden"), false, 1.5 if clip.begins_with("garden") else 2.1, 0.65 if clip.begins_with("garden") else 0.9])
 		scene.free()
 	player.add_animation_library(&"own", own)
 	return rows
+
+
+## Грядка — той же ширины, что в съёмке: у неё и стоят руки.
+func _put_garden() -> void:
+	var bed := (load("res://assets/props/village/prop_herbbed.glb") as PackedScene).instantiate() as Node3D
+	bed.scale = Vector3(0.62, 0.8, 0.42)
+	bed.position = Vector3(0.0, 0.0, 0.46)
+	_garden.add_child(bed)
+	for file: String in ["garden_tools", "garden_leaf"]:
+		var things := (load("res://assets/characters/herbalist/clips/%s.glb" % file) as PackedScene).instantiate()
+		for part: MeshInstance3D in things.find_children("*", "MeshInstance3D", true, false):
+			var holder := Node3D.new()
+			_garden.add_child(holder)
+			part.owner = null
+			part.reparent(holder, false)
+			_items[holder] = String(part.name).trim_suffix("Mesh") + "Grip"
+		things.free()
+
+
+func _process(_delta: float) -> void:
+	if not _player or not _garden.visible or not _player.is_playing():
+		return
+	var moves := _player.get_animation(_player.current_animation)
+	for holder: Node3D in _items:
+		var path := NodePath(_items[holder])
+		var track := moves.find_track(path, Animation.TYPE_POSITION_3D)
+		holder.visible = track >= 0
+		if track < 0:
+			continue
+		var t := _player.current_animation_position
+		holder.position = moves.position_track_interpolate(track, t)
+		holder.quaternion = moves.rotation_track_interpolate(moves.find_track(path, Animation.TYPE_ROTATION_3D), t)
+		var size := moves.find_track(path, Animation.TYPE_SCALE_3D)
+		holder.scale = moves.scale_track_interpolate(size, t) if size >= 0 else Vector3.ONE
 
 
 func _dirty(body: Node3D, on: bool) -> void:
