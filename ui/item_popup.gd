@@ -1,12 +1,16 @@
 class_name ItemPopup
 extends Control
 ## Окно находки (§8.12): тёмная полоса между двумя коваными линиями, вещь в углях на блюдце, название, сколько, «E ОК».
-## Героя не останавливает: закрывается взаимодействием или само через SHOW_TIME. Несколько находок
-## подряд — по очереди, одинаковые — одним окном «×5». Нажатие, закрывшее окно, ничего не подбирает (Player._try_interact).
+## Героя не останавливает: закрывается взаимодействием или само через SHOW_TIME, и то и другое — плавно (автор,
+## 2027-01-02). Несколько находок подряд — по очереди, одинаковые — одним окном «×5». Нажатие, закрывшее окно, ничего
+## не подбирает (Player._try_interact); пока окно гаснет, кнопка снова у героя.
 ## Каждая находка видна (автор, 2026-12-27): в разговоре и лавке окно ждёт их конца, в меню время не идёт.
 
 const SHOW_TIME := 5.0
-const FADE_TIME := 0.18
+const FADE_IN := 0.18
+## Гаснет само — медленно, по кнопке — быстрее.
+const FADE_OUT := 0.7
+const FADE_OUT_KEY := 0.3
 const AREA := Rect2(320, 190, 960, 158)
 const THING := 118.0
 
@@ -19,8 +23,12 @@ var blocks_interact := true
 var player: Player
 ## Находки по очереди: {id, title, icons, count, note, frame}. note — строка под названием, frame — кадр находки.
 var queue: Array[Dictionary] = []
+## Что показано; пусто — закрыто (на экране может ещё гаснуть).
 var shown: StringName
 var _entry := {}
+## Насколько окно видно, 0…1, и за сколько гаснет.
+var _seen := 0.0
+var _fade_out := FADE_OUT
 var _left := 0.0
 var _closed_at := -1
 ## Кадр, когда показана находка (или закрылось меню): нажатие, которым её подобрали, окно не закрывает.
@@ -37,7 +45,8 @@ var _ok: Label
 static func takes_interact() -> bool:
 	if current == null or not current.blocks_interact:
 		return false
-	return current.visible or Engine.get_physics_frames() - current._closed_at <= 1
+	var open := current.visible and current.shown != &"" and not Story.busy
+	return open or Engine.get_physics_frames() - current._closed_at <= 1
 
 
 func _ready() -> void:
@@ -137,19 +146,24 @@ func _put(entry: Dictionary) -> void:
 
 
 func _next() -> void:
-	if queue.is_empty():
-		visible = false
-		shown = &""
-		_entry = {}
-		return
 	_entry = queue.pop_front()
 	shown = _entry.id
 	_fill()
 	_left = SHOW_TIME
 	_shown_at = Engine.get_physics_frames()
 	visible = true
-	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, FADE_TIME)
+
+
+## Проявить или погасить: видно, пока есть что показать и не идёт разговор (лавка, сцена).
+func _process(delta: float) -> void:
+	var wanted := shown != &"" and not Story.busy
+	_seen = move_toward(_seen, 1.0 if wanted else 0.0, delta / (FADE_IN if wanted else _fade_out))
+	_show_as_seen()
+
+
+func _show_as_seen() -> void:
+	visible = _seen > 0.0
+	modulate.a = smoothstep(0.0, 1.0, _seen)
 
 
 func _fill() -> void:
@@ -174,29 +188,41 @@ func _fill() -> void:
 	_ok.text = KeyBindings.hint(&"interact")
 
 
-## Закрыть показанную находку; в очереди есть ещё — показать следующую.
+## Закрыть показанную находку: окно гаснет, следующая из очереди — когда погаснет.
+func _leave(time: float) -> void:
+	_closed_at = Engine.get_physics_frames()
+	_fade_out = time
+	shown = &""
+	_entry = {}
+
+
+## Убрать сразу, без затухания (тесты и снимки); в очереди есть ещё — показать следующую.
 func dismiss() -> void:
 	if not visible:
 		return
-	_closed_at = Engine.get_physics_frames()
-	_next()
+	_leave(FADE_OUT)
+	_seen = 0.0
+	_show_as_seen()
+	if not queue.is_empty() and not Story.busy:
+		_next()
 
 
 func _physics_process(delta: float) -> void:
 	# Разговор, сцена или лавка: их кнопки — не наши, окно уходит и вернётся после.
 	if Story.busy:
-		visible = false
+		_fade_out = FADE_OUT_KEY
 		_shown_at = Engine.get_physics_frames()
 		return
 	if shown == &"":
-		if not queue.is_empty():
+		if not queue.is_empty() and not visible:
 			_next()
 		return
-	visible = true
 	if player != null and (player.in_menu or player.frozen):
 		_shown_at = Engine.get_physics_frames()
 		return
 	_left -= delta
 	var pressed := Input.is_action_just_pressed("interact") and Engine.get_physics_frames() > _shown_at + 1
-	if _left <= 0.0 or (blocks_interact and pressed):
-		dismiss()
+	if _left <= 0.0:
+		_leave(FADE_OUT)
+	elif blocks_interact and pressed:
+		_leave(FADE_OUT_KEY)

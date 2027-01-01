@@ -3699,7 +3699,7 @@ func village_tour() -> void:
 	var said := messages.size()
 	await tap("interact")
 	await frames(2)
-	check(not popup.visible and messages.size() == said, "«ОК» закрыл окно и ничего не взял")
+	check(popup.shown == &"" and messages.size() == said, "«ОК» закрыл окно и ничего не взял")
 	popup.blocks_interact = false
 	check(player.weapon.combo.size() == 3 and player.weapon.type == &"sword", "палка бьёт как меч")
 	check(player._blade_damage() < player.stats.sword_damage, "палка слабее меча")

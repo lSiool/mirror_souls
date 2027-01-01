@@ -129,7 +129,6 @@ func _process(delta: float) -> void:
 		_press = _press + delta if _press < 1.5 else -1.0
 		_look.set_shader_parameter(&"press", _press)
 	if _leaving:
-		# Гасим в шейдере: цвет там уже умножен на прозрачность, modulate оставил бы вспышку.
 		_strength -= delta / FADE * _full
 		_look.set_shader_parameter(&"strength", maxf(_strength, 0.0))
 		if _strength <= 0.0:

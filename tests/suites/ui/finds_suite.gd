@@ -40,7 +40,10 @@ func body() -> void:
 	await frames(3)
 	await tap("interact")
 	await frames(3)
-	check(not popup.visible, "в игре та же кнопка закрывает")
+	check(popup.shown == &"" and popup.visible and not ItemPopup.takes_interact(),
+		"в игре та же кнопка закрывает: окно гаснет плавно, кнопка уже у героя")
+	await seconds(ItemPopup.FADE_OUT_KEY + 0.1)
+	check(not popup.visible, "погасло совсем")
 	popup.blocks_interact = false
 
 	print("== Оружие: в руку — только в пустую")

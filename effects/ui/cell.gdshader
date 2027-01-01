@@ -211,5 +211,6 @@ void fragment() {
 	// Строка: слева начинается сразу, вправо — тает.
 	float side = mix(1.0, ss(-1.0, -0.94, c.x / b.x) * ss(1.0, 0.1, c.x / b.x), row);
 	float gain = on * side * strength;
-	COLOR = vec4(col * gain, clamp(al * gain, 0.0, 1.0));
+	// COLOR на входе — прозрачность окна вокруг: оно проявляется и гаснет, угли — вместе с ним.
+	COLOR = vec4(col * gain, clamp(al * gain, 0.0, 1.0)) * COLOR.a;
 }
