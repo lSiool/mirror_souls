@@ -12,7 +12,7 @@ from mathutils import Vector
 
 out, part, parts = os.path.abspath(sys.argv[-3]), int(sys.argv[-2]), int(sys.argv[-1])
 items = json.load(open(f'{out}/list.json', encoding='utf-8'))['models']
-for d in 'mt':
+for d in 'mtr':
     os.makedirs(f'{out}/{d}', exist_ok=True)
 
 
@@ -32,7 +32,8 @@ def light(scene):
 for item in items[part::parts]:
     target = f"{out}/m/{item['id']}.glb"
     shot = f"{out}/t/{item['id']}.json"                 # пишется последним: есть он — готово всё
-    if os.path.exists(shot) and os.path.exists(target) and os.path.getmtime(shot) > os.path.getmtime(item['file']):
+    snap = f"{out}/r/{item['id']}_0.jpg"                # картинки-исходника нет — крупный снимок самой модели
+    if (item['refs'] or os.path.exists(snap)) and os.path.exists(shot) and os.path.exists(target) and os.path.getmtime(shot) > os.path.getmtime(item['file']):
         continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=item['file'])
@@ -102,5 +103,14 @@ for item in items[part::parts]:
     s.render.image_settings.quality = 80
     s.render.filepath = f"{out}/t/{item['id']}.webp"
     bpy.ops.render.render(write_still=True)
+    if not item['refs']:
+        s.render.film_transparent = False
+        s.world.node_tree.nodes['Background'].inputs[1].default_value = 1.1
+        s.render.resolution_x = s.render.resolution_y = 1280
+        s.render.image_settings.file_format = 'JPEG'
+        s.render.image_settings.color_mode = 'RGB'
+        s.render.image_settings.quality = 92
+        s.render.filepath = snap
+        bpy.ops.render.render(write_still=True)
     json.dump({'faces': total, 'size': [round(v, 2) for v in size]}, open(f"{out}/t/{item['id']}.json", 'w'))
     print('PREVIEW', item['id'], total, os.path.getsize(target) // 1024, 'КБ')

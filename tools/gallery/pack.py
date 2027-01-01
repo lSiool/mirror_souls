@@ -15,7 +15,15 @@ for m in data['models']:
     metres = m['file'].startswith('assets/props/village/')
     w, d, h = info['size']
     m.update(faces=info['faces'], bytes=os.path.getsize(f"{out}/m/{m['id']}.glb"), size=[w, h, d] if metres else None)
-    for k in ('file', 'goal', 'hide', 'turn'):
+    views = []
+    for i, (f, name) in enumerate(m['refs']):
+        ready = f"{out}/r/{m['id']}_{i}.jpg"
+        if not os.path.exists(ready) or os.path.getmtime(ready) < os.path.getmtime(f):
+            Image.open(f).convert('RGB').save(ready, quality=92)
+        views.append(name)
+    m['source'] = bool(views)
+    m['views'] = views or ['снимок модели']
+    for k in ('file', 'goal', 'hide', 'turn', 'refs'):
         m.pop(k, None)
     if m['id'].startswith('herbalist') and os.path.exists(f'{out}/herbalist_rig.mp4'):
         m['clip'] = 'herbalist_rig.mp4'

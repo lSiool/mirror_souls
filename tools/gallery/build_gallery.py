@@ -50,6 +50,24 @@ PLACES = [
 NEW = {'herbalist', 'herbalist_plain', 'herbrack_tripo', 'crypt2', 'statue', 'herbhouse', 'herbtable', 'herbbed', 'herbrack', 'washline', 'rocks', 'crow', 'pumpjug', 'chest_common', 'chest_castle',
        'chest_forest', 'chest_grave', 'graveslab', 'gravecross', 'gravemirror', 'crypt', 'gravegate', 'mushroomlog', 'forestward', 'rootarch', 'statue2'}
 
+# Исходная картинка модели: prop_<id>_vNN.png из art/concepts/props (последняя), виды <id>_<вид>.jpg из art/concepts/models, остальное — здесь.
+VIEWS = {'general': 'общий вид', 'front': 'спереди', 'left': 'слева', 'back': 'сзади', 'right': 'справа'}
+C = 'art/concepts/characters/'
+REFS = {
+    'herbalist': [(f'{C}herbalist/apron_{v}.png', VIEWS[v]) for v in ('front', 'left', 'back', 'right')],
+    'herbalist_plain': [(f'{C}herbalist/plain_{v}.png', VIEWS[v]) for v in ('front', 'left', 'back', 'right')],
+    'silent_smith': [(C + 'silent_smith_apose_v01.png', 'спереди')], 'poludnitsa': [(C + 'poludnitsa_front_3d.png', 'спереди')],
+    'poludnitsa_sickle': [('art/concepts/props/prop_sickle_poludnitsa_v01.png', 'общий вид')], 'werewolf_young': [(C + 'werewolf_young_apose_v01.png', 'спереди')],
+    'save_shard_crystal': [('art/concepts/save_shard/save_shard_crystal_ref.jpg', 'общий вид')], 'save_shard_pedestal': [('art/concepts/save_shard/save_shard_pedestal.png', 'спереди')],
+    'herbrack_tripo': [('art/concepts/props/village/prop_herbrack_v01.png', 'общий вид')]}
+
+
+def refs(i):
+    found = REFS.get(i) or [(f'art/concepts/models/{i}_{v}.jpg', name) for v, name in VIEWS.items() if os.path.exists(f'art/concepts/models/{i}_{v}.jpg')]
+    last = sorted(glob.glob(f'art/concepts/props/**/prop_{i}_v[0-9]*.png', recursive=True))[-1:]
+    return found or [(f.replace('\\', '/'), 'общий вид') for f in last]
+
+
 files = {}
 for f in glob.glob('assets/**/*.glb', recursive=True):
     f = f.replace('\\', '/')
@@ -83,5 +101,7 @@ if lost:
     places.append(dict(id='lost', name='Без места', models=lost))
 for m in models:
     m['new'] = m['id'] in NEW
+    m['refs'] = refs(m['id'])
+print('без исходной картинки (будет снимок модели):', [m['id'] for m in models if not m['refs']])
 json.dump(dict(places=places, models=models), open('art/gallery/list.json', 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
 print(len(models), 'моделей,', [(p['name'], len(p['models'])) for p in places])
