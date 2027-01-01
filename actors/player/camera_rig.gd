@@ -21,6 +21,9 @@ var _shake_time := 0.0
 var _shake_duration := 0.0
 var _base_distance := 0.0
 var _zoom_tween: Tween
+## Вид на что-то большое (Главное Зеркало): камера выше и дальше, ведёт тот, кто его просит.
+var _vista_lift := 0.0
+var _vista_zoom := 1.0
 ## Катсцена (вступление босса): камера держит точку, а не героя; вес — плавный переход.
 var _hold_at := Vector3.ZERO
 var _hold := 0.0
@@ -50,7 +53,7 @@ func _process(delta: float) -> void:
 	global_position = global_position.lerp(_focus(), 1.0 - exp(-follow_speed * delta))
 
 	var pitch := deg_to_rad(pitch_deg)
-	var offset := Vector3(0.0, sin(pitch) * distance, cos(pitch) * distance)
+	var offset := Vector3(0.0, sin(pitch), cos(pitch)) * distance * _vista_zoom
 	var shake_offset := Vector3.ZERO
 	if _shake_time > 0.0:
 		_shake_time -= delta
@@ -77,6 +80,12 @@ func zoom(factor: float, time: float) -> void:
 		return
 	_zoom_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	_zoom_tween.tween_property(self, "distance", _base_distance * factor, time)
+
+
+## Приподнять взгляд на lift м и отойти в factor раз: вид целиком на высокое. 0 и 1 — как обычно.
+func vista(lift: float, factor: float) -> void:
+	_vista_lift = lift
+	_vista_zoom = factor
 
 
 ## Сцена: камера плавно переходит на точку at и держит её, пока не позовут release_hold().
@@ -119,5 +128,5 @@ func snap_to_target() -> void:
 func _focus() -> Vector3:
 	# Камера движется в _process, поэтому берём сглаженную позицию цели между тиками физики.
 	var origin := _target.get_global_transform_interpolated().origin
-	var follow := origin + Vector3(_look, height_offset, 0.0)
+	var follow := origin + Vector3(_look, height_offset + _vista_lift, 0.0)
 	return follow.lerp(_hold_at, _hold) if _hold > 0.0 else follow

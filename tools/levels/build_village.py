@@ -19,6 +19,7 @@ MATS = {
     "plaster": (0.3, 0.27, 0.23), "iron": (0.09, 0.09, 0.1), "cloth": (0.1, 0.09, 0.12),
     "bedding": (0.36, 0.33, 0.27), "statue": (0.3, 0.32, 0.36), "fir": (0.07, 0.09, 0.11), "earth_dark": (0.05, 0.045, 0.05), "char": (0.035, 0.03, 0.03), "rotten": (0.34, 0.27, 0.17), "fur": (0.09, 0.075, 0.07), "garlic": (0.72, 0.68, 0.58),
     "planks": (0.22, 0.155, 0.105), "boards": (0.17, 0.13, 0.1), "ashlar": (0.24, 0.24, 0.265), "flagstones": (0.2, 0.2, 0.215),
+    "stone_trim": (0.25, 0.25, 0.28), "wax": (0.7, 0.62, 0.48),
     "wood_v": (0.25, 0.17, 0.11), "wood_dark_v": (0.12, 0.09, 0.07),   # стойки: волокно вдоль, ставит box()
 }
 GLOW = {"window": ((1.0, 0.6, 0.25), 2.0), "fire": ((1.0, 0.45, 0.12), 4.0), "moonpane": ((0.3, 0.42, 0.66), 0.55), "stained_blue": ((0.1, 0.2, 0.48), 0.9), "stained_dim": ((0.13, 0.15, 0.3), 0.35), "stained_red": ((0.6, 0.12, 0.1), 1.0), "stained_gold": ((0.75, 0.5, 0.16), 1.0)}
@@ -80,6 +81,7 @@ class Scene:
         self.name, self.room_id, self.width, self.center = name, room_id, width, center
         self.env, self.sun_color, self.sun_energy, self.burn = env, sun_color, sun_energy, burn
         self.nodes, self.subs, self.used = [], [], set()
+        self.editable = []       # экземпляры, у детей которых заданы свои свойства
         self.meshes = 0
         self.ext = {"room": ("Script", "res://world/rooms/room.gd"), "door": ("Script", "res://world/common/room_door.gd"),
                     "pickup": ("Script", "res://world/common/item_pickup.gd"), "origin_gear": ("Script", "res://world/common/origin_gear.gd"), "ladder": ("Script", "res://world/common/ladder.gd"),
@@ -206,6 +208,21 @@ class Scene:
         if shadow:
             props.append("shadow_enabled = true")
         self.node(name, 'type="OmniLight3D"', parent, props)
+
+    def spot(self, parent, name, pos, to, color, energy, rng, angle, picture=None, haze=1.0):
+        """Прожектор из pos в точку to; picture — рисунок пятна (ext_resource), haze — насколько луч виден в воздухе."""
+        back = [a - b for a, b in zip(pos, to)]
+        size = math.sqrt(sum(v * v for v in back))
+        z = [v / size for v in back]
+        x = (1.0, 0.0, 0.0)
+        y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]
+        rows = [v + 0.0 for k in range(3) for v in (x[k], y[k], z[k])]
+        props = [f'transform = Transform3D({", ".join(f"{v:.5f}" for v in rows)}, {pos[0]}, {pos[1]}, {pos[2]})',
+                 f"light_color = Color({color[0]}, {color[1]}, {color[2]}, 1)", f"light_energy = {energy}", f"light_volumetric_fog_energy = {haze}"]
+        if picture:
+            props.append(f'light_projector = ExtResource("{picture}")')
+        props += ["shadow_enabled = true", f"spot_range = {rng}", "spot_attenuation = 0.5", f"spot_angle = {angle}", "spot_angle_attenuation = 0.4"]
+        self.node(name, 'type="SpotLight3D"', parent, props)
 
     def marker(self, name, pos):
         self.node(name, 'type="Marker3D"', "Spawns", [f"position = Vector3({pos[0]}, {pos[1]}, {pos[2]})"])
@@ -355,7 +372,7 @@ class Scene:
         return (f'[sub_resource type="Environment" id="{sid}"]\nbackground_mode = 1\nbackground_color = Color({e["bg"][0]}, {e["bg"][1]}, {e["bg"][2]}, 1)\n'
                 f'ambient_light_source = 2\nambient_light_color = Color({e["amb"][0]}, {e["amb"][1]}, {e["amb"][2]}, 1)\nambient_light_energy = {e["amb_e"]}\n'
                 f'tonemap_mode = 2\nglow_enabled = true\nglow_intensity = 0.7\nglow_bloom = 0.06\nfog_enabled = true\n'
-                f'fog_light_color = Color({e["fog"][0]}, {e["fog"][1]}, {e["fog"][2]}, 1)\nfog_density = {e["fog_d"]}')
+                f'fog_light_color = Color({e["fog"][0]}, {e["fog"][1]}, {e["fog"][2]}, 1)\nfog_density = {e["fog_d"]}' + e.get("more", ""))
 
     def text(self):
         self.ext.update(surface_textures(self.used))
@@ -383,7 +400,8 @@ class Scene:
             root += '\nburning_until = &"fire_out"\nburning_mood = SubResource("Env_burn")'
         names = ("Geometry", "Decor", "Spawns", "Objects") + (("Burning", "AfterFire") if self.burn else ())
         containers = [f'[node name="{c}" type="Node3D" parent="."]' for c in names]
-        return "\n\n".join(head + [root] + containers + self.nodes) + "\n"
+        editable = [f'[editable path="{path}"]' for path in self.editable]
+        return "\n\n".join(head + [root] + containers + self.nodes + editable) + "\n"
 
 
 def door(s, name, x, y, target, spawn, prompt, extra=()):
@@ -982,39 +1000,60 @@ village_life.square(sq)
 village_life.yard(ch)
 
 # ---------------------------------------------------------------- Часовня внутри
+# Темно и холодно; тёплые только свечи. Воздух с дымкой (volumetric_fog): видны лучи из витража и туман по полу.
 ci = Scene("Chapel", "chapel", 28.0, 0.0,
-           {"bg": (0.0, 0.0, 0.0), "amb": (0.3, 0.32, 0.46), "amb_e": 0.3, "fog": (0.012, 0.012, 0.02), "fog_d": 0.004},
+           {"bg": (0.0, 0.0, 0.0), "amb": (0.32, 0.35, 0.45), "amb_e": 0.22, "fog": (0.012, 0.012, 0.02), "fog_d": 0.004,
+            "more": "\nvolumetric_fog_enabled = true\nvolumetric_fog_density = 0.0045\nvolumetric_fog_albedo = Color(0.75, 0.82, 0.95, 1)\n"
+                    "volumetric_fog_length = 40.0\nvolumetric_fog_detail_spread = 1.4\nvolumetric_fog_ambient_inject = 0.0"},
            (0.55, 0.65, 0.9), 0.0)
 BAL = 4.4
+NAVE = 16.5                     # высота потолка
 ci.box(g, "Floor", (0, -1, 0), (30, 2, 4), "flagstones", True)
-ci.box(g, "WallLeft", (-14.5, 6, 0), (1, 14, 4), "ashlar", True)
-ci.box(g, "WallRight", (14.5, 6, 0), (1, 14, 4), "ashlar", True)
-ci.box(g, "Ceiling", (0, 12.5, 0), (30, 1, 4), "wood_dark", True)
-ci.box(d, "BackWall", (0, 6, -2.2), (29, 13, 0.4), "ashlar")
+ci.box(g, "WallLeft", (-14.5, 7.75, 0), (1, 17.5, 4), "ashlar", True)
+ci.box(g, "WallRight", (14.5, 7.75, 0), (1, 17.5, 4), "ashlar", True)
+ci.box(g, "Ceiling", (0, NAVE + 0.5, 0), (30, 1, 4), "wood_dark", True)
+# Середина стены — ниша за стрельчатой аркой, ступени и свечи: tools/props/chapel/build_altar.py.
+for tag, x in (("Left", -9.75), ("Right", 9.75)):
+    ci.box(d, f"BackWall{tag}", (x, NAVE / 2, -2.2), (9.5, NAVE, 0.4), "ashlar")
 for i, x in enumerate((-10.0, -5.0, 5.0)):
-    ci.box(d, f"Pillar{i}", (x, 6, -1.9), (0.7, 12, 0.5), "stone_dark")
+    ci.box(d, f"Pillar{i}", (x, NAVE / 2, -1.9), (0.7, NAVE, 0.5), "stone_dark")
+ci.ext["altar"] = ("PackedScene", "res://assets/props/chapel_altar/chapel_altar.glb")
+ci.nodes.append('[node name="Altar" parent="Decor" instance=ExtResource("altar")]')
+ci.nodes.append('[node name="chapel_altar" parent="Decor/Altar" index="0"]\n' + "\n".join(
+    f"surface_material_override/{i} = {ci.mat(m)}" for i, m in enumerate(("ashlar", "stone_trim", "flagstones", "wax"))))
+ci.editable.append("Decor/Altar")
+with open("assets/props/chapel_altar/candles.json", encoding="utf-8") as f:
+    wicks = json.load(f)
+for tag in ("left", "right"):
+    ci.flames(d, f"AltarFlames{tag.capitalize()}", (0, 0, 0), wicks[tag], 1.5, 5.0)
 # Витраж с замком над Главным Зеркалом
-# (картинка и свечение — tools/levels/build_surfaces.py window)
-for tag, ext in (("", "png"), ("_glow", "jpg")):
+# (картинка и свечение — tools/levels/build_surfaces.py window; пятно света на полу — cast)
+for tag, ext in (("", "png"), ("_glow", "jpg"), ("_cast", "jpg")):
     ci.ext[f"tex_window{tag}"] = ("Texture2D", f"res://assets/surfaces/window_castle{tag}.{ext}")
 ci.subs += ['[sub_resource type="StandardMaterial3D" id="Mat_window_castle"]\ntransparency = 2\nalpha_scissor_threshold = 0.5\nalbedo_color = Color(0.62, 0.62, 0.68, 1)\n'
             'albedo_texture = ExtResource("tex_window")\nroughness = 0.8\nemission_enabled = true\nemission = Color(0, 0, 0, 1)\nemission_energy_multiplier = 1.15\n'
             'emission_texture = ExtResource("tex_window_glow")',
-            '[sub_resource type="QuadMesh" id="Mesh_window_castle"]\nmaterial = SubResource("Mat_window_castle")\nsize = Vector2(4.35, 8.5)']
-ci.node("StainedGlass", 'type="MeshInstance3D"', d, ["position = Vector3(0, 7.45, -1.95)", 'mesh = SubResource("Mesh_window_castle")', "cast_shadow = 0"])
-ci.light(d, "GlassLight", (0, 6.4, 0.2), (0.45, 0.6, 1.0), 2.2, 11.0)
-# Скамьи и свечи
+            '[sub_resource type="QuadMesh" id="Mesh_window_castle"]\nmaterial = SubResource("Mat_window_castle")\nsize = Vector2(3.4, 6.53)']
+ci.node("StainedGlass", 'type="MeshInstance3D"', d, ["position = Vector3(0, 11.0, -3.5)", 'mesh = SubResource("Mesh_window_castle")', "cast_shadow = 0"])
+# Луна за витражом: луч падает через зеркало на пол перед ступенями, где стоит герой.
+ci.spot(d, "MoonBeam", (0, 13.2, -3.3), (0, 0, 0.7), (0.78, 0.86, 1.0), 9.0, 18.0, 15.0, "tex_window_cast", 5.0)
+ci.light(d, "GlassLight", (0, 11.0, -1.2), (0.5, 0.58, 0.95), 0.8, 7.0)
+# Туман по полу
+ci.ext["floormist"] = ("Shader", "res://effects/shaders/floor_mist.gdshader")
+ci.subs.append('[sub_resource type="ShaderMaterial" id="Mat_mist"]\nshader = ExtResource("floormist")')
+ci.node("FloorMist", 'type="FogVolume"', d, ["position = Vector3(0, 0.75, -0.6)", "size = Vector3(28, 1.5, 6)", "shape = 3", 'material = SubResource("Mat_mist")'])
+# Скамьи, подсвечники и обломки
 for i, x in enumerate((-9.5, -6.5, 4.75)):
     ci.thing(d, f"Pew{i}", "pew", (x, 0, -1.4))
-for i, x in enumerate((-3.0, 3.0)):
-    ci.candles(d, f"CandleStand{i}", "candlestand", (x, 0, -1.5), turn=i * 140)
+for i, x in enumerate((-3.35, 3.35)):
+    ci.candles(d, f"CandleStand{i}", "candlestand", (x, 0, -1.5), turn=i * 140, energy=1.6, rng=6.0)
 # Балкон справа: лестница, стена тайника, гнилой пол над ним
 ci.node("Ladder", 'type="Area3D"', "Objects", ladder_props(7.1, 0, BAL, 1.0))
 ci.box(g, "BalconyA", (8.3, BAL - 0.25, 0), (2.4, 0.5, 4), "planks", True)
 ci.box(g, "BalconyB", (12.75, BAL - 0.25, 0), (2.5, 0.5, 4), "planks", True)
 ci.box(g, "StashWall", (8.4, (BAL - 0.5) / 2, 0), (0.4, BAL - 0.5, 4), "stone", True)
-ci.box(d, "ChandelierChain", (10.5, 11.4, -0.8), (0.04, 2.6, 0.04), "iron")
-ci.candles(d, "Chandelier", "chandelier", (10.5, 8.5, -0.8), energy=2.0, rng=9.0)
+ci.box(d, "ChandelierChain", (10.5, (10.1 + NAVE) / 2, -0.8), (0.04, NAVE - 10.1, 0.04), "iron")
+ci.candles(d, "Chandelier", "chandelier", (10.5, 8.5, -0.8), energy=1.3, rng=9.0)
 ci.thing(d, "BalconyStatue", "statue2", (12.8, BAL, -1.5))
 for i in range(8):
     ci.box(d, f"BalconyRail{i}", (7.4 + i * 0.9, BAL + 0.5, -1.5), (0.08, 1.0, 0.08), "wood_dark")
@@ -1032,8 +1071,8 @@ ci.node("MainMirror", 'type="Area3D"', "Objects", ["position = Vector3(0, 0, 0)"
         'target_spawn = NodePath("Spawns/PlayerStart")', 'open_prompt = "Прикоснуться к Главному Зеркалу"',
         'shard_flags = Array[StringName]([&"shard_village_square", &"shard_chapel_yard", &"shard_cemetery", &"shard_fallen_giant", &"shard_cursed_village"])',
         'required_flags = Array[StringName]([&"boss_smith", &"shard_village_square", &"shard_chapel_yard", &"shard_cemetery", &"shard_fallen_giant", &"shard_cursed_village"])',
-        'locked_text = "Зеркало молчит. Под тканью не хватает осколков, и что-то ещё держит его закрытым."',
-        "door_size = Vector3(3.0, 3.3, 0.15)", "door_color = Color(0.06, 0.06, 0.08, 1)"])
+        'locked_text = "Зеркало молчит. В нём не хватает осколков, и что-то ещё держит его закрытым."',
+        "door_size = Vector3(3.0, 3.3, 0.15)", "slab = false"])
 
 # ---------------------------------------------------------------- Разрушаемые предметы (GAME_DESIGN §8.13)
 # Лут не в каждом: примерно один из четырёх. Площадь — арена оборотня, там ничего не ставим.

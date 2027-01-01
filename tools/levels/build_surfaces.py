@@ -99,10 +99,23 @@ def window(folder):
     print('window_castle', box)
 
 
+def cast():
+    """Пятно лунного света из витража на полу (проектор прожектора): свечение окна, размытое, в середине квадрата."""
+    glow = Image.open(os.path.join(OUT, 'window_castle_glow.jpg')).convert('RGB')
+    glow = glow.resize((round(440 * glow.width / glow.height), 440), Image.LANCZOS)
+    a = np.zeros((512, 512, 3))
+    x = (512 - glow.width) // 2
+    a[36:476, x:x + glow.width] = np.asarray(glow).astype(float) / 255
+    a = np.clip(nd.gaussian_filter(a, (5, 5, 0)) * 2.2, 0, 1) ** 0.8
+    Image.fromarray((a * 255).round().astype('uint8')).save(os.path.join(OUT, 'window_castle_cast.jpg'), quality=90)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     if 'window' in sys.argv[2:] or not sys.argv[2:]:
         window(sys.argv[1])
-    for name in [n for n in sys.argv[2:] if n != 'window'] or (PICK if not sys.argv[2:] else ()):
+    if 'cast' in sys.argv[2:] or not sys.argv[2:]:
+        cast()
+    for name in [n for n in sys.argv[2:] if n not in ('window', 'cast')] or (PICK if not sys.argv[2:] else ()):
         img = Image.open(os.path.join(sys.argv[1], f'{name}_{PICK[name]}.png'))
         {'tile': tile, 'sky': sky, 'sil': silhouette}[name.split('_')[0]](img, name)

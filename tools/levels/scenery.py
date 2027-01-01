@@ -14,7 +14,7 @@ SURFACES = {
     "boards": ("tile_boards", 2.6, 1.0), "wood": ("tile_beam", 2.0, 0.8), "wood_dark": ("tile_beam", 2.0, 0.8), "stone": ("tile_stonewall", 2.8, 1.0),
     "stone_dark": ("tile_stonewall", 2.8, 1.0), "ashlar": ("tile_ashlar", 4.0, 1.0), "flagstones": ("tile_flagstones", 3.4, 1.0), "thatch": ("tile_thatch", 3.0, 1.0),
     "bark": ("tile_bark", 3.0, 1.0), "root": ("tile_bark", 2.2, 1.0),
-    "wood_v": ("tile_boards", 3.4, 0.7), "wood_dark_v": ("tile_boards", 3.4, 0.7),
+    "stone_trim": ("tile_plaster", 3.0, 0.8), "wood_v": ("tile_boards", 3.4, 0.7), "wood_dark_v": ("tile_boards", 3.4, 0.7),
 }
 
 

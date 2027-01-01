@@ -3963,7 +3963,7 @@ func village_tour() -> void:
 	print("== Часовня и Главное Зеркало")
 	var mirror := room_node("Objects/MainMirror") as MainMirror
 	check(mirror.is_locked(), "Главное Зеркало закрыто")
-	check(mirror.lit_panes() == 2 and mirror.get_node_or_null("Pane4") != null, "открыты два куска из пяти")
+	check(mirror.lit_panes() == 2 and mirror._panes.size() == MainMirror.PANES, "в зеркале два осколка, мест в раме двадцать")
 	await put(mirror.global_position + Vector3(0.5, 0.1, 0.0))
 	await seconds(0.6)
 	check(mirror._reflection != null, "в зеркале отражение героя")
