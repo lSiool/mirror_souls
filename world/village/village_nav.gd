@@ -22,6 +22,11 @@ const TRUNKS := {
 	"res://assets/props/lanternpost/prop_lanternpost.glb": 0.2,
 }
 
+## Навесы: под ними стоят и ходят, мешают только четыре столба по углам — их радиус, м.
+const CANOPIES := {
+	"res://assets/props/village/prop_awning.glb": 0.12,
+}
+
 var map: RID
 ## Препятствия на полосах: прямоугольники в плане (X, Z). Для тестов и отладки.
 var blocks: Array[Rect2] = []
@@ -124,6 +129,14 @@ func _collect(node: Node) -> void:
 		var r: float = TRUNKS[node.scene_file_path]
 		var c := whole.get_center()
 		_block(AABB(Vector3(c.x - r, whole.position.y, c.z - r), Vector3(r * 2.0, whole.size.y, r * 2.0)))
+		return
+	if CANOPIES.has(node.scene_file_path):
+		var post: float = CANOPIES[node.scene_file_path]
+		for part: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			var top := part.global_transform * part.get_aabb()
+			for x: float in [top.position.x, top.end.x - post * 2.0]:
+				for z: float in [top.position.z, top.end.z - post * 2.0]:
+					_block(AABB(Vector3(x, top.position.y, z), Vector3(post * 2.0, top.size.y, post * 2.0)))
 		return
 	if node is Node3D:
 		var size := _bounds(node as Node3D)

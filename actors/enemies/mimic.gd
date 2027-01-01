@@ -25,6 +25,7 @@ var disguised := true
 
 var _lure: Lure
 var _breath := 0.0
+var _tint: StandardMaterial3D
 
 @onready var lid: Node3D = $Visual/Lid
 @onready var teeth: Node3D = $Visual/Lid/Teeth
@@ -49,6 +50,14 @@ func _ready() -> void:
 		queue_free()
 		return
 	teeth.visible = false
+	# Тот же сундук, что и настоящие в этой комнате; цвет замаха и ран ложится поверх.
+	($Visual/Body as Node3D).visible = false
+	($Visual/Lid/Mesh as Node3D).visible = false
+	_tint = StandardMaterial3D.new()
+	_tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for part in Chest.dress(visual, lid, owner):
+		part.material_overlay = _tint
+	teeth.position = Vector3(0.0, 0.0, -lid.position.z)
 	# Сундук не загораживает дорогу: тело появляется, когда мимик проснулся.
 	collision_layer = 0
 	_lure = Lure.new()
@@ -119,6 +128,9 @@ func _on_died() -> void:
 ## Крышка: дышит, пока притворяется; распахнута в замахе, щёлкает в ударе.
 func _update_extra(delta: float) -> void:
 	_lid(delta)
+	var c := _material.albedo_color
+	var away := absf(c.r - body_color.r) + absf(c.g - body_color.g) + absf(c.b - body_color.b)
+	_tint.albedo_color = Color(c, clampf(away, 0.0, 0.55))
 
 
 func _physics_process(delta: float) -> void:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=84 format=3]
+[gd_scene load_steps=85 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -54,11 +54,7 @@
 
 [ext_resource type="Script" path="res://world/common/spinner.gd" id="spinner"]
 
-[sub_resource type="StandardMaterial3D" id="Mat_candle"]
-albedo_color = Color(1.0, 0.7, 0.35, 1)
-emission_enabled = true
-emission = Color(1.0, 0.7, 0.35, 1)
-emission_energy_multiplier = 3.0
+[ext_resource type="Script" path="res://world/common/candle_flames.gd" id="candle_flames"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_cloth"]
 albedo_color = Color(0.1, 0.09, 0.12, 1)
@@ -111,6 +107,10 @@ albedo_color = Color(0.02, 0.025, 0.025, 1)
 roughness = 0.15
 metallic = 0.2
 
+[sub_resource type="StandardMaterial3D" id="Mat_wax"]
+albedo_color = Color(0.5, 0.45, 0.36, 1)
+roughness = 0.95
+
 [sub_resource type="StandardMaterial3D" id="Mat_window"]
 albedo_color = Color(1.0, 0.6, 0.25, 1)
 emission_enabled = true
@@ -162,9 +162,16 @@ uniform float horizon_at = 0.6;
 uniform vec4 glow : source_color = vec4(0.0);
 uniform vec2 glow_at = vec2(0.2, 0.6);
 uniform float glow_size = 0.12;
+uniform sampler2D clouds : source_color, repeat_enable, filter_linear_mipmap;
+uniform float cloud_gain = 0.0;
+uniform float cloud_width = 1.0;
 void fragment() {
 	float t = smoothstep(0.0, horizon_at, UV.y);
 	vec3 c = mix(top.rgb, horizon.rgb, t * t);
+	if (cloud_gain > 0.0) {
+		vec3 sky = texture(clouds, vec2(UV.x * cloud_width + TIME * 0.0004, clamp(UV.y / horizon_at, 0.0, 0.995))).rgb;
+		c = mix(sky * cloud_gain, c, smoothstep(0.72, 1.0, UV.y / horizon_at) * 0.75);
+	}
 	c *= mix(1.0, 0.6, clamp((UV.y - horizon_at) / (1.0 - horizon_at), 0.0, 1.0));
 	vec2 d = (UV - glow_at) * vec2(1.0, 2.4);
 	c += glow.rgb * glow.a * exp(-dot(d, d) / (glow_size * glow_size));
@@ -489,26 +496,34 @@ position = Vector3(27.6, -2.13, -2.0)
 radius = 0.15
 material = SubResource("Mat_turnip")
 
-[node name="CellarCandles0" type="CSGBox3D" parent="Decor"]
-position = Vector3(21.5, -4.38, -1.6)
-size = Vector3(0.07, 0.24, 0.07)
-material = SubResource("Mat_candle")
+[node name="CellarCandles0" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(21.5, -4.4, -1.67)
+radius = 0.035
+height = 0.2
+sides = 8
+material = SubResource("Mat_wax")
 
-[node name="CellarCandles1" type="CSGBox3D" parent="Decor"]
-position = Vector3(21.68, -4.32, -1.6)
-size = Vector3(0.07, 0.36, 0.07)
-material = SubResource("Mat_candle")
+[node name="CellarCandles1" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(21.66, -4.35, -1.6)
+radius = 0.035
+height = 0.3
+sides = 8
+material = SubResource("Mat_wax")
 
-[node name="CellarCandles2" type="CSGBox3D" parent="Decor"]
-position = Vector3(21.86, -4.38, -1.6)
-size = Vector3(0.07, 0.24, 0.07)
-material = SubResource("Mat_candle")
+[node name="CellarCandles2" type="CSGCylinder3D" parent="Decor"]
+position = Vector3(21.82, -4.375, -1.53)
+radius = 0.035
+height = 0.25
+sides = 8
+material = SubResource("Mat_wax")
 
-[node name="CellarCandlesLight" type="OmniLight3D" parent="Decor"]
-position = Vector3(21.7, -3.9, -1.0)
-light_color = Color(1.0, 0.68, 0.35, 1)
+[node name="CellarCandlesFlames" type="Node3D" parent="Decor"]
+position = Vector3(21.5, -4.5, -1.6)
+script = ExtResource("candle_flames")
+wicks = PackedVector3Array(0.0, 0.2, -0.07, 0.16, 0.3, 0.0, 0.32, 0.25, 0.07)
+flame_height = 0.11
 light_energy = 0.9
-omni_range = 4.0
+light_range = 4.0
 
 [node name="CellarChest" parent="Objects" instance=ExtResource("chest")]
 position = Vector3(27.5, -4.5, -0.8)

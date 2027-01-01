@@ -1,9 +1,9 @@
 r"""Занятие жителя (стекольщик, кузнец) -> клип для игры: кости и предметы в руках (узлы <Имя>Grip), отдельно — сами предметы.
 
-  "$MS_BLENDER" -b <сцена с движением.blend> --python game_clips.py -- <проект>/rig/rig.json <клип.glb> <Имя> [предметы.glb] [x,y] [Hammer=HelmetHammer]
+  "$MS_BLENDER" -b <сцена с движением.blend> --python game_clips.py -- <проект>/rig/rig.json <клип.glb> <Имя> [предметы.glb] [x,y] [Hammer=HelmetHammer] [only=BigLeaf]
 
 Сцена: для склянки — после hold_flask.py, у кузнеца — после hold_tools.py, для остальных — после import_motion.py (24 к/с). x,y — сдвиг всей фигуры по полу
-(таз сидящего — над табуретом игры). Меч точила (FREE) и всё в клипе «берёт инструмент» идёт своей дорожкой (в игре NpcModel пересчитает её к кисти), поворот колеса — узел TurnGrip. Имя=Новое — узел хвата под другим именем: у места свой молот. Предметы.glb — сетки с началом в точке хвата, как у узлов Grip.
+(таз сидящего — над табуретом игры). Меч точила (FREE) и всё в клипе «берёт инструмент» идёт своей дорожкой (в игре NpcModel пересчитает её к кисти), поворот колеса — узел TurnGrip. Имя=Новое — узел хвата под другим именем: у места свой молот. Предметы.glb — сетки с началом в точке хвата, как у узлов Grip; only — в файл только этот предмет (остальные уже выгружены).
 """
 import json
 import sys
@@ -16,10 +16,13 @@ rig, out, name = a[:3]
 props = next((x for x in a[3:] if x.endswith('.glb')), None)
 shift = Vector([float(x) for x in next((x for x in a[3:] if ',' in x), '0,0').split(',')] + [0])
 NEW = dict(x.split('=') for x in a[3:] if '=' in x)
+ONLY = NEW.pop('only', None)
 SETS = {'Flask': ('LeftHand', ('Flask', 'FlaskNeck', 'FlaskLip')),
         'Rod': ('LeftHand', ('Rod', 'FigureBody', 'FigureHead', 'FigureTail', 'FigureHot')),
         'Tweezers': ('RightHand', ('Tweezers0', 'Tweezers1')),
-        'Hammer': ('RightHand', ('Hammer',)), 'Tongs': ('LeftHand', ('Tongs',)), 'Helmet': ('LeftHand', ('Helmet',)), 'Sword': ('RightHand', ('Sword',))}
+        'Hammer': ('RightHand', ('Hammer',)), 'Tongs': ('LeftHand', ('Tongs',)), 'Helmet': ('LeftHand', ('Helmet',)), 'Sword': ('RightHand', ('Sword',)),
+        'Sickle': ('RightHand', ('Sickle',)), 'Herb': ('LeftHand', ('Herb',)), 'BigLeaf': ('LeftHand', ('BigLeaf',))}
+OWN = ('Sickle', 'Herb', 'BigLeaf')            # вещи у грядки (garden_items.py): дорожка — сам предмет со своим началом и размером, одна сетка на все клипы
 FREE = ('Sword',)                               # проворачивается в кулаке: дорожка — по самому предмету, а не по кисти
 HAVE = {'Hammer': ('smith/prop_smith_hammer.glb', 0.55), 'Helmet': ('smith/prop_smith_helmet.glb', 0.37), 'Sword': ('smith/prop_smith_sword.glb', 0.95)}    # сетка уже есть в игре: печатается, где она относительно узла Grip
 sc = bpy.context.scene
@@ -49,6 +52,8 @@ for key, (hand, parts) in SETS.items():
     mats = [o.evaluated_get(dg).matrix_world.copy() for o in obs]
     pts = [m @ v.co for o, m in zip(obs[:1], mats) for v in o.data.vertices]
     t0 = Matrix.Translation(sum(pts, Vector()) / len(pts))
+    if key in OWN:
+        t0, mats = Matrix(), [Matrix()]
     grips.append((key, hand, h0.inverted() @ t0, t0, obs, mats))
     print('начало', key, [round(x, 4) for x in move @ t0.translation])
 arm.animation_data.action = act
@@ -58,7 +63,7 @@ act.name = name
 if props:
     made = []
     for key, _, _, t0, obs, mats in grips:
-        if key in HAVE:
+        if key in HAVE or ONLY and key != ONLY:
             continue
         parts = []
         for o, m in zip(obs, mats):
@@ -107,7 +112,7 @@ hips = bone('Hips')
 rows = []
 for f in range(f0, f1 + 1):
     sc.frame_set(f)
-    rows.append((hips.matrix.copy(), [obs[0].matrix_world @ mats[0].inverted() @ t0 if take or key in FREE else arm.matrix_world @ bone(h).matrix @ off
+    rows.append((hips.matrix.copy(), [obs[0].matrix_world @ mats[0].inverted() @ t0 if take or key in FREE or key in OWN else arm.matrix_world @ bone(h).matrix @ off
                                       for key, h, off, t0, obs, mats in grips]))
     if wheel:
         spin.location = (wheel['turn'], 0, 0)
@@ -120,7 +125,10 @@ for f, (h, gs) in zip(range(f0, f1 + 1), rows):
     hips.matrix = move @ h                      # скелет — в начале координат, без поворота
     hips.keyframe_insert('location', frame=f)
     for i, (e, g) in enumerate(zip(empties, gs)):
-        loc, q, _ = (move @ g).decompose()
+        loc, q, size = (move @ g).decompose()
+        if grips and i < len(grips) and grips[i][0] in OWN:
+            e.scale = size
+            e.keyframe_insert('scale', frame=f)
         if last[i] and last[i].dot(q) < 0:
             q.negate()
         last[i] = q.copy()
@@ -138,5 +146,6 @@ for o in keep:
 sc.frame_start, sc.frame_end = f0, f1
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=True,
                           export_animation_mode='SCENE', export_force_sampling=True, export_optimize_animation_size=False,
+                          export_optimize_animation_keep_anim_object=bool(any(key in OWN for key, *_ in grips)),       # лист растёт на месте: его дорожка неподвижна, но нужна
                           export_skins=True, export_yup=True)
 print('CLIP', out, f0, f1, sc.render.fps)

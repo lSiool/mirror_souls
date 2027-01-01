@@ -53,9 +53,12 @@ jobs:
 
       - name: Генераторы комнат воспроизводимы
         run: |
-          # Первый импорт без .godot: Dialogic обнуляет свой список таймлайнов в project.godot. Генераторы ни при чём.
-          git checkout -- project.godot
+          # Импорт сам правит файлы: Dialogic обнуляет список таймлайнов в project.godot, Godot переписывает
+          # случайные .png.import у моделей. Генераторы ни при чём — сбросить всё до них.
+          git checkout -- .
           for generator in tools/levels/build_*.py; do
+            # Фактуры из рисунков ComfyUI: комнат не пишет, нужны numpy и сами рисунки.
+            [ "$generator" = tools/levels/build_surfaces.py ] && continue
             python3 "$generator" > /dev/null
           done
           git diff --exit-code --stat

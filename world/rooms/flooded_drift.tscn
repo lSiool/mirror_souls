@@ -1,4 +1,4 @@
-[gd_scene load_steps=50 format=3]
+[gd_scene load_steps=51 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -53,6 +53,8 @@
 [ext_resource type="Script" path="res://world/common/platform_wheel.gd" id="wheel"]
 
 [ext_resource type="Script" path="res://world/common/flag_lever.gd" id="lever"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_rocks.glb" id="v_rocks"]
 
 [ext_resource type="Script" path="res://world/traps/trap_trigger.gd" id="trap"]
 
@@ -264,113 +266,23 @@ position = Vector3(12.0, 0.03, -1.6)
 size = Vector3(60.0, 0.04, 0.8)
 material = SubResource("Mat_water")
 
-[node name="Rubble00" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.0, 0.84, -1.4)
-rotation = Vector3(0.2, 0.3, 0.15)
-size = Vector3(1.12, 0.8, 0.88)
-material = SubResource("Mat_earth_dark")
+[node name="Rubble0" parent="Decor" instance=ExtResource("v_rocks")]
+transform = Transform3D(-0.5991, 0.0000, -0.9225, 0.0000, 1.1000, 0.0000, 0.9225, 0.0000, -0.5991, 7.000, 0.600, -1.400)
 
-[node name="Rubble01" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.8, 0.75, -1.4)
-rotation = Vector3(0.2, -0.4, -0.2)
-size = Vector3(0.7, 0.5, 0.55)
-material = SubResource("Mat_earth_dark")
+[node name="Rubble1" parent="Decor" instance=ExtResource("v_rocks")]
+transform = Transform3D(1.0985, 0.0000, 0.0576, 0.0000, 1.1000, 0.0000, -0.0576, 0.0000, 1.0985, 8.200, 0.900, -1.000)
 
-[node name="Rubble02" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.3, 0.735, -1.4)
-rotation = Vector3(0.2, 0.6, 0.3)
-size = Vector3(0.63, 0.45, 0.495)
-material = SubResource("Mat_earth_dark")
+[node name="Rubble2" parent="Decor" instance=ExtResource("v_rocks")]
+transform = Transform3D(0.8302, 0.0000, 0.7217, 0.0000, 1.1000, 0.0000, -0.7217, 0.0000, 0.8302, 9.400, 1.200, -1.400)
 
-[node name="Rubble10" type="CSGBox3D" parent="Decor"]
-position = Vector3(8.2, 1.14, -1.0)
-rotation = Vector3(0.2, 0.3, 0.15)
-size = Vector3(1.12, 0.8, 0.88)
-material = SubResource("Mat_earth_dark")
+[node name="Rubble3" parent="Decor" instance=ExtResource("v_rocks")]
+transform = Transform3D(0.8302, 0.0000, -0.7217, 0.0000, 1.1000, 0.0000, 0.7217, 0.0000, 0.8302, 10.600, 0.600, -1.000)
 
-[node name="Rubble11" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.0, 1.05, -1.0)
-rotation = Vector3(0.2, -0.4, -0.2)
-size = Vector3(0.7, 0.5, 0.55)
-material = SubResource("Mat_earth_dark")
+[node name="Rubble4" parent="Decor" instance=ExtResource("v_rocks")]
+transform = Transform3D(0.1150, 0.0000, -1.0940, 0.0000, 1.1000, 0.0000, 1.0940, 0.0000, 0.1150, 11.800, 0.900, -1.400)
 
-[node name="Rubble12" type="CSGBox3D" parent="Decor"]
-position = Vector3(7.5, 1.035, -1.0)
-rotation = Vector3(0.2, 0.6, 0.3)
-size = Vector3(0.63, 0.45, 0.495)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble20" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.4, 1.44, -1.4)
-rotation = Vector3(0.2, 0.3, 0.15)
-size = Vector3(1.12, 0.8, 0.88)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble21" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.2, 1.35, -1.4)
-rotation = Vector3(0.2, -0.4, -0.2)
-size = Vector3(0.7, 0.5, 0.55)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble22" type="CSGBox3D" parent="Decor"]
-position = Vector3(8.7, 1.335, -1.4)
-rotation = Vector3(0.2, 0.6, 0.3)
-size = Vector3(0.63, 0.45, 0.495)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble30" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.6, 0.84, -1.0)
-rotation = Vector3(0.2, 0.3, 0.15)
-size = Vector3(1.12, 0.8, 0.88)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble31" type="CSGBox3D" parent="Decor"]
-position = Vector3(11.4, 0.75, -1.0)
-rotation = Vector3(0.2, -0.4, -0.2)
-size = Vector3(0.7, 0.5, 0.55)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble32" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.9, 0.735, -1.0)
-rotation = Vector3(0.2, 0.6, 0.3)
-size = Vector3(0.63, 0.45, 0.495)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble40" type="CSGBox3D" parent="Decor"]
-position = Vector3(11.8, 1.14, -1.4)
-rotation = Vector3(0.2, 0.3, 0.15)
-size = Vector3(1.12, 0.8, 0.88)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble41" type="CSGBox3D" parent="Decor"]
-position = Vector3(12.6, 1.05, -1.4)
-rotation = Vector3(0.2, -0.4, -0.2)
-size = Vector3(0.7, 0.5, 0.55)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble42" type="CSGBox3D" parent="Decor"]
-position = Vector3(11.1, 1.035, -1.4)
-rotation = Vector3(0.2, 0.6, 0.3)
-size = Vector3(0.63, 0.45, 0.495)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble50" type="CSGBox3D" parent="Decor"]
-position = Vector3(13.0, 1.44, -1.0)
-rotation = Vector3(0.2, 0.3, 0.15)
-size = Vector3(1.12, 0.8, 0.88)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble51" type="CSGBox3D" parent="Decor"]
-position = Vector3(13.8, 1.35, -1.0)
-rotation = Vector3(0.2, -0.4, -0.2)
-size = Vector3(0.7, 0.5, 0.55)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rubble52" type="CSGBox3D" parent="Decor"]
-position = Vector3(12.3, 1.335, -1.0)
-rotation = Vector3(0.2, 0.6, 0.3)
-size = Vector3(0.63, 0.45, 0.495)
-material = SubResource("Mat_earth_dark")
+[node name="Rubble5" parent="Decor" instance=ExtResource("v_rocks")]
+transform = Transform3D(1.0462, 0.0000, 0.3399, 0.0000, 1.1000, 0.0000, -0.3399, 0.0000, 1.0462, 13.000, 1.200, -1.000)
 
 [node name="PumpWheel" type="Node3D" parent="Decor"]
 position = Vector3(-20.0, 2.4, -2.0)

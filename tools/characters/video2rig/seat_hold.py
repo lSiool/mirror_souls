@@ -1,4 +1,4 @@
-"""Сидит всё движение: таз и ноги — как в стартовой позе, наклон спины сохраняется.
+"""Сидит всё движение: таз, ноги и подол — как в стартовой позе, наклон спины сохраняется.
 
   python seat_hold.py <движение.npz> <проект>/rig/rig.json <выход.npz>
 
@@ -35,7 +35,7 @@ for n in names:
         k = names.index(n)
         quat[:, k] = wxyz(link.inv() * new.inv() * old * link * rot(quat[:, k]))
 for n in names:
-    if any(w in n for w in ('UpLeg', 'Leg', 'Foot', 'Toe')):
+    if any(w in n for w in ('UpLeg', 'Leg', 'Foot', 'Toe', 'Skirt')):
         quat[:, names.index(n)] = wxyz(R.from_matrix(start[n][:3, :3]))
 for f in range(1, len(quat)):                                   # знак кватерниона — как у соседнего кадра
     quat[f][(quat[f] * quat[f - 1]).sum(-1) < 0] *= -1

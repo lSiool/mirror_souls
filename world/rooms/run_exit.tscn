@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -54,6 +54,10 @@
 
 [ext_resource type="Script" path="res://world/run/collapsible.gd" id="collapsible"]
 
+[ext_resource type="PackedScene" path="res://assets/props/deadtree/prop_deadtree.glb" id="m_deadtree"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_rocks.glb" id="v_rocks"]
+
 [sub_resource type="StandardMaterial3D" id="Mat_char"]
 albedo_color = Color(0.035, 0.03, 0.03, 1)
 roughness = 0.95
@@ -74,10 +78,6 @@ roughness = 0.95
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone"]
 albedo_color = Color(0.27, 0.27, 0.29, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_wood_dark"]
-albedo_color = Color(0.12, 0.09, 0.07, 1)
 roughness = 0.95
 
 [sub_resource type="Environment" id="Env_room"]
@@ -162,171 +162,20 @@ rotation = Vector3(0, 0, 0.2)
 size = Vector3(3.0, 2.4, 3.4)
 material = SubResource("Mat_char")
 
-[node name="Tree0Trunk" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(-10.0, 3.0, -4.0)
-radius = 0.3
-height = 6.0
-sides = 7
-material = SubResource("Mat_wood_dark")
+[node name="Tree0" parent="Decor" instance=ExtResource("m_deadtree")]
+transform = Transform3D(-5.1605, 0.0000, 3.2247, 0.0000, 6.0852, 0.0000, -1.6123, 0.0000, -2.5803, -9.968, 2.918, -4.026)
 
-[node name="Tree0Branch0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-8.8591, 3.9233, -4.0)
-rotation = Vector3(0, 0, 0.5)
-size = Vector3(2.6, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
+[node name="Tree1" parent="Decor" instance=ExtResource("m_deadtree")]
+transform = Transform3D(6.8885, 0.0000, -1.7175, 0.0000, 7.0994, 0.0000, 0.8587, 0.0000, 3.4443, -3.017, 3.421, -5.966)
 
-[node name="Tree0Branch1" type="CSGBox3D" parent="Decor"]
-position = Vector3(-10.8413, 4.7886, -4.0)
-rotation = Vector3(0, 0, -0.7)
-size = Vector3(2.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
+[node name="Tree2" parent="Decor" instance=ExtResource("m_deadtree")]
+transform = Transform3D(4.5371, 0.0000, -6.7265, 0.0000, 8.1136, 0.0000, 3.3632, 0.0000, 2.2685, 8.933, 3.924, -3.977)
 
-[node name="Tree0Branch2" type="CSGBox3D" parent="Decor"]
-position = Vector3(-9.4716, 5.5858, -4.0)
-rotation = Vector3(0, 0, 0.9)
-size = Vector3(1.7, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
+[node name="Tree3" parent="Decor" instance=ExtResource("m_deadtree")]
+transform = Transform3D(-2.4751, 0.0000, -5.5591, 0.0000, 6.0852, 0.0000, 2.7796, 0.0000, -1.2375, 14.944, 2.918, -6.012)
 
-[node name="Tree0Branch3" type="CSGBox3D" parent="Decor"]
-position = Vector3(-10.6582, 5.8796, -4.0)
-rotation = Vector3(0, 0, -0.5)
-size = Vector3(1.5, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree0Branch4" type="CSGBox3D" parent="Decor"]
-position = Vector3(-9.7826, 6.5592, -4.0)
-rotation = Vector3(0, 0, 1.2)
-size = Vector3(1.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree1Trunk" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(-3.0, 3.5, -6.0)
-radius = 0.3
-height = 7.0
-sides = 7
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree1Branch0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-1.8591, 4.4733, -6.0)
-rotation = Vector3(0, 0, 0.5)
-size = Vector3(2.6, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree1Branch1" type="CSGBox3D" parent="Decor"]
-position = Vector3(-3.8413, 5.4686, -6.0)
-rotation = Vector3(0, 0, -0.7)
-size = Vector3(2.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree1Branch2" type="CSGBox3D" parent="Decor"]
-position = Vector3(-2.4716, 6.4058, -6.0)
-rotation = Vector3(0, 0, 0.9)
-size = Vector3(1.7, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree1Branch3" type="CSGBox3D" parent="Decor"]
-position = Vector3(-3.6582, 6.7996, -6.0)
-rotation = Vector3(0, 0, -0.5)
-size = Vector3(1.5, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree1Branch4" type="CSGBox3D" parent="Decor"]
-position = Vector3(-2.7826, 7.5592, -6.0)
-rotation = Vector3(0, 0, 1.2)
-size = Vector3(1.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree2Trunk" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(9.0, 4.0, -4.0)
-radius = 0.3
-height = 8.0
-sides = 7
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree2Branch0" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.1409, 5.0233, -4.0)
-rotation = Vector3(0, 0, 0.5)
-size = Vector3(2.6, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree2Branch1" type="CSGBox3D" parent="Decor"]
-position = Vector3(8.1587, 6.1486, -4.0)
-rotation = Vector3(0, 0, -0.7)
-size = Vector3(2.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree2Branch2" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.5284, 7.2258, -4.0)
-rotation = Vector3(0, 0, 0.9)
-size = Vector3(1.7, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree2Branch3" type="CSGBox3D" parent="Decor"]
-position = Vector3(8.3418, 7.7196, -4.0)
-rotation = Vector3(0, 0, -0.5)
-size = Vector3(1.5, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree2Branch4" type="CSGBox3D" parent="Decor"]
-position = Vector3(9.2174, 8.5592, -4.0)
-rotation = Vector3(0, 0, 1.2)
-size = Vector3(1.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree3Trunk" type="CSGCylinder3D" parent="Decor"]
-position = Vector3(15.0, 3.0, -6.0)
-radius = 0.3
-height = 6.0
-sides = 7
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree3Branch0" type="CSGBox3D" parent="Decor"]
-position = Vector3(16.1409, 3.9233, -6.0)
-rotation = Vector3(0, 0, 0.5)
-size = Vector3(2.6, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree3Branch1" type="CSGBox3D" parent="Decor"]
-position = Vector3(14.1587, 4.7886, -6.0)
-rotation = Vector3(0, 0, -0.7)
-size = Vector3(2.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree3Branch2" type="CSGBox3D" parent="Decor"]
-position = Vector3(15.5284, 5.5858, -6.0)
-rotation = Vector3(0, 0, 0.9)
-size = Vector3(1.7, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree3Branch3" type="CSGBox3D" parent="Decor"]
-position = Vector3(14.3418, 5.8796, -6.0)
-rotation = Vector3(0, 0, -0.5)
-size = Vector3(1.5, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Tree3Branch4" type="CSGBox3D" parent="Decor"]
-position = Vector3(15.2174, 6.5592, -6.0)
-rotation = Vector3(0, 0, 1.2)
-size = Vector3(1.2, 0.13, 0.13)
-material = SubResource("Mat_wood_dark")
-
-[node name="Rocks0" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.0, 0.24, -2.4)
-rotation = Vector3(0.2, 0.3, 0.15)
-size = Vector3(1.12, 0.8, 0.88)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rocks1" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.8, 0.15, -2.4)
-rotation = Vector3(0.2, -0.4, -0.2)
-size = Vector3(0.7, 0.5, 0.55)
-material = SubResource("Mat_earth_dark")
-
-[node name="Rocks2" type="CSGBox3D" parent="Decor"]
-position = Vector3(5.3, 0.135, -2.4)
-rotation = Vector3(0.2, 0.6, 0.3)
-size = Vector3(0.63, 0.45, 0.495)
-material = SubResource("Mat_earth_dark")
+[node name="Rocks" parent="Decor" instance=ExtResource("v_rocks")]
+transform = Transform3D(0.3399, 0.0000, 1.0462, 0.0000, 1.1000, 0.0000, -1.0462, 0.0000, 0.3399, 6.000, 0.000, -2.400)
 
 [node name="SeatStone" type="CSGBox3D" parent="Decor"]
 position = Vector3(2.0, 0.25, -0.1)

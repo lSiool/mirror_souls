@@ -12,6 +12,7 @@ Godot эту папку не видит (`.gdignore`). Всё, что идёт �
 | `concepts/locations/` | Локации: `village_*`, `chapel_*`, `forest_NN_*` (NN — кадр из `level_concept/`) | да |
 | `concepts/key/` | Ключевые кадры и раскадровки | да |
 | `concepts/props/` | Предметы | да |
+| `concepts/models/` | Картинки, по которым сделаны модели, если их нет в `props/`: `<id>_<вид>.jpg` (страница моделей, `tools/gallery/`) | да |
 | `refs/` | **Чужое, только для настроения:** кадры фильмов и игр (Mandragora), скриншоты | нет |
 | `ui_source/` | Исходники интерфейса | да |
 

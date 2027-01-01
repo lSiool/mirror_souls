@@ -48,11 +48,7 @@
 
 [ext_resource type="Script" path="res://world/common/story_scene.gd" id="storyscene"]
 
-[sub_resource type="StandardMaterial3D" id="Mat_lantern"]
-albedo_color = Color(1.0, 0.68, 0.3, 1)
-emission_enabled = true
-emission = Color(1.0, 0.68, 0.3, 1)
-emission_energy_multiplier = 5.0
+[ext_resource type="PackedScene" path="res://assets/props/lanternpost/prop_lanternpost.glb" id="m_lanternpost"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone"]
 albedo_color = Color(0.27, 0.27, 0.29, 1)
@@ -95,9 +91,16 @@ uniform float horizon_at = 0.6;
 uniform vec4 glow : source_color = vec4(0.0);
 uniform vec2 glow_at = vec2(0.2, 0.6);
 uniform float glow_size = 0.12;
+uniform sampler2D clouds : source_color, repeat_enable, filter_linear_mipmap;
+uniform float cloud_gain = 0.0;
+uniform float cloud_width = 1.0;
 void fragment() {
 	float t = smoothstep(0.0, horizon_at, UV.y);
 	vec3 c = mix(top.rgb, horizon.rgb, t * t);
+	if (cloud_gain > 0.0) {
+		vec3 sky = texture(clouds, vec2(UV.x * cloud_width + TIME * 0.0004, clamp(UV.y / horizon_at, 0.0, 0.995))).rgb;
+		c = mix(sky * cloud_gain, c, smoothstep(0.72, 1.0, UV.y / horizon_at) * 0.75);
+	}
 	c *= mix(1.0, 0.6, clamp((UV.y - horizon_at) / (1.0 - horizon_at), 0.0, 1.0));
 	vec2 d = (UV - glow_at) * vec2(1.0, 2.4);
 	c += glow.rgb * glow.a * exp(-dot(d, d) / (glow_size * glow_size));
@@ -642,23 +645,11 @@ mesh = SubResource("BD_plane_70x3_6")
 material_override = SubResource("BD_path_0p06_0p07_0p09_1")
 cast_shadow = 0
 
-[node name="LampPost" type="CSGBox3D" parent="Decor"]
-position = Vector3(-25.0, 2.1, -1.2)
-size = Vector3(0.2, 4.2, 0.2)
-material = SubResource("Mat_wood_dark")
-
-[node name="LampArm" type="CSGBox3D" parent="Decor"]
-position = Vector3(-24.3, 4.0, -1.2)
-size = Vector3(1.6, 0.14, 0.14)
-material = SubResource("Mat_wood_dark")
-
-[node name="LampLamp" type="CSGBox3D" parent="Decor"]
-position = Vector3(-23.7, 3.4, -1.2)
-size = Vector3(0.28, 0.48, 0.28)
-material = SubResource("Mat_lantern")
+[node name="Lamp" parent="Decor" instance=ExtResource("m_lanternpost")]
+transform = Transform3D(0.0000, 0.0000, 4.0000, 0.0000, 4.0000, 0.0000, -4.0000, 0.0000, 0.0000, -24.872, 1.992, -1.200)
 
 [node name="LampLight" type="OmniLight3D" parent="Decor"]
-position = Vector3(-23.7, 3.2, -0.2)
+position = Vector3(-24.0, 1.8, -0.4)
 light_color = Color(1.0, 0.6, 0.28, 1)
 light_energy = 1.3
 omni_range = 6.5

@@ -1,4 +1,4 @@
-[gd_scene load_steps=80 format=3]
+[gd_scene load_steps=106 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -44,19 +44,47 @@
 
 [ext_resource type="PackedScene" path="res://assets/props/house_twostorey/prop_house_twostorey.glb" id="house_twostorey"]
 
+[ext_resource type="Texture2D" path="res://assets/surfaces/sil_ridge.png" id="tex_sil_ridge"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/sil_firs.png" id="tex_sil_firs"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/sil_roofs.png" id="tex_sil_roofs"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/sil_trees.png" id="tex_sil_trees"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/sky_night.jpg" id="tex_sky_night"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/sky_fire.jpg" id="tex_sky_fire"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/sil_grass.png" id="tex_sil_grass"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_rocks.glb" id="v_rocks"]
+
+[ext_resource type="PackedScene" path="res://assets/props/fence/prop_fence.glb" id="fence"]
+
+[ext_resource type="PackedScene" path="res://assets/props/barrel/prop_barrel.glb" id="barrel"]
+
 [ext_resource type="PackedScene" path="res://assets/props/house_narrow/prop_house_narrow.glb" id="house_narrow"]
 
 [ext_resource type="PackedScene" path="res://assets/props/well/prop_well.glb" id="well"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_statue.glb" id="v_statue"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_pumpjug.glb" id="v_pumpjug"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_awning.glb" id="v_awning"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_washline.glb" id="v_washline"]
 
 [ext_resource type="PackedScene" path="res://assets/props/lanternpost/prop_lanternpost.glb" id="lantern"]
 
 [ext_resource type="PackedScene" path="res://assets/props/deadtree/prop_deadtree.glb" id="deadtree"]
 
-[ext_resource type="PackedScene" path="res://assets/props/fence/prop_fence.glb" id="fence"]
-
 [ext_resource type="PackedScene" path="res://assets/props/cartwheel/prop_cartwheel.glb" id="cartwheel"]
 
-[ext_resource type="PackedScene" path="res://assets/props/barrel/prop_barrel.glb" id="barrel"]
+[ext_resource type="PackedScene" path="res://assets/props/woodpile/prop_woodpile.glb" id="woodpile"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_door.glb" id="v_door"]
 
 [ext_resource type="Script" path="res://world/village/village_life.gd" id="village_life"]
 
@@ -66,55 +94,55 @@
 
 [ext_resource type="Script" path="res://world/village/village_door.gd" id="village_door"]
 
-[sub_resource type="StandardMaterial3D" id="Mat_char"]
-albedo_color = Color(0.035, 0.03, 0.03, 1)
-roughness = 0.95
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_washtub.glb" id="v_washtub"]
 
-[sub_resource type="StandardMaterial3D" id="Mat_cloth"]
-albedo_color = Color(0.1, 0.09, 0.12, 1)
-roughness = 0.95
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_counter.glb" id="v_counter"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_bench.glb" id="v_bench"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_earth.jpg" id="tex_tile_earth"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_earth_n.png" id="tex_tile_earth_n"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_mud.jpg" id="tex_tile_mud"]
+
+[ext_resource type="Texture2D" path="res://assets/surfaces/tile_mud_n.png" id="tex_tile_mud_n"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_earth_dark"]
-albedo_color = Color(0.05, 0.045, 0.05, 1)
+albedo_color = Color(0.145, 0.135, 0.145, 1)
+albedo_texture = ExtResource("tex_tile_earth")
 roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_iron"]
-albedo_color = Color(0.09, 0.09, 0.1, 1)
-roughness = 0.95
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("tex_tile_earth_n")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="Mat_mud"]
-albedo_color = Color(0.2, 0.17, 0.15, 1)
+albedo_color = Color(0.43, 0.373, 0.335, 1)
+albedo_texture = ExtResource("tex_tile_mud")
 roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_statue"]
-albedo_color = Color(0.3, 0.32, 0.36, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_stone"]
-albedo_color = Color(0.27, 0.27, 0.29, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_wood"]
-albedo_color = Color(0.25, 0.17, 0.11, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Mat_wood_dark"]
-albedo_color = Color(0.12, 0.09, 0.07, 1)
-roughness = 0.95
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("tex_tile_mud_n")
+uv1_scale = Vector3(0.2273, 0.2273, 0.2273)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="Environment" id="Env_room"]
 background_mode = 1
 background_color = Color(0.045, 0.055, 0.095, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.34, 0.4, 0.58, 1)
-ambient_light_energy = 0.42
+ambient_light_color = Color(0.36, 0.41, 0.56, 1)
+ambient_light_energy = 0.5
 tonemap_mode = 2
 glow_enabled = true
 glow_intensity = 0.7
 glow_bloom = 0.06
 fog_enabled = true
-fog_light_color = Color(0.16, 0.19, 0.3, 1)
-fog_density = 0.022
+fog_light_color = Color(0.12, 0.14, 0.215, 1)
+fog_density = 0.014
 
 [sub_resource type="Environment" id="Env_burn"]
 background_mode = 1
@@ -143,40 +171,59 @@ roughness = 1.0
 [sub_resource type="BoxMesh" id="BD_box_earth"]
 material = SubResource("BD_mat_earth")
 
-[sub_resource type="StandardMaterial3D" id="BD_mat_ridge"]
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_ridge_ridge_198x30_0_15"]
+transparency = 4
+cull_mode = 2
 albedo_color = Color(0.07, 0.075, 0.09, 1)
+albedo_texture = ExtResource("tex_sil_ridge")
 roughness = 1.0
+uv1_scale = Vector3(1.599, 1, 1)
+uv1_offset = Vector3(0.15, 0, 0)
 
-[sub_resource type="PrismMesh" id="BD_prism_ridge"]
-material = SubResource("BD_mat_ridge")
+[sub_resource type="QuadMesh" id="BD_quad_198x30"]
+size = Vector2(198, 30)
 
-[sub_resource type="SphereMesh" id="BD_ball_earth"]
-material = SubResource("BD_mat_earth")
-radius = 0.5
-height = 1.0
-radial_segments = 10
-rings = 5
-
-[sub_resource type="StandardMaterial3D" id="BD_mat_fir"]
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_firs_fir_158x15_0_4"]
+transparency = 4
+cull_mode = 2
 albedo_color = Color(0.045, 0.06, 0.065, 1)
+albedo_texture = ExtResource("tex_sil_firs")
 roughness = 1.0
+uv1_scale = Vector3(3.552, 1, 1)
+uv1_offset = Vector3(0.4, 0, 0)
 
-[sub_resource type="CylinderMesh" id="BD_cone_fir"]
-material = SubResource("BD_mat_fir")
-top_radius = 0.0
-bottom_radius = 0.5
-height = 1.0
-radial_segments = 7
-rings = 1
+[sub_resource type="QuadMesh" id="BD_quad_158x15"]
+size = Vector2(158, 15)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_roofs_sil_warm_158x11_0_2"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.055, 0.04, 0.035, 1)
+albedo_texture = ExtResource("tex_sil_roofs")
+roughness = 1.0
+uv1_scale = Vector3(3.026, 1, 1)
+uv1_offset = Vector3(0.2, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_158x11"]
+size = Vector2(158, 11)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_trees_sil_158x9_5_0_55"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.035, 0.035, 0.042, 1)
+albedo_texture = ExtResource("tex_sil_trees")
+roughness = 1.0
+uv1_scale = Vector3(5.826, 1, 1)
+uv1_offset = Vector3(0.55, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_158x9_5"]
+size = Vector2(158, 9.5)
 
 [sub_resource type="StandardMaterial3D" id="BD_mat_sil"]
 albedo_color = Color(0.035, 0.035, 0.042, 1)
 roughness = 1.0
 
 [sub_resource type="BoxMesh" id="BD_box_sil"]
-material = SubResource("BD_mat_sil")
-
-[sub_resource type="PrismMesh" id="BD_prism_sil"]
 material = SubResource("BD_mat_sil")
 
 [sub_resource type="CylinderMesh" id="BD_cone_sil"]
@@ -187,6 +234,9 @@ height = 1.0
 radial_segments = 7
 rings = 1
 
+[sub_resource type="PrismMesh" id="BD_prism_sil"]
+material = SubResource("BD_mat_sil")
+
 [sub_resource type="Shader" id="BD_sky_shader"]
 code = "shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled;
@@ -196,9 +246,16 @@ uniform float horizon_at = 0.6;
 uniform vec4 glow : source_color = vec4(0.0);
 uniform vec2 glow_at = vec2(0.2, 0.6);
 uniform float glow_size = 0.12;
+uniform sampler2D clouds : source_color, repeat_enable, filter_linear_mipmap;
+uniform float cloud_gain = 0.0;
+uniform float cloud_width = 1.0;
 void fragment() {
 	float t = smoothstep(0.0, horizon_at, UV.y);
 	vec3 c = mix(top.rgb, horizon.rgb, t * t);
+	if (cloud_gain > 0.0) {
+		vec3 sky = texture(clouds, vec2(UV.x * cloud_width + TIME * 0.0004, clamp(UV.y / horizon_at, 0.0, 0.995))).rgb;
+		c = mix(sky * cloud_gain, c, smoothstep(0.72, 1.0, UV.y / horizon_at) * 0.75);
+	}
 	c *= mix(1.0, 0.6, clamp((UV.y - horizon_at) / (1.0 - horizon_at), 0.0, 1.0));
 	vec2 d = (UV - glow_at) * vec2(1.0, 2.4);
 	c += glow.rgb * glow.a * exp(-dot(d, d) / (glow_size * glow_size));
@@ -214,6 +271,9 @@ shader_parameter/horizon_at = 0.6
 shader_parameter/glow = Color(0.0, 0.0, 0.0, 0.0)
 shader_parameter/glow_at = Vector2(0.5, 0.6)
 shader_parameter/glow_size = 0.3
+shader_parameter/clouds = ExtResource("tex_sky_night")
+shader_parameter/cloud_gain = 0.75
+shader_parameter/cloud_width = 2.317
 
 [sub_resource type="QuadMesh" id="BD_quad_278x100"]
 size = Vector2(278, 100)
@@ -266,6 +326,9 @@ shader_parameter/horizon_at = 0.6
 shader_parameter/glow = Color(0.6, 0.2, 0.05, 0.6)
 shader_parameter/glow_at = Vector2(0.5, 0.6)
 shader_parameter/glow_size = 0.3
+shader_parameter/clouds = ExtResource("tex_sky_fire")
+shader_parameter/cloud_gain = 0.75
+shader_parameter/cloud_width = 2.317
 
 [sub_resource type="ShaderMaterial" id="BD_haze_0p26_0p085_0p035_0p35"]
 shader = SubResource("BD_mist_shader")
@@ -315,19 +378,77 @@ orientation = 1
 shader = SubResource("BD_path_shader")
 shader_parameter/tint = Color(0.06, 0.07, 0.1, 1.0)
 
-[sub_resource type="StandardMaterial3D" id="BD_mat_sil_warm"]
-albedo_color = Color(0.055, 0.04, 0.035, 1)
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_straw_6_9x1_33_0_14"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.13, 0.11, 0.065, 1)
+albedo_texture = ExtResource("tex_sil_grass")
 roughness = 1.0
+uv1_scale = Vector3(1.725, 1, 1)
+uv1_offset = Vector3(0.14, 0, 0)
 
-[sub_resource type="SphereMesh" id="BD_ball_sil_warm"]
-material = SubResource("BD_mat_sil_warm")
-radius = 0.5
-height = 1.0
-radial_segments = 10
-rings = 5
+[sub_resource type="QuadMesh" id="BD_quad_6_9x1_33"]
+size = Vector2(6.9, 1.33)
 
-[sub_resource type="BoxMesh" id="BD_box_sil_warm"]
-material = SubResource("BD_mat_sil_warm")
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_straw_6_5x1_41_0_69"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.13, 0.11, 0.065, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(1.533, 1, 1)
+uv1_offset = Vector3(0.69, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_6_5x1_41"]
+size = Vector2(6.5, 1.41)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_straw_7_24x1_07_0_44"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.13, 0.11, 0.065, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(2.25, 1, 1)
+uv1_offset = Vector3(0.44, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_7_24x1_07"]
+size = Vector2(7.24, 1.07)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_straw_8_63x1_41_0_07"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.13, 0.11, 0.065, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(2.035, 1, 1)
+uv1_offset = Vector3(0.07, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_8_63x1_41"]
+size = Vector2(8.63, 1.41)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_straw_6_35x1_42_0_02"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.13, 0.11, 0.065, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(1.487, 1, 1)
+uv1_offset = Vector3(0.02, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_6_35x1_42"]
+size = Vector2(6.35, 1.42)
+
+[sub_resource type="StandardMaterial3D" id="BD_card_sil_grass_straw_8_66x1_05_0_99"]
+transparency = 4
+cull_mode = 2
+albedo_color = Color(0.13, 0.11, 0.065, 1)
+albedo_texture = ExtResource("tex_sil_grass")
+roughness = 1.0
+uv1_scale = Vector3(2.743, 1, 1)
+uv1_offset = Vector3(0.99, 0, 0)
+
+[sub_resource type="QuadMesh" id="BD_quad_8_66x1_05"]
+size = Vector2(8.66, 1.05)
 
 [node name="VillageSquare" type="Node3D"]
 script = ExtResource("room")
@@ -335,8 +456,8 @@ room_id = &"village_square"
 center_x = 0.0
 width = 38.0
 mood = SubResource("Env_room")
-sun_color = Color(0.55, 0.65, 0.9, 1)
-sun_energy = 0.35
+sun_color = Color(0.6, 0.68, 0.9, 1)
+sun_energy = 0.6
 burning_until = &"fire_out"
 burning_mood = SubResource("Env_burn")
 
@@ -408,299 +529,28 @@ transform = Transform3D(238, 0, 0, 0, 4, 0, 0, 0, 44, 0, -2, -58)
 mesh = SubResource("BD_box_earth")
 cast_shadow = 0
 
-[node name="Peak0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(47.358, 0, 0, 0, 19.245, 0, 0, 0, 6, -79, 8.623, -69.27)
-mesh = SubResource("BD_prism_ridge")
+[node name="Card0" type="MeshInstance3D" parent="Decor/Backdrop"]
+position = Vector3(0, 13, -72)
+mesh = SubResource("BD_quad_198x30")
+material_override = SubResource("BD_card_sil_ridge_ridge_198x30_0_15")
 cast_shadow = 0
 
-[node name="Peak1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(36.724, 0, 0, 0, 19.551, 0, 0, 0, 6, -62.312, 8.775, -73.718)
-mesh = SubResource("BD_prism_ridge")
+[node name="Card1" type="MeshInstance3D" parent="Decor/Backdrop"]
+position = Vector3(0, 5.5, -54)
+mesh = SubResource("BD_quad_158x15")
+material_override = SubResource("BD_card_sil_firs_fir_158x15_0_4")
 cast_shadow = 0
 
-[node name="Peak2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(38.257, 0, 0, 0, 19.477, 0, 0, 0, 6, -48.487, 8.738, -66.716)
-mesh = SubResource("BD_prism_ridge")
+[node name="Card2" type="MeshInstance3D" parent="Decor/Backdrop"]
+position = Vector3(0, 5, -40)
+mesh = SubResource("BD_quad_158x11")
+material_override = SubResource("BD_card_sil_roofs_sil_warm_158x11_0_2")
 cast_shadow = 0
 
-[node name="Peak3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(47.877, 0, 0, 0, 21.311, 0, 0, 0, 6, -26.794, 9.655, -68.112)
-mesh = SubResource("BD_prism_ridge")
-cast_shadow = 0
-
-[node name="Peak4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(52.166, 0, 0, 0, 21.071, 0, 0, 0, 6, -9.405, 9.536, -66.446)
-mesh = SubResource("BD_prism_ridge")
-cast_shadow = 0
-
-[node name="Hill0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(24.819, 0, 0, 0, 10.815, 0, 0, 0, 14, -59, -2, -51.146)
-mesh = SubResource("BD_ball_earth")
-cast_shadow = 0
-
-[node name="Hill1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(28.902, 0, 0, 0, 9.525, 0, 0, 0, 14, -44.108, -2, -51.016)
-mesh = SubResource("BD_ball_earth")
-cast_shadow = 0
-
-[node name="Hill2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(22.333, 0, 0, 0, 10.443, 0, 0, 0, 14, -26.768, -2, -49.409)
-mesh = SubResource("BD_ball_earth")
-cast_shadow = 0
-
-[node name="Hill3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(33.837, 0, 0, 0, 11.292, 0, 0, 0, 14, -13.368, -2, -47.982)
-mesh = SubResource("BD_ball_earth")
-cast_shadow = 0
-
-[node name="Hill4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(18.18, 0, 0, 0, 9.863, 0, 0, 0, 14, 6.935, -2, -47.268)
-mesh = SubResource("BD_ball_earth")
-cast_shadow = 0
-
-[node name="Hill5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(24.446, 0, 0, 0, 10.606, 0, 0, 0, 14, 17.843, -2, -52.642)
-mesh = SubResource("BD_ball_earth")
-cast_shadow = 0
-
-[node name="Hill6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(29.106, 0, 0, 0, 9.827, 0, 0, 0, 14, 32.51, -2, -51.111)
-mesh = SubResource("BD_ball_earth")
-cast_shadow = 0
-
-[node name="Hill7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(27.435, 0, 0, 0, 7.346, 0, 0, 0, 14, 49.974, -2, -52.27)
-mesh = SubResource("BD_ball_earth")
-cast_shadow = 0
-
-[node name="Fir0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.78, 0, 0, 0, 14.939, 0, 0, 0, 4.78, 9, 7.069, -50.23)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.927, 0, 0, 0, 15.395, 0, 0, 0, 4.927, 12.11, 7.298, -48.599)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.885, 0, 0, 0, 12.142, 0, 0, 0, 3.885, 15.313, 5.671, -45.654)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.726, 0, 0, 0, 14.768, 0, 0, 0, 4.726, 18.858, 6.984, -47.604)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.261, 0, 0, 0, 13.315, 0, 0, 0, 4.261, 23.274, 6.257, -44.274)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.56, 0, 0, 0, 14.25, 0, 0, 0, 4.56, 26.131, 6.725, -44.542)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.283, 0, 0, 0, 10.26, 0, 0, 0, 3.283, 30.271, 4.73, -49.949)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.321, 0, 0, 0, 13.503, 0, 0, 0, 4.321, 32.984, 6.352, -44.256)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir8" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.464, 0, 0, 0, 13.95, 0, 0, 0, 4.464, 36.051, 6.575, -46.699)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir9" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.175, 0, 0, 0, 13.046, 0, 0, 0, 4.175, 39.913, 6.123, -48.269)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir10" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.554, 0, 0, 0, 14.232, 0, 0, 0, 4.554, 43.179, 6.716, -44.243)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir11" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.794, 0, 0, 0, 11.855, 0, 0, 0, 3.794, 47.343, 5.528, -51.742)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir12" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.785, 0, 0, 0, 11.829, 0, 0, 0, 3.785, 50.571, 5.515, -52.875)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir13" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.283, 0, 0, 0, 13.384, 0, 0, 0, 4.283, 53.699, 6.292, -52.365)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir14" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.129, 0, 0, 0, 9.779, 0, 0, 0, 3.129, 56.257, 4.49, -52.059)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir15" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.363, 0, 0, 0, 10.509, 0, 0, 0, 3.363, 59.458, 4.855, -50.797)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir16" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.018, 0, 0, 0, 15.682, 0, 0, 0, 5.018, 61.983, 7.441, -47.723)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir17" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.728, 0, 0, 0, 14.776, 0, 0, 0, 4.728, 64.74, 6.988, -53.891)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir18" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(4.382, 0, 0, 0, 13.693, 0, 0, 0, 4.382, 68.357, 6.446, -50.574)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir19" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(3.128, 0, 0, 0, 9.774, 0, 0, 0, 3.128, 72.626, 4.487, -53.011)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="Fir20" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.082, 0, 0, 0, 15.882, 0, 0, 0, 5.082, 76.48, 7.541, -46.095)
-mesh = SubResource("BD_cone_fir")
-cast_shadow = 0
-
-[node name="House0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(6.7, 0, 0, 0, 4.031, 0, 0, 0, 4, -49, 2.015, -27.595)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Roof0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(7.7, 0, 0, 0, 3.998, 0, 0, 0, 4.4, -49, 6.029, -27.595)
-mesh = SubResource("BD_prism_sil")
-cast_shadow = 0
-
-[node name="Chimney0" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.7, 0, 0, 0, 3.998, 0, 0, 0, 0.7, -47.325, 6.829, -27.595)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="House1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.906, 0, 0, 0, 3.938, 0, 0, 0, 4, -37.036, 1.969, -25.427)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Roof1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(6.906, 0, 0, 0, 2.681, 0, 0, 0, 4.4, -37.036, 5.278, -25.427)
-mesh = SubResource("BD_prism_sil")
-cast_shadow = 0
-
-[node name="Chimney1" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.7, 0, 0, 0, 2.681, 0, 0, 0, 0.7, -35.559, 5.814, -25.427)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="House2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(8.597, 0, 0, 0, 4.559, 0, 0, 0, 4, -27.521, 2.28, -31.413)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Roof2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(9.597, 0, 0, 0, 2.506, 0, 0, 0, 4.4, -27.521, 5.812, -31.413)
-mesh = SubResource("BD_prism_sil")
-cast_shadow = 0
-
-[node name="Chimney2" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.7, 0, 0, 0, 2.506, 0, 0, 0, 0.7, -25.372, 6.313, -31.413)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="House3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.624, 0, 0, 0, 4.943, 0, 0, 0, 4, -13.472, 2.472, -27.32)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Roof3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(6.624, 0, 0, 0, 3.804, 0, 0, 0, 4.4, -13.472, 6.845, -27.32)
-mesh = SubResource("BD_prism_sil")
-cast_shadow = 0
-
-[node name="Chimney3" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.7, 0, 0, 0, 3.804, 0, 0, 0, 0.7, -12.066, 7.606, -27.32)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="House4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(8.605, 0, 0, 0, 4.551, 0, 0, 0, 4, -5.803, 2.276, -29.596)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Roof4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(9.605, 0, 0, 0, 4.48, 0, 0, 0, 4.4, -5.803, 6.791, -29.596)
-mesh = SubResource("BD_prism_sil")
-cast_shadow = 0
-
-[node name="House5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.723, 0, 0, 0, 4.13, 0, 0, 0, 4, 9.775, 2.065, -24.739)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Roof5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(6.723, 0, 0, 0, 3.244, 0, 0, 0, 4.4, 9.775, 5.752, -24.739)
-mesh = SubResource("BD_prism_sil")
-cast_shadow = 0
-
-[node name="Chimney4" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.7, 0, 0, 0, 3.244, 0, 0, 0, 0.7, 11.206, 6.401, -24.739)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="House6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(6.661, 0, 0, 0, 3.873, 0, 0, 0, 4, 21.494, 1.936, -26.414)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Roof6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(7.661, 0, 0, 0, 3.599, 0, 0, 0, 4.4, 21.494, 5.672, -26.414)
-mesh = SubResource("BD_prism_sil")
-cast_shadow = 0
-
-[node name="Chimney5" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.7, 0, 0, 0, 3.599, 0, 0, 0, 0.7, 23.16, 6.392, -26.414)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="House7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(5.275, 0, 0, 0, 3.682, 0, 0, 0, 4, 33.113, 1.841, -27.096)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Roof7" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(6.275, 0, 0, 0, 3.579, 0, 0, 0, 4.4, 33.113, 5.472, -27.096)
-mesh = SubResource("BD_prism_sil")
-cast_shadow = 0
-
-[node name="Chimney6" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(0.7, 0, 0, 0, 3.579, 0, 0, 0, 0.7, 34.432, 6.188, -27.096)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="House8" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(6.648, 0, 0, 0, 5.714, 0, 0, 0, 4, 41.636, 2.857, -29.739)
-mesh = SubResource("BD_box_sil")
-cast_shadow = 0
-
-[node name="Roof8" type="MeshInstance3D" parent="Decor/Backdrop"]
-transform = Transform3D(7.648, 0, 0, 0, 4.228, 0, 0, 0, 4.4, 41.636, 7.828, -29.739)
-mesh = SubResource("BD_prism_sil")
+[node name="Card3" type="MeshInstance3D" parent="Decor/Backdrop"]
+position = Vector3(0, 4.35, -31)
+mesh = SubResource("BD_quad_158x9_5")
+material_override = SubResource("BD_card_sil_trees_sil_158x9_5_0_55")
 cast_shadow = 0
 
 [node name="Tower0" type="MeshInstance3D" parent="Decor/Backdrop"]
@@ -772,33 +622,33 @@ material_override = SubResource("BD_haze_0p08_0p06_0p06_0p55")
 cast_shadow = 0
 
 [node name="Haze6" type="MeshInstance3D" parent="Burning"]
-position = Vector3(-19.97, 14, -29)
+position = Vector3(-24.111, 14, -29)
 mesh = SubResource("BD_quad_5x22")
 material_override = SubResource("BD_haze_0p08_0p06_0p06_0p55")
 cast_shadow = 0
 
 [node name="Haze7" type="MeshInstance3D" parent="Burning"]
-position = Vector3(-2.72, 14, -29)
+position = Vector3(-1.503, 14, -29)
 mesh = SubResource("BD_quad_5x22")
 material_override = SubResource("BD_haze_0p08_0p06_0p06_0p55")
 cast_shadow = 0
 
 [node name="Haze8" type="MeshInstance3D" parent="Burning"]
-position = Vector3(11.727, 14, -29)
+position = Vector3(18.41, 14, -29)
 mesh = SubResource("BD_quad_5x22")
 material_override = SubResource("BD_haze_0p08_0p06_0p06_0p55")
 cast_shadow = 0
 
 [node name="Haze9" type="MeshInstance3D" parent="Burning"]
-position = Vector3(33.45, 14, -29)
+position = Vector3(32.504, 14, -29)
 mesh = SubResource("BD_quad_5x22")
 material_override = SubResource("BD_haze_0p08_0p06_0p06_0p55")
 cast_shadow = 0
 
-[node name="NearLand0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(98, 0, 0, 0, 2, 0, 0, 0, 15.8, 0, -1.25, 10.1)
-mesh = SubResource("BD_box_earth")
-cast_shadow = 0
+[node name="NearLand33" type="CSGBox3D" parent="Decor/Foreground"]
+position = Vector3(0.0, -1.25, 10.1)
+size = Vector3(98, 2.0, 15.8)
+material = SubResource("Mat_earth_dark")
 
 [node name="PathLight0" type="MeshInstance3D" parent="Burning"]
 position = Vector3(0, 0.015, 0.2)
@@ -812,60 +662,53 @@ mesh = SubResource("BD_plane_38x3_6")
 material_override = SubResource("BD_path_0p06_0p07_0p1_1")
 cast_shadow = 0
 
-[node name="Wheel0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.823, -0.167, 0, 0.167, 0.823, 0, 0, 0, 0.12, -23.942, 0.044, 4.281)
-mesh = SubResource("BD_ball_sil_warm")
+[node name="Card4" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(-20.55, 0.215, 3.09)
+mesh = SubResource("BD_quad_6_9x1_33")
+material_override = SubResource("BD_card_sil_grass_straw_6_9x1_33_0_14")
 cast_shadow = 0
 
-[node name="Picket0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.1, 0.098, 0, -0.008, 1.196, 0, 0, 0, 0.08, -8.631, 0.35, 4.89)
-mesh = SubResource("BD_box_sil_warm")
+[node name="Card5" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(-13.82, 0.255, 2.86)
+mesh = SubResource("BD_quad_6_5x1_41")
+material_override = SubResource("BD_card_sil_grass_straw_6_5x1_41_0_69")
 cast_shadow = 0
 
-[node name="Picket1" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.1, 0.034, 0, -0.003, 1.055, 0, 0, 0, 0.08, -8.081, 0.35, 4.89)
-mesh = SubResource("BD_box_sil_warm")
+[node name="Card6" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(-5.15, 0.085, 3.1)
+mesh = SubResource("BD_quad_7_24x1_07")
+material_override = SubResource("BD_card_sil_grass_straw_7_24x1_07_0_44")
 cast_shadow = 0
 
-[node name="Picket2" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.1, -0.017, 0, 0.002, 0.912, 0, 0, 0, 0.08, -7.531, 0.35, 4.89)
-mesh = SubResource("BD_box_sil_warm")
+[node name="Card7" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(3.265, 0.255, 2.74)
+mesh = SubResource("BD_quad_8_63x1_41")
+material_override = SubResource("BD_card_sil_grass_straw_8_63x1_41_0_07")
 cast_shadow = 0
 
-[node name="Rail0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(1.599, 0.003, 0, -0.065, 0.07, 0, 0, 0, 0.05, -8.081, 0.47, 4.94)
-mesh = SubResource("BD_box_sil_warm")
+[node name="Card8" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(12.815, 0.26, 2.94)
+mesh = SubResource("BD_quad_6_35x1_42")
+material_override = SubResource("BD_card_sil_grass_straw_6_35x1_42_0_02")
 cast_shadow = 0
 
-[node name="Stump0" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.5, -0.001, 0, 0.001, 0.661, 0, 0, 0, 0.5, 1.21, 0.08, 4.061)
-mesh = SubResource("BD_box_sil_warm")
+[node name="Card9" type="MeshInstance3D" parent="Decor/Foreground"]
+position = Vector3(20.5, 0.075, 3.01)
+mesh = SubResource("BD_quad_8_66x1_05")
+material_override = SubResource("BD_card_sil_grass_straw_8_66x1_05_0_99")
 cast_shadow = 0
 
-[node name="Picket3" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.099, 0.167, 0, -0.014, 1.188, 0, 0, 0, 0.08, 11.139, 0.35, 5.098)
-mesh = SubResource("BD_box_sil_warm")
-cast_shadow = 0
+[node name="Front0" parent="Decor/Foreground" instance=ExtResource("v_rocks")]
+transform = Transform3D(0.7697, 0.0000, 0.7433, 0.0000, 1.0700, 0.0000, -0.7433, 0.0000, 0.7697, -21.550, -0.250, 4.510)
 
-[node name="Picket4" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.1, 0.094, 0, -0.009, 1.052, 0, 0, 0, 0.08, 11.689, 0.35, 5.098)
-mesh = SubResource("BD_box_sil_warm")
-cast_shadow = 0
+[node name="Front1" parent="Decor/Foreground" instance=ExtResource("fence")]
+transform = Transform3D(1.583, 0, 0, 0, 1.583, 0, 0, 0, 1.583, -8.260, 0.125, 4.654)
 
-[node name="Picket5" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.1, 0.036, 0, -0.004, 0.911, 0, 0, 0, 0.08, 12.239, 0.35, 5.098)
-mesh = SubResource("BD_box_sil_warm")
-cast_shadow = 0
+[node name="Front2" parent="Decor/Foreground" instance=ExtResource("barrel")]
+transform = Transform3D(0.2936, 0, 0.9035, 0, 0.95, 0, -0.9035, 0, 0.2936, 2.790, 0.025, 4.100)
 
-[node name="Rail1" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(1.596, 0.005, 0, -0.111, 0.07, 0, 0, 0, 0.05, 11.689, 0.47, 5.148)
-mesh = SubResource("BD_box_sil_warm")
-cast_shadow = 0
-
-[node name="Wheel1" type="MeshInstance3D" parent="Decor/Foreground"]
-transform = Transform3D(0.823, -0.167, 0, 0.167, 0.823, 0, 0, 0, 0.12, 21.201, 0.044, 4.327)
-mesh = SubResource("BD_ball_sil_warm")
-cast_shadow = 0
+[node name="Front3" parent="Decor/Foreground" instance=ExtResource("fence")]
+transform = Transform3D(-1.583, 0, 0, 0, 1.583, 0, -0, 0, -1.583, 13.300, 0.125, 4.736)
 
 [node name="HouseA" parent="Decor" instance=ExtResource("house_twostorey")]
 transform = Transform3D(0, 0, 8.8531, 0, 8.8531, 0, -3.8544, 0, 0, -13.018, 4.391, -7.027)
@@ -906,87 +749,23 @@ roof_seed = 1886
 [node name="Well" parent="Decor" instance=ExtResource("well")]
 transform = Transform3D(3.2, 0, 0, 0, 3.2, 0, 0, 0, 3.2, -8.5, 1.538, -1.5)
 
-[node name="Plinth" type="CSGBox3D" parent="Decor"]
-position = Vector3(3.0, 0.45, -2.9)
-size = Vector3(4.2, 0.9, 3.2)
-material = SubResource("Mat_stone")
+[node name="Statue" parent="Decor" instance=ExtResource("v_statue")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 3.000, 0.000, -2.900)
 
-[node name="Plinth2" type="CSGBox3D" parent="Decor"]
-position = Vector3(3.0, 1.3, -2.9)
-size = Vector3(2.6, 0.8, 2.2)
-material = SubResource("Mat_stone")
+[node name="WellBuckets" parent="Decor" instance=ExtResource("v_pumpjug")]
+transform = Transform3D(0.7987, 0.0000, 0.2907, 0.0000, 0.8500, 0.0000, -0.2907, 0.0000, 0.7987, -10.200, 0.000, -3.100)
 
-[node name="StatueBody" type="CSGBox3D" parent="Decor"]
-position = Vector3(3.0, 3.3, -2.9)
-size = Vector3(1.1, 3.2, 0.9)
-material = SubResource("Mat_statue")
+[node name="StatueMoon" type="OmniLight3D" parent="AfterFire"]
+position = Vector3(4.6, 5.2, -0.6)
+light_color = Color(0.62, 0.74, 1.0, 1)
+light_energy = 2.6
+omni_range = 6.5
 
-[node name="StatueHead" type="CSGSphere3D" parent="Decor"]
-position = Vector3(3.0, 5.25, -2.9)
-radius = 0.42
-material = SubResource("Mat_statue")
+[node name="StallTop" parent="Decor" instance=ExtResource("v_awning")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 12.000, 0.000, -2.000)
 
-[node name="StatueArm" type="CSGBox3D" parent="Decor"]
-position = Vector3(3.85, 4.5, -2.9)
-rotation = Vector3(0, 0, -0.5)
-size = Vector3(0.28, 1.6, 0.3)
-material = SubResource("Mat_statue")
-
-[node name="StallTop" type="CSGBox3D" parent="Decor"]
-position = Vector3(12.0, 2.4, -2.0)
-rotation = Vector3(0.15, 0, 0)
-size = Vector3(3.8, 0.15, 2.2)
-material = SubResource("Mat_cloth")
-
-[node name="StallPost0" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.3, 1.15, -2.0)
-size = Vector3(0.14, 2.3, 0.14)
-material = SubResource("Mat_wood_dark")
-
-[node name="StallPost1" type="CSGBox3D" parent="Decor"]
-position = Vector3(13.7, 1.15, -2.0)
-size = Vector3(0.14, 2.3, 0.14)
-material = SubResource("Mat_wood_dark")
-
-[node name="BannersPost0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-5.5, 1.7, -4.5)
-size = Vector3(0.14, 3.4, 0.14)
-material = SubResource("Mat_wood_dark")
-
-[node name="BannersPost1" type="CSGBox3D" parent="Decor"]
-position = Vector3(1.0, 1.7, -4.5)
-size = Vector3(0.14, 3.4, 0.14)
-material = SubResource("Mat_wood_dark")
-
-[node name="BannersRope" type="CSGBox3D" parent="Decor"]
-position = Vector3(-2.25, 3.2, -4.5)
-size = Vector3(6.5, 0.04, 0.04)
-material = SubResource("Mat_iron")
-
-[node name="BannersCloth0" type="CSGBox3D" parent="Decor"]
-position = Vector3(-4.7, 2.6, -4.5)
-size = Vector3(0.8, 1.2, 0.04)
-material = SubResource("Mat_cloth")
-
-[node name="BannersCloth1" type="CSGBox3D" parent="Decor"]
-position = Vector3(-3.4, 2.7, -4.5)
-size = Vector3(0.8, 1.0, 0.04)
-material = SubResource("Mat_cloth")
-
-[node name="BannersCloth2" type="CSGBox3D" parent="Decor"]
-position = Vector3(-2.1, 2.8, -4.5)
-size = Vector3(0.8, 0.7999999999999999, 0.04)
-material = SubResource("Mat_cloth")
-
-[node name="BannersCloth3" type="CSGBox3D" parent="Decor"]
-position = Vector3(-0.8, 2.6, -4.5)
-size = Vector3(0.8, 1.2, 0.04)
-material = SubResource("Mat_cloth")
-
-[node name="BannersCloth4" type="CSGBox3D" parent="Decor"]
-position = Vector3(0.5, 2.7, -4.5)
-size = Vector3(0.8, 1.0, 0.04)
-material = SubResource("Mat_cloth")
+[node name="Banners" parent="Decor" instance=ExtResource("v_washline")]
+transform = Transform3D(1.1000, 0.0000, 0.0000, 0.0000, 1.1000, 0.0000, 0.0000, 0.0000, 1.1000, -2.250, 0.000, -4.500)
 
 [node name="Lamp" parent="Decor" instance=ExtResource("lantern")]
 transform = Transform3D(0, 0, 4.0, 0, 4.0, 0, -4.0, 0, 0, -14.372, 1.992, -1.2)
@@ -1018,91 +797,11 @@ transform = Transform3D(-1.583, 0, 0, 0, 1.583, 0, -0, 0, -1.583, -13.500, 0.725
 [node name="FenceFront2" parent="Decor" instance=ExtResource("fence")]
 transform = Transform3D(1.583, 0, 0, 0, 1.583, 0, 0, 0, 1.583, -11.833, 0.725, 2.384)
 
-[node name="Bank" type="CSGBox3D" parent="Decor"]
-position = Vector3(0, -2.2, 3.7)
-size = Vector3(100, 4, 3.0)
-material = SubResource("Mat_earth_dark")
-
 [node name="FrontWheel" parent="Decor" instance=ExtResource("cartwheel")]
-transform = Transform3D(1.9, 0, 0, 0, 1.9, 0, 0, 0, 1.9, -6.000, 0.750, 3.294)
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, -6.000, 0.250, 3.596)
 
-[node name="FrontRocks0" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.0, 0.04, 3.5)
-rotation = Vector3(0.2, 0.3, 0.15)
-size = Vector3(1.1199999999999999, 0.8, 0.8800000000000001)
-material = SubResource("Mat_earth_dark")
-
-[node name="FrontRocks1" type="CSGBox3D" parent="Decor"]
-position = Vector3(6.8, -0.05, 3.5)
-rotation = Vector3(0.2, -0.4, -0.2)
-size = Vector3(0.7, 0.5, 0.55)
-material = SubResource("Mat_earth_dark")
-
-[node name="FrontRocks2" type="CSGBox3D" parent="Decor"]
-position = Vector3(5.3, -0.07, 3.5)
-rotation = Vector3(0.2, 0.6, 0.3)
-size = Vector3(0.63, 0.45, 0.49500000000000005)
-material = SubResource("Mat_earth_dark")
-
-[node name="FrontTuft0" type="CSGBox3D" parent="Decor"]
-position = Vector3(0.26, 0.14999999999999997, 3.2)
-rotation = Vector3(0, 0, 0.56)
-size = Vector3(0.04, 0.7, 0.04)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontTuft1" type="CSGBox3D" parent="Decor"]
-position = Vector3(0.38, 0.14999999999999997, 3.2)
-rotation = Vector3(0, 0, 0.28)
-size = Vector3(0.04, 0.7, 0.04)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontTuft2" type="CSGBox3D" parent="Decor"]
-position = Vector3(0.5, 0.14999999999999997, 3.2)
-rotation = Vector3(0, 0, -0.0)
-size = Vector3(0.04, 0.7, 0.04)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontTuft3" type="CSGBox3D" parent="Decor"]
-position = Vector3(0.62, 0.14999999999999997, 3.2)
-rotation = Vector3(0, 0, -0.28)
-size = Vector3(0.04, 0.7, 0.04)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontTuft4" type="CSGBox3D" parent="Decor"]
-position = Vector3(0.74, 0.14999999999999997, 3.2)
-rotation = Vector3(0, 0, -0.56)
-size = Vector3(0.04, 0.7, 0.04)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontTuft20" type="CSGBox3D" parent="Decor"]
-position = Vector3(13.76, 0.14999999999999997, 3.2)
-rotation = Vector3(0, 0, 0.56)
-size = Vector3(0.04, 0.7, 0.04)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontTuft21" type="CSGBox3D" parent="Decor"]
-position = Vector3(13.88, 0.14999999999999997, 3.2)
-rotation = Vector3(0, 0, 0.28)
-size = Vector3(0.04, 0.7, 0.04)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontTuft22" type="CSGBox3D" parent="Decor"]
-position = Vector3(14.0, 0.14999999999999997, 3.2)
-rotation = Vector3(0, 0, -0.0)
-size = Vector3(0.04, 0.7, 0.04)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontTuft23" type="CSGBox3D" parent="Decor"]
-position = Vector3(14.12, 0.14999999999999997, 3.2)
-rotation = Vector3(0, 0, -0.28)
-size = Vector3(0.04, 0.7, 0.04)
-material = SubResource("Mat_wood_dark")
-
-[node name="FrontTuft24" type="CSGBox3D" parent="Decor"]
-position = Vector3(14.24, 0.14999999999999997, 3.2)
-rotation = Vector3(0, 0, -0.56)
-size = Vector3(0.04, 0.7, 0.04)
-material = SubResource("Mat_wood_dark")
+[node name="FrontRocks" parent="Decor" instance=ExtResource("v_rocks")]
+transform = Transform3D(-0.7986, 0.0000, 0.6018, 0.0000, 1.0000, 0.0000, -0.6018, 0.0000, -0.7986, 6.000, -0.200, 3.500)
 
 [node name="FrontBarrel" parent="Decor" instance=ExtResource("barrel")]
 transform = Transform3D(-1.0126, 0, -0.4298, 0, 1.1, 0, 0.4298, 0, -1.0126, 16.000, 0.350, 3.100)
@@ -1145,15 +844,11 @@ script = ExtResource("ambience")
 calls = PackedStringArray()
 every = 12.0
 
-[node name="AshA" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(-3.5, 0.1, -2.8)
-size = Vector3(2.4, 0.2, 1.2)
-material = SubResource("Mat_char")
+[node name="AshA" parent="AfterFire" instance=ExtResource("woodpile")]
+transform = Transform3D(-0.5637, 0, -0.8358, 0, 1.0081, 0, 0.6686, 0, -0.451, -3.493, 0.189, -2.796)
 
-[node name="AshB" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(9.5, 0.1, -2.8)
-size = Vector3(2.4, 0.2, 1.2)
-material = SubResource("Mat_char")
+[node name="AshB" parent="AfterFire" instance=ExtResource("woodpile")]
+transform = Transform3D(0.0703, 0, 1.0057, 0, 1.0081, 0, -0.8045, 0, 0.0563, 9.492, 0.189, -2.800)
 
 [node name="MirrorShard" parent="AfterFire" instance=ExtResource("shard")]
 position = Vector3(-4.0, 0, 0)
@@ -1173,6 +868,7 @@ script = ExtResource("door")
 target_room = &"village_house"
 target_spawn = NodePath("Spawns/FromExit")
 open_prompt = "Вернуться в дом"
+look = ExtResource("v_door")
 
 [node name="DoorToChapel" type="Area3D" parent="Objects"]
 position = Vector3(17.5, 0, 0)
@@ -1182,6 +878,7 @@ target_spawn = NodePath("Spawns/FromSquare")
 open_prompt = "Идти к часовне"
 required_flag = &"fire_out"
 locked_text = "Дорогу отрезал огонь."
+look = ExtResource("v_door")
 
 [node name="Werewolf" parent="Objects" instance=ExtResource("wolf")]
 position = Vector3(5.0, 0, 0)
@@ -1234,15 +931,8 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("village_spot")
 act = &"draw_water"
 
-[node name="TroughTub" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(16.3, 0.27, -3.7)
-size = Vector3(1.1, 0.54, 0.6)
-material = SubResource("Mat_wood")
-
-[node name="TroughWater" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(16.3, 0.55, -3.7)
-size = Vector3(0.95, 0.02, 0.45)
-material = SubResource("Mat_iron")
+[node name="Trough" parent="AfterFire" instance=ExtResource("v_washtub")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 16.300, 0.000, -3.700)
 
 [node name="PourWater1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
 position = Vector3(15.3, 0.0, -3.7)
@@ -1250,10 +940,8 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("village_spot")
 act = &"pour_water"
 
-[node name="StallTable" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(12.0, 0.45, -1.8)
-size = Vector3(2.8, 0.9, 0.7)
-material = SubResource("Mat_wood")
+[node name="StallTable" parent="AfterFire" instance=ExtResource("v_counter")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 12.000, 0.000, -1.800)
 
 [node name="Sell1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
 position = Vector3(12.0, 0.0, -2.6)
@@ -1285,20 +973,8 @@ rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("village_spot")
 act = &"pray"
 
-[node name="BenchSeat" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(7.6, 0.42, -3.0)
-size = Vector3(2.2, 0.1, 0.4)
-material = SubResource("Mat_wood")
-
-[node name="BenchLeg0" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(6.7, 0.2, -3.0)
-size = Vector3(0.12, 0.4, 0.34)
-material = SubResource("Mat_wood_dark")
-
-[node name="BenchLeg1" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(8.5, 0.2, -3.0)
-size = Vector3(0.12, 0.4, 0.34)
-material = SubResource("Mat_wood_dark")
+[node name="Bench" parent="AfterFire" instance=ExtResource("v_bench")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 7.600, 0.000, -3.000)
 
 [node name="SitBench1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
 position = Vector3(7.0, 0.0, -2.8)
@@ -1312,20 +988,8 @@ rotation = Vector3(0, 0.0, 0)
 script = ExtResource("village_spot")
 act = &"sit_bench"
 
-[node name="BenchWellSeat" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(-13.0, 0.42, -3.3)
-size = Vector3(2.2, 0.1, 0.4)
-material = SubResource("Mat_wood")
-
-[node name="BenchWellLeg0" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(-13.9, 0.2, -3.3)
-size = Vector3(0.12, 0.4, 0.34)
-material = SubResource("Mat_wood_dark")
-
-[node name="BenchWellLeg1" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(-12.1, 0.2, -3.3)
-size = Vector3(0.12, 0.4, 0.34)
-material = SubResource("Mat_wood_dark")
+[node name="BenchWell" parent="AfterFire" instance=ExtResource("v_bench")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -13.000, 0.000, -3.300)
 
 [node name="SitBench3" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
 position = Vector3(-13.6, 0.0, -3.1)
@@ -1339,15 +1003,8 @@ rotation = Vector3(0, 0.0, 0)
 script = ExtResource("village_spot")
 act = &"sit_bench"
 
-[node name="WashTub" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(-5.2, 0.27, -3.4)
-size = Vector3(1.1, 0.54, 0.6)
-material = SubResource("Mat_wood")
-
-[node name="WashWater" type="CSGBox3D" parent="AfterFire"]
-position = Vector3(-5.2, 0.55, -3.4)
-size = Vector3(0.95, 0.02, 0.45)
-material = SubResource("Mat_iron")
+[node name="Wash" parent="AfterFire" instance=ExtResource("v_washtub")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -5.200, 0.000, -3.400)
 
 [node name="Wash1" type="Marker3D" parent="AfterFire/VillageLife/Spots"]
 position = Vector3(-5.2, 0.0, -4.0)

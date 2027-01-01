@@ -1,4 +1,4 @@
-[gd_scene load_steps=62 format=3]
+[gd_scene load_steps=63 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -53,6 +53,8 @@
 [ext_resource type="Script" path="res://world/run/run_level.gd" id="run"]
 
 [ext_resource type="Script" path="res://world/run/collapsible.gd" id="collapsible"]
+
+[ext_resource type="PackedScene" path="res://assets/props/fence/prop_fence.glb" id="m_fence"]
 
 [sub_resource type="Shader" id="Shader_mist"]
 code = "shader_type spatial;
@@ -1277,100 +1279,23 @@ position = Vector3(246.0, 5.4, -1.4)
 size = Vector3(6.0, 0.6, 0.8)
 material = SubResource("Mat_wood_dark")
 
-[node name="PalisadeRail" type="CSGBox3D" parent="Decor"]
-position = Vector3(238.0, 0.9, -1.8)
-size = Vector3(10.0, 0.08, 0.06)
-material = SubResource("Mat_wood_dark")
+[node name="Palisade0" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 233.833, 0.725, -1.816)
 
-[node name="Palisade0" type="CSGBox3D" parent="Decor"]
-position = Vector3(233.0, 0.75, -1.8)
-rotation = Vector3(0, 0, -0.06)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Palisade1" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(-1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, -0.0000, 0.0000, -1.5830, 235.500, 0.725, -1.784)
 
-[node name="Palisade1" type="CSGBox3D" parent="Decor"]
-position = Vector3(233.7, 0.75, -1.8)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Palisade2" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 237.167, 0.725, -1.816)
 
-[node name="Palisade2" type="CSGBox3D" parent="Decor"]
-position = Vector3(234.4, 0.75, -1.8)
-rotation = Vector3(0, 0, 0.06)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Palisade3" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(-1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, -0.0000, 0.0000, -1.5830, 238.833, 0.725, -1.784)
 
-[node name="Palisade3" type="CSGBox3D" parent="Decor"]
-position = Vector3(235.1, 0.75, -1.8)
-rotation = Vector3(0, 0, -0.03)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Palisade4" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 240.500, 0.725, -1.816)
 
-[node name="Palisade4" type="CSGBox3D" parent="Decor"]
-position = Vector3(235.8, 0.75, -1.8)
-rotation = Vector3(0, 0, 0.03)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Palisade5" type="CSGBox3D" parent="Decor"]
-position = Vector3(236.5, 0.75, -1.8)
-rotation = Vector3(0, 0, -0.06)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Palisade6" type="CSGBox3D" parent="Decor"]
-position = Vector3(237.2, 0.75, -1.8)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Palisade7" type="CSGBox3D" parent="Decor"]
-position = Vector3(237.9, 0.75, -1.8)
-rotation = Vector3(0, 0, 0.06)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Palisade8" type="CSGBox3D" parent="Decor"]
-position = Vector3(238.6, 0.75, -1.8)
-rotation = Vector3(0, 0, -0.03)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Palisade9" type="CSGBox3D" parent="Decor"]
-position = Vector3(239.3, 0.75, -1.8)
-rotation = Vector3(0, 0, 0.03)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Palisade10" type="CSGBox3D" parent="Decor"]
-position = Vector3(240.0, 0.75, -1.8)
-rotation = Vector3(0, 0, -0.06)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Palisade11" type="CSGBox3D" parent="Decor"]
-position = Vector3(240.7, 0.75, -1.8)
-rotation = Vector3(0, 0, 0.0)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Palisade12" type="CSGBox3D" parent="Decor"]
-position = Vector3(241.4, 0.75, -1.8)
-rotation = Vector3(0, 0, 0.06)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Palisade13" type="CSGBox3D" parent="Decor"]
-position = Vector3(242.1, 0.75, -1.8)
-rotation = Vector3(0, 0, -0.03)
-size = Vector3(0.08, 1.7, 0.08)
-material = SubResource("Mat_wood_dark")
-
-[node name="Palisade14" type="CSGBox3D" parent="Decor"]
-position = Vector3(242.8, 0.75, -1.8)
-rotation = Vector3(0, 0, 0.03)
-size = Vector3(0.08, 1.5, 0.08)
-material = SubResource("Mat_wood_dark")
+[node name="Palisade5" parent="Decor" instance=ExtResource("m_fence")]
+transform = Transform3D(-1.5830, 0.0000, 0.0000, 0.0000, 1.5830, 0.0000, -0.0000, 0.0000, -1.5830, 242.167, 0.725, -1.784)
 
 [node name="GateFire" type="Node3D" parent="Decor"]
 position = Vector3(236.0, 0.0, -2.2)

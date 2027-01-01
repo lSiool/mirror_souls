@@ -10,6 +10,7 @@
 """
 import math
 import random
+import struct
 import zlib
 
 from scenery import MIST_SHADER
@@ -22,9 +23,16 @@ uniform float horizon_at = 0.6;
 uniform vec4 glow : source_color = vec4(0.0);
 uniform vec2 glow_at = vec2(0.2, 0.6);
 uniform float glow_size = 0.12;
+uniform sampler2D clouds : source_color, repeat_enable, filter_linear_mipmap;
+uniform float cloud_gain = 0.0;
+uniform float cloud_width = 1.0;
 void fragment() {
 	float t = smoothstep(0.0, horizon_at, UV.y);
 	vec3 c = mix(top.rgb, horizon.rgb, t * t);
+	if (cloud_gain > 0.0) {
+		vec3 sky = texture(clouds, vec2(UV.x * cloud_width + TIME * 0.0004, clamp(UV.y / horizon_at, 0.0, 0.995))).rgb;
+		c = mix(sky * cloud_gain, c, smoothstep(0.72, 1.0, UV.y / horizon_at) * 0.75);
+	}
 	c *= mix(1.0, 0.6, clamp((UV.y - horizon_at) / (1.0 - horizon_at), 0.0, 1.0));
 	vec2 d = (UV - glow_at) * vec2(1.0, 2.4);
 	c += glow.rgb * glow.a * exp(-dot(d, d) / (glow_size * glow_size));
@@ -126,8 +134,26 @@ class Kit:
                             f'{_f(pos[0])}, {_f(pos[1])}, {_f(pos[2])})\nmesh = {self._mesh(shape, mat)}\ncast_shadow = 0')
 
     # --- небо и дымка
-    def sky(self, left, right, top, horizon, glow=None, glow_x=0.2, glow_size=0.12, parent=None, tag="Sky", glow_y=0.6):
-        """Небо — плоскость за всем, без тумана. Горизонт кадра — около y=0 (60 % высоты сверху)."""
+    def texture(self, name):
+        """Картинка из assets/surfaces (tools/levels/build_surfaces.py)."""
+        ext = "png" if name.startswith("sil_") else "jpg"
+        self.s.ext[f"tex_{name}"] = ("Texture2D", f"res://assets/surfaces/{name}.{ext}")
+        return f'ExtResource("tex_{name}")'
+
+    def card(self, layer, picture, mat, x0, x1, z, base, h, shift=0.0, parent=None):
+        """Нарисованный силуэт полосой от x0 до x1: гряда, лес, крыши, трава. Низ полосы — на base, рисунок повторяется."""
+        w = x1 - x0
+        with open(f"assets/surfaces/{picture}.png", "rb") as f:
+            aspect = (lambda size: size[0] / size[1])(struct.unpack(">II", f.read(24)[16:]))
+        c = MATS[mat][0]
+        sid = f"BD_card_{picture}_{mat}_{_f(w)}x{_f(h)}_{_f(shift)}".replace(".", "_").replace("-", "m")
+        m = self._res(sid, f'[sub_resource type="StandardMaterial3D" id="{sid}"]\ntransparency = 4\ncull_mode = 2\n'
+                           f'albedo_color = Color({c[0]}, {c[1]}, {c[2]}, 1)\nalbedo_texture = {self.texture(picture)}\nroughness = 1.0\n'
+                           f'uv1_scale = Vector3({_f(w / (h * aspect))}, 1, 1)\nuv1_offset = Vector3({_f(shift)}, 0, 0)')
+        self.quad(layer, "Card", ((x0 + x1) / 2, base + h / 2, z), (w, h), m, parent)
+
+    def sky(self, left, right, top, horizon, glow=None, glow_x=0.2, glow_size=0.12, parent=None, tag="Sky", glow_y=0.6, picture=None, gain=1.0):
+        """Небо — плоскость за всем, без тумана. Горизонт кадра — около y=0 (60 % высоты сверху). picture — нарисованные облака."""
         code = SKY_SHADER.replace("\\", "\\\\").replace('"', '\\"')
         shader = self._res("BD_sky_shader", f'[sub_resource type="Shader" id="BD_sky_shader"]\ncode = "{code}"')
         g = glow or (0.0, 0.0, 0.0, 0.0)
@@ -138,6 +164,9 @@ class Kit:
                              f'shader_parameter/horizon_at = 0.6\nshader_parameter/glow = Color({g[0]}, {g[1]}, {g[2]}, {g[3]})\n'
                              f'shader_parameter/glow_at = Vector2({glow_x}, {glow_y})\nshader_parameter/glow_size = {glow_size}')
         w = right - left + 2 * FAR_PAD + 120
+        if picture:
+            self.s.subs[-1] += (f'\nshader_parameter/clouds = {self.texture(picture)}\nshader_parameter/cloud_gain = {gain}\n'
+                                f'shader_parameter/cloud_width = {_f(w / 120.0)}')
         self.quad("Backdrop", tag, ((left + right) / 2, 16.0, -80.0), (w, 100.0), mat, parent)
 
     def haze(self, left, right, y, z, h, color, alpha, pad=FAR_PAD, parent=None):
@@ -155,6 +184,9 @@ class Kit:
 
     def near_ground(self, left, right, y=-0.25, z0=2.2, z1=18.0, pad=30.0):
         """Ближняя земля перед героем: камера смотрит на неё сверху, а не в чёрный срез пола."""
+        if getattr(self.s, "textured", False):
+            self.s.box("Decor/Foreground", self._name("NearLand"), ((left + right) / 2, y - 1.0, (z0 + z1) / 2), (right - left + 2 * pad, 2.0, z1 - z0), "earth_dark")
+            return
         self.put("Foreground", "NearLand", "box", "earth", ((left + right) / 2, y - 1.0, (z0 + z1) / 2), (right - left + 2 * pad, 2.0, z1 - z0))
 
     def near_slope(self, x0, y0, x1, y1, z0=2.2, z1=18.0):
@@ -335,6 +367,15 @@ class Kit:
     def foreground(self, kind, left, right, ground=lambda x: 0.0, skip=(), step=(9.0, 16.0)):
         """Редкие затенённые предметы места перед героем (как у Mandragora: тени ассетов локации, а не сплошной слой).
         Ближе к пути — ниже (до 0.7 м), дальше — выше (до 1.4 м). skip — участки (x0, x1), где ничего не ставить."""
+        if getattr(self.s, "textured", False) and kind in ("cemetery", "forest", "swamp", "dead"):
+            rng = random.Random(f"{self.s.room_id} grass")
+            x = left - 5.0
+            while x < right + 5.0:
+                w = rng.uniform(5.0, 9.0)
+                if not any(a < x + w and x < b for a, b in skip):
+                    self.card("Foreground", "sil_grass", "reed", round(x, 2), round(x + w, 2), round(rng.uniform(2.7, 3.3), 2), ground(x + w / 2) - 0.45,
+                              round(rng.uniform(1.0, 1.5), 2), shift=round(rng.random(), 2))
+                x += w + rng.uniform(0.0, 4.0)
         pick = FOREGROUND[kind]
         x = left - 6.0 + self.rng.uniform(0, 5)
         while x < right + 6.0:
@@ -471,17 +512,19 @@ def village(k, left, right, fog, burn=None, spire_x=None, ground=0.0, mill_x=Non
     burn — туман пожара: тогда небо и дымка двух видов, в контейнерах Burning и AfterFire (комната сама
     показывает нужный, `Room.burning_until`), над домами — зарево и столбы дыма."""
     k.far_ground(left, right, ground)
-    k.mountains(left - FAR_PAD, left + 20, -70, ground - 1, 18, 32)
-    k.hills(left - 40, right + 40, -50, ground - 2, 3, 6)
-    k.firs(right - 10, right + FAR_PAD, -44, -54, 9, 16, base=ground)
-    k.houses(left - 30, right + 30, -24, -32, base=ground)
+    x0, x1 = left - FAR_PAD, right + FAR_PAD
+    k.card("Backdrop", "sil_ridge", "ridge", x0 - 20, x1 + 20, -72, ground - 2, 30, shift=0.15)
+    k.card("Backdrop", "sil_firs", "fir", x0, x1, -54, ground - 2, 15, shift=0.4)
+    k.card("Backdrop", "sil_roofs", "sil_warm", x0, x1, -40, ground - 0.5, 11, shift=0.2)
+    k.card("Backdrop", "sil_trees", "sil", x0, x1, -31, ground - 0.4, 9.5, shift=0.55)
     if spire_x is not None:
         k.spire(spire_x, -36, ground, 16)
     if mill_x is not None:
         k.windmill(mill_x, -46, ground + 2, 15)
     states = (("AfterFire", fog, SKY_NIGHT), ("Burning", burn, SKY_FIRE)) if burn else ((None, fog, SKY_NIGHT),)
     for parent, f, (top, hor, glow) in states:
-        k.sky(left, right, top, hor, glow=glow if parent else None, glow_x=0.5, glow_size=0.3, parent=parent, tag=f"Sky{parent or ''}")
+        k.sky(left, right, top, hor, glow=glow if parent else None, glow_x=0.5, glow_size=0.3, parent=parent, tag=f"Sky{parent or ''}",
+              picture="sky_fire" if parent == "Burning" else "sky_night", gain=0.75)
         k.haze(left, right, ground + 3, -20, 10, f, 0.35, parent=parent)
         k.haze(left, right, ground + 6, -40, 22, f, 0.5, parent=parent)
     if burn:
@@ -500,12 +543,14 @@ SKY_FIRE = ((0.05, 0.018, 0.012), (0.4, 0.13, 0.05), (0.6, 0.2, 0.05, 0.6))
 def hub(k, left, right, fog):
     """Двор часовни: слева — деревня (откуда пришёл), справа — лес и кладбищенский холм (куда идти)."""
     k.far_ground(left, right)
-    k.mountains(left - FAR_PAD, left + 10, -72, -1, 18, 30)
-    k.houses(left - 40, left + 8, -26, -34, windows=0.5)
+    k.sky(left, right, SKY_NIGHT[0], SKY_NIGHT[1], picture="sky_night", gain=0.85)
+    k.card("Backdrop", "sil_ridge", "ridge", left - 80, right + 80, -72, -2, 28, shift=0.6)
+    k.card("Backdrop", "sil_firs", "fir", left - 60, right + 60, -56, -2, 16, shift=0.1)
+    k.card("Backdrop", "sil_roofs", "sil_warm", left - 60, left + 12, -36, -0.5, 10)
+    k.card("Backdrop", "sil_trees", "sil", left - 10, right + 60, -30, -0.4, 10, shift=0.3)
     k.hills(left - 20, right + 40, -52, -2, 3, 5)
     k.hills(right - 6, right + 30, -30, -1, 4, 7)
     k.crosses(right - 4, right + 22, -28, -32, base=3.5)
-    k.firs(left + 10, right + FAR_PAD, -40, -50, 10, 18, base=0.0)
     k.haze(left, right, 3, -18, 9, fog, 0.3)
     k.haze(left, right, 6, -38, 22, fog, 0.5)
 
@@ -513,13 +558,13 @@ def hub(k, left, right, fog):
 def cemetery(k, left, right, fog, ground=0.0):
     """Кладбище: ряды надгробий вглубь, колокольня на холме, зарево деревни на западе, лес на востоке."""
     k.far_ground(left, right, ground)
-    k.mountains(left - FAR_PAD, left - 10, -74, ground - 1, 14, 24)
-    k.firs(left - 20, right + FAR_PAD, -44, -56, 10, 20, base=ground)
+    k.card("Backdrop", "sil_ridge", "ridge", left - 80, right + 80, -72, ground - 2, 26, shift=0.35)
+    k.card("Backdrop", "sil_firs", "fir", left - 60, right + 60, -52, ground - 2, 18, shift=0.7)
+    k.card("Backdrop", "sil_trees", "sil", left - 40, right + 40, -30, ground - 0.4, 12, shift=0.1)
     k.hills(left - 10, right + 20, -24, ground - 1.5, 2, 3.5)
     k.crosses(left - 20, right + 20, -9, -13, base=ground)
     k.crosses(left - 30, right + 30, -16, -21, base=ground + 0.6, step=(1.6, 3.4))
     k.spire(right - 14, -27, ground + 2.5, 13)
-    k.dead_trees(left - 20, right + 20, -14, -22, 7, 12)
     k.haze(left, right, ground + 2, -12, 6, fog, 0.25)
     k.haze(left, right, ground + 3, -23, 10, fog, 0.4)
     k.haze(left, right, ground + 6, -40, 22, fog, 0.5)
@@ -528,8 +573,9 @@ def cemetery(k, left, right, fog, ground=0.0):
 def forest(k, left, right, fog, ground=0.0, giants=True):
     """Мёртвый лес: исполины на трёх глубинах, ели стеной, светлые прорехи тумана."""
     k.far_ground(left, right, ground)
-    k.firs(left - FAR_PAD, right + FAR_PAD, -44, -58, 14, 26, step=(2.0, 3.5), base=ground)
-    k.firs(left - 30, right + 30, -26, -34, 10, 20, step=(2.5, 4.5), base=ground)
+    k.card("Backdrop", "sil_firs", "fir", left - 60, right + 60, -52, ground - 3, 28, shift=0.25)
+    k.card("Backdrop", "sil_firs", "fir", left - 50, right + 50, -36, ground - 2, 19, shift=0.6)
+    k.card("Backdrop", "sil_trees", "sil", left - 40, right + 40, -24, ground - 0.4, 11, shift=0.45)
     if giants:
         k.trunks(left - 20, right + 20, -14, -20, 1.4, 2.4, base=ground - 1)
     k.haze(left, right, ground + 4, -11, 12, fog, 0.3)
@@ -541,10 +587,11 @@ def swamp(k, left, right, fog, ground=0.0):
     """Болото: тёмная вода до горизонта, камыш слоями, затопленные стволы, огоньки."""
     k.far_ground(left, right, ground - 0.15)
     k.put("Backdrop", "Water", "box", "water", ((left + right) / 2, ground - 0.1, -18.0), (right - left + 2 * FAR_PAD, 0.1, 30.0))
-    k.firs(left - FAR_PAD, right + FAR_PAD, -48, -58, 8, 15, step=(3.0, 6.0), base=ground)
-    k.dead_trees(left - 30, right + 30, -24, -34, 8, 14, step=(5, 10), base=ground)
-    k.dead_trees(left - 20, right + 20, -10, -15, 6, 10, step=(8, 14), base=ground, mat="bark")
-    k.reeds(left - 20, right + 20, -6, -12, base=ground, step=(1.2, 3.5))
+    k.card("Backdrop", "sil_firs", "fir", left - 60, right + 60, -52, ground - 2, 16, shift=0.5)
+    k.card("Backdrop", "sil_trees", "sil", left - 50, right + 50, -32, ground - 0.4, 13, shift=0.2)
+    k.card("Backdrop", "sil_trees", "bark", left - 40, right + 40, -16, ground - 0.3, 8, shift=0.7)
+    for i, (z, h) in enumerate(((-6.5, 1.5), (-9.0, 2.0), (-12.5, 2.6))):
+        k.card("Backdrop", "sil_grass", "reed", left - 20, right + 20, z, ground - 0.3, h, shift=0.3 * i)
     for i in range(int((right - left) / 8)):
         x = left + 4 + i * 8 + k.rng.uniform(-3, 3)
         k.put("Backdrop", "Wisp", "ball", "wisp", (x, ground + k.rng.uniform(0.4, 1.4), k.rng.uniform(-9, -20)), (0.22, 0.22, 0.22))
@@ -556,9 +603,10 @@ def swamp(k, left, right, fog, ground=0.0):
 def dead_village(k, left, right, fog, ground=0.0):
     """Мёртвая деревня Кузнеца: брошенные дома с провалившимися крышами, лес и болото позади."""
     k.far_ground(left, right, ground)
-    k.firs(left - FAR_PAD, right + FAR_PAD, -44, -56, 12, 22, step=(2.2, 4.0), base=ground)
-    k.houses(left - 30, right + 30, -16, -24, base=ground, ruined=True)
-    k.dead_trees(left - 20, right + 20, -12, -20, 7, 11, step=(9, 15), base=ground)
+    k.card("Backdrop", "sil_ridge", "ridge", left - 80, right + 80, -72, ground - 2, 24, shift=0.8)
+    k.card("Backdrop", "sil_firs", "fir", left - 60, right + 60, -50, ground - 2, 22, shift=0.15)
+    k.card("Backdrop", "sil_roofs", "sil", left - 50, right + 50, -34, ground - 0.6, 9, shift=0.65)
+    k.card("Backdrop", "sil_trees", "sil", left - 40, right + 40, -24, ground - 0.4, 10, shift=0.9)
     k.haze(left, right, ground + 2.5, -13, 7, fog, 0.3)
     k.haze(left, right, ground + 4, -27, 14, fog, 0.45)
     k.haze(left, right, ground + 8, -40, 24, fog, 0.55)

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Модели Осколков</title>
+<meta name="claude:search" content="Просмотрщик 3D-моделей игры «Осколки»: герои, дома, склепы, сундуки и вещи, разложенные по локациям. Модель можно крутить, приближать, смотреть сетку и ночной свет, отметить «Нравится» или «Переделать» и оставить заметку. Тёмная страница: сверху сцена с моделью, ниже карточки. Галерея ассетов, 3D viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=PT+Sans:wght@400;700&display=swap">
+<style>
+:root{--bg:#1c1115;--panel:#291a1f;--ink:#f1e8dc;--dim:#c3b3ab;--wine:#a92f3a;--steel:#a9bac6;--stone:#3a3f49}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 "PT Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Forum,"PT Serif",serif;font-weight:400;line-height:1.05;margin:0}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+.stage{position:relative;height:min(54svh,620px);background:radial-gradient(ellipse at 50% 38%,#6a717e,var(--stone) 55%,#23252c)}
+.stage.night{background:radial-gradient(ellipse at 50% 30%,#2b3550,#131826 70%)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.head{position:absolute;inset:0 0 auto;padding:14px 16px;pointer-events:none;text-shadow:0 1px 6px #000a}
+.head h1{font-size:18px;color:var(--steel)}
+.head h2{font-size:clamp(28px,7vw,44px);margin-top:4px}
+.head p{margin:4px 0 0;font-size:14px;color:#e6ddd2}
+.bar{position:absolute;inset:auto 0 0;height:4px;background:var(--wine);transform-origin:0 50%;transform:scaleX(0)}
+.say{position:absolute;inset:auto 16px 16px;margin:0;font-size:15px;text-shadow:0 1px 4px #000}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;background:var(--panel)}
+.tools button{flex:1 1 auto;padding:0 10px}
+.tools button,.places button{padding:0 14px;background:#3b262c}
+.tools button[aria-pressed=true],.places button[aria-pressed=true]{background:var(--wine)}
+.note{padding:12px 16px 18px;background:var(--panel)}
+.note div{display:flex;gap:8px}
+.note button{flex:1;background:#3b262c}
+.note button[aria-pressed=true]{background:var(--steel);color:#15181c;font-weight:700}
+.note .bad[aria-pressed=true]{background:var(--wine);color:#fff}
+dialog{border:0;padding:0;background:#150c0f;color:inherit;max-width:min(96vw,900px);max-height:94svh;overflow:auto}
+dialog::backdrop{background:#0b0608d9}
+dialog img{display:block;width:100%;max-height:78svh;object-fit:contain;-webkit-touch-callout:default;user-select:auto}
+dialog div{display:flex;gap:8px;padding:10px}
+dialog button,dialog a{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;background:#3b262c;color:inherit;text-decoration:none}
+.src{padding:12px 16px 4px;background:var(--panel)}
+.src h3{font:400 20px/1.2 Forum,serif;margin:0 0 8px}
+.src div{display:flex;gap:8px;overflow-x:auto}
+.src button{flex:none;width:104px;padding:0;background:#3b262c;font-size:14px;line-height:1.3}
+.src img{display:block;width:104px;height:104px;object-fit:cover}
+.src span{display:block;padding:6px 4px 8px}
+.src p{margin:8px 0 0;font-size:14px;color:var(--dim)}
+textarea{width:100%;margin-top:10px;min-height:76px;padding:10px 12px;background:#150c0f;border:1px solid #5a3e45;resize:vertical}
+.note p{margin:6px 0 0;font-size:14px;color:var(--dim);min-height:21px}
+video{width:100%;max-height:70svh;background:#000;display:block;margin-top:12px}
+.places{scrollbar-width:thin;scrollbar-color:#5a3e45 transparent;display:flex;gap:8px;overflow-x:auto;padding:14px 16px;position:sticky;top:0;background:var(--bg);z-index:2}
+.places button{flex:none;white-space:nowrap}
+.list{padding:4px 16px 40px}
+.list h2{font-size:30px;margin:14px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;padding:0;position:relative;background:var(--panel);min-height:0}
+.card b{display:block;aspect-ratio:1;background:url(thumbs.webp) 0 0/1200% auto,linear-gradient(#59606d,#34383f)}
+.card span{display:block;padding:7px 8px 9px;font-size:14px;line-height:1.25}
+.card.on{outline:2px solid var(--steel)}
+.card i{position:absolute;top:6px;left:6px;font-style:normal;font-size:13px;line-height:1;padding:5px 7px;background:#150c0fcc}
+.card i.good{background:var(--steel);color:#15181c}.card i.bad{background:var(--wine)}
+[hidden]{display:none!important}
+@media(min-width:900px){
+ main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+ .left{position:sticky;top:0;height:100svh;overflow-y:auto}
+ .stage{height:min(66svh,720px)}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+}
+</style>
+</head>
+<body>
+<main>
+<section class="left">
+ <div class="stage" id="stage"><canvas id="view" aria-label="Модель, её можно крутить пальцем или мышью"></canvas>
+  <div class="head"><h1>Модели Осколков</h1><h2 id="name">Загружаю…</h2><p id="info"></p></div>
+  <p class="say" id="say" role="status"></p><div class="bar" id="bar"></div></div>
+ <div class="tools"><button id="spin" aria-pressed="true">Вращать</button><button id="night" aria-pressed="false">Ночной свет</button><button id="wire" aria-pressed="false">Сетка</button><button id="home">Сброс</button></div>
+ <div class="src"><h3>Исходная картинка</h3><div id="views"></div><p id="hint"></p></div>
+ <div class="note"><div><button id="good" aria-pressed="false">Нравится</button><button id="bad" class="bad" aria-pressed="false">Переделать</button></div>
+  <textarea id="text" aria-label="Заметка к модели" placeholder="Что поправить в этой модели"></textarea><p id="saved" role="status"></p>
+  <video id="clip" controls playsinline loop muted preload="none" hidden></video></div>
+</section>
+<section>
+ <nav class="places" id="places" aria-label="Локации"></nav>
+ <div class="list"><h2 id="place"></h2><div class="grid" id="grid"></div></div>
+</section>
+</main>
+<dialog id="big" aria-label="Исходная картинка"><div><button id="copy">Скопировать</button><button id="load">Скачать</button><button id="close">Закрыть</button></div><p id="done" role="status" style="margin:0;padding:0 12px 8px;min-height:30px"></p><img id="pic" alt=""></dialog>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// Картинки модели грузятся тегом img: fetch по blob: на странице закрыт.
+window.createImageBitmap = undefined;
+const THREE = await import('three');
+const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NEW = 'new', MARKED = 'marked';
+
+// --- сцена
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .01, 500);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+const sun = new THREE.DirectionalLight(0xffffff, 2.2), lamp = new THREE.PointLight(0xff9a4a, 0, 0, 1.6);
+sun.position.set(2, 3, 2.5); scene.add(sun, lamp);
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true; orbit.autoRotateSpeed = 1.4;
+let model = null, radius = 1, home = null;
+const resize = new ResizeObserver(() => {
+  const w = $('stage').clientWidth, h = $('stage').clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); frame();
+});
+resize.observe($('stage'));
+function frame() {
+  if (!model) return;
+  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  radius = size.length() / 2;
+  const flat = Math.hypot(size.x, size.z), t = Math.tan(camera.fov * Math.PI / 360);
+  const far = Math.max(size.y / 2 / t, flat / 2 / t / camera.aspect) * 1.18 + flat / 3;
+  orbit.target.copy(mid); orbit.target.y += size.y * .05;
+  camera.position.copy(orbit.target).add(new THREE.Vector3(.42, .2, 1).normalize().multiplyScalar(far));
+  camera.near = radius / 100; camera.far = radius * 60; camera.updateProjectionMatrix();
+  orbit.minDistance = radius * .25; orbit.maxDistance = radius * 9;
+  lamp.position.set(mid.x - size.x * .6, mid.y + size.y * .15, mid.z + size.z * .5 + radius * .7);
+  lights();
+}
+function lights() {
+  const dark = $('night').getAttribute('aria-pressed') === 'true';
+  $('stage').classList.toggle('night', dark);
+  scene.environmentIntensity = dark ? .12 : .75; sun.intensity = dark ? .55 : 2.2; sun.color.set(dark ? 0x8fb0ff : 0xffffff);
+  lamp.intensity = dark ? 5 * radius ** 1.6 : 0;
+}
+renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
+for (const b of ['spin', 'night', 'wire']) $(b).onclick = () => {
+  const on = $(b).getAttribute('aria-pressed') !== 'true'; $(b).setAttribute('aria-pressed', on);
+  if (b === 'spin') orbit.autoRotate = on; if (b === 'night') lights(); if (b === 'wire') wire(on);
+};
+if (calm) $('spin').setAttribute('aria-pressed', false);
+orbit.autoRotate = !calm;
+$('home').onclick = frame;
+function wire(on) { model?.traverse(o => o.isMesh && [].concat(o.material).forEach(m => m.wireframe = on)); }
+
+// --- модели
+const data = await (await fetch('models.json')).json(), by = Object.fromEntries(data.models.map(m => [m.id, m]));
+const places = [{ id: NEW, name: 'Новые', models: data.models.filter(m => m.new).map(m => m.id) }, ...data.places, { id: MARKED, name: 'С отметками', models: [] }];
+let now = null, place = NEW, turn = 0;
+const marks = {};
+async function show(id, jump) {
+  const m = by[id]; if (!m) return;
+  await keep(); now = id; const mine = ++turn;
+  $('name').textContent = m.name;
+  const where = data.places.filter(p => p.models.includes(id)).map(p => p.name).join(', ');
+  $('info').textContent = [where, m.size && m.size.map(v => String(v).replace('.', ',')).join(' × ') + ' м', m.faces.toLocaleString('ru') + ' граней в игре'].filter(Boolean).join(' · ');
+  history.replaceState(null, '', '#' + id.replaceAll('_', '-'));
+  $('clip').hidden = !m.clip; $('clip').pause(); if (m.clip) $('clip').src = m.clip;
+  paint(); fill(); sources(m);
+  if (jump) $('stage').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+  $('say').textContent = 'Загружаю модель'; $('bar').style.transform = 'scaleX(.03)';
+  try {
+    const r = await fetch(`m/${id}.glb`); if (!r.ok) throw new Error(r.status);
+    const reader = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; if (mine !== turn) return reader.cancel(); $('bar').style.transform = `scaleX(${Math.min(1, got / m.bytes)})`; }
+    const g = await new GLTFLoader().parseAsync(await new Blob(parts).arrayBuffer(), '');
+    if (mine !== turn) return;
+    if (model) { scene.remove(model); model.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(x => { for (const k in x) x[k]?.isTexture && x[k].dispose(); x.dispose(); }); } }); }
+    model = g.scene; scene.add(model); frame(); wire($('wire').getAttribute('aria-pressed') === 'true'); $('say').textContent = '';
+  } catch (e) { if (mine === turn) $('say').textContent = 'Модель не загрузилась. Проверь связь и нажми на карточку ещё раз.'; }
+  if (mine === turn) $('bar').style.transform = 'scaleX(0)';
+}
+// --- исходная картинка: скопировать или скачать для Tripo
+let shown = null, saver = null;
+function sources(m) {
+  $('hint').textContent = m.source ? (m.views.length > 1 ? 'Для Tripo — виды с разных сторон, каждый отдельной картинкой.' : 'Нажми, чтобы скопировать или скачать.') : 'Исходной картинки нет: это снимок самой модели.';
+  $('views').replaceChildren(...m.views.map((v, i) => { const b = document.createElement('button'), p = new Image(), s = document.createElement('span');
+    p.src = `r/${m.id}_${i}.jpg`; p.alt = ''; p.loading = 'lazy'; s.textContent = v; b.append(p, s); b.onclick = () => open(m, i); return b; }));
+}
+function open(m, i) { shown = { url: `r/${m.id}_${i}.jpg`, file: `${m.id}_${m.views.length > 1 ? i + 1 : 'ref'}.jpg` }; $('pic').src = shown.url; $('pic').alt = `${m.name}, ${m.views[i]}`; $('done').textContent = ''; $('big').showModal(); }
+async function png() { await $('pic').decode(); const c = document.createElement('canvas'); c.width = $('pic').naturalWidth; c.height = $('pic').naturalHeight; c.getContext('2d').drawImage($('pic'), 0, 0);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('png')), 'image/png')); }
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]); $('done').textContent = 'Скопировано. Вставь в Tripo: Ctrl+V.'; }
+  catch (e) { $('done').textContent = 'Браузер не дал скопировать кнопкой. Нажми на картинку правой кнопкой (на телефоне удержи) и выбери «Копировать».'; }
+};
+$('load').onclick = async () => {
+  try { const data = await (await fetch(shown.url)).blob();
+    if (saver) await saver.save({ filename: shown.file, data }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = shown.file; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    $('done').textContent = 'Файл ' + shown.file + ' отдан на скачивание.'; }
+  catch (e) { $('done').textContent = 'Не скачалось. Картинку можно скопировать.'; }
+};
+$('close').onclick = () => $('big').close();
+$('big').onclick = e => { if (e.target === $('big')) $('big').close(); };
+window.claude?.use?.('downloads').then(d => saver = d).catch(() => {});
+
+function list(p) { return p.id === MARKED ? data.models.filter(m => marks[m.id]?.verdict || marks[m.id]?.note).map(m => m.id) : p.models; }
+function tabs() {
+  $('places').replaceChildren(...places.map(p => { const b = document.createElement('button'); b.textContent = `${p.name} ${list(p).length}`; b.setAttribute('aria-pressed', p.id === place);
+    b.onclick = () => { place = p.id; tabs(); cards(); }; return b; }));
+}
+function cards() {
+  const p = places.find(x => x.id === place), ids = list(p); $('place').textContent = ids.length ? p.name : 'Отметок пока нет';
+  $('grid').replaceChildren(...ids.map(id => { const b = document.createElement('button'), i = document.createElement('b'), s = document.createElement('span');
+    b.className = 'card'; b.dataset.id = id; const c = by[id].cell; i.style.backgroundPosition = `${c % 12 / 11 * 100}% ${Math.floor(c / 12) / (data.rows - 1) * 100}%, 0 0`; s.textContent = by[id].name; b.append(i, s); b.onclick = () => show(id, true); return b; }));
+  paint();
+}
+function paint() {
+  for (const b of $('grid').children) {
+    const k = marks[b.dataset.id], v = k?.verdict || (k?.note ? 'note' : ''); b.classList.toggle('on', b.dataset.id === now);
+    b.querySelector('i')?.remove(); if (v) { const i = document.createElement('i'); i.className = v; i.textContent = { good: 'нравится', bad: 'переделать', note: 'заметка' }[v]; b.append(i); }
+  }
+}
+
+// --- отметки: общая база страницы, без неё — память этого браузера
+let store = null;
+function fill() { const k = marks[now] || {}; $('good').setAttribute('aria-pressed', k.verdict === 'good'); $('bad').setAttribute('aria-pressed', k.verdict === 'bad'); if (document.activeElement !== $('text')) $('text').value = k.note || ''; $('saved').textContent = ''; }
+async function write(id, patch) {
+  const k = { verdict: '', note: '', ...marks[id], ...patch }; marks[id] = k; paint(); tabs();
+  const row = { verdict: k.verdict, note: k.note, name: by[id].name, at: new Date().toISOString() };
+  try { if (store) await store.doc('marks/' + id).set(row); else localStorage.setItem('marks', JSON.stringify(marks)); if (id === now) $('saved').textContent = store ? 'Сохранено, Claude увидит' : 'Сохранено только в этом браузере'; }
+  catch (e) { if (id === now) $('saved').textContent = 'Не сохранилось. Попробуй ещё раз.'; }
+}
+async function keep() { const t = $('text').value.trim(); if (now && t !== (marks[now]?.note || '')) await write(now, { note: t }); }
+for (const v of ['good', 'bad']) $(v).onclick = async () => { await write(now, { verdict: marks[now]?.verdict === v ? '' : v, note: $('text').value.trim() }); const s = $('saved').textContent; fill(); $('saved').textContent = s; };
+$('text').onchange = keep;
+let wait = 0; $('text').oninput = () => { clearTimeout(wait); wait = setTimeout(keep, 1200); };
+function take(id, k) { if (by[id]) marks[id] = { verdict: ['good', 'bad'].includes(k.verdict) ? k.verdict : '', note: String(k.note || '') }; }
+try { Object.entries(JSON.parse(localStorage.getItem('marks') || '{}')).forEach(([id, k]) => take(id, k)); } catch (e) {}
+const wanted = () => location.hash.slice(1).replaceAll('-', '_');
+tabs(); cards(); show(by[wanted()] ? wanted() : data.models.find(m => m.id === 'herbalist_plain') ? 'herbalist_plain' : data.models[0].id);
+addEventListener('hashchange', () => wanted() !== now && show(wanted()));
+window.claude?.use?.('db').then(db => {
+  if (!db) return; store = db;
+  db.collection('marks').onSnapshot(s => { s.docs.forEach(d => { if (d.id !== now || document.activeElement !== $('text')) take(d.id, d.data()); }); tabs(); if (place === MARKED) cards(); else paint(); if (document.activeElement !== $('text')) { const t = $('saved').textContent; fill(); $('saved').textContent = t; } });
+}).catch(() => {});
+</script>
+</body>
+</html>

@@ -50,3 +50,6 @@ assets/characters/anims/idle_pack/
 *.webm
 *.mkv
 *.gif
+
+# Страница всех моделей: собирается командой tools/gallery/update.py (около 90 МБ)
+art/gallery/

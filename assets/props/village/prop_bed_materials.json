@@ -1,0 +1,34 @@
+{
+ "source": "ComfyUI/output/3d/prop_bed_00001.glb (TRELLIS.2, сид 42)",
+ "zones": {
+  "k": 2,
+  "xyz": 0.0,
+  "lw": 0.6,
+  "mr": 0.0,
+  "seed": 1,
+  "smooth": 4
+ },
+ "materials": {},
+ "rules": [
+  {
+   "zones": "all",
+   "box": {},
+   "material": "wood"
+  },
+  {
+   "zones": "all",
+   "box": {
+    "y": [
+     0.4,
+     1.0
+    ],
+    "z": [
+     0.08,
+     0.95
+    ]
+   },
+   "material": "fabric"
+  }
+ ],
+ "delight": 0.0
+}

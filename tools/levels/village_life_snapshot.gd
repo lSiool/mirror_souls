@@ -2,7 +2,7 @@ extends Node
 ## Снимки живой деревни (§8.3): кто где и чем занят. Нужен рендер — без --headless:
 ##   godot --path . --fixed-fps 60 res://tools/levels/village_life_snapshot.tscn -- room=village_square minute=4 stage=4 at=-8,0.1 zoom=1.2
 ## minute — игровое время (распорядки VillagerData), stage — стадия восстановления, wait — сколько секунд прожить
-## до снимка; at — место героя (по кадру на каждое); noclips — без имён клипов. Картинки — user://village_life/.
+## до снимка; at — место героя (по кадру на каждое); noclips — без имён клипов; visited=комната — в ней уже был (решётка склепа открыта). Картинки — user://village_life/.
 
 const OUT := "user://village_life"
 
@@ -24,9 +24,10 @@ func _ready() -> void:
 			"wait": wait = float(pair[1])
 			"zoom": zoom = float(pair[1])
 			"at": spots.append(Vector2(float(pair[1].get_slice(",", 0)), float(pair[1].get_slice(",", 1))))
+			"visited": GameState.visited_rooms[StringName(pair[1])] = true
 			"noclips": VillagerBody.show_clips = false
 	VillageLife.fixed_seed = 3
-	for flag: StringName in [&"fire_out", &"shard_chapel_yard", &"herbalist_rescued", &"got_sword"]:
+	for flag: StringName in [&"fire_out", &"shard_chapel_yard", &"herbalist_rescued", &"got_sword", &"intro_done"]:
 		GameState.set_flag(flag)
 	for i in stage:
 		GameState.set_flag(StringName("village_stage_%d" % (i + 1)))
