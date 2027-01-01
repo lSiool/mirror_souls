@@ -74,3 +74,26 @@ func body() -> void:
 		and not (pause_menu._buttons[PlayerStats.Param.VIGOR] as Button).visible, "«Статус»: уровень не поднять")
 	await pause_key()
 	check(not pause_menu.is_open and not player.in_menu, "Start/Esc — меню закрыто")
+
+	print("== Грань, на которую не хватает слотов, под мышью тоже горит (автор, 2027-01-02)")
+	for id: StringName in [&"facet_youth", &"facet_eye", &"facet_breath"]:
+		game_state.items[id] = 1
+	player.stats.facets.clear()
+	player.stats.toggle_facet(Facet.by_id(&"facet_youth"), 3)
+	player.stats.toggle_facet(Facet.by_id(&"facet_eye"), 3)
+	pause_menu.open(player, rooms.current_room)
+	pause_menu.show_page(LevelMenu.Page.FACETS)
+	await frames(3)
+	var cell := pause_menu._facet_grid.get_node(^"facet_breath") as ItemCell
+	(pause_menu._facet_grid.get_node(^"facet_eye") as Control).grab_focus()
+	var move := InputEventMouseMotion.new()
+	move.position = cell.get_global_rect().get_center()
+	move.global_position = move.position
+	# Без окна (headless) мышь сама в него не входит.
+	get_viewport().notification(NOTIFICATION_VP_MOUSE_ENTER)
+	get_viewport().push_input(move, true)
+	await frames(2)
+	check(cell.has_node(^"CellGlow") and pause_menu._facet_short.visible, "выбрана, справа — «Не хватает слотов»")
+	cell.pressed.emit()
+	check(player.stats.facets.size() == 2, "нажали — не надета")
+	pause_menu.close()

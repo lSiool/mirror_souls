@@ -144,6 +144,8 @@ var _facet_grid: GridContainer
 var _facet_picture: TextureRect
 var _facet_name: Label
 var _facet_text: Label
+## «Не хватает слотов»: почему грань сейчас не надеть.
+var _facet_short: Label
 var _facet_picked: Facet
 # Оружие.
 var _set_rows: VBoxContainer
@@ -714,6 +716,7 @@ func _build_facets(page: VBoxContainer) -> void:
 	_facet_picture = _big_picture(text)
 	_facet_name = _label(text, "", 32, MenuKit.GOLD)
 	_facet_text = _paragraph(text, 21, BODY)
+	_facet_short = _paragraph(text, 21, WARN)
 	_paragraph(text, 18, MUTED).text = "Пустые места — грани, которых ещё нет. Новые слоты — за стеклом и в тайниках."
 
 
@@ -777,10 +780,12 @@ func facet_slots() -> int:
 	return PlayerStats.BASE_FACET_SLOTS + GameState.item_count(FACET_SLOT)
 
 
-## Надеть или снять грань.
+## Надеть или снять грань. Не помещается — остаётся как есть, почему — сказано справа.
 func toggle_facet(facet: Facet) -> void:
-	if _player.stats.toggle_facet(facet, facet_slots()):
-		Sfx.play(&"glass_glint", _player.global_position, -12.0)
+	if not _player.stats.toggle_facet(facet, facet_slots()):
+		_describe(facet)
+		return
+	Sfx.play(&"glass_glint", _player.global_position, -12.0)
 	_facet_picked = facet
 	_refresh()
 	_focus_facet(facet)
@@ -811,8 +816,8 @@ func _refresh_facets() -> void:
 		_facet_grid.add_child(button)
 		button.put(ItemCatalog.icon(facet.id))
 		button.name = String(facet.id)
+		# Не хватает слотов — ячейка всё равно живая: выбрать её и прочесть, почему не надеть (§8.12).
 		button.faded = not worn
-		button.disabled = not worn and stats.facet_slots_used() + facet.cost > facet_slots()
 		if worn:
 			var mark := TextureRect.new()
 			mark.texture = MARK
@@ -845,6 +850,7 @@ func _describe(facet: Facet) -> void:
 	if facet == null:
 		_facet_name.text = ""
 		_facet_text.text = "Граней пока нет."
+		_facet_short.visible = false
 		return
 	_facet_picked = facet
 	var worn := facet in _player.stats.facets
@@ -853,6 +859,9 @@ func _describe(facet: Facet) -> void:
 	if facet.age_curve != Facet.AgeCurve.NONE:
 		text += "\nСила в %s лет: %d" % [_age_text(_player.stats.current_age), roundi(facet.strength(_player.stats.current_age) * 100.0)]
 	_facet_text.text = text
+	var free := facet_slots() - _player.stats.facet_slots_used()
+	_facet_short.visible = not worn and facet.cost > free
+	_facet_short.text = "Не хватает слотов: свободно %d, нужно %d" % [free, facet.cost]
 
 
 func _focus_facet(facet: Facet) -> void:
