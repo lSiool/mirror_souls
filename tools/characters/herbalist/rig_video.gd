@@ -1,6 +1,7 @@
 extends Node3D
 ## Проба рига травницы: готовые клипы из общей библиотеки, подол на физике, фартук и земля на лице — включаются.
-##   <godot> --path . --write-movie out.avi --fixed-fps 30 res://tools/characters/herbalist/rig_video.tscn [-- shots]
+##   <godot> --path . --write-movie out.avi --fixed-fps 30 res://tools/characters/herbalist/rig_video.tscn [-- shots] [clips=tale_beast,tale_rope turn=0.9]
+## clips — свои клипы (assets/characters/herbalist/clips), каждый один раз; turn — поворот модели.
 
 const MODEL := "res://assets/characters/herbalist/herbalist.glb"
 const DIRT := "res://assets/characters/herbalist/herbalist_dirt.png"
@@ -47,8 +48,16 @@ func _ready() -> void:
 	player.playback_default_blend_time = 0.3
 	var apron := body.find_child("Apron*", true, false) as MeshInstance3D
 	print("BONES ", skeleton.get_bone_count(), " apron ", apron)
-	for i in PLAN.size():
-		var s: Array = PLAN[i]
+	var plan := PLAN.duplicate()
+	var turned := 0.0
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("turn="):
+			turned = float(arg.trim_prefix("turn="))
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("clips="):
+			plan = _own_clips(player, arg.trim_prefix("clips=").split(","), turned)
+	for i in plan.size():
+		var s: Array = plan[i]
 		if not player.has_animation(s[0]):
 			print("НЕТ КЛИПА ", s[0], " ", player.get_animation_list())
 			continue
@@ -63,6 +72,24 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png("user://herb_%d.png" % i)
 		await get_tree().create_timer(s[1] * 0.4).timeout
 	get_tree().quit()
+
+
+## Свои клипы — в плеер; строки плана той же длины, что клип.
+func _own_clips(player: AnimationPlayer, names: PackedStringArray, turned: float) -> Array:
+	var own := AnimationLibrary.new()
+	var rows := []
+	for clip in names:
+		var scene := (load("res://assets/characters/herbalist/clips/%s.glb" % clip) as PackedScene).instantiate()
+		var from := scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var moves := from.get_animation(from.get_animation_list()[0]).duplicate() as Animation
+		for t in range(moves.get_track_count() - 1, -1, -1):        # подол — за физикой, а не за клипом
+			if "Skirt" in String(moves.track_get_path(t)):
+				moves.remove_track(t)
+		own.add_animation(clip, moves)
+		rows.append([StringName("own/" + clip), moves.length, turned, false, false, 2.1, 0.9])
+		scene.free()
+	player.add_animation_library(&"own", own)
+	return rows
 
 
 func _dirty(body: Node3D, on: bool) -> void:
