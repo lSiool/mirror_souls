@@ -40,6 +40,7 @@ JOINTS = (0.0, 0.42, 0.73, 1.0)
 SLIM = np.array([(0.0, 1, 1), (0.17, 1, 1), (0.2, 0.92, 0.92), (0.35, 0.875, 0.88), (0.5, 0.83, 0.86), (0.58, 0.81, 0.84), (0.645, 0.8, 0.84),
                  (0.7, 0.85, 0.87), (0.76, 0.9, 0.92), (0.82, 0.96, 0.97), (0.86, 1, 1), (1.1, 1, 1)])
 SLEEVE, ARM_FROM = 0.82, 0.09
+BUST, BUST_AT, BUST_SIZE = 0.014, (0.036, 0.728), (0.027, 0.034)      # чуть больше грудь (автор): вынос вперёд, место (x, z), размах
 
 
 def smooth(x, a, b):
@@ -63,8 +64,16 @@ def slim(points):
     return q
 
 
+def bust(p):
+    """Платье, пелерина и фартук отходят вперёд вместе: сдвиг зависит только от места."""
+    x, y, z = p.T
+    near = np.exp(-((np.abs(x) - BUST_AT[0]) / BUST_SIZE[0]) ** 2 / 2 - ((z - BUST_AT[1]) / np.where(z > BUST_AT[1], BUST_SIZE[1], BUST_SIZE[1] * 0.75)) ** 2 / 2)
+    p[:, 1] -= BUST * near * smooth(-y, 0.0, 0.05)
+    return p
+
+
 def reshape(o):
-    o.data.vertices.foreach_set('co', slim([v.co for v in o.data.vertices]).ravel())
+    o.data.vertices.foreach_set('co', bust(slim([v.co for v in o.data.vertices])).ravel())
     o.data.update()
 
 

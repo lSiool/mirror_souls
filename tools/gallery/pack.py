@@ -1,6 +1,5 @@
 r"""Папка страницы «Модели»: index.html, models.json с размерами и весом, копии и снимки уже лежат (export_previews.py).
-
-  <python ComfyUI> -I -X utf8 tools/gallery/pack.py <папка>
+Зовёт update.py (нужен PIL).
 """
 import json
 import os
@@ -10,7 +9,7 @@ import sys
 from PIL import Image
 
 out = sys.argv[1]
-data = json.load(open('tools/gallery/models.json', encoding='utf-8'))
+data = json.load(open(f'{out}/list.json', encoding='utf-8'))
 for m in data['models']:
     info = json.load(open(f"{out}/t/{m['id']}.json"))
     metres = m['file'].startswith('assets/props/village/')

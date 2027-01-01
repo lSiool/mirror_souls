@@ -1,8 +1,10 @@
 r"""Список моделей для страницы «Модели»: что где стоит — из самих комнат, имена и порядок — здесь (tools/gallery/README.md).
 
-  python -X utf8 tools/gallery/build_gallery.py            -> tools/gallery/models.json
+Зовёт update.py; список — art/gallery/list.json. Модель без имени не ошибка: покажется под именем файла, место — «Без места».
+Свои модели, которых ещё нет в игре, — .glb в art/gallery/add: имя файла и есть подпись.
 """
 import glob
+import hashlib
 import json
 import os
 import re
@@ -57,21 +59,29 @@ used = {}
 for f in glob.glob('world/rooms/*.tscn'):
     room = os.path.basename(f)[:-5]
     used[room] = {re.sub(r'^prop_', '', m) for m in re.findall(r'res://assets/[^"]*/([^"/]+)\.glb', open(f, encoding='utf-8').read())}
-models = [dict(id=k, file=v, name=NAMES[k]) for k, v in files.items()]
+models = [dict(id=k, file=v, name=NAMES.get(k, k)) for k, v in files.items()]
+print('без имени (добавить в NAMES):', [k for k in files if k not in NAMES] or 'нет')
 by = {m['id']: m for m in models}
 by['herbalist']['goal'] = by['hero']['goal'] = by['glassblower']['goal'] = by['chapel_smith']['goal'] = by['crypt2']['goal'] = 30000
 by['herbrack']['goal'] = 45000                    # тонкие пучки рвутся при упрощении
 plain = dict(by['herbalist'], id='herbalist_plain', name='Травница без фартука', hide=['Apron'])
 rack = dict(id='herbrack_tripo', file=os.path.join(os.environ.get('MS_AI_ROOT', 'C:/Users/stasn/D/AI'), 'models_src/herbalist/rack.glb'), name='Сушилка трав, твоя из Tripo (доделать позже)', goal=25000)
 models += [plain] + ([rack] if os.path.exists(rack['file']) else [])
+own = [dict(id='own_' + hashlib.md5(os.path.basename(f).encode()).hexdigest()[:8], file=f.replace('\\', '/'), name=os.path.basename(f)[:-4], goal=30000)
+       for f in sorted(glob.glob('art/gallery/add/*.glb'))]
+models += own
+NEW |= {m['id'] for m in own}
 known = {m['id'] for m in models}
 places = []
 for key, name, rooms, extra in PLACES:
     found = [e for e in extra if e in known] + sorted({m for r in rooms for m in used.get(r, ())} - set(extra), key=lambda m: (m not in NEW, NAMES.get(m, m)))
     places.append(dict(id=key, name=name, models=[m for m in found if m in known]))
-lost = known - {m for p in places for m in p['models']}
-assert not lost, f'модели без места: {sorted(lost)}'
+lost = sorted(known - {m for p in places for m in p['models']} - {m['id'] for m in own})
+if own:
+    places.append(dict(id='own', name='Добавлено в папку', models=[m['id'] for m in own]))
+if lost:
+    places.append(dict(id='lost', name='Без места', models=lost))
 for m in models:
     m['new'] = m['id'] in NEW
-json.dump(dict(places=places, models=models), open('tools/gallery/models.json', 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
+json.dump(dict(places=places, models=models), open('art/gallery/list.json', 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
 print(len(models), 'моделей,', [(p['name'], len(p['models'])) for p in places])

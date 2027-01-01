@@ -1,8 +1,6 @@
 r"""Облегчённые копии моделей и их снимки для страницы «Модели» (tools/gallery/README.md).
 
-  "$MS_BLENDER" -b --factory-startup --python tools/gallery/export_previews.py -- <папка> <номер> <из скольких>
-
-Список — tools/gallery/models.json (его пишет build_gallery.py). На выходе <папка>/m/<id>.glb и <папка>/t/<id>.jpg.
+Зовёт update.py: <папка> <номер> <из скольких>. Список — <папка>/list.json (его пишет build_gallery.py). На выходе <папка>/m/<id>.glb и <папка>/t/<id>.jpg.
 """
 import json
 import math
@@ -12,8 +10,8 @@ import sys
 import bpy
 from mathutils import Vector
 
-out, part, parts = sys.argv[-3], int(sys.argv[-2]), int(sys.argv[-1])
-items = json.load(open('tools/gallery/models.json', encoding='utf-8'))['models']
+out, part, parts = os.path.abspath(sys.argv[-3]), int(sys.argv[-2]), int(sys.argv[-1])
+items = json.load(open(f'{out}/list.json', encoding='utf-8'))['models']
 for d in 'mt':
     os.makedirs(f'{out}/{d}', exist_ok=True)
 
@@ -33,7 +31,8 @@ def light(scene):
 
 for item in items[part::parts]:
     target = f"{out}/m/{item['id']}.glb"
-    if os.path.exists(target) and os.path.getmtime(target) > os.path.getmtime(item['file']):
+    shot = f"{out}/t/{item['id']}.json"                 # пишется последним: есть он — готово всё
+    if os.path.exists(shot) and os.path.exists(target) and os.path.getmtime(shot) > os.path.getmtime(item['file']):
         continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=item['file'])
