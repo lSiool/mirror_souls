@@ -44,14 +44,16 @@ func _ready() -> void:
 		run.set_physics_process(false)
 	rooms.camera_rig.zoom(zoom, 0.0)
 	rooms.hud.visible = not clean
-	# mirror=способ:сколько — Главное Зеркало часовни с таким числом осколков (MainMirror.preview_*)
+	# mirror=0,2,20 — Главное Зеркало часовни с таким числом осколков, по числу на каждое at
+	var mirror: MainMirror
+	var shards := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("mirror="):
-			var pair := arg.trim_prefix("mirror=").split(":")
-			var mirror := rooms.current_room.get_node("Objects/MainMirror") as MainMirror
-			mirror.preview_mode = int(pair[0])
-			mirror.preview_count = int(pair[1])
+			mirror = rooms.current_room.get_node("Objects/MainMirror") as MainMirror
+			shards = arg.trim_prefix("mirror=").split(",")
 	for i in spots.size():
+		if mirror:
+			mirror.preview_count = int(shards[mini(i, shards.size() - 1)])
 		player.teleport(Vector3(spots[i].x, spots[i].y, 0.0))
 		rooms.camera_rig.snap_to_target()
 		await get_tree().create_timer(wait).timeout

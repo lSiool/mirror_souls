@@ -2,16 +2,16 @@ class_name MainMirror
 extends RoomDoor
 ## Главное Зеркало в часовне, под витражом с замком (§8.3, §8.4). Разбито на PANES осколков. За стеклом не комната, а замок
 ## в мареве, к которому ведёт вся игра, и сам герой, но старше. Зеркало показывает путь игрока: чем больше осколков мира
-## активировано, тем яснее картина (PROGRESS — как именно) и тем дальше заглядывает отражение (§7.4).
+## активировано, тем больше чистых осколков, реже марево в остальных и тем дальше заглядывает отражение (§7.4).
 ## Откроется, когда стоят все required_flags: победа над боссом и осколки на пути.
 
 const MODEL := preload("res://assets/props/main_mirror/prop_main_mirror.glb")
 const SHADER := preload("res://world/common/main_mirror.gdshader")
 const VISION := preload("res://assets/props/main_mirror/mirror_vision.jpg")
-## Осколков в раме — на всю игру; пока в мире их меньше, остальные места пусты.
+## Осколков в раме — на всю игру; пока не найдены, они мутные.
 const PANES := 20
-## Как проступает картина: 1 — марево отступает (выбор автора, 2027-01-01); остались для снимков: 0 — по осколку, 2 — в замке загораются окна (main_mirror.gdshader).
-const PROGRESS := 1
+## Где на картине луна, доли проёма (то же место — в main_mirror.gdshader).
+const MOON := Vector2(0.74, 0.27)
 ## Полное зеркало показывает героя старше на столько лет.
 const YEARS_WHOLE := 30.0
 const COLD := Color(0.62, 0.76, 1.0)
@@ -53,9 +53,8 @@ var _frame := 0
 var _t := 0.0
 var _rig: CameraRig
 
-## Для снимков: сколько осколков показать и каким способом; -1 — как в игре.
+## Для снимков: сколько осколков найдено; -1 — как в игре.
 var preview_count := -1
-var preview_mode := PROGRESS
 
 
 func _ready() -> void:
@@ -74,6 +73,7 @@ func _ready() -> void:
 		pane.material_override = glass
 		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_panes.append(pane)
+	_panes.sort_custom(func(a: MeshInstance3D, b: MeshInstance3D) -> bool: return _from_moon(a) < _from_moon(b))
 	(body.find_child("Frame", true, false) as MeshInstance3D).layers |= FRAME_LAYER
 	for lamp: Array in FRAME_LIGHTS:
 		var spot := SpotLight3D.new()
@@ -103,6 +103,12 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _rig and is_instance_valid(_rig):
 		_rig.vista(0.0, 1.0)
+
+
+## Осколки проясняются от луны — с самого светлого места картины.
+func _from_moon(pane: MeshInstance3D) -> float:
+	var at := (pane.get_aabb().get_center() - _hole.position) / _hole.size
+	return Vector2((at.x - MOON.x) * 0.55, 1.0 - at.y - MOON.y).length()
 
 
 ## Стоит ли на месте i-й кусок.
@@ -178,7 +184,6 @@ func _process(delta: float) -> void:
 	for material in _glass:
 		material.set_shader_parameter("seen", smoothstep(0.0, 1.0, _seen))
 		material.set_shader_parameter("share", share)
-		material.set_shader_parameter("mode", preview_mode)
 	for i in PANES:
 		_panes[i].set_instance_shader_parameter(&"lit", 1.0 if i < count else 0.0)
 	if _reflection:
