@@ -41,6 +41,7 @@
  "gravecross": [1.7, null, null, 1024, [["stone", {}]], 0],
  "gravemirror": [1.5, null, null, 1024, [["stone", {}]], 0],
  "crypt": [5.2, null, null, 2048, [["stone", {}]], 0],
+ "crypt2": [5.0, null, null, 2048, [["stone", {}]], 0],
  "gravegate": [5.0, null, null, 1024, [["stone", {}]], 0],
  "mushroomlog": [1.0, null, null, 1024, [["wood", {}]], 0],
  "forestward": [2.4, null, null, 1024, [["wood", {}]], 0],

@@ -103,6 +103,9 @@ def cemetery_gate():
 
 
 # ---------------------------------------------------------------- Кадр 1.2: кладбище и мародёры
+CRYPT_TURN = -0.38                       # склеп над катакомбами развёрнут: виден длинный бок
+
+
 def cemetery():
     s = Scene("Cemetery", "cemetery", 56.0, DUSK)
     s.textured = True
@@ -119,6 +122,7 @@ def cemetery():
     s.box(G, "StairsUp", (2.0, 0.85, 0), (4.7, 0.6, 4.4), "stone", True, rot=(0, 0, 0.54))
     s.box(G, "StairsDown", (20.0, 0.85, 0), (4.7, 0.6, 4.4), "stone", True, rot=(0, 0, -0.54))
     s.thing(D, "Crypt", "crypt", (11.0, 2.35, -3.3))
+    s.box(D, "CryptDark", (11.0, 3.9, -2.75), (1.7, 2.9, 0.1), "char")
     s.node("CryptDoor", 'type="Node3D"', D, ["position = Vector3(10.1, 2.4, -2.3)"])
     s.box(D, "Sarcophagus", (8.3, 2.8, -1.3), (2.2, 0.7, 1.0), "stone", rot=(0, 0.2, 0.15))
     s.box(D, "Coffin", (13.8, 2.65, -1.4), (1.9, 0.5, 0.7), "wood", rot=(0.4, -0.3, 0))
@@ -132,10 +136,21 @@ def cemetery():
     s.node("RobberEvent", 'type="Node3D"', "Objects", ["position = Vector3(11, 2.4, 0)", 'script = ExtResource("robbers")',
            "trigger_x = 2.0", "landing = Vector2(-1.5, 2.0)", 'door_path = NodePath("../../Decor/CryptDoor")'])
     # Нижний путь: запечатанный склеп — вход в катакомбы (build_graveyard.py, §8.13).
-    s.thing(D, "SealedCrypt", "crypt", (-10.0, -0.05, -3.3))
+    # Полая модель, внутри лестница вниз (tools/props/village/crypt_inside.py): порог поднят на две ступени, иначе спуска не видно из-за земли.
+    for i, (w, top, z) in enumerate(((3.0, 0.16, -1.45), (2.5, 0.32, -1.8))):
+        s.box(D, f"CryptStep{i}", (-10.0, top - 0.3, z - 1.0), (w, 0.6, 2.0), "stone", rot=(0, CRYPT_TURN, 0))
+    s.thing(D, "SealedCrypt", "crypt2", (-10.0, 0.3, -5.0), turn=math.degrees(CRYPT_TURN))
+    inner = f"{D}/SealedCrypt"
+    s.candles(inner, "StairCandles", -0.78, 1.95, 1.35, 2, False)
+    s.candles(inner, "StairCandlesDeep", 0.72, 1.2, 0.0, 2, False)
+    s.light(inner, "StairGlow", (0.1, -0.3, -1.3), (1.0, 0.48, 0.2), 2.2, 4.5, True)
+    s.light(inner, "StairLight", (-0.45, 2.3, 1.3), (1.0, 0.62, 0.32), 0.9, 3.6, True)
     s.door("SealedCryptDoor", -10.0, 0, "catacombs", "Spawns/FromCemetery", "Отпереть склеп",
            ['required_flag = &"crypt_key"', 'locked_text = "Склеп заперт: на плите тяжёлый замок. Нужен ключ."',
             "door_size = Vector3(1.6, 2.4, 0.15)", "slab = false"])
+    s.use("crypt_gate", "Script", "res://world/common/crypt_gate.gd")
+    s.node("CryptGate", 'type="Node3D"', "Objects", ["position = Vector3(-10, 0, 0)", 'script = ExtResource("crypt_gate")',
+           'model_path = NodePath("../../Decor/SealedCrypt")', 'door_path = NodePath("../SealedCryptDoor")'])
     # Ангелы, могилы, деревья, фонарь.
     s.statue(D, "Angel", -20.0, -3.4, scale=0.9)
     s.statue(D, "Saint", 22.5, -4.5, scale=1.1)
@@ -147,7 +162,7 @@ def cemetery():
     s.dead_tree(D, "TreeB", 0.0, -5.5, 9.0)
     s.lantern_post(D, "Lamp", -23.5, -1.2)
     s.fence(D, "BackFence", -27.0, -12.0, -2.2)
-    s.veil(D, "Fog", (0.0, 3.0, -2.72), (56, 6))
+    s.veil(D, "Fog", (0.0, 3.4, -8.6), (70, 7))               # за склепами: туман не должен стоять внутри входа
     s.veil(D, "FogLow", (6.0, 0.8, 1.2), (30, 1.6), "fog_veil")
     s.fence(D, "FrontFence", -26.0, -18.0, 2.5, mat="wood_dark")
     s.grave(D, "FrontCross", -6.0, 3.0, ground=-0.2, tilt=-0.3, cross=True)
