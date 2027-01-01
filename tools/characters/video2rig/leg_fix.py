@@ -18,7 +18,8 @@ import numpy as np
 sys.path.insert(0, '.')
 from video2rig.common import Project
 
-KNEE, FOOT = ('Leg',), ('Foot', 'ToeBase')   # бедро не меняем: сбоку оба почти в одной точке
+ARMS = 'arms' in sys.argv[3:]                # третьим словом arms — то же для рук зверя на четвереньках (после ног, если их правили)
+KNEE, FOOT = (('ForeArm',), ('Hand',)) if ARMS else (('Leg',), ('Foot', 'ToeBase'))   # бедро не меняем: сбоку оба почти в одной точке
 JUMP = 0.35                                  # цена скачка следа против расхождения высот
 SHIN = 1.15                                  # голень на снимке не длиннее стартовой больше чем во столько раз
 SHORT = 0.7                                  # а сбоку и не короче: бегущий сгибает ноги в плоскости кадра
@@ -26,7 +27,8 @@ SAME = 14.0                                  # px: две метки ближе 
 
 pr = Project(sys.argv[1])
 work = pr.work(sys.argv[2])
-r = dict(np.load(work / 'reader.npz'))
+done = work / 'reader-legs.npz'
+r = dict(np.load(done if ARMS and done.exists() else work / 'reader.npz'))
 labels = [str(x) for x in r['labels']]
 views = [str(x) for x in r['views']]
 front, side = (next(i for i, v in enumerate(views) if n in v) for n in ('front', 'side'))
@@ -122,9 +124,10 @@ for k in (0, 1):
     short += int(bad.sum())
 # Стопы ни разу не перепутаны (шаг, стойка) — читатель справился сам, а правка коленей только портила бы их.
 if not path[:, 1].any():
-    (work / 'reader-legs.npz').unlink(missing_ok=True)
-    sys.exit(print(f'LEGS {sys.argv[2]}: левая и правая не перепутаны, остаётся reader.npz'))
-np.savez(work / 'reader-legs.npz', **r)
+    if not ARMS:
+        done.unlink(missing_ok=True)
+    sys.exit(print(f'LEGS {sys.argv[2]}: левая и правая не перепутаны, чтение остаётся прежним'))
+np.savez(done, **r)
 print(f'LEGS {sys.argv[2]}: колено переподписано в {path[:, 0].sum()} кадрах, стопа в {path[:, 1].sum()} из {T}; '
       f'двойных меток выброшено {dropped}; колен у стопы {short}; голень {shin0:.0f} px')
 for g in (0, 1):
