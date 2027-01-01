@@ -1,15 +1,16 @@
 r"""Сундук одной сеткой -> корпус и крышка: Base и Lid, петля — у заднего края разреза (GAME_DESIGN §8.9).
 
-  "$MS_BLENDER" -b --factory-startup --python tools/props/village/split_chest.py -- common [castle forest grave]
+  "$MS_BLENDER" -b --factory-startup --python tools/props/village/split_chest.py -- common [castle grave]
 
 Правит assets/props/village/prop_chest_<имя>.glb на месте, после build_village_props.py (он пишет цельный сундук). Модель — уже в метрах, низ в нуле, замок к +Z (build_village_props.py). Срезы закрыты: внутри темно. Крышку открывает world/chest/chest.gd.
+Лесной сундук — отдельно: build_forest_chest.py (модель автора с нашей застёжкой).
 """
 import sys
 
 import bmesh
 import bpy
 
-CUT = {'common': 0.55, 'castle': 0.49, 'forest': 0.54, 'grave': 0.66}    # высота разреза, доля высоты
+CUT = {'common': 0.55, 'castle': 0.49, 'grave': 0.66}    # высота разреза, доля высоты
 
 
 def half(o, name, lid, z, box):

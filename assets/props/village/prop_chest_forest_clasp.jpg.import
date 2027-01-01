@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://be4epsbt6o5k"
-path="res://.godot/imported/prop_chest_forest_Image_0.jpg-15cf617b338e975d044ed4a94a89f18e.ctex"
+uid="uid://dyk6pd2vp7lwj"
+path="res://.godot/imported/prop_chest_forest_clasp.jpg-8263ec42bf20d2a5928a3ad9508d96ca.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "eac03837e9c6dbdb7fa7d42f495bca8e"
+"md5": "a6100f4db71bf1a887956f5c0571c0af"
 }
 
 [deps]
 
-source_file="res://assets/props/village/prop_chest_forest_Image_0.jpg"
-dest_files=["res://.godot/imported/prop_chest_forest_Image_0.jpg-15cf617b338e975d044ed4a94a89f18e.ctex"]
+source_file="res://assets/props/village/prop_chest_forest_clasp.jpg"
+dest_files=["res://.godot/imported/prop_chest_forest_clasp.jpg-8263ec42bf20d2a5928a3ad9508d96ca.ctex"]
 
 [params]
 
