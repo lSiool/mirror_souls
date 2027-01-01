@@ -78,7 +78,7 @@ for side in sides:
     evenly = evenly - 360 * np.round(evenly / 360)
     hinge = want + 360 * np.round((evenly - want) / 360)
     turn = steady(trust * hinge + (1 - trust) * evenly, 0.3 + trust * 4)
-    print(f'{side}: сгиб шёл мимо оси на {np.abs(want[trust > 0.5]).max():.0f}°, проворот плеча {turn.min():.0f}…{turn.max():.0f}°')
+    print(f'{side}: сгиб шёл мимо оси на {np.abs(want * (trust > 0.5)).max():.0f}°, проворот плеча {turn.min():.0f}…{turn.max():.0f}°')
 
     spare = []
     shoulder, lower = [], []
