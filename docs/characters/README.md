@@ -24,7 +24,7 @@
 
 | Семейство | Стадия | Имя | id | Класс | Где встречается | Статус | Карточка |
 |---|---|---|---|---|---|---|---|
-| **Оборотни** | 1 | Недавно обращённый оборотень | `werewolf_young` | оборотень | Деревня, площадь (§8.9, §9.2) | концепт, graybox | [enemies/werewolf_young.md](enemies/werewolf_young.md) |
+| **Оборотни** | 1 | Недавно обращённый оборотень | `werewolf_young` | оборотень | Деревня, площадь (§8.9, §9.2) | модель и бой в игре | [enemies/werewolf_young.md](enemies/werewolf_young.md) |
 | | 2 | Оборотень (мини-босс) | `werewolf` | оборотень | позже | концепт | [enemies/werewolf.md](enemies/werewolf.md) |
 | | 3 | Альфа-оборотень | `werewolf_alpha` | оборотень | босс, позже | идея | [bosses/werewolf_alpha.md](bosses/werewolf_alpha.md) |
 | **Вампиры** | 1 | Недавно обращённый вампир (3 варианта) | `vampire_newborn` | вампир | не решено | концепт | [enemies/vampire_newborn.md](enemies/vampire_newborn.md) |

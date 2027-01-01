@@ -1,12 +1,13 @@
 extends Node
-## Видео встречи с оборотнем на площади (§9.2, 2026-11-16): склонился над жертвой → заметил героя
-## (рык, Zombie Scream) → бой → катсцена: прыжок, терзает, зов из леса, уходит. Бот за героя с бруском:
+## Видео встречи с оборотнем на площади (§9.2): стоит на площади → заметил героя, ревёт →
+## бой → катсцена: прыжок, терзает, зов из леса, уходит. Бот за героя с бруском:
 ## подходит, бьёт в окна после удара зверя, на прыжке уходит перекатом. Урон по герою обычный —
 ## бой кончается катсценой, когда герой обессилел (SquareEvent).
 ## "/c/Program Files/Godot/Godot.exe" --path . --write-movie out.avi --fixed-fps 30 res://tools/video/werewolf_video.tscn
+## Камера ближе (рассмотреть движения): … werewolf_video.tscn -- close=0.5
 
 const LENGTH := 60.0
-## Сколько стоит поодаль, прежде чем подойти: видно, как зверь рвёт жертву.
+## Сколько стоит поодаль, прежде чем подойти.
 const LOOK_TIME := 2.5
 
 var _main: Node
@@ -37,6 +38,9 @@ func _ready() -> void:
 	_wolf = _rooms.current_room.get_node("Objects/Werewolf") as Werewolf
 	_player.teleport(Vector3(_wolf.global_position.x - 13.0, _wolf.global_position.y + 0.1, 0.0))
 	_player.facing = 1.0
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("close="):
+			(get_tree().get_first_node_in_group(&"camera_rig") as CameraRig).zoom(float(arg.trim_prefix("close=")), 0.0)
 	_running = true
 
 
@@ -74,7 +78,7 @@ func _physics_process(delta: float) -> void:
 		return
 	match _wolf.state:
 		Dummy.State.WINDUP:
-			if _wolf.move == Werewolf.Move.LEAP or (dist < 2.2 and randf() < 0.5):
+			if _wolf.move == Werewolf.Move.POUNCE and _wolf._state_time > 0.5 or _wolf.move == Werewolf.Move.SERIES and (dist < 2.2 and randf() < 0.5):
 				Input.action_press(away)
 				Input.action_press("roll")
 				_cooldown = 0.6

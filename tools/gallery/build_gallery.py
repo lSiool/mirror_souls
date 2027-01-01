@@ -11,7 +11,7 @@ import re
 
 NAMES = {
     'chapel_smith': 'Кузнец часовни', 'glassblower': 'Стекольщик', 'herbalist': 'Травница в фартуке', 'hero': 'Герой', 'silent_smith': 'Безмолвный Кузнец',
-    'spirit_hand': 'Рука духа Кузнеца', 'werewolf_young': 'Молодой оборотень (модель меняем)', 'poludnitsa': 'Полудница', 'poludnitsa_sickle': 'Серп Полудницы',
+    'spirit_hand': 'Рука духа Кузнеца', 'werewolf_young': 'Молодой оборотень', 'poludnitsa': 'Полудница', 'poludnitsa_sickle': 'Серп Полудницы',
     'armor_knight_cuirass': 'Кираса рыцаря', 'armor_militia_boots': 'Сапоги ополченца', 'armor_militia_bracers': 'Наручи ополченца',
     'armor_militia_leather': 'Кожаный доспех ополченца', 'armor_village_clothes': 'Деревенская рубаха', 'armor_village_trousers': 'Деревенские штаны',
     'alembic': 'Перегонный куб', 'chapel_altar': 'Алтарь часовни (черновик)', 'main_mirror': 'Главное Зеркало', 'barrel': 'Бочка', 'cartwheel': 'Тележное колесо', 'chapel': 'Часовня', 'deadtree': 'Мёртвое дерево', 'fence': 'Забор',

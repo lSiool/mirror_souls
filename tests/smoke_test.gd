@@ -3803,8 +3803,7 @@ func village_tour() -> void:
 	check(wolf != null and wolf.state == Dummy.State.DORMANT and wolf.non_lethal, "зверь ждёт на площади, удары не смертельны")
 	player.restore()
 	await put(Vector3(wolf.global_position.x - 7.0, 0.1, 0), 1.0)
-	# Рёв при встрече: у модели со своими клипами — весь Zombie Scream (Werewolf._roar_time).
-	await seconds(1.2 + maxf(wolf._roar_time - Werewolf.ROAR_TIME, 0.0))
+	await seconds(Werewolf.ROAR_TIME + 0.3)
 	check(wolf.engaged and wolf.state != Dummy.State.DORMANT, "зверь услышал героя и бросается")
 	check(rooms.hud.boss_bar != null, "у оборотня полоса здоровья")
 	check(wolf.body_mesh.global_position.z + 0.4 < -0.38, "модель оборотня за героем")
@@ -3818,15 +3817,13 @@ func village_tour() -> void:
 		if wolf.state == Dummy.State.ATTACK:
 			wolf_moves[wolf.move] = true
 		if wolf.state == Dummy.State.CHASE:
-			var far_left := wolf_moves.size() < 2 or not wolf_moves.has(Werewolf.Move.LEAP) or not wolf_moves.has(Werewolf.Move.RUSH)
-			var wolf_gap := (8.0 if wolf.global_position.x < 0.0 else -8.0) if far_left else 1.6 * wolf.facing
+			var far_left := not wolf_moves.has(Werewolf.Move.POUNCE)
+			var wolf_gap := (6.0 if wolf.global_position.x < 0.0 else -6.0) if far_left else 1.6 * wolf.facing
 			player.global_position.x = wolf.global_position.x + wolf_gap
-		# Ударов пять (с финтом и воем): ждём именно когти, рывок и прыжок, а не любые три.
-		if wolf_hit and wolf_moves.has(Werewolf.Move.CLAW) and wolf_moves.has(Werewolf.Move.RUSH) and wolf_moves.has(Werewolf.Move.LEAP):
+		if wolf_hit and wolf_moves.has(Werewolf.Move.SERIES) and wolf_moves.has(Werewolf.Move.POUNCE):
 			break
-	check(wolf_moves.has(Werewolf.Move.CLAW), "оборотень бьёт когтями")
-	check(wolf_moves.has(Werewolf.Move.RUSH), "оборотень бросается рывком")
-	check(wolf_moves.has(Werewolf.Move.LEAP), "оборотень прыгает")
+	check(wolf_moves.has(Werewolf.Move.SERIES), "вблизи оборотень бьёт серией")
+	check(wolf_moves.has(Werewolf.Move.POUNCE), "подкрался и бросился")
 	check(wolf_hit, "удары оборотня достают героя")
 	# Поражение: героя не убить, зов уводит зверя, герой приходит в себя, когда огонь стих.
 	player.restore()

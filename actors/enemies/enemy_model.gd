@@ -30,8 +30,8 @@ const BLACKSMITH := &"blacksmith"
 ## Утопленник (§8.9): скелет в ржавом шлеме, меч и заросший щит; ходит шагом проклятого
 ## (Zombie_Walk_Fwd), щит на подходе поднят — левая рука из клипа щитовой стойки.
 const DROWNED := &"drowned"
-## Недавно обращённый оборотень (2026-11-16): своя модель (ComfyUI → TRELLIS.2 → риг в Blender, кости как у Mixamo)
-## вместо манекена; при импорте кости переименованы в гуманоидный профиль — клипы манекена ложатся на неё.
+## Недавно обращённый оборотень: своя модель и свой риг (2027-01-01, tools/characters/werewolf: build_werewolf.py),
+## движения из роликов. Что он играет, решает сам Werewolf (_model_pose, _model_span).
 const WEREWOLF_YOUNG := &"werewolf_young"
 ## Ползун (Creep, 2026-11-29): чужая модель (CGTrader, andriichykrii, Royalty Free no AI — docs/LICENSES.md) со своим
 ## скелетом и клипами автора. Скелет приведён к иерархии человека (tools/characters/rig/creep_prepare.py), кости
@@ -51,7 +51,7 @@ const OWN_MODELS := {
 const SPECULAR := {BLACKSMITH: Vector2(0.12, 0.3)}
 ## Торс своей модели толще манекена — руки из клипов уходят в тело; ArmRoom отводит их на край.
 ## Полуоси торса вбок и вперёд-назад, доли длины таз → шея (замер по сетке в Blender).
-const ARM_ROOM := {WEREWOLF_YOUNG: Vector2(0.37, 0.45)}
+const ARM_ROOM := {}
 ## Свои клипы облика (2026-11-16): звериные клипы Mixamo вместо человеческих. Имя в библиотеке → файл
 ## в MIXAMO (папка не в git — лицензия Adobe) и обработка: loop — по кругу; ground — таз не выше начала
 ## (высоту прыжка даёт физика врага). Шаг корня снят. Файла нет — остаётся клип манекена.
@@ -77,6 +77,21 @@ const SMITH_STAGGER := &"Smith_Stagger"
 const SMITH_GUARD := &"Smith_Guard"
 const SMITH_WALK := &"Smith_Walk"
 const SMITH_TURN := &"Smith_Turn"
+## Движения оборотня (video2rig, 2027-01-01: tools/characters/video2rig/werewolf/moves.sh → tools/characters/werewolf/to_game.py):
+## стойка и четвереньки (по кадру), бег и подкрадывание по кругу, разворот, опустился, поднялся, удары, прыжки.
+const WOLF_STAND := &"Wolf_Stand"
+const WOLF_FOURS := &"Wolf_Fours"
+const WOLF_RUN := &"Wolf_Run"
+const WOLF_STALK := &"Wolf_Stalk"
+const WOLF_TURN := &"Wolf_Turn"
+const WOLF_DROP := &"Wolf_Drop"
+const WOLF_RISE := &"Wolf_Rise"
+const WOLF_SWIPE := &"Wolf_Swipe"
+const WOLF_LOW := &"Wolf_Low"
+const WOLF_BITE := &"Wolf_Bite"
+const WOLF_COMBO := &"Wolf_Combo"
+const WOLF_LEAP := &"Wolf_Leap"
+const WOLF_POUNCE := &"Wolf_Pounce"
 const OWN_CLIPS := {
 BLACKSMITH: {
 	SMITH_SLAM: ["res://assets/characters/silent_smith/clips/smith_overhead.glb", "prop"],
@@ -110,23 +125,25 @@ CREEP: {
 	&"Creep_Leap_Away": ["@JumpOut", ""],
 },
 WEREWOLF_YOUNG: {
-	&"Idle": ["mutant breathing idle", "loop"],
-	&"Walk": ["mutant walking", "loop"],
-	&"Jog_Fwd": ["mutant run", "loop"],
-	&"Death01": ["mutant dying", ""],
-	&"Beast_Swipe": ["mutant swiping", ""],
-	&"Beast_Punch": ["mutant punch", ""],
-	&"Beast_Leap": ["mutant jump attack", "ground"],
-	&"Beast_Roar": ["mutant roaring", ""],
-	&"Beast_Scream": ["Zombie Scream", ""],
-	&"Beast_Pounce": ["Zombie Biting Standing", ""],
-	&"Beast_Maul": ["Zombie Biting Ground", "loop"],
+	WOLF_STAND: ["res://assets/characters/werewolf_young/clips/wolf_swipe.glb", "prop_still"],
+	WOLF_FOURS: ["res://assets/characters/werewolf_young/clips/wolf_leap_fours.glb", "prop_still"],
+	WOLF_RUN: ["res://assets/characters/werewolf_young/clips/wolf_run.glb", "prop_loop"],
+	WOLF_STALK: ["res://assets/characters/werewolf_young/clips/wolf_stalk.glb", "prop_loop"],
+	WOLF_TURN: ["res://assets/characters/werewolf_young/clips/wolf_turn.glb", "prop"],
+	WOLF_DROP: ["res://assets/characters/werewolf_young/clips/wolf_drop.glb", "prop"],
+	WOLF_RISE: ["res://assets/characters/werewolf_young/clips/wolf_rise.glb", "prop"],
+	WOLF_SWIPE: ["res://assets/characters/werewolf_young/clips/wolf_swipe.glb", "prop"],
+	WOLF_LOW: ["res://assets/characters/werewolf_young/clips/wolf_low.glb", "prop"],
+	WOLF_BITE: ["res://assets/characters/werewolf_young/clips/wolf_bite.glb", "prop"],
+	WOLF_COMBO: ["res://assets/characters/werewolf_young/clips/wolf_combo.glb", "prop"],
+	WOLF_LEAP: ["res://assets/characters/werewolf_young/clips/wolf_leap.glb", "prop"],
+	WOLF_POUNCE: ["res://assets/characters/werewolf_young/clips/wolf_leap_fours.glb", "prop"],
 }}
 ## Своя ходьба и бег: скорость шага клипа при темпе 1 (м/с, по сдвигу корня) и предел ускорения бега.
 ## Creep: клипы на месте — скорость опорной стопы (замер в Blender 2026-11-29: 2.11 м/с × рост 0.38 × 0.98).
-const OWN_GAIT := {WEREWOLF_YOUNG: Vector3(1.26, 2.28, 2.8), CREEP: Vector3(2.07, 2.07, 2.0)}
+const OWN_GAIT := {CREEP: Vector3(2.07, 2.07, 2.0)}
 ## Смерть своим клипом: до какой доли клипа (упал) и за сколько секунд.
-const OWN_DEATH := {WEREWOLF_YOUNG: Vector2(0.55, 1.6), CREEP: Vector2(0.42, 1.0)}
+const OWN_DEATH := {CREEP: Vector2(0.42, 1.0)}
 ## Библиотеки обликов со своими клипами — собираются один раз.
 static var _own_libraries := {}
 ## Кости левой руки: в клипах «со щитом» их поза — из Idle_Shield.
@@ -134,7 +151,7 @@ const SHIELD_ARM: Array[String] = ["LeftShoulder", "LeftUpperArm", "LeftLowerArm
 ## Скорость, под которую снят шаг проклятого.
 const ZOMBIE_SPEED := 1.1
 ## Рост облика и темп клипов: крупный — медленнее.
-const SIZE := {BLACKSMITH: 1.6}
+const SIZE := {BLACKSMITH: 1.6, WEREWOLF_YOUNG: 2.0}
 const TEMPO := {BLACKSMITH: 0.75}
 ## Манекен (рост 1.0): высота плеча и груди, сколько от запястья до середины ладони.
 const SHOULDER_Y := 1.41
@@ -281,6 +298,8 @@ var own_clips := {}
 ## Шаг ходьбы и бега клипов (м/с при темпе 1) и предел ускорения бега; смерть — доля клипа (0 — весь) и время.
 var _gait := Vector3(WALK_SPEED, JOG_SPEED, 1.8)
 var _death := Vector2(0.0, 0.5)
+## Отрезок, который играет сейчас (Dummy._model_span).
+var _span := []
 
 
 static func build(enemy: Dummy, visual: Node3D, body_material: Material, model_look: StringName) -> EnemyModel:
@@ -389,6 +408,8 @@ func _library(own_lib: AnimationLibrary = null) -> AnimationLibrary:
 				clip = prop_clip(source)
 				if clip and entry[1] == "prop_loop":
 					clip.loop_mode = Animation.LOOP_LINEAR
+				elif clip and entry[1] == "prop_still":
+					clip = _first_frame(clip)
 			else:
 				clip = _own_clip(MIXAMO % source, entry[1])
 			if clip:
@@ -417,6 +438,18 @@ static func prop_clip(path: String) -> Animation:
 				part.copy_track(t, out)
 	scene.free()
 	return out
+
+
+## Поза из первого кадра клипа, по кругу.
+static func _first_frame(clip: Animation) -> Animation:
+	var still := Animation.new()
+	still.length = 0.2
+	still.loop_mode = Animation.LOOP_LINEAR
+	for t in clip.get_track_count():
+		var to := still.add_track(clip.track_get_type(t))
+		still.track_set_path(to, clip.track_get_path(t))
+		still.track_insert_key(to, 0.0, clip.track_get_key_value(t, 0))
+	return still
 
 
 ## Клип Mixamo с диска: шаг корня по земле снят (враг идёт сам), ground — таз не выше начала.
@@ -673,6 +706,18 @@ func update(delta: float) -> void:
 	var rubbing := state == Dummy.State.BLINDED and enemy.blind_reaction == CreatureKind.Reaction.RUB_EYES
 	if _shield_plate:
 		_aim_shield(delta)
+	# Отрезок своего клипа, который ведёт сам враг (оборотень).
+	var span := enemy._model_span()
+	if not span.is_empty():
+		if span != _span:
+			hero.play_span(span[0], span[1], span[2], span[3], span[4])
+		_span = span
+		if hero.anim.current_animation_position >= hero._clip_end:
+			hero.anim.speed_scale = 0.0
+		lean.rotation.z = 0.0
+		_update_palms(false, t, delta)
+		return
+	_span = []
 	# Сцена (сидит, на колене) — свой клип; таз на месте, хоть Visual и опущен для примитивов.
 	var scene_pose := enemy._model_pose()
 	if look == BLACKSMITH:
@@ -684,7 +729,7 @@ func update(delta: float) -> void:
 		if scene_pose == &"Fixing_Kneeling":
 			_kneel(delta)
 		else:
-			hero.play(scene_pose, tempo)
+			hero.play(scene_pose, enemy._model_pace() * tempo)
 		lean.rotation.z = 0.0
 		if _smith:
 			_smith_weights(0.0, 0.0, delta)
