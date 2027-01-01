@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dimjg0pulie5l"
-path="res://.godot/imported/herbalist_tripo_image_5e00c46d-96bd-4b91-8806-a1cbeb97c320_0_0.jpg-d9a9ed759e46ea879165350314589816.ctex"
+uid="uid://dpjcsa7b84n5n"
+path="res://.godot/imported/herbalist_cloth.jpg-c593f3a31b93955e0cbf86c7691d9f46.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "bf6319939122a98b91f26819a22312ca"
+"md5": "489318fa4be05ba959aec744dfccadf5"
 }
 
 [deps]
 
-source_file="res://assets/characters/herbalist/herbalist_tripo_image_5e00c46d-96bd-4b91-8806-a1cbeb97c320_0_0.jpg"
-dest_files=["res://.godot/imported/herbalist_tripo_image_5e00c46d-96bd-4b91-8806-a1cbeb97c320_0_0.jpg-d9a9ed759e46ea879165350314589816.ctex"]
+source_file="res://assets/characters/herbalist/herbalist_cloth.jpg"
+dest_files=["res://.godot/imported/herbalist_cloth.jpg-c593f3a31b93955e0cbf86c7691d9f46.ctex"]
 
 [params]
 

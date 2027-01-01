@@ -177,6 +177,76 @@ def face_material(body, isl, head, picture):
     print('FACE граней', count)
 
 
+def clean_cheeks(body, isl, head, folder):
+    """Бока щёк (от уха до снимка «спереди») остались на карте Tripo, с землёй и нарисованными прядями: там — ровный цвет соседней чистой кожи."""
+    me = body.data
+    uv = me.uv_layers.active.data
+    images, pixels = {}, {}
+    for k, m in enumerate(me.materials[:2]):
+        shader = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+        images[k] = shader.inputs['Base Color'].links[0].from_node.image
+        w, h = images[k].size
+        a = np.empty(w * h * 4, np.float32)
+        images[k].pixels.foreach_get(a)
+        pixels[k] = a.reshape(h, w, 4)
+    me.calc_loop_triangles()
+    spots, colors, own = [], [], []
+    for t in me.loop_triangles:
+        if isl[t.vertices[0]] != head:
+            continue
+        p = np.array([me.vertices[i].co for i in t.vertices])
+        c = p.mean(0)
+        if abs(c[0]) < 0.012 or not (0.862 < c[2] < 0.945 and c[1] < 0.004):
+            continue
+        k = t.material_index
+        h, w = pixels[k].shape[:2]
+        q = np.array([uv[i].uv for i in t.loops]) * (w, h) - 0.5
+        lo, hi = np.floor(q.min(0)).astype(int) - 1, np.ceil(q.max(0)).astype(int) + 2
+        x, y = np.meshgrid(np.arange(lo[0], hi[0]), np.arange(lo[1], hi[1]))
+        e1, e2 = q[1] - q[0], q[2] - q[0]
+        area = e1[0] * e2[1] - e1[1] * e2[0]
+        if abs(area) < 1e-6:
+            continue
+        dx, dy = x - q[0, 0], y - q[0, 1]
+        u, v = (dx * e2[1] - dy * e2[0]) / area, (dy * e1[0] - dx * e1[1]) / area
+        slack = 1.5 / max(np.sqrt(abs(area)), 1.5)                                # запас за край куска развёртки: шов не просвечивает
+        ok = (u > -slack) & (v > -slack) & (u + v < 1 + slack) & (x >= 0) & (x < w) & (y >= 0) & (y < h)
+        x, y, u, v = x[ok], y[ok], u[ok], v[ok]
+        spots.append(p[0] + u[:, None] * (p[1] - p[0]) + v[:, None] * (p[2] - p[0]))
+        colors.append(pixels[k][y, x, :3])
+        own.append(np.stack([np.full(len(x), k), y, x], 1))
+    spots, colors, own = map(np.concatenate, (spots, colors, own))
+    light = colors @ (0.3, 0.59, 0.11)
+    take = np.zeros(len(spots), bool)
+    for side in (spots[:, 0] > 0, spots[:, 0] <= 0):                                # образцы — чистый снимок рядом и нетронутая кожа у уха и под челюстью
+        take |= side & (own[:, 0] == 1) & (spots[:, 1] > -0.05) & (light > np.percentile(light[side], 25))
+        rest = side & (own[:, 0] == 0) & ((spots[:, 1] > -0.006) | (spots[:, 2] < 0.868))
+        take |= rest & (light > np.percentile(light[rest], 45))
+    rng = np.random.default_rng(1)
+    src = np.flatnonzero(take)
+    src = rng.choice(src, min(len(src), 6000), replace=False)
+    todo = np.flatnonzero((own[:, 0] == 0) & (spots[:, 1] < -0.004))
+    edge = smooth(-spots[todo, 1], 0.004, 0.012) * smooth(spots[todo, 2], 0.866, 0.876) * (1 - smooth(spots[todo, 2], 0.928, 0.942))
+    for part in np.array_split(np.arange(len(todo)), len(todo) // 4000 + 1):
+        d = ((spots[todo[part]][:, None] - spots[src][None]) ** 2).sum(2)
+        g = np.exp(-d / (2 * 0.006 ** 2)) + 1e-12
+        flat = g @ colors[src] / g.sum(1, keepdims=True)
+        i = todo[part]
+        new = colors[i] + (flat - colors[i]) * edge[part][:, None]
+        pixels[0][own[i, 1], own[i, 2], :3] = new
+    images[0].pixels.foreach_set(pixels[0].ravel())
+    name, path = images[0].name, os.path.abspath(os.path.join(folder, 'cloth.jpg'))
+    images[0].filepath_raw, images[0].file_format = path, 'JPEG'
+    images[0].save(quality=94)
+    images[0].name = 'old'
+    fresh = bpy.data.images.load(path)                                              # выгрузка берёт файл картинки: нужна новая, а не правленая старая
+    fresh.name = name
+    for n in me.materials[0].node_tree.nodes:
+        if n.type == 'TEX_IMAGE' and n.image == images[0]:
+            n.image = fresh
+    print('CHEEKS точек', len(todo), 'образцов', len(src))
+
+
 def fit_apron(pieces, body, under):
     """Фартук — поверх платья другой модели: точка отходит от оси тела ровно настолько, чтобы лежать над платьем; сдвиг сглажен по ткани."""
     bpy.ops.object.select_all(action='DESELECT')
@@ -414,6 +484,7 @@ def build(folder, out):
     body.data.materials[0].name = 'cloth'
     p, isl, head, legs, skirt = parts(body)                                          # куски и веса — по исходному месту, до похудения
     face_material(body, isl, head, os.path.join(folder, 'face.png'))
+    clean_cheeks(body, isl, head, folder)
     kinds = np.full(len(p), 'body', object)
     for i in np.unique(isl):
         q = p[isl == i]
