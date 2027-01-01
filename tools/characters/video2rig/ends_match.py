@@ -6,6 +6,8 @@ r"""Клип начинается и кончается ровно в позах
 от одной к другой по всей длине клипа — само движение не меняется, а клипы, снятые друг за другом, сходятся без рывка.
 Корпус и голова правятся поворотом суставов, руки — по месту: сдвигается путь кисти и локтя, плечо и предплечье ставятся под него
 (поворотом суставов ошибка плеча уводила кисть в середине клипа на 8 см). Проворот руки потом ставит elbow_hinge.py.
+Ключица по ролику почти не читается: подгонка крутила её до 45°, и плечо уходило внутрь модели. Она держится у позы первого и последнего
+кадра — не дальше COLLAR от неё; кисть и локоть при этом на своих местах.
 """
 import math
 import sys
@@ -15,6 +17,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 out, *scenes = sys.argv[sys.argv.index('--') + 1:]
 REACH = 0.95                # рука вытянута почти до конца
+COLLAR = (5.0, 12.0)        # ключица: до скольких градусов от позы как есть и сколько самое большее
 sc = bpy.context.scene
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 f0, f1 = (int(round(x)) for x in arm.animation_data.action.frame_range)
@@ -46,6 +49,15 @@ def arms():
     """Локоть, кисть и её поворот у обеих рук."""
     return {s: (arm.pose.bones[f'mixamorig_{s}ForeArm'].head.copy(), arm.pose.bones[f'mixamorig_{s}Hand'].head.copy(),
                 arm.pose.bones[f'mixamorig_{s}Hand'].matrix.to_quaternion()) for s in ('Left', 'Right')}
+
+
+def held_back(q, base):
+    """Поворот q, но не дальше COLLAR[1] от base — плавно, без упора."""
+    turn = near(base.inverted() @ q, Quaternion())
+    a, (free, most) = math.degrees(turn.angle), COLLAR
+    if a <= free:
+        return q
+    return base @ Quaternion().slerp(turn, (free + (most - free) * (1 - math.exp(-(a - free) / (most - free)))) / a)
 
 
 def near(q, to):
@@ -90,6 +102,8 @@ for f in range(f0, f1 + 1):
         q, p = frames[f][n]
         b.rotation_mode = 'QUATERNION'
         b.rotation_quaternion = q @ fix[0][n][0].slerp(fix[1][n][0], t)
+        if n.endswith('Shoulder'):
+            b.rotation_quaternion = held_back(b.rotation_quaternion.copy(), goal[0][n][0].slerp(near(goal[1][n][0], goal[0][n][0]), t))
         b.location = p + fix[0][n][1].lerp(fix[1][n][1], t)
     bpy.context.view_layer.update()
     for s in ('Left', 'Right'):
