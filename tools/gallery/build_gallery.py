@@ -80,7 +80,8 @@ for f in glob.glob('world/rooms/*.tscn'):
 models = [dict(id=k, file=v, name=NAMES.get(k, k)) for k, v in files.items()]
 print('без имени (добавить в NAMES):', [k for k in files if k not in NAMES] or 'нет')
 by = {m['id']: m for m in models}
-by['herbalist']['goal'] = by['hero']['goal'] = by['glassblower']['goal'] = by['chapel_smith']['goal'] = by['crypt2']['goal'] = 30000
+by['herbalist']['goal'] = 90000                   # лицо и пальцы крупно: без упрощения
+by['hero']['goal'] = by['glassblower']['goal'] = by['chapel_smith']['goal'] = by['crypt2']['goal'] = 30000
 by['herbrack']['goal'] = 45000                    # тонкие пучки рвутся при упрощении
 plain = dict(by['herbalist'], id='herbalist_plain', name='Травница без фартука', hide=['Apron'])
 rack = dict(id='herbrack_tripo', file=os.path.join(os.environ.get('MS_AI_ROOT', 'C:/Users/stasn/D/AI'), 'models_src/herbalist/rack.glb'), name='Сушилка трав, твоя из Tripo (доделать позже)', goal=25000)

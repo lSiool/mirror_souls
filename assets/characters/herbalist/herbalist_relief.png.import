@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://deg6d53tjox77"
-path="res://.godot/imported/herbalist_e509496e-04b6-4190-969c-6f7c6818ec60_trav_metallic-e509496e-04b6-4190-969c-6f7c6818ec60_trav_roughness.png-5c8a239db37929e27bf43cedb7499356.ctex"
+uid="uid://rc7rgnfalops"
+path="res://.godot/imported/herbalist_relief.png-7018a2f60386ad7a3f93fc9dcb7b5a69.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "0650f8e5dabcef095e85b8bf3956f604"
+"md5": "82ab417ad65502891e82f49c59025db3"
 }
 
 [deps]
 
-source_file="res://assets/characters/herbalist/herbalist_e509496e-04b6-4190-969c-6f7c6818ec60_trav_metallic-e509496e-04b6-4190-969c-6f7c6818ec60_trav_roughness.png"
-dest_files=["res://.godot/imported/herbalist_e509496e-04b6-4190-969c-6f7c6818ec60_trav_metallic-e509496e-04b6-4190-969c-6f7c6818ec60_trav_roughness.png-5c8a239db37929e27bf43cedb7499356.ctex"]
+source_file="res://assets/characters/herbalist/herbalist_relief.png"
+dest_files=["res://.godot/imported/herbalist_relief.png-7018a2f60386ad7a3f93fc9dcb7b5a69.ctex"]
 
 [params]
 

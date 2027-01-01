@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ce6tkyijlyhky"
-path="res://.godot/imported/herbalist_tripo_image_5e00c46d-96bd-4b91-8806-a1cbeb97c320_0_3.jpg-250451d8f2fa1ddf6b8d9f1a5ab98c45.ctex"
+uid="uid://bg5f5fauu20y6"
+path="res://.godot/imported/herbalist_gloss_rough.png-a5dbc12e7a1b6452b8043003b3a6d466.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "160984db7312400dec44418d1da76b19"
+"md5": "38f88d9b6066d633d9eacdff2ea17ebb"
 }
 
 [deps]
 
-source_file="res://assets/characters/herbalist/herbalist_tripo_image_5e00c46d-96bd-4b91-8806-a1cbeb97c320_0_3.jpg"
-dest_files=["res://.godot/imported/herbalist_tripo_image_5e00c46d-96bd-4b91-8806-a1cbeb97c320_0_3.jpg-250451d8f2fa1ddf6b8d9f1a5ab98c45.ctex"]
+source_file="res://assets/characters/herbalist/herbalist_gloss_rough.png"
+dest_files=["res://.godot/imported/herbalist_gloss_rough.png-a5dbc12e7a1b6452b8043003b3a6d466.ctex"]
 
 [params]
 

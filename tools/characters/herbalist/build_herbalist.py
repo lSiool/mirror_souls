@@ -18,6 +18,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 SRC = os.path.join(os.environ.get('MS_AI_ROOT', 'C:/Users/stasn/D/AI'), 'models_src', 'herbalist')
 WINDOW, CENTER = 0.16, 0.925                    # окно снимка лица: размер и высота середины
@@ -177,8 +178,33 @@ def face_material(body, isl, head, picture):
     print('FACE граней', count)
 
 
+def nearest(points, ask, n):
+    """Расстояния и номера n ближайших точек."""
+    tree = KDTree(len(points))
+    for i, p in enumerate(points):
+        tree.insert(p, i)
+    tree.balance()
+    found = [tree.find_n(q, n) for q in ask]
+    return np.array([[f[2] for f in row] for row in found]), np.array([[f[1] for f in row] for row in found])
+
+
+def repaint(tree, image, pixels, path):
+    """Правленая картинка — новым файлом: выгрузка берёт файл, а не правки в памяти."""
+    image.pixels.foreach_set(pixels.ravel())
+    image.update()
+    image.filepath_raw, image.file_format = os.path.abspath(path), 'JPEG' if path.endswith('jpg') else 'PNG'
+    image.save(quality=94)
+    fresh = bpy.data.images.load(os.path.abspath(path))
+    fresh.colorspace_settings.name = image.colorspace_settings.name
+    for n in tree.nodes:
+        if n.type == 'TEX_IMAGE' and n.image == image:
+            n.image = fresh
+    bpy.data.images.remove(image)
+
+
 def clean_cheeks(body, isl, head, folder):
-    """Бока щёк (от уха до снимка «спереди») остались на карте Tripo, с землёй и нарисованными прядями: там — ровный цвет соседней чистой кожи."""
+    """Кожа вокруг снимка «спереди» осталась на карте Tripo: на боках щёк — земля и нарисованные пряди, по краю — зубцы из треугольников.
+    Щёки — ровный цвет соседней чистой кожи; остальной край (нос, челюсть, шея) плавно переходит в цвет снимка."""
     me = body.data
     uv = me.uv_layers.active.data
     images, pixels = {}, {}
@@ -196,7 +222,7 @@ def clean_cheeks(body, isl, head, folder):
             continue
         p = np.array([me.vertices[i].co for i in t.vertices])
         c = p.mean(0)
-        if abs(c[0]) < 0.012 or not (0.862 < c[2] < 0.945 and c[1] < 0.004):
+        if not (0.825 < c[2] < 0.965 and c[1] < 0.03):
             continue
         k = t.material_index
         h, w = pixels[k].shape[:2]
@@ -217,34 +243,91 @@ def clean_cheeks(body, isl, head, folder):
         own.append(np.stack([np.full(len(x), k), y, x], 1))
     spots, colors, own = map(np.concatenate, (spots, colors, own))
     light = colors @ (0.3, 0.59, 0.11)
-    take = np.zeros(len(spots), bool)
-    for side in (spots[:, 0] > 0, spots[:, 0] <= 0):                                # образцы — чистый снимок рядом и нетронутая кожа у уха и под челюстью
-        take |= side & (own[:, 0] == 1) & (spots[:, 1] > -0.05) & (light > np.percentile(light[side], 25))
-        rest = side & (own[:, 0] == 0) & ((spots[:, 1] > -0.006) | (spots[:, 2] < 0.868))
-        take |= rest & (light > np.percentile(light[rest], 45))
+    x, y, z = spots.T
+    cheek = smooth(-y, 0.004, 0.012) * smooth(z, 0.866, 0.876) * (1 - smooth(z, 0.928, 0.942)) * smooth(np.abs(x), 0.02, 0.03)
+    photo = own[:, 0] == 1
+    take = photo & (np.abs(x) < 0.03)
+    for side in (x > 0, x <= 0):                                                    # сбоку под волосами на снимке тоже тёмные пряди — их не брать
+        near = side & photo & (np.abs(x) >= 0.03)
+        take |= near & (light > np.percentile(light[near], 25))
+        rest = side & ~photo & (cheek == 0) & (np.abs(x) > 0.02) & (z < 0.9) & (y > -0.02)
+        take |= rest & (light > np.percentile(light[rest], 45)) & (y > -0.006)
     rng = np.random.default_rng(1)
     src = np.flatnonzero(take)
-    src = rng.choice(src, min(len(src), 6000), replace=False)
-    todo = np.flatnonzero((own[:, 0] == 0) & (spots[:, 1] < -0.004))
-    edge = smooth(-spots[todo, 1], 0.004, 0.012) * smooth(spots[todo, 2], 0.866, 0.876) * (1 - smooth(spots[todo, 2], 0.928, 0.942))
-    for part in np.array_split(np.arange(len(todo)), len(todo) // 4000 + 1):
-        d = ((spots[todo[part]][:, None] - spots[src][None]) ** 2).sum(2)
-        g = np.exp(-d / (2 * 0.006 ** 2)) + 1e-12
-        flat = g @ colors[src] / g.sum(1, keepdims=True)
-        i = todo[part]
-        new = colors[i] + (flat - colors[i]) * edge[part][:, None]
-        pixels[0][own[i, 1], own[i, 2], :3] = new
-    images[0].pixels.foreach_set(pixels[0].ravel())
-    name, path = images[0].name, os.path.abspath(os.path.join(folder, 'cloth.jpg'))
-    images[0].filepath_raw, images[0].file_format = path, 'JPEG'
-    images[0].save(quality=94)
-    images[0].name = 'old'
-    fresh = bpy.data.images.load(path)                                              # выгрузка берёт файл картинки: нужна новая, а не правленая старая
-    fresh.name = name
-    for n in me.materials[0].node_tree.nodes:
-        if n.type == 'TEX_IMAGE' and n.image == images[0]:
-            n.image = fresh
+    src = rng.choice(src, min(len(src), 50000), replace=False)
+    todo = np.flatnonzero(~photo)
+    far = nearest(spots[photo][::3], spots[todo], 1)[0][:, 0]
+    edge = np.maximum(cheek[todo], 1 - smooth(far, 0.002, 0.011))
+    keep = edge > 0.003
+    todo, edge = todo[keep], edge[keep]
+    d, at = nearest(spots[src], spots[todo], 40)
+    g = 1 / (d ** 2 + 0.0012 ** 2)
+    flat = (g[..., None] * colors[src][at]).sum(1) / g.sum(1, keepdims=True)
+    pixels[0][own[todo, 1], own[todo, 2], :3] = colors[todo] + (flat - colors[todo]) * edge[:, None]
+    tree = me.materials[0].node_tree
+    shader = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    repaint(tree, images[0], pixels[0], os.path.join(folder, 'cloth.jpg'))
+    # рельеф и блеск земли — туда же: ровная кожа, как у материала face
+    relief = shader.inputs['Normal'].links[0].from_node.inputs['Color'].links[0].from_node.image
+    gloss = shader.inputs['Roughness'].links[0].from_node.inputs[0].links[0].from_node.image
+    y, x = own[todo, 1] / pixels[0].shape[0], own[todo, 2] / pixels[0].shape[1]
+    for image, name, value in ((relief, 'relief.png', (0.5, 0.5, 1)), (gloss, 'gloss_rough.png', (1, 0.55, 0))):
+        w, h = image.size
+        a = np.empty(w * h * 4, np.float32)
+        image.pixels.foreach_get(a)
+        a = a.reshape(h, w, 4)
+        at = (y * h).astype(int), (x * w).astype(int)
+        a[at[0], at[1], :3] += (np.array(value) - a[at[0], at[1], :3]) * edge[:, None]
+        repaint(tree, image, a, os.path.join(folder, name))
     print('CHEEKS точек', len(todo), 'образцов', len(src))
+
+
+def even_skin(body, isl, head):
+    """Мелкие бугры кожи — долой: сглаживание без усадки (вперёд-назад). Глаза, губы, ноздри и уши остаются резкими."""
+    me = body.data
+    spot, same = {}, {}
+    for v in me.vertices:
+        if isl[v.index] == head:
+            same[v.index] = spot.setdefault(tuple(round(c, 5) for c in v.co), len(spot))
+    p = np.array(list(spot))
+    links = {(same[a], same[c]) for e in me.edges if e.vertices[0] in same for a, c in (e.vertices, reversed(e.vertices)) if same[a] != same[c]}
+    a, c = np.array(sorted(links)).T
+    count = np.maximum(np.bincount(a, minlength=len(p)), 1)[:, None]
+    x, y, z = p.T
+    eye = np.hypot((np.abs(x) - 0.0185) / 1.3, z - 0.9275)
+    lips = np.hypot(x / 2.2, z - 0.897)
+    nostril = np.linalg.norm(p - (0, -0.06, 0.9045), axis=1)
+    free = (smooth(eye, 0.008, 0.014) * smooth(lips, 0.008, 0.013) * smooth(nostril, 0.008, 0.014) * smooth(-y, 0.0, 0.01) * smooth(z, 0.84, 0.855))[:, None]
+    q = p.copy()
+    for step in range(24):
+        mean = np.zeros_like(q)
+        np.add.at(mean, a, q[c])
+        q += (mean / count - q) * free * (0.5 if step % 2 == 0 else -0.52)
+    for i, k in same.items():
+        me.vertices[i].co = q[k]
+    me.update()
+    print('SKIN сдвиг до', round(float(np.linalg.norm(q - p, axis=1).max()) * 1680, 2), 'мм')
+
+
+def even_light(body, isl, head):
+    """Кожа головы светится как одна поверхность: нормаль — средняя по всем граням вокруг точки, и через швы развёртки тоже."""
+    me = body.data
+    total = {}
+    key = [tuple(round(c, 5) for c in v.co) for v in me.vertices]
+    faces = [f for f in me.polygons if isl[f.vertices[0]] == head]
+    for f in faces:
+        f.use_smooth = True
+        p = [me.vertices[i].co for i in f.vertices]
+        for k, i in enumerate(f.vertices):
+            a, c = p[k - 1] - p[k], p[(k + 1) % len(p)] - p[k]
+            total.setdefault(key[i], []).append((f.normal.copy(), a.angle(c, 0.0)))
+    normals = [n.vector.copy() for n in me.corner_normals]
+    for f in faces:
+        for c, i in zip(f.loop_indices, f.vertices):
+            n = sum((m * w for m, w in total[key[i]] if m.dot(f.normal) > 0.1), Vector())     # веки и губы загибаются внутрь: их изнанка не в счёт
+            if n.length > 1e-6:
+                normals[c] = n.normalized()
+    me.normals_split_custom_set(normals)
 
 
 def fit_apron(pieces, body, under):
@@ -518,6 +601,8 @@ def build(folder, out):
     reshape(body)
     for o in pieces:
         reshape(o)
+    even_skin(body, isl, head)
+    even_light(body, isl, head)
     for v, k in zip(body.data.vertices, kinds):                                      # бёдра под подолом тоньше: на широком шаге не протыкают ткань
         if k == 'legs':
             side = 1 if v.co.x > 0 else -1
