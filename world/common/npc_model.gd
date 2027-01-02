@@ -93,6 +93,34 @@ const LOOKS := {
 				fit = Transform3D(Vector3(-0.9403, -0.0959, -0.0959), Vector3(0.1347, -0.5790, -0.7410), Vector3(0.0164, -0.7471, 0.5866), Vector3(0.0714, 0.0127, 0.0147))},
 		},
 	},
+	## Травница (docs/characters/npcs/herbalist.md): у стола с травами и на коленях за своей грядкой. Во дворе она всегда в фартуке.
+	&"herbalist": {
+		scene = "res://assets/characters/herbalist/herbalist.glb",
+		height = 1.68,
+		walk = &"Walk",
+		pace = 1.15,
+		## Дорожка перед столом.
+		aisle = -0.95,
+		shine = {"cloth": 0.12, "leather": 0.3, "skin": 0.3, "face": 0.3, "hair": 0.15},
+		spots = [
+			{at = Vector2(0.9, -1.45), yaw = 0.3, turn = 1.3, idle = &"Idle", talk = &"Idle_Talking", acts = [], times = [3, 5], rest = [4.0, 7.0]},
+			## Срезает спелое — один раз, срезанное само не отрастает; потом только осматривает. still — подол лежит, как снято.
+			{at = Vector2(6.2, -2.35), side = Vector2(5.3, -2.35), yaw = 0.0, turn = 0.0, still = true, dirty = true, idle = &"Garden_Idle", talk = &"Garden_Talking",
+				acts = [&"garden_harvest", &"garden_inspect"], once = [&"garden_harvest"], times = [4, 6], rest = [0.0, 0.0],
+				## Грядка той же ширины, что в съёмке: у неё и стоят руки.
+				props = {"res://assets/props/village/prop_herbbed.glb": Transform3D(Vector3(0.62, 0.0, 0.0), Vector3(0.0, 0.8, 0.0), Vector3(0.0, 0.0, 0.42), Vector3(0.0, 0.0, 0.46)),
+					"res://assets/characters/herbalist/clips/garden_plants.glb": Transform3D.IDENTITY}},
+		],
+		mixed = {&"Garden_Idle": [&"Idle", &"garden_inspect"], &"Garden_Talking": [&"Idle_Talking", &"garden_inspect"]},
+		clips = "res://assets/characters/herbalist/clips/%s.glb",
+		## lies — где вещь без дела: первый кадр этого клипа. Без дела серпик лежит на борту грядки.
+		tools = {
+			&"Sickle": {scene = "res://assets/characters/herbalist/clips/garden_tools.glb", rest = Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(6.0, 0.47, -2.08))},
+			&"Herb": {scene = "res://assets/characters/herbalist/clips/garden_tools.glb", lies = &"garden_harvest"},
+			&"BigLeaf": {scene = "res://assets/characters/herbalist/clips/garden_leaf.glb", lies = &"garden_inspect"},
+		},
+		dirt = "res://assets/characters/herbalist/herbalist_dirt.png",
+	},
 }
 ## Ключ формы модели: подол лежит на коленях, пока сидит (tools/characters/glassblower/add_seat_shape.py).
 const SEAT_SHAPE := &"seat"
@@ -157,6 +185,13 @@ var _palm_mix := 1.0
 var _moving_on := false
 var _rag: MeshInstance3D
 var _shapes: Array[MeshInstance3D] = []
+## Подол на костях (SkirtSway и его пружина): на коленях не работает — лежит, как снято.
+var _skirt: Array[SkeletonModifier3D] = []
+## Дела, которые делаются один раз (spots.once), — сделанные.
+var _done: Array[StringName] = []
+## Кожа лица и слой земли на ней (look.dirt).
+var _face: BaseMaterial3D
+var _dirt: StandardMaterial3D
 var _seat := 0.0
 var _stone: Grindstone
 var _path: Array[Vector3] = []
@@ -186,10 +221,15 @@ func _ready() -> void:
 	add_child(body)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 	KeepVolume.attach(_skeleton)
+	var sway := SkirtSway.attach(_skeleton)
+	if sway:
+		_skirt = [sway, _skeleton.get_node(^"SkirtSpring")]
 	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		for i in part.mesh.get_surface_count():
 			var material := part.mesh.surface_get_material(i) as BaseMaterial3D
 			material.metallic_specular = look.shine.get(material.resource_name, 0.3)
+			if material.resource_name == "face" and look.has("dirt"):
+				_face = material
 		if part.find_blend_shape_by_name(SEAT_SHAPE) >= 0:
 			_shapes.append(part)
 	anim = AnimationPlayer.new()
@@ -197,6 +237,7 @@ func _ready() -> void:
 	anim.add_animation_library(&"", _clips())
 	anim.playback_default_blend_time = BLEND
 	_lay_tools()
+	_lay_props()
 	_grip_hands()
 	_take_spot(0)
 	position = place(spot)
@@ -242,7 +283,8 @@ func _take_legs(clip: Animation, from: Animation) -> void:
 		if clip.track_get_path(t).get_concatenated_subnames() in SEATED:
 			clip.remove_track(t)
 	for t in from.get_track_count():
-		if from.track_get_path(t).get_concatenated_subnames() not in SEATED:
+		var bone := String(from.track_get_path(t).get_concatenated_subnames())
+		if StringName(bone) not in SEATED and not bone.begins_with("Skirt"):
 			continue
 		var to := clip.add_track(from.track_get_type(t))
 		clip.track_set_path(to, from.track_get_path(t))
@@ -281,7 +323,7 @@ func _lay_tools() -> void:
 		var tool: Dictionary = look.tools[id]
 		var node := _whole(tool.scene, tool.fit) if tool.has("fit") else _part(tool.scene, "%sMesh" % id)
 		if node:
-			_rests[id] = tool.get("rest", Transform3D.IDENTITY)
+			_rests[id] = _lies(tool.lies, id) if tool.has("lies") else tool.get("rest", Transform3D.IDENTITY)
 			node.transform = _rests[id]
 			_tools[id] = node
 			_held[id] = 0.0
@@ -319,6 +361,29 @@ func _lay_tools() -> void:
 	material.shader = RAG_SHADER
 	_rag.material_override = material
 	add_child(_rag)
+
+
+## Где вещь в первом кадре клипа — на том месте, где его играют.
+func _lies(clip: StringName, id: StringName) -> Transform3D:
+	for where: Dictionary in look.spots:
+		if clip in where.acts and _acts[clip]:
+			return Transform3D(Basis(Vector3.UP, where.yaw), place(where)) * _grip_at(_acts[clip].grips[id], id, 0.0)
+	return Transform3D.IDENTITY
+
+
+## Неподвижное на местах (spots.props): грядка и то, что в ней растёт; земля на лице — пока заготовка.
+func _lay_props() -> void:
+	for where: Dictionary in look.spots:
+		for path: String in where.get("props", {}):
+			var thing := (load(path) as PackedScene).instantiate() as Node3D
+			thing.transform = Transform3D(Basis(Vector3.UP, where.yaw), place(where)) * (where.props[path] as Transform3D)
+			get_parent().add_child.call_deferred(thing)
+	if _face:
+		_dirt = StandardMaterial3D.new()
+		_dirt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_dirt.albedo_texture = load(look.dirt)
+		_dirt.roughness = 0.95
+		_face.next_pass = null
 
 
 ## Предметы на кисти: в каждом клипе — где предмет в ладони, по кадрам; где лежит — первый кадр «берёт».
@@ -372,8 +437,9 @@ func _touch(clip: Animation, id: StringName) -> float:
 
 func _grip_at(clip: Animation, id: StringName, at: float) -> Transform3D:
 	var path := NodePath("%sGrip" % id)
-	return Transform3D(Basis(clip.rotation_track_interpolate(clip.find_track(path, Animation.TYPE_ROTATION_3D), at)),
-			clip.position_track_interpolate(clip.find_track(path, Animation.TYPE_POSITION_3D), at))
+	var size := clip.find_track(path, Animation.TYPE_SCALE_3D)
+	return Transform3D(Basis(clip.rotation_track_interpolate(clip.find_track(path, Animation.TYPE_ROTATION_3D), at)).scaled_local(
+			clip.scale_track_interpolate(size, at) if size >= 0 else Vector3.ONE), clip.position_track_interpolate(clip.find_track(path, Animation.TYPE_POSITION_3D), at))
 
 
 ## Кости от кисти до корня и их дорожки в клипе: [кость, дорожка поворота, дорожка сдвига].
@@ -610,8 +676,14 @@ func _next() -> void:
 		if _hold > BLEND:
 			return
 	if spot.acts.is_empty():
+		_acts_left -= 1
+		if _acts_left <= 0 and _stay <= 0.0 and look.spots.size() > 1:
+			_move_on()
+			return
 		_rest()
 		return
+	while spot.acts[_next_act % spot.acts.size()] in _done:
+		_next_act += 1
 	var clip: StringName = spot.acts[_next_act % spot.acts.size()]
 	if _acts_left <= 0 or not _acts[clip]:
 		if _stay > 0.0:
@@ -639,6 +711,8 @@ func _next() -> void:
 		return
 	_acts_left -= 1
 	_next_act += 1
+	if clip in spot.get("once", []):
+		_done.append(clip)
 	_start(clip)
 	# дела начинаются и кончаются в одной позе (close_ends.py): подряд сходятся и без долгого перехода
 	anim.play(clip)
@@ -683,6 +757,7 @@ func _carry(delta: float) -> void:
 	for part in _shapes:
 		part.set_blend_shape_value(part.find_blend_shape_by_name(SEAT_SHAPE), smoothstep(0.0, 1.0, _seat))
 	_spin(delta)
+	_ground(delta)
 	_palm_mix = move_toward(_palm_mix, 1.0, delta / BLEND)
 	if act != &"":
 		_held_by = act
@@ -698,6 +773,9 @@ func _carry(delta: float) -> void:
 		_held[id] = move_toward(_held[id], 1.0 if busy else 0.0, delta / BLEND)
 		var node: Node3D = _tools[id]
 		var rest: Transform3D = _rests[id]
+		if clip == null and look.tools[id].get("lies", &"") in _done:
+			node.visible = false            # срезано и убрано
+			continue
 		if clip == null or _held[id] <= 0.0:
 			node.transform = rest
 			continue
@@ -709,6 +787,15 @@ func _carry(delta: float) -> void:
 		cloth.set_shader_parameter("frames", data.rag)
 		cloth.set_shader_parameter("frame", at * ACT_FPS)
 		cloth.set_shader_parameter("grow", smoothstep(0.4, 1.0, open))
+
+
+## На коленях у грядки: подол лежит, как снято; лицо в земле.
+func _ground(delta: float) -> void:
+	var down: bool = spot.get("still", false) and (state == State.HERE or state == State.SITTING)
+	for part in _skirt:
+		part.influence = move_toward(part.influence, 0.0 if down else 1.0, delta / BLEND)
+	if _face and spot.get("dirty", false) and state == State.HERE:
+		_face.next_pass = _dirt
 
 
 ## Встаёт с табурета; кто стоял — идёт сразу.

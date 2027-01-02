@@ -96,6 +96,8 @@
 
 [ext_resource type="PackedScene" path="res://assets/props/village/prop_herbtable.glb" id="v_herbtable"]
 
+[ext_resource type="Script" path="res://world/common/flag_shown.gd" id="flagshown"]
+
 [ext_resource type="PackedScene" path="res://assets/props/village/prop_pumpjug.glb" id="v_pumpjug"]
 
 [ext_resource type="PackedScene" path="res://assets/props/lanternpost/prop_lanternpost.glb" id="lantern"]
@@ -133,8 +135,6 @@
 [ext_resource type="Script" path="res://world/common/hut_thing.gd" id="hut_thing"]
 
 [ext_resource type="PackedScene" path="res://assets/props/village/prop_donation.glb" id="v_donation"]
-
-[ext_resource type="Script" path="res://world/common/flag_shown.gd" id="flagshown"]
 
 [ext_resource type="PackedScene" path="res://assets/props/village/prop_herbrack.glb" id="v_herbrack"]
 
@@ -1042,6 +1042,24 @@ omni_range = 5.5
 [node name="HerbTable" parent="Decor" instance=ExtResource("v_herbtable")]
 transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -10.400, 0.000, -1.600)
 
+[node name="HerbGarden" type="Node3D" parent="Decor"]
+script = ExtResource("flagshown")
+flag = &"herbalist_rescued"
+shown_when_set = true
+
+[node name="GardenPost" type="CSGBox3D" parent="Decor/HerbGarden"]
+position = Vector3(-6.0, 0.85, -2.25)
+size = Vector3(0.09, 1.7, 0.09)
+material = SubResource("Mat_wood_v")
+
+[node name="GardenLamp" type="Node3D" parent="Decor/HerbGarden"]
+script = ExtResource("wall_lantern")
+position = Vector3(-6.05, 1.6, -2.25)
+rotation = Vector3(0, 3.1416, 0)
+kind = 1
+light_energy = 1.1
+light_range = 4.0
+
 [node name="HerbBuckets" parent="Decor" instance=ExtResource("v_pumpjug")]
 transform = Transform3D(0.8210, 0.0000, -0.2200, 0.0000, 0.8500, 0.0000, 0.2200, 0.0000, 0.8210, -18.000, 0.000, -3.400)
 
@@ -1375,6 +1393,8 @@ script = ExtResource("npc")
 npc_name = "Травница"
 lines = PackedStringArray("Разбойники утащили меня в ту ночь, пока все тушили огонь.", "Говорят, перед пожаром по деревне ходил чародей. Кто его видел, уже не расскажет.\nОни были нашими соседями. А потом стали другими. На глазах.", "Многие пропали без вести. Лес забрал больше, чем огонь.")
 look_color = Color(0.22, 0.26, 0.2, 1)
+look = &"herbalist"
+look_depth = 0.0
 appear_flag = &"herbalist_rescued"
 gift_item = &"flask_potency"
 gift_flag = &"herbalist_potency"

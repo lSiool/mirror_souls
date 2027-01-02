@@ -803,6 +803,11 @@ ch.thing(d, "HerbHouse", "herbhouse", (-13.4, 0, -6.2))
 ch.hung_lantern(d, "HerbPorchLamp", (-11.75, 2.75, -2.35), kind=1)
 ch.light(d, "HerbWindow", (-12.4, 2.3, -1.0), (1.0, 0.7, 0.42), 1.9, 5.5)
 ch.thing(d, "HerbTable", "herbtable", (-10.4, 0, -1.6))
+# Фонарь над её грядкой (сама грядка — у NpcModel: появляется с травницей)
+ch.ext["flagshown"] = ("Script", "res://world/common/flag_shown.gd")
+ch.node("HerbGarden", 'type="Node3D"', d, ['script = ExtResource("flagshown")', 'flag = &"herbalist_rescued"', "shown_when_set = true"])
+ch.box(f"{d}/HerbGarden", "GardenPost", (-6.0, 0.85, -2.25), (0.09, 1.7, 0.09), "wood")
+ch.hung_lantern(f"{d}/HerbGarden", "GardenLamp", (-6.05, 1.6, -2.25), turn=180, kind=1, energy=1.1, rng=4.0)
 ch.thing(d, "HerbBuckets", "pumpjug", (-18.0, 0, -3.4), turn=-15, scale=0.85)
 ch.lantern_post(d, "HerbLamp", -16.2, -1.5, 0.0, side=-1)
 # Дерево с оберегами
@@ -908,7 +913,7 @@ npc(ch, "Herbalist", -13.0, "Травница",
      "Они были нашими соседями. А потом стали другими. На глазах.",
      "Многие пропали без вести. Лес забрал больше, чем огонь."],
     (0.22, 0.26, 0.2),
-    ['appear_flag = &"herbalist_rescued"', 'gift_item = &"flask_potency"', 'gift_flag = &"herbalist_potency"',
+    ['look = &"herbalist"', 'look_depth = 0.0', 'appear_flag = &"herbalist_rescued"', 'gift_item = &"flask_potency"', 'gift_flag = &"herbalist_potency"',
      'gift_line = "Ты меня вытащил. Дай-ка твою флягу: с моими травами зелье будет крепче."'])
 npc(ch, "Glassblower", 9.85, "Стекольщик",
     ["Стекло пережило огонь лучше, чем люди. Будем стеклить заново.\n"
