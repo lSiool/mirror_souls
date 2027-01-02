@@ -111,6 +111,8 @@ const LOOKS := {
 				props = {"res://assets/props/village/prop_herbbed.glb": Transform3D(Vector3(0.62, 0.0, 0.0), Vector3(0.0, 0.8, 0.0), Vector3(0.0, 0.0, 0.42), Vector3(0.0, 0.0, 0.46)),
 					"res://assets/characters/herbalist/clips/garden_plants.glb": Transform3D.IDENTITY}},
 		],
+		## Байки: «вот такой!» и «связали» (Npc.line_acts).
+		tales = [&"tale_beast", &"tale_rope"],
 		mixed = {&"Garden_Idle": [&"Idle", &"garden_inspect"], &"Garden_Talking": [&"Idle_Talking", &"garden_inspect"]},
 		clips = "res://assets/characters/herbalist/clips/%s.glb",
 		## lies — где вещь без дела: первый кадр этого клипа. Без дела серпик лежит на борту грядки.
@@ -264,6 +266,11 @@ func _clips() -> AnimationLibrary:
 			_acts[clip] = _load_act(clip)
 			if _acts[clip]:
 				own.add_animation(clip, _acts[clip].body)
+	for clip: StringName in look.get("tales", []):
+		var tale := _load_act(clip)
+		if tale:
+			tale.body.loop_mode = Animation.LOOP_NONE
+			own.add_animation(clip, tale.body)
 	var once: Array = [look.sit, look.stand] if look.has("sit") else []
 	for clip: StringName in names + once:
 		if own.has_animation(clip):
@@ -538,7 +545,8 @@ func _exit_tree() -> void:
 
 
 ## Говорит с героем столько секунд.
-func talk(to: Node3D, seconds: float) -> void:
+## tale — клип рассказа (look.tales): один раз, потом обычный разговор. У грядки, на коленях, не играется.
+func talk(to: Node3D, seconds: float, tale := &"") -> void:
 	if state != State.HERE:
 		return
 	_listener = to
@@ -548,7 +556,11 @@ func talk(to: Node3D, seconds: float) -> void:
 	if hands == Hands.EMPTY:
 		act = &""
 		anim.speed_scale = 1.0
-		anim.play(spot.talk)
+		if anim.has_animation(tale) and not spot.get("still", false):
+			anim.play(tale)
+			anim.queue(spot.talk)
+		else:
+			anim.play(spot.talk)
 	elif hands != Hands.PUTTING:
 		_put_away(PUT_HURRY)                   # сперва кладёт инструмент
 

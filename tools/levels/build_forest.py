@@ -274,7 +274,7 @@ def fallen_giant():
     for i, x in enumerate((-12.0, -4.0, 6.0, 15.0)):
         s.box(D, f"Moss{i}", (x, 2.0 + (x + 16) * 0.12 if x < 2 else 4.05, 0.9), (3.0, 0.12, 0.6), "moss", rot=(0, 0, 0.2 if x < 2 else 0))
         s.box(D, f"Hanging{i}", (x + 1.0, -1.0, 0.6), (0.08, 5.0, 0.08), "moss")
-    for i, x in enumerate((-8.0, 2.0, 12.0)):
+    for i, x in enumerate((-8.0, 2.0)):
         s.box(D, f"Stub{i}", (x, 5.6 if x > 2 else 3.4, -0.9), (0.5, 1.8, 0.5), "bark", rot=(0, 0, 0.4))
     # Кора: тёмные борозды по лицевой стороне ствола и обломанные сучья — ствол больше не плита.
     for i, x in enumerate((-14.0, -10.5, -6.0, -1.5, 6.5, 9.0, 13.5, 16.5)):
@@ -291,20 +291,25 @@ def fallen_giant():
     s.box(D, "TableLeg", (8.0, 4.45, -0.9), (0.15, 0.9, 0.15), "wood_dark")
     for i, x in enumerate((7.3, 7.7, 8.6)):
         s.cyl(D, f"Jug{i}", (x, 5.15, -1.0), 0.12, 0.4, "rust", sides=8)
-    s.box(D, "WeaponRack", (11.0, 5.6, -1.2), (1.6, 1.8, 0.2), "wood_dark")
+    s.box(D, "WeaponRack", (10.2, 5.6, -1.2), (1.6, 1.8, 0.2), "wood_dark")
     for i in range(3):
-        s.box(D, f"Blade{i}", (10.5 + i * 0.5, 5.7, -1.05), (0.06, 1.4, 0.06), "iron", rot=(0, 0, 0.1))
+        s.box(D, f"Blade{i}", (9.7 + i * 0.5, 5.7, -1.05), (0.06, 1.4, 0.06), "iron", rot=(0, 0, 0.1))
     s.cyl(D, "RopeCoil", (6.8, 4.15, -1.0), 0.35, 0.3, "rope", sides=10)
     s.box(D, "Loot", (9.5, 4.2, -1.1), (0.8, 0.4, 0.5), "cloth")
-    s.box(D, "HutLantern", (12.6, 7.2, -0.6), (0.3, 0.45, 0.3), "lantern")
+    # Травница привязана к железному кольцу в стене (автор, 2027-01-02); рядом, над ней — фонарь, стена вокруг чистая.
+    s.box(D, "RingBoard", (12.8, 4.98, -1.215), (0.26, 1.1, 0.07), "wood")
+    s.thing(D, "CaptiveRing", "captive_ring", (12.8, 5.01, -1.18))
+    s.use("wall_lantern", "Script", "res://world/common/wall_lantern.gd")
+    s.node("HutLantern", 'type="Node3D"', D, ["position = Vector3(13.0, 6.2, -1.22)", "rotation = Vector3(0, -0.698, 0)", 'script = ExtResource("wall_lantern")'])
+    s.light(D, "CaptiveLight", (12.2, 5.9, 0.75), (1.0, 0.68, 0.38), 1.6, 4.0, shadow=True)
     s.light(D, "HutLight", (11.0, 6.8, 0.6), (1.0, 0.6, 0.3), 1.8, 7.0)
     s.note("BanditNote", 8.0, 4.0, "Записка разбойников", [
         "«Травницу держать до четверга. Купец из-за леса даст",
         "за неё серебром — травы знает, лечить умеет.",
         "Воды давать мало, чтоб не сбежала.»"])
-    s.node("Herbalist", 'type="Area3D"', "Objects", ["position = Vector3(12.8, 4.0, 0)", 'script = ExtResource("captive")',
+    s.node("Herbalist", 'type="Area3D"', "Objects", ["position = Vector3(12.4, 4.0, 0)", 'script = ExtResource("captive")',
            'flag = &"herbalist_rescued"', 'captive_name = "Травница"', 'free_prompt = "Развязать Травницу"',
-           'thanks = PackedStringArray("Мальчик?.. Воды… Спасибо. Они бы меня продали.", "Я вернусь к часовне. Найди меня там.")'])
+           'thanks = PackedStringArray("Мальчик? Один? А я уж думала, пришлют войско.", "Ищи меня у часовни. И никому не говори, что я плакала. Я не плакала.")'])
     s.shard("MirrorShard", 16.0, 4.0)
     s.hanging_cage(D, "Cage", -14.0, 7.5, -0.8)
     s.box(D, "CageBranch", (-14.0, 10.2, -0.8), (6.0, 0.3, 0.3), "bark", rot=(0, 0, 0.1))

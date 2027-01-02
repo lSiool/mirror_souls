@@ -1,8 +1,9 @@
 r"""Травница для video2rig: модель игры в позе первого кадра.
-  "$MS_BLENDER" -b --factory-startup --python build_start.py -- <herbalist.glb> <garden|bud|tale|tied_side|tied_wall|tied_post|stand> <out.blend> [rig] [from=<garden.blend>] [look=<папка>]
+  "$MS_BLENDER" -b --factory-startup --python build_start.py -- <herbalist.glb> <garden|bud|tale|tied|stand|free> <out.blend> [rig] [from=<garden.blend>] [look=<папка>]
 garden — на коленях за грядкой, в фартуке: левая держит стебель под головкой (созрел ли), в правой медный серпик у стебля;
 bud — то же место после среза: от травы остался стебель, левая трогает соседний зелёный бутон (конец «срезает», начало и конец «осматривает»); tale — стоит без фартука, рука на поясе, другая начинает рассказ.
-tied_… — связанная в хижине разбойников, без фартука: side — лежит на боку, руки за спиной; wall — сидит у стены, связанные руки на коленях; post — на коленях у столба, руки за ним.
+tied — связанная в хижине разбойников, без фартука: на коленях, руки связаны за спиной (в игре верёвка идёт к железному кольцу в стене); bare — без верёвок: руки ещё за спиной, её только что развязали.
+free — без фартука, стоит, руки опущены: конец «развязали — встаёт».
 stand — стоит за грядкой в фартуке, руки опущены, серпик лежит на борту: начало «опускается к грядке» (конец — garden); грядка и растения — из from.
 rig — без грядки, растений и серпика (export_rig и обучению читателя нужен только персонаж). look — быстрые снимки позы спереди, сбоку и в три четверти.
 Потом: blender/render_start.py -- --out <проект>/start --margin 1.3
@@ -33,7 +34,7 @@ for o in (arm, body, apron):
     o.parent = None
     o.matrix_world = Matrix()
 body.parent = apron.parent = arm
-if scene == 'tale' or scene.startswith('tied'):
+if scene in ('tale', 'tied', 'free'):
     bpy.data.objects.remove(apron)
 bone = lambda n: arm.pose.bones[n if n.startswith('Skirt') else 'mixamorig_' + n]
 update = bpy.context.view_layer.update
@@ -282,92 +283,38 @@ def rope(name, center, axis, wide, turns=4, r=0.0065, flat=None, squash=1.0):
     return o
 
 
-def tied(kind):
-    """Связанная: поза, потом верёвки на запястьях и щиколотках."""
-    mid = lambda a, b, t=0.5: bone(a).head.lerp(bone(b).head, t)
-    if kind == 'side':                                      # на правом боку, головой влево, лицом к нам
-        turn_body(Matrix.Rotation(math.radians(-90), 3, 'Y'))
-        turn_body(Matrix.Rotation(math.radians(-14), 3, 'X'))           # чуть навзничь: лицо и плечи видны
-        for s, z, k in (('Left', -0.12, 0.0), ('Right', 0.05, 0.08)):
-            aim(s + 'UpLeg', s + 'Leg', (0.60 + k, -0.85, z))
-            aim(s + 'Leg', s + 'Foot', (0.80, 0.62, -0.10 if s == 'Left' else 0.0))
-            aim(s + 'Foot', s + 'ToeBase', (0.72, -0.55, -0.05))
-        rotate('Spine', (0, 0, 1), math.radians(-10))
-        rotate('Spine1', (0, 0, 1), math.radians(-10))
-        rotate('Neck', (0, 1, 0), math.radians(-16))
-        rotate('Head', (0, 1, 0), math.radians(-14))
-        rotate('Head', (0, 0, 1), math.radians(-12))
-        back = bone('Hips').head + Vector((-0.16, 0.20, 0.0))
-        reach('Left', back + Vector((0.0, 0.01, 0.045)), (0.1, 1, 0.5))
-        reach('Right', back + Vector((0.0, 0.01, -0.035)), (0.1, 1, -0.3))
-        for s, k in (('Left', 1), ('Right', -1)):
-            _, _, n = hand(s, (0.95, 0.15, -0.1 * k), (0, 0.35, -k))
-            curl(s, n, (28, 36, 24), 10)
-        for i in range(8):                                  # подол: по бёдрам, свисает к полу
-            a = 2 * math.pi * i / 8
-            x, y = math.sin(a), -math.cos(a)
-            down = min(x, 0) * 0.02                         # нижние цепочки — по полу, верхние опускаются на ноги
-            lay(i, (0.72, -0.62 - 0.25 * max(-y, 0) + 0.3 * max(y, 0), down - 0.10 * max(x, 0)), (0.9, -0.30 + 0.25 * y, down - 0.22 * max(x, 0)), (0.9, 0.35 + 0.15 * y, down - 0.30 * max(x, 0)))
-        settle(-0.012)
-    elif kind == 'wall':                                    # сидит, спиной к стене, колени подняты, голова опущена
-        turn_body(Matrix.Rotation(math.radians(-12), 3, 'X'))
-        for s, k in (('Left', 1), ('Right', -1)):
-            aim(s + 'UpLeg', s + 'Leg', (-k * 0.02, -0.80, 0.52))
-            aim(s + 'Leg', s + 'Foot', (-k * 0.05, -0.30, -1))
-            aim(s + 'Foot', s + 'ToeBase', (k * 0.06, -1, -0.55))
-        rotate('Spine1', (1, 0, 0), math.radians(14))
-        rotate('Neck', (1, 0, 0), math.radians(12))
-        rotate('Head', (1, 0, 0), math.radians(8))
-        rotate('Head', (0, 1, 0), math.radians(12))
-        knees = mid('LeftLeg', 'RightLeg') + Vector((0, -0.02, 0.115))
-        reach('Left', knees + Vector((0.045, 0.02, 0.0)), (1, 0.3, -0.5))
-        reach('Right', knees + Vector((-0.045, 0.02, 0.005)), (-1, 0.3, -0.5))
-        for s, k in (('Left', 1), ('Right', -1)):
-            _, _, n = hand(s, (-k * 0.20, -0.75, -0.65), (-k * 0.8, 0.1, -0.5))
-            curl(s, n, (24, 34, 22), 10)
-        for i in range(8):
-            a = 2 * math.pi * i / 8
-            x, y = math.sin(a), -math.cos(a)
-            if y < 0.3:
-                lay(i, (x * 0.3, -0.82, 0.50), (x * 0.20, -0.72, 0.10), (x * 0.1, 0.05, -1))
-            else:
-                lay(i, (x * 0.5, 0.15, -1), (x * 0.7, -0.5, -0.25), (x * 0.5, -1, -0.05))
-        settle(-0.01)
-    else:                                                   # на коленях, сидит на пятках, руки за столбом
-        for s, k in (('Left', 1), ('Right', -1)):
-            aim(s + 'UpLeg', s + 'Leg', (k * 0.22, -1, -0.30))
-            aim(s + 'Leg', s + 'Foot', (-k * 0.10, 1, -0.06))
-            aim(s + 'Foot', s + 'ToeBase', (k * 0.05, 1, -0.2))
-        rotate('Spine1', (1, 0, 0), math.radians(10))
-        rotate('Neck', (1, 0, 0), math.radians(16))
-        rotate('Head', (1, 0, 0), math.radians(12))
-        rotate('Head', (0, 1, 0), math.radians(-8))
-        hips = bone('Hips').head.copy()
-        reach('Left', hips + Vector((0.055, 0.30, 0.10)), (0.9, 0.6, 0))
-        reach('Right', hips + Vector((-0.055, 0.30, 0.10)), (-0.9, 0.6, 0))
-        for s, k in (('Left', 1), ('Right', -1)):
-            _, _, n = hand(s, (-k * 0.35, 0.35, -0.85), (-k, 0.1, -0.2))
-            curl(s, n, (26, 34, 22), 10)
-        for i in range(8):
-            a = 2 * math.pi * i / 8
-            x, y = math.sin(a), -math.cos(a)
-            if y < 0.3:
-                lay(i, (x * 0.4, -1, -0.20), (x * 0.35, -0.7, -0.7), (x * 0.7, 0.1, -1))
-            else:
-                lay(i, (x * 0.4, 0.35, -1), (x * 0.5, 0.9, -0.5), (x * 0.5, 1, -0.1))
-        settle(-0.01)
-        post = bone('Hips').head + Vector((0, 0.215, 0))
-        if 'rig' not in args:
-            rod('Post', (post.x, post.y, low), (post.x, post.y, low + 2.2), 0.06, material('wood', (0.12, 0.075, 0.04), 0.8))
-    if 'rig' in args:
+def tied():
+    """Связанная: на коленях, сидит на пятках, голова опущена, руки за спиной; на каждом запястье свои витки и общая перевязь."""
+    for s, k in (('Left', 1), ('Right', -1)):
+        aim(s + 'UpLeg', s + 'Leg', (k * 0.22, -1, -0.30))
+        aim(s + 'Leg', s + 'Foot', (-k * 0.10, 1, -0.06))
+        aim(s + 'Foot', s + 'ToeBase', (k * 0.05, 1, -0.2))
+    rotate('Spine1', (1, 0, 0), math.radians(10))
+    rotate('Neck', (1, 0, 0), math.radians(16))
+    rotate('Head', (1, 0, 0), math.radians(12))
+    rotate('Head', (0, 1, 0), math.radians(-8))
+    hips = bone('Hips').head.copy()
+    reach('Left', hips + Vector((0.03, 0.21, 0.10)), (0.9, 0.6, 0))
+    reach('Right', hips + Vector((-0.03, 0.21, 0.10)), (-0.9, 0.6, 0))
+    for s, k in (('Left', 1), ('Right', -1)):
+        _, _, n = hand(s, (-k * 0.35, 0.35, -0.85), (-k, 0.1, -0.2))
+        curl(s, n, (26, 34, 22), 10)
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        x, y = math.sin(a), -math.cos(a)
+        if y < 0.3:
+            lay(i, (x * 0.4, -1, -0.20), (x * 0.35, -0.7, -0.7), (x * 0.7, 0.1, -1))
+        else:
+            lay(i, (x * 0.4, 0.35, -1), (x * 0.5, 0.9, -0.5), (x * 0.5, 1, -0.1))
+    settle(-0.01)
+    if 'rig' in args or 'bare' in args:
         return
-    a, b = (bone(s + 'Hand').head + (bone(s + 'ForeArm').head - bone(s + 'Hand').head).normalized() * 0.035 for s in ('Left', 'Right'))
-    along = sum(((bone(s + 'Hand').head - bone(s + 'ForeArm').head).normalized() for s in ('Left', 'Right')), Vector())
-    rope('RopeHands', (a + b) / 2, along, (a - b).length / 2 + 0.042, 4, flat=a - b, squash=0.62)
-    a, b = (bone(s + 'Foot').head.lerp(bone(s + 'Leg').head, 0.20) for s in ('Left', 'Right'))
-    along = sum(((bone(s + 'Foot').head - bone(s + 'Leg').head).normalized() for s in ('Left', 'Right')), Vector())
-    if kind != 'post':
-        rope('RopeFeet', (a + b) / 2, along, (a - b).length / 2 + 0.058, 5, flat=a - b, squash=0.60)
+    wrist = {s: bone(s + 'Hand').head + (bone(s + 'ForeArm').head - bone(s + 'Hand').head).normalized() * 0.035 for s in ('Left', 'Right')}
+    way = {s: (bone(s + 'Hand').head - bone(s + 'ForeArm').head).normalized() for s in wrist}
+    for s in wrist:
+        rope('Rope' + s, wrist[s], way[s], 0.036)
+    gap = wrist['Left'] - wrist['Right']
+    rope('RopeHands', (wrist['Left'] + wrist['Right']) / 2, way['Left'] + way['Right'], gap.length / 2 + 0.040, 3, flat=gap, squash=0.42)
 
 
 low = ground()
@@ -428,9 +375,9 @@ if scene in ('garden', 'bud'):
             # для съёмки грядка уже, чем в игре: иначе закрыла бы её до пояса
             o.matrix_world = Matrix.Translation((0, edge - 0.72 * 0.42, low)) @ Matrix.Diagonal((0.62, 0.42, BED, 1))
             o.name = 'Bed'
-elif scene.startswith('tied'):
-    tied(scene[5:])
-elif scene == 'stand':
+elif scene == 'tied':
+    tied()
+elif scene in ('stand', 'free'):
     for s, k in (('Left', 1), ('Right', -1)):
         aim(s + 'UpLeg', s + 'Leg', (k * 0.06, -0.02, -1))
         aim(s + 'Leg', s + 'Foot', (k * 0.03, 0.05, -1))

@@ -1,4 +1,4 @@
-[gd_scene load_steps=93 format=3]
+[gd_scene load_steps=95 format=3]
 
 [ext_resource type="Script" path="res://world/rooms/room.gd" id="room"]
 
@@ -43,6 +43,10 @@
 [ext_resource type="Script" path="res://world/common/hook_point.gd" id="hookpoint"]
 
 [ext_resource type="Texture2D" path="res://assets/surfaces/sil_grass.png" id="tex_sil_grass"]
+
+[ext_resource type="PackedScene" path="res://assets/props/village/prop_captive_ring.glb" id="v_captive_ring"]
+
+[ext_resource type="Script" path="res://world/common/wall_lantern.gd" id="wall_lantern"]
 
 [ext_resource type="Texture2D" path="res://assets/surfaces/tile_bark.jpg" id="tex_tile_bark"]
 
@@ -141,12 +145,6 @@ shader_parameter/tint = Color(0.42, 0.45, 0.5, 0.2)
 albedo_color = Color(0.09, 0.09, 0.1, 1)
 roughness = 0.95
 
-[sub_resource type="StandardMaterial3D" id="Mat_lantern"]
-albedo_color = Color(1.0, 0.68, 0.3, 1)
-emission_enabled = true
-emission = Color(1.0, 0.68, 0.3, 1)
-emission_energy_multiplier = 5.0
-
 [sub_resource type="StandardMaterial3D" id="Mat_moss"]
 albedo_color = Color(0.16, 0.2, 0.1, 1)
 roughness = 0.95
@@ -216,6 +214,17 @@ uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="Mat_wood_dark_v"]
 albedo_color = Color(0.278, 0.221, 0.183, 1)
+albedo_texture = ExtResource("tex_tile_boards")
+roughness = 0.95
+normal_enabled = true
+normal_scale = 0.7
+normal_texture = ExtResource("tex_tile_boards_n")
+uv1_scale = Vector3(0.2941, 0.2941, 0.2941)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood_v"]
+albedo_color = Color(0.525, 0.373, 0.259, 1)
 albedo_texture = ExtResource("tex_tile_boards")
 roughness = 0.95
 normal_enabled = true
@@ -1345,12 +1354,6 @@ rotation = Vector3(0, 0, 0.4)
 size = Vector3(0.5, 1.8, 0.5)
 material = SubResource("Mat_bark")
 
-[node name="Stub2" type="CSGBox3D" parent="Decor"]
-position = Vector3(12.0, 5.6, -0.9)
-rotation = Vector3(0, 0, 0.4)
-size = Vector3(0.5, 1.8, 0.5)
-material = SubResource("Mat_bark")
-
 [node name="Furrow0" type="CSGBox3D" parent="Decor"]
 position = Vector3(-14.0, 0.71, 1.31)
 rotation = Vector3(0, 0, 0.2)
@@ -1468,24 +1471,24 @@ sides = 8
 material = SubResource("Mat_rust")
 
 [node name="WeaponRack" type="CSGBox3D" parent="Decor"]
-position = Vector3(11.0, 5.6, -1.2)
+position = Vector3(10.2, 5.6, -1.2)
 size = Vector3(1.6, 1.8, 0.2)
 material = SubResource("Mat_wood_dark_v")
 
 [node name="Blade0" type="CSGBox3D" parent="Decor"]
-position = Vector3(10.5, 5.7, -1.05)
+position = Vector3(9.7, 5.7, -1.05)
 rotation = Vector3(0, 0, 0.1)
 size = Vector3(0.06, 1.4, 0.06)
 material = SubResource("Mat_iron")
 
 [node name="Blade1" type="CSGBox3D" parent="Decor"]
-position = Vector3(11.0, 5.7, -1.05)
+position = Vector3(10.2, 5.7, -1.05)
 rotation = Vector3(0, 0, 0.1)
 size = Vector3(0.06, 1.4, 0.06)
 material = SubResource("Mat_iron")
 
 [node name="Blade2" type="CSGBox3D" parent="Decor"]
-position = Vector3(11.5, 5.7, -1.05)
+position = Vector3(10.7, 5.7, -1.05)
 rotation = Vector3(0, 0, 0.1)
 size = Vector3(0.06, 1.4, 0.06)
 material = SubResource("Mat_iron")
@@ -1502,10 +1505,25 @@ position = Vector3(9.5, 4.2, -1.1)
 size = Vector3(0.8, 0.4, 0.5)
 material = SubResource("Mat_cloth")
 
-[node name="HutLantern" type="CSGBox3D" parent="Decor"]
-position = Vector3(12.6, 7.2, -0.6)
-size = Vector3(0.3, 0.45, 0.3)
-material = SubResource("Mat_lantern")
+[node name="RingBoard" type="CSGBox3D" parent="Decor"]
+position = Vector3(12.8, 4.98, -1.215)
+size = Vector3(0.26, 1.1, 0.07)
+material = SubResource("Mat_wood_v")
+
+[node name="CaptiveRing" parent="Decor" instance=ExtResource("v_captive_ring")]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 12.800, 5.010, -1.180)
+
+[node name="HutLantern" type="Node3D" parent="Decor"]
+position = Vector3(13.0, 6.2, -1.22)
+rotation = Vector3(0, -0.698, 0)
+script = ExtResource("wall_lantern")
+
+[node name="CaptiveLight" type="OmniLight3D" parent="Decor"]
+position = Vector3(12.2, 5.9, 0.75)
+light_color = Color(1.0, 0.68, 0.38, 1)
+light_energy = 1.6
+omni_range = 4.0
+shadow_enabled = true
 
 [node name="HutLight" type="OmniLight3D" parent="Decor"]
 position = Vector3(11.0, 6.8, 0.6)
@@ -1520,12 +1538,12 @@ title = "Записка разбойников"
 lines = PackedStringArray("«Травницу держать до четверга. Купец из-за леса даст", "за неё серебром — травы знает, лечить умеет.", "Воды давать мало, чтоб не сбежала.»")
 
 [node name="Herbalist" type="Area3D" parent="Objects"]
-position = Vector3(12.8, 4.0, 0)
+position = Vector3(12.4, 4.0, 0)
 script = ExtResource("captive")
 flag = &"herbalist_rescued"
 captive_name = "Травница"
 free_prompt = "Развязать Травницу"
-thanks = PackedStringArray("Мальчик?.. Воды… Спасибо. Они бы меня продали.", "Я вернусь к часовне. Найди меня там.")
+thanks = PackedStringArray("Мальчик? Один? А я уж думала, пришлют войско.", "Ищи меня у часовни. И никому не говори, что я плакала. Я не плакала.")
 
 [node name="MirrorShard" parent="Objects" instance=ExtResource("shard")]
 position = Vector3(16.0, 4.0, 0)

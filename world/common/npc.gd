@@ -24,6 +24,8 @@ extends Interactable
 ## Главы: что он говорит после событий мира. Словарь: "flag" — с какого флага, и "lines" — реплики
 ## (как lines) или "timeline" — разговор с выбором. Звучит последняя глава, чей флаг стоит; раньше неё — lines.
 @export var chapters: Array[Dictionary] = []
+## Каждой из lines — свой клип рассказа (look.tales в NpcModel): играется один раз вместе с репликой. Пусто — просто говорит.
+@export var line_acts := PackedStringArray()
 ## Темы: герой что-то заметил (HutThing.noticed_flag) — житель сам заговорит об этом, один раз и раньше прочего.
 ## Словарь: "flag" — что заметил, "text" — реплика, "unless" — флаг, с которым говорить об этом уже поздно.
 @export var topics: Array[Dictionary] = []
@@ -212,7 +214,8 @@ func interact(by: Player) -> void:
 	if said.is_empty():
 		return
 	var at := next_line()
-	if not await _say(said[at]):
+	var tale := StringName(line_acts[at]) if chapter.flag == &"" and at < line_acts.size() else &""
+	if not await _say(said[at], tale):
 		return
 	GameState.set_flag(_heard_flag(chapter, at))
 	if chapter.get("told", &"") != &"" and at >= said.size() - 2:
@@ -265,14 +268,14 @@ func _give() -> void:
 
 
 ## Сказать реплику. true — дослушана.
-func _say(text: String) -> bool:
-	return await _converse(Story.tell.bind(self, text))
+func _say(text: String, tale := &"") -> bool:
+	return await _converse(Story.tell.bind(self, text), tale)
 
 
 ## Разговор: живой облик на это время бросает дело и смотрит на героя.
-func _converse(talk: Callable) -> bool:
+func _converse(talk: Callable, tale := &"") -> bool:
 	if model:
-		model.talk(_hero, TALK_LONG)
+		model.talk(_hero, TALK_LONG, tale)
 	var heard: bool = await talk.call()
 	if model:
 		model.talk(_hero, 0.5)

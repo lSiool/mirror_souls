@@ -359,7 +359,7 @@ func is_figure() -> bool:
 	return true
 
 
-func _converse(talk: Callable) -> bool:
+func _converse(talk: Callable, _tale := &"") -> bool:
 	life.break_chat(self)
 	# Испуганный помнит, чем был занят до испуга.
 	if state not in [State.TALK, State.STARTLED]:
