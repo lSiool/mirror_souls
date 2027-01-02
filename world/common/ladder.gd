@@ -93,6 +93,13 @@ func hang_below(y: float) -> float:
 	return global_position.y + HANG + steps * RUNG if steps >= 0.0 else -INF
 
 
+## Открыт ли проём наверху: над лестницей тайника часовни лежит настил, пока его не проломили (§5.1).
+func is_open() -> bool:
+	var from := Vector3(body_at(0.0).x, top_y() + 0.2, 0.0)
+	var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.8, 1)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
 ## Где край этажа (x). Боковая прислонена к нему, у прямой он сбоку от проёма — ищем лучом.
 func edge_x() -> float:
 	if side() != 0.0:

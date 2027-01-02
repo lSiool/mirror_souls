@@ -2010,7 +2010,7 @@ func _ladder_below() -> Ladder:
 		# Сойдя наверху, герой стоит в LADDER_OVER_AHEAD за краем: оттуда «вниз» тоже ведёт на лестницу.
 		var along := (global_position.x - each.global_position.x) * each.exit_dir
 		var end := (each.edge_x() - each.global_position.x) * each.exit_dir - Ladder.EDGE + LADDER_OVER_AHEAD
-		if along > -LADDER_TOP_REACH and along < end + 0.3:
+		if along > -LADDER_TOP_REACH and along < end + 0.3 and each.is_open():
 			return each
 	return null
 

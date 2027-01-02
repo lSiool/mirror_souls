@@ -3642,6 +3642,12 @@ func village_tour() -> void:
 	var stash := room_node("Objects/StashFloor") as GlassSurface
 	# Как играет человек: встал на настил, прыгнул, зажал «вниз» и чуть позже ударил. Под настилом
 	# лестница тайника — «вниз» не должен хвататься за неё вместо удара.
+	# Пока настил цел, «вниз» стоя на нём над лестницей — тоже ничего: сквозь доски не спуститься (автор, 2027-01-02).
+	await put(Vector3(11.3, stash.global_position.y + 0.25, 0.0), 1.0)
+	await seconds(0.3)
+	await tap("move_down")
+	await seconds(0.3)
+	check(player.state != Player.State.LADDER and player.is_on_floor(), "сквозь целый настил на лестницу не спуститься (y=%.2f)" % player.global_position.y)
 	await put(Vector3(10.5, stash.global_position.y + 0.25, 0.0), 1.0)
 	await seconds(0.3)
 	press("jump")
@@ -3666,6 +3672,9 @@ func village_tour() -> void:
 	release("move_up")
 	await seconds(0.5)
 	check(player.global_position.y > 4.0, "из тайника вылез по лестнице (y=%.2f)" % player.global_position.y)
+	await tap("move_down")
+	await frames(3)
+	check(player.state == Player.State.LADDER, "настил проломлен — «вниз» ведёт на лестницу")
 
 
 func forest_tour() -> void:
