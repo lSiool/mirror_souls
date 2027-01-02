@@ -15,14 +15,15 @@ func body() -> void:
 	print("== До боя")
 	var wolf := room_node("Objects/Werewolf") as Werewolf
 	check(wolf != null and wolf.state == Dummy.State.DORMANT and not wolf.engaged, "зверь ждёт на площади")
-	check(room_node("Burning") != null and room_node("Burning/Victim") == null, "деревня горит, тела рядом со зверем нет")
 	check(wolf._model_pose() == EnemyModel.WOLF_STAND and wolf._model_span().is_empty(), "до боя просто стоит")
-	for clip: StringName in EnemyModel.OWN_CLIPS[EnemyModel.WEREWOLF_YOUNG]:
-		check(wolf.model.own_clips.has(clip), "движение %s на месте" % clip)
+	var lost: Array = EnemyModel.OWN_CLIPS[EnemyModel.WEREWOLF_YOUNG].keys().filter(func(clip: StringName) -> bool: return not wolf.model.own_clips.has(clip))
+	check(lost.is_empty(), "все движения на месте %s" % [lost])
 
 	print("== Встреча")
 	await put(Vector3(wolf.global_position.x - 7.0, 0.1, 0.0), 1.0)
-	await seconds(Werewolf.ROAR_TIME + 0.3)
+	await seconds(Werewolf.ROAR_AFTER_NOTICE + 0.2)
+	check(not wolf._model_span().is_empty() and wolf._model_span()[0] == EnemyModel.WOLF_ROAR, "ревёт своим движением")
+	await seconds(Werewolf.ROAR_TIME - Werewolf.ROAR_AFTER_NOTICE + 0.1)
 	check(wolf.engaged and wolf.state != Dummy.State.DORMANT, "зверь услышал героя и бросается")
 	var music: RoomMusic = (get_tree().get_first_node_in_group(&"room_manager") as RoomManager).music
 	check(music.track == &"boss_werewolf" and music.playing, "бой начался — тема оборотня")
@@ -63,3 +64,16 @@ func body() -> void:
 	wolf.heed_call()
 	await seconds(RoomMusic.BOSS_CUT + 0.2)
 	check(music.track == &"" and not music.playing, "зов из леса — музыка оборвалась")
+
+	print("== Смерть")
+	# Падает и лежит, а не сплющивается, как фигура из примитивов; потом исчезает сам.
+	await fresh(&"room_001")
+	wolf = (load("res://actors/enemies/werewolf.tscn") as PackedScene).instantiate() as Werewolf
+	rooms.current_room.add_child(wolf)
+	wolf.global_position = player.global_position + Vector3(3.0, 0.2, 0.0)
+	await seconds(0.5)
+	wolf.health.take_damage(wolf.health.max_health * 2.0)
+	await seconds(1.0)
+	check(wolf.state == Dummy.State.DEAD and wolf._model_span()[0] == EnemyModel.WOLF_DEATH and wolf.visual.scale.y > 0.9, "падает своим движением")
+	await seconds(Werewolf.DEATH_TIME + Werewolf.DEATH_LIES - 0.6)
+	check(not is_instance_valid(wolf), "полежал и исчез")

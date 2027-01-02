@@ -44,15 +44,27 @@ const BLOWS := {
 }
 const QUICK: Array[StringName] = [&"right", &"left", &"low"]
 const STRONG: Array[StringName] = [&"swipe", &"bite"]
-## Рёва пока нет: встаёт на дыбы — начало захвата с укусом, последний кадр держит.
-const REAR := [6, 19]
+## Рёв (кадры WOLF_ROAR): замахнулся, пасть открылась, дышит в полный голос, опускает руки, стоит.
+const ROAR := [4, 25, 38, 78, 107]
 ## Встреча: заметил (beast_notice), через ROAR_AFTER_NOTICE поднялся и ревёт (beast_roar), через ROAR_TIME бросается.
-const ROAR_TIME := 2.2
+const ROAR_TIME := 3.0
+## За сколько до голоса начинает замах: пасть раскрывается вместе с ним.
+const ROAR_LEAD := 0.55
+## Вздрагивает от удара, когда сам не бьёт: сколько и до какого кадра WOLF_HIT. Бой от этого не меняется.
+const WINCE_TIME := 0.7
+const WINCE_TO := 34
+## Смерть: сколько падает и сколько лежит, пока не исчезнет.
+const DEATH_TIME := 3.0
+const DEATH_LIES := 2.0
 ## Свечение глаз модели (_eye_glow): оттенок, умножается на текстуру радужки, и сила.
 const EYE_TINT := Color(1.0, 0.62, 0.25)
-const EYE_GLOW := 1.0
+const EYE_GLOW := 2.0
+## Ореол вокруг глаза: с игровой камеры сам глаз — пара точек. Цвет, размер (м) и насколько вынесен из глазницы.
+const HALO_TINT := Color(1.0, 0.5, 0.08)
+const HALO_SIZE := 0.3
+const HALO_OUT := 0.05
 const ROAR_AFTER_NOTICE := 1.0
-const PIN_TIME := 1.3
+const PIN_TIME := 1.65
 const PIN_BITES := 3
 const PIN_BITE := 6.0
 ## Сколько ударов героя подряд вплотную — и зверь ревёт.
@@ -67,10 +79,16 @@ const MAUL_CROUCH := 0.55
 const MAUL_GAP := 0.5
 const MAUL_ARC := 2.6
 const MAUL_STRIKES := 4
-const MAUL_STRIKE := 0.45
+const MAUL_STRIKE := 0.6
 const MAUL_BITE := 5.0
 ## В какой доле взмаха лапа или пасть достаёт лежачего.
-const MAUL_HIT := 0.67
+const MAUL_HIT := 0.9
+## Размахи над лежачим (кадры WOLF_MAUL): правой, левой, правой, левой — рука уходит за спину и падает; потом садится на лапы.
+const MAUL_BLOWS := [9, 27, 42, 57, 77, 94]
+## В бою тело стоит глубже героя (сцена, Visual), чтобы не проходить сквозь него; над лежачим — прямо над ним.
+const OVER_DEPTH := -0.2
+## Сколько встаёт после зова.
+const RISE_TIME := 1.0
 
 enum Move { SERIES, POUNCE, DODGE, HOWL }
 
@@ -97,6 +115,14 @@ var _called := false
 var _fleeing := false
 var _flee_t := 0.0
 var _hits_taken := 0
+## Только что рвал лежачего: отходит из той же позы.
+var _pinned := false
+## На сколько тело глубже героя в бою.
+var _depth := 0.0
+var _stepping: Tween
+var _halos: Array[MeshInstance3D] = []
+## Вздрагивает: сколько осталось, с.
+var _wince := 0.0
 ## Идёт катсцена конца боя: бой и физику ведёт она.
 var in_scene := false
 ## Отрезок клипа сцены (прыжок на героя, терзает) и номер отрезка — чтобы такой же сыграть заново.
@@ -110,6 +136,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super()
+	_depth = visual.position.z
 	# Примитивы остаются для чисел, но не видны.
 	for part in visual.get_children():
 		if part is MeshInstance3D or part.name in [&"ArmFront", &"ArmBack", &"Head"]:
@@ -141,6 +168,59 @@ func _eye_glow(energy: float) -> void:
 	glow.emission = EYE_TINT
 	glow.emission_energy_multiplier = energy
 	eyes_mesh.material_override = glow
+	if _halos.is_empty():
+		_make_halos(eyes_mesh)
+	for halo in _halos:
+		halo.visible = energy > 0.0
+
+
+## Ореол на каждый глаз: мягкое пятно на кости головы, всегда лицом к камере; за мордой его не видно, как и сам глаз.
+func _make_halos(eyes_mesh: MeshInstance3D) -> void:
+	var skeleton := model.hero.skeleton
+	var bone := skeleton.find_bone(&"Head")
+	var bind := Transform3D.IDENTITY
+	for i in eyes_mesh.skin.get_bind_count():
+		if eyes_mesh.skin.get_bind_name(i) == &"Head" or eyes_mesh.skin.get_bind_bone(i) == bone:
+			bind = eyes_mesh.skin.get_bind_pose(i)
+	var points: PackedVector3Array = eyes_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var middle := 0.0
+	for p in points:
+		middle += p.x / points.size()
+	var spot := GradientTexture2D.new()
+	spot.fill = GradientTexture2D.FILL_RADIAL
+	spot.fill_from = Vector2(0.5, 0.5)
+	spot.fill_to = Vector2(1.0, 0.5)
+	spot.gradient = Gradient.new()
+	spot.gradient.offsets = PackedFloat32Array([0.0, 0.14, 0.4, 1.0])
+	spot.gradient.colors = PackedColorArray([Color.WHITE, Color(0.75, 0.75, 0.75), Color(0.16, 0.16, 0.16), Color.BLACK])
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	look.disable_fog = true
+	look.albedo_texture = spot
+	look.albedo_color = HALO_TINT
+	var head_bone := BoneAttachment3D.new()
+	head_bone.bone_name = &"Head"
+	skeleton.add_child(head_bone)
+	var size := HALO_SIZE / skeleton.global_basis.get_scale().x
+	for side: float in [-1.0, 1.0]:
+		var at := Vector3.ZERO
+		var count := 0
+		for p in points:
+			if signf(p.x - middle) == side:
+				at += p
+				count += 1
+		var halo := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE * size
+		quad.material = look
+		halo.mesh = quad
+		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		head_bone.add_child(halo)
+		halo.position = bind * (at / count + Vector3(side * HALO_OUT, 0.0, HALO_OUT) / skeleton.global_basis.get_scale().x)
+		_halos.append(halo)
 
 
 ## Конец боя на движке (SquareEvent): зверь пригибается, прыгает на героя, валит и рвёт.
@@ -166,10 +246,12 @@ func maul(hero: Player) -> void:
 	var air := clampf(absf(to.x - from.x) / 14.0, 0.45, 0.8)
 	Sfx.play(&"sword_swing", global_position, 3.0)
 	_play(EnemyModel.WOLF_POUNCE if on_fours else EnemyModel.WOLF_LEAP, 15 if on_fours else 31, 47 if on_fours else 65, air, 0.05)
+	_stand_over(true, air)
 	var leap := create_tween()
 	leap.tween_method(func(t: float) -> void:
 		global_position = from.lerp(to, t) + Vector3(0.0, sin(t * PI) * MAUL_ARC, 0.0), 0.0, 1.0, air)
 	await leap.finished
+	on_fours = true
 	# Удар о землю: герой сбит с ног.
 	hero.knock_down()
 	hero.body.flash(Color(1.0, 0.25, 0.2))
@@ -189,6 +271,14 @@ func maul(hero: Player) -> void:
 		await get_tree().create_timer(MAUL_STRIKE * (1.0 - MAUL_HIT)).timeout
 
 
+## Встать над лежачим — когти приходятся на него, а не в землю позади; потом отойти на своё место.
+func _stand_over(on: bool, time: float) -> void:
+	if _stepping:
+		_stepping.kill()
+	_stepping = create_tween()
+	_stepping.tween_property(visual, "position:z", OVER_DEPTH if on else _depth, time)
+
+
 ## Отрезок клипа сцены: кадры ролика from–to за time секунд.
 func _play(clip: StringName, from: int, to: int, time: float, blend: float) -> void:
 	_span_id += 1
@@ -199,12 +289,9 @@ func _frames(clip: StringName, from: int, to: int, time: float, blend: float) ->
 	return [clip, (from - 1) / 24.0, (to - 1) / 24.0, time, blend, _span_id]
 
 
-## Над лежачим: лапой снизу, потом хватает и кусает.
+## Над лежачим: размашистый удар из-за спины, руки по очереди.
 func _maul_strike(i: int, time: float) -> void:
-	if i % 2 == 0:
-		_play(EnemyModel.WOLF_LOW, 13, 26, time, 0.12)
-	else:
-		_play(EnemyModel.WOLF_BITE, 19, 31, time, 0.12)
+	_play(EnemyModel.WOLF_MAUL, MAUL_BLOWS[i], MAUL_BLOWS[i + 1], time, 0.15 if i == 0 else 0.03)
 
 
 ## Услышал зов: бой окончен, зверь замирает и поднимает морду.
@@ -212,6 +299,10 @@ func heed_call() -> void:
 	_called = true
 	Events.boss_left.emit(self)
 	_scene_span = []
+	if on_fours:
+		# Поднимается с четверенек и стоит, слушает.
+		_play(EnemyModel.WOLF_RISE, 1, 28, RISE_TIME, 0.2)
+		get_tree().create_timer(RISE_TIME).timeout.connect(func() -> void: _scene_span = [])
 	on_fours = false
 	hurtbox.set_deferred("monitorable", false)
 	collision_layer = 0
@@ -220,6 +311,7 @@ func heed_call() -> void:
 
 func flee() -> void:
 	_fleeing = true
+	_scene_span = []
 	facing = 1.0 if global_position.x < 0.0 else -1.0
 	body_turn.snap(facing)
 
@@ -276,6 +368,7 @@ func _chase(delta: float) -> void:
 
 func _start(next: Move, dx: float) -> void:
 	move = next
+	_pinned = false
 	if dx != 0.0:
 		facing = signf(dx)
 	_turn_t = -1.0
@@ -351,7 +444,7 @@ func _prepare() -> void:
 			windup_time = 0.16
 			attack_time = 0.34
 			attack_lunge = -DODGE_SPEED
-			recover_time = 0.15
+			recover_time = 0.3
 			attack_hitbox.damage = 0.0
 		Move.HOWL:
 			windup_time = 0.5
@@ -392,6 +485,8 @@ func _pin() -> void:
 	hero.knock_down()
 	_set_state(State.DORMANT)
 	on_fours = true
+	_stand_over(true, 0.2)
+	_stepping.parallel().tween_property(self, "global_position:x", hero.global_position.x - facing * MAUL_GAP, 0.2)
 	var strike := PIN_TIME / PIN_BITES
 	for i in PIN_BITES:
 		_maul_strike(i, strike)
@@ -404,8 +499,10 @@ func _pin() -> void:
 				hero.body.flash(Color(1.0, 0.25, 0.2))
 				Events.camera_shake_requested.emit(0.25, 0.15)
 	_scene_span = []
+	_stand_over(false, 0.4)
 	hero.stand_up()
 	hero.velocity = Vector3(facing * 9.0, 4.0, 0.0)
+	_pinned = true
 	_set_state(State.RECOVER)
 
 
@@ -413,6 +510,26 @@ func _on_hurt(hitbox: Hitbox) -> void:
 	super(hitbox)
 	if _player and absf(_player.global_position.x - global_position.x) < 3.0:
 		_hits_taken += 1
+	if not on_fours and state in [State.RECOVER, State.CHASE, State.PATROL] and _wince <= 0.0:
+		_wince = WINCE_TIME
+		_span_id += 1
+
+
+## Убит: падает на колени и валится, лежит и только потом исчезает (у прочих врагов фигура сплющивается сразу).
+func _on_died() -> void:
+	_set_state(State.DEAD)
+	statuses.clear()
+	_scene_span = []
+	_wince = 0.0
+	attack_hitbox.active = false
+	Sfx.play(&"enemy_death", global_position)
+	Events.enemy_killed.emit(self)
+	collision_layer = 0
+	collision_mask = 1
+	hurtbox.set_deferred("monitorable", false)
+	_eye_glow(0.0)
+	await get_tree().create_timer(DEATH_TIME + DEATH_LIES).timeout
+	queue_free()
 
 
 ## Ослеп: недовольный рёв, руки в стороны (§6.2). Рёв безвредный — это окно для атаки.
@@ -427,18 +544,26 @@ func _model_span() -> Array:
 	if not _scene_span.is_empty():
 		return _scene_span
 	match state:
+		State.DEAD:
+			return _frames(EnemyModel.WOLF_DEATH, 7, 99, DEATH_TIME, 0.08)
+		State.FLINCH, State.STAGGER, State.OFF_BALANCE:
+			return _frames(EnemyModel.WOLF_HIT, 5, WINCE_TO, WINCE_TIME, 0.06)
 		State.DORMANT:
-			if engaged and _roar >= ROAR_AFTER_NOTICE - 0.3 and _roar < ROAR_TIME and not _called:
-				return _frames(EnemyModel.WOLF_BITE, REAR[0], REAR[1], 0.45, 0.2)
+			if engaged and _roar >= ROAR_AFTER_NOTICE - ROAR_LEAD and _roar < ROAR_TIME and not _called:
+				return _frames(EnemyModel.WOLF_ROAR, ROAR[0], ROAR[3] + 12, ROAR_TIME - ROAR_AFTER_NOTICE + ROAR_LEAD, 0.2)
 		State.CHASE:
 			if _drop_t >= 0.0:
 				return _frames(EnemyModel.WOLF_DROP, 3, 19, DROP_TIME, 0.1)
 			if _turn_t >= 0.0 and not on_fours:
 				return [EnemyModel.WOLF_TURN, 0.0, TURN_CLIP, turn_time, 0.08, _span_id]
 		State.BLINDED:
-			return _frames(EnemyModel.WOLF_BITE, REAR[0], REAR[1], 0.35, 0.1)
+			# Проревелся — стоит и дышит.
+			return _frames(EnemyModel.WOLF_ROAR, ROAR[0], ROAR[4], 3.4, 0.1) if _state_time < 3.4 else []
 		State.WINDUP, State.ATTACK, State.RECOVER:
-			return _move_span()
+			if _wince <= 0.0 or state != State.RECOVER or on_fours:
+				return _move_span()
+	if _wince > 0.0 and not on_fours:
+		return _frames(EnemyModel.WOLF_HIT, 5, WINCE_TO, WINCE_TIME, 0.06)
 	return []
 
 
@@ -450,13 +575,13 @@ func _move_span() -> Array:
 			var blow: Dictionary = BLOWS[series[_blow]]
 			return _frames(blow.clip, blow.frames[phase], blow.frames[phase + 1], time, [0.12, 0.03, 0.06][phase])
 		Move.POUNCE:
+			if _pinned:
+				return _frames(EnemyModel.WOLF_MAUL, MAUL_BLOWS[4] + 3, MAUL_BLOWS[5], time, 0.25)
 			return _frames(EnemyModel.WOLF_POUNCE, [3, 15, 45][phase], [15, 45, 56][phase], [time, LEAP_AIR_TIME, 0.5][phase], [0.15, 0.03, 0.05][phase])
 		Move.DODGE:
-			return _frames(EnemyModel.WOLF_DROP, [3, 8, 19][phase], [8, 19, 21][phase], time, [0.12, 0.03, 0.05][phase])
+			return _frames(EnemyModel.WOLF_DODGE, [5, 14, 31][phase], [14, 31, 50][phase], time, [0.12, 0.03, 0.05][phase])
 		Move.HOWL:
-			if state == State.RECOVER:
-				return _frames(EnemyModel.WOLF_BITE, 40, 54, time, 0.25)
-			return _frames(EnemyModel.WOLF_BITE, REAR[0] if state == State.WINDUP else REAR[1] - 1, REAR[1], time, 0.12)
+			return _frames(EnemyModel.WOLF_ROAR, [ROAR[0], ROAR[1], ROAR[3]][phase], [ROAR[1], ROAR[2], ROAR[4]][phase], time, [0.12, 0.03, 0.15][phase])
 	return []
 
 
@@ -550,7 +675,8 @@ func _after_call(delta: float) -> void:
 		queue_free()
 
 
-func _update_extra(_delta: float) -> void:
+func _update_extra(delta: float) -> void:
+	_wince = maxf(_wince - delta, 0.0)
 	if state == State.ATTACK and move == Move.POUNCE:
 		velocity.x = _leap_x
 		if is_on_floor() and _state_time > 0.2:

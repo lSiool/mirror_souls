@@ -18,11 +18,13 @@ ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT / 'art/blender/werewolf_moves'
 OUT = ROOT / 'assets/characters/werewolf_young'
 K = 3                                                      # 72 к/с на кадр ролика
-# Приём: поза в начале, поза в конце, кадры (с 1), между которыми снимается сдвиг.
+# Приём: поза в начале, поза в конце (пусто — падает, где падает), кадры (с 1), между которыми снимается сдвиг.
 MOVES = {
     'swipe': ('stance', 'stance', 1, 96), 'low': ('stance', 'stance', 1, 62), 'bite': ('stance', 'stance', 16, 50),
     'combo': ('stance', 'stance', 1, 124), 'leap': ('stance', 'stance', 31, 66), 'leap_fours': ('fours', 'fours', 15, 49),
     'drop': ('stance', 'fours', 1, 22), 'rise': ('fours', 'stance', 1, 28), 'turn': ('stance', 'stance', 7, 31),
+    'idle': ('stance', 'stance', 1, 124), 'roar': ('stance', 'stance', 1, 107), 'hit': ('stance', 'stance', 1, 79),
+    'dodge': ('stance', 'fours', 14, 31), 'death': ('stance', '', 1, 99), 'maul': ('fours', 'fours', 1, 96),
     'run': ('fours', 'fours', 0, 0), 'stalk': ('fours', 'fours', 0, 0),
 }
 TURN_END = 34                                              # кадр, где зверь уже смотрит назад
@@ -101,7 +103,8 @@ def clip(name, spot):
         body = [Matrix.Rotation(-math.pi * at(i), 4, 'Z') @ h for i, h in enumerate(body)]
         print('TURN_YAW :=', [[round(k / 20, 2), v] for k, v in enumerate(table)], 'конец, с:', m / 72, 'из', n / 72)
     flat = lambda v: Vector((v.x, v.y, 0))
-    first, last = spot[a] - flat(body[0].translation), spot[b] - flat(body[-1].translation)
+    first = spot[a] - flat(body[0].translation)
+    last = spot[b] - flat(body[-1].translation) if b else first
     if c1 == 0:                                            # круг: таз в среднем — на месте четверенек
         mid = sum((flat(h.translation) for h in body[:-1]), Vector()) / n
         first = last = spot[a] - mid

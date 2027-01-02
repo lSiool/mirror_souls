@@ -1,17 +1,18 @@
 r"""Лапы оборотня поверх любого клипа: ладони и пальцы на полу, загребающие когти, приземление на носок.
 
-  "$MS_BLENDER" -b --factory-startup --python tools/characters/werewolf/paws.py -- <клип.blend> <выход.blend> [Right=кадр:хват,…] [Left=…] [low=0.34] [lean=0] [front=1] [air=Right] [gait=0.012] [land=5] [split=0.06] [from=поза.json] [to=поза.json] [ease=9] [back=1] [calm=1] [swing=Right:46,50,55,96[/Left:…]] [pose=поза.json]
+  "$MS_BLENDER" -b --factory-startup --python tools/characters/werewolf/paws.py -- <клип.blend> <выход.blend> [Right=кадр:хват,…] [Left=…] [low=0.34] [lean=0] [front=1] [air=Right] [pin=Right:58-80[:end]] [gait=0.012] [land=5] [split=0.06] [from=поза.json] [to=поза.json] [ease=9] [back=1] [calm=1] [kneel=18-25 lie=72-80] [swing=Right:46,50,55,96[/Left:…]] [loose=Right:15[:1.3:0.55:0][/Left:…]] [pose=поза.json]
 
 В роликах пальцев не разобрать и кисть в ударе смазана, поэтому их ведёт этот скрипт: пальцы — одним веером, ладонь от замаха до конца
 удара смотрит туда, куда бьёт (место удара — по ключам хвата: от последнего -1 до загрёба), рука обходит корпус, колено и стопа — в одну сторону. Хват: -1 — ладонь раскрыта, 0 — как в покое, 1 — загрёб когтями.
 Кисть у пола встаёт сама (по фото руки автора): ладонь домиком, в пальце каждый сустав ниже прежнего и все в одной плоскости,
 пола касается только кончик когтя; пока стоит — не скользит. lean — сдвинуть корпус вперёд над лапами (доли роста);
-front — кисти смотрят ровно вперёд, как бы ни был повёрнут корпус. air — эта лапа бьёт низко над полом, но не опирается. gait — ходьба
+front — кисти смотрят ровно вперёд, как бы ни был повёрнут корпус. air — эта лапа бьёт низко над полом, но не опирается
+(air=Right — всё движение; air=Right:8-54/Left:3-9 — между этими кадрами, в остальное время стоит; третье число — переступает дугой такой высоты). pin — между этими кадрами лапа прижата к полу на одном месте (end — на том, где кончит движение). gait — ходьба
 на четвереньках (после gait.py): кисть стоит, пока движется медленнее (доли роста за кадр), иначе переступает с подъёмом. Лапа у пола стоит на
 подушечках и пальцах, пятка поднята, колено пола не касается; таз не ниже low (доли роста).
 land — за сколько кадров до касания носок идёт вниз: в прыжке мало, иначе стопы готовятся к полу весь полёт; split — развести ноги в полёте (доли роста).
-pose — записать первый кадр как исходную позу; from, to — начать и кончить ровно в записанной: тогда приёмы стыкуются без рывка, ease — за сколько кадров к ней приходит; back — кончить в ней же, но спиной вперёд (разворот). swing — дорога руки: между этими кадрами плечо и предплечье идут одной плавной кривой, как видит их грудь (51@50 — поза кадра 50 на 51-м; 20@a~b~c~d~e~f — своя поза: плечо и предплечье наружу, вперёд, вверх);
-на смазе ролик читается рывками, и отвод от корпуса добавляет своих. calm — ладони смотрят к бёдрам, как в крайних кадрах: в ролике они вывернуты.
+pose — записать первый кадр как исходную позу; from, to — начать и кончить ровно в записанной: тогда приёмы стыкуются без рывка, ease — за сколько кадров к ней приходит; back — кончить в ней же, но спиной вперёд (разворот). loose — рука расслаблена с этого кадра до конца: висит и качается за корпусом, как на пружине (качаний в секунду, затухание 0–1, отведена в сторону), кисть — как в стойке; из ролика она читается рывками. swing — дорога руки: между этими кадрами плечо и предплечье идут одной плавной кривой, как видит их грудь (51@50 — поза кадра 50 на 51-м; 20@a~b~c~d~e~f — своя поза: плечо и предплечье наружу, вперёд, вверх);
+на смазе ролик читается рывками, и отвод от корпуса добавляет своих. kneel, lie — смерть: между этими кадрами падает на колени и ложится, дальше ноги и таз — как в ролике, тело на полу. calm — ладони смотрят к бёдрам, как в крайних кадрах: в ролике они вывернуты.
 """
 import json
 import math
@@ -71,6 +72,31 @@ def angle(a, b, axis):
     """Угол от a к b вокруг axis, со знаком."""
     a, b = a - axis * a.dot(axis), b - axis * b.dot(axis)
     return math.atan2(axis.dot(a.cross(b)), a.dot(b))
+
+
+def hanging(ways, chests, since, hz, damp, wide):
+    """Расслабленная рука: с кадра since плечо и предплечье тянутся к стойке, как грузы на пружине, — отстают от корпуса и качаются. wide — насколько она
+    отведена в сторону, мимо бедра (к концу движения сходит на нет). Направления в мире."""
+    def yaw(q):
+        d = flat(q @ Vector((0, -1, 0)))
+        return turn(Vector((0, -1, 0)), d) if d.length > 0.2 else Matrix.Identity(3)
+
+    home = [chests[0].inverted() @ v for v in ways[0]]
+    upright = [yaw(chests[0]).inverted() @ v for v in ways[0]]
+    out = [[v.copy() for v in w] for w in ways]
+    since = max(since, 1)
+    now = [v.copy() for v in ways[since - 1]]
+    speed = [a - b for a, b in zip(ways[since - 1], ways[max(since - 2, 0)])]
+    parts, stiff = 8, (2 * math.pi * hz / 24) ** 2
+    for i in range(since, len(ways)):
+        aside = chests[i] @ Vector((wide * ease((len(ways) - SPARE - i) / 12), 0, 0))
+        for k in (0, 1):
+            aim = ((chests[i] @ home[k]).lerp(yaw(chests[i]) @ upright[k], 0.5) + aside).normalized()   # наполовину за корпусом, наполовину отвесно
+            for _ in range(parts):
+                speed[k] += ((aim - now[k]) * stiff - speed[k] * 2 * damp * stiff ** 0.5) / parts
+                now[k] = (now[k] + speed[k] / parts).normalized()
+            out[i][k] = now[k].copy()
+    return out
 
 
 def joint(s0, hint, end, a, c):
@@ -152,8 +178,11 @@ def main():
     first, final, save, back_turn = (keys.pop(k, '') for k in ('from', 'to', 'pose', 'back'))
     soft = int(keys.pop('ease', 9))
     calm, swing = bool(keys.pop('calm', 0)), dict(x.split(':') for x in keys.pop('swing', '').split('/') if x)
+    loose_arm = {x[0]: [float(v) for v in x[1:]] + [1.3, 0.55, 0.0][len(x) - 2:] for x in (y.split(':') for y in keys.pop('loose', '').split('/') if y)}
     landing, split = float(keys.pop('land', LANDING)), float(keys.pop('split', 0))
-    front, air = bool(keys.pop('front', 0)), keys.pop('air', '')
+    front, air = bool(keys.pop('front', 0)), [x.split(':') for x in keys.pop('air', '').split('/') if x]
+    pins = [x.split(':') for x in keys.pop('pin', '').split('/') if x]
+    fall = [[int(x) for x in keys.pop(k, '9998-9999').split('-')] for k in ('kneel', 'lie')]
     bpy.ops.wm.open_mainfile(filepath=args[0])
     sc, rig = bpy.context.scene, bpy.data.objects['Werewolf_Rig']
     body = bpy.data.objects['Werewolf']
@@ -164,6 +193,7 @@ def main():
     way = {b.name: b.tail_local - b.head_local for b in bones}
     spare = 0 if step else SPARE
     frames = list(range(sc.frame_start - spare, sc.frame_end + spare + 1))
+    down_, flat_ = ([ease((f - a) / (b - a)) for f in frames] for a, b in fall)   # упал на колени; лежит
     clip = []
     for f in frames:
         sc.frame_set(max(sc.frame_start, min(sc.frame_end, f)))
@@ -230,9 +260,9 @@ def main():
     share = share[:, used] / share[:, used].sum(1, keepdims=True)
     back = [np.array(rest[order[j]].inverted()) for j in used]
 
-    def skin(m):
+    def skin(m, tree=True):
         moved = sum(share[:, k:k + 1] * (spot4 @ (np.array(m[order[j]]) @ back[k]).T) for k, j in enumerate(used))
-        return BVHTree.FromPolygons(moved[:, :3].tolist(), shell_faces)
+        return BVHTree.FromPolygons(moved[:, :3].tolist(), shell_faces) if tree else [Vector(v) for v in moved[:, :3]]
 
     thick = {}
     for side in ('Left', 'Right'):
@@ -284,7 +314,9 @@ def main():
     for m in clip:
         z = m[P + 'Hips'].translation.z
         rise.append(low + 0.05 * math.log1p(math.exp((z - low) / 0.05)) - z)
-    rise = blurred(rise, 2)
+    sunk = [max(0.0, -min(v.z for v in skin(m, False))) if k else 0.0 for m, k in zip(clip, down_)]   # упавшее тело лежит на полу, а не в нём
+    sunk = blurred([max(sunk[max(0, i - 2):i + 3]) for i in range(len(sunk))], 2)
+    rise = blurred([r * (1 - k) + u * k for r, k, u in zip(rise, down_, sunk)], 2)
     for m, up in zip(clip, rise):
         for n in order:
             m[n] = Matrix.Translation((0, 0, up)) @ m[n]
@@ -293,14 +325,30 @@ def main():
         ball, hand = P + side + 'ToeBase', P + side + 'Hand'
         floor = at[ball].z
         feet = [m[ball].translation - Vector((0, 0, up * max(0.0, 1 - (m[ball].translation.z - up - floor) / 0.1))) for m, up in zip(clip, rise)]
-        near[ball] = blurred([ease(1 - (p.z - floor) / 0.1) for p in feet])
+        near[ball] = [w * (1 - k) for w, k in zip(blurred([ease(1 - (p.z - floor) / 0.1) for p in feet]), down_)]
         spots[ball] = planted(feet, near[ball])
         # Опускается — носок вниз и пятка вверх ещё в воздухе: касается первым носок
         land = [k for k in range(1, len(feet)) if near[ball][k - 1] < 0.5 <= near[ball][k]]
         toe_first[ball] = [max([w] + [ease(1 - (k - j - min(4, landing * 2 / 7)) / landing) for k in land if k >= j]) for j, w in enumerate(near[ball])]
+        toe_first[ball] = [w * (1 - k) for w, k in zip(toe_first[ball], down_)]
         wrist = [m[hand].translation - Vector((0, 0, up)) for m, up in zip(clip, rise)]
-        near[hand] = [0.0 if side == air else min(1.0, w / 0.9) for w in blurred([ease((0.28 - p.z) / 0.1) for p in wrist])]
+        loose = [tuple(int(k) for k in x[1].split('-')) if len(x) > 1 else (-999, 9999) for x in air if x[0] == side]
+        held = [0.0 if any(a <= f <= b for a, b in loose) else 1.0 for f in frames]
+        near[hand] = [min(1.0, w / 0.9) * k for w, k in zip(blurred([ease((0.28 - p.z) / 0.1) for p in wrist]), held if 0.0 not in held or 1.0 not in held else blurred(held, 2))]
         spots[hand] = planted([m[hand].translation for m in clip], near[hand])
+        for who, span, *last in pins if not step else ():   # прижата к полу, где стояла в начале (end — где встанет в конце), хотя в ролике уже поднимается
+            if who == side:
+                a, b = (int(k) for k in span.split('-'))
+                put = spots[hand][-1 if last else frames.index(a)].copy()
+                on = blurred([1.0 if a <= f <= b else 0.0 for f in frames], 2)
+                near[hand] = [max(w, k) for w, k in zip(near[hand], on)]
+                spots[hand] = [p.lerp(put, k) for p, k in zip(spots[hand], on)]
+        for x in air:                                    # переступает: дугой над полом
+            if x[0] == side and len(x) > 2:
+                a, b = (int(k) for k in x[1].split('-'))
+                for f, p in zip(frames, spots[hand]):
+                    if a - 2 <= f <= b + 2:
+                        p.z = max(p.z, hands[side]['lift'] + float(x[2]) * math.sin(math.pi * (f - a + 2) / (b - a + 4)))
         if step:
             spots[hand], near[hand] = stepping([m[hand].translation.copy() for m in clip], hands[side]['lift'], step)
         for n in (ball, hand):
@@ -312,7 +360,7 @@ def main():
         for n in order:
             m[n] = Matrix.Translation(ahead * lean) @ m[n]
 
-    poles, lowest = {}, {}
+    poles, lowest, slacks = {}, {}, {}
 
     def stood(hand, finger, h, lay_to, s, spot):
         """Повороты фаланг стоящего пальца: одна отвесная плоскость, каждая следующая круче, коготь касается пола."""
@@ -339,7 +387,7 @@ def main():
             a, b = (mid, b) if dip > 0.001 else (a, mid)
         return bent + [lay(names[2], a)]
 
-    def limb(m, key, up, mid, end, goal, usual):
+    def limb(m, key, up, mid, end, goal, usual, own=0.0):
         """Две кости дотягивают end до goal; колено или локоть от кадра к кадру не прыгает."""
         s = m[up].translation.copy()
         a, c = (at[mid] - at[up]).length, (at[end] - at[mid]).length
@@ -359,14 +407,18 @@ def main():
                 flat_rest = way[up].cross(way[mid]).normalized()
                 now, old = now.normalized(), way[n].normalized()
                 turned = Matrix((now, fold, now.cross(fold))).transposed() @ Matrix((old, flat_rest, old.cross(flat_rest)))
-                m[n] = Matrix.Translation(where) @ (turned @ rest[n].to_3x3()).to_4x4()
+                turned = turned @ rest[n].to_3x3()
+                if own:                                    # упал: нога почти прямая, плоскости колена нет — как в ролике
+                    here = m[n].to_3x3() @ rest[n].to_3x3().inverted() @ way[n]
+                    turned = turned.to_quaternion().slerp((turn(here, now) @ m[n].to_3x3()).to_quaternion(), own).to_matrix()
+                m[n] = Matrix.Translation(where) @ turned.to_4x4()
                 continue
             here = m[n].to_3x3() @ rest[n].to_3x3().inverted() @ way[n]
             m[n] = Matrix.Translation(where) @ (turn(here, now) @ m[n].to_3x3()).to_4x4()
         return tip
 
     # Куда смотрит стопа и гнётся колено: одна сторона на всю ногу, пока лапа стоит — не вертится
-    ahead = [flat(m[P + 'Hips'].to_3x3() @ rest[P + 'Hips'].to_3x3().inverted() @ Vector((0, -1, 0))).normalized() for m in clip]
+    ahead = [flat(m[P + 'Hips'].to_3x3() @ rest[P + 'Hips'].to_3x3().inverted() @ Vector((0, -1, k))).normalized() for m, k in zip(clip, down_)]
     toe_way = {}
     for side in ('Left', 'Right'):
         ball, ways = P + side + 'ToeBase', []
@@ -444,7 +496,7 @@ def main():
             w, down, facing = near[ball][i], toe_first[ball][i], toe_way[ball][i]
             yaw = turn(Vector((0, -1, 0)), facing)
             rot, heel = hock_goal(i, side)
-            end = limb(m, side + 'Leg', hip, knee, hock, heel, facing * 3)
+            end = limb(m, side + 'Leg', hip, knee, hock, heel, facing * 3 * (1 - flat_[i]), down_[i])
             m[hock] = Matrix.Translation(end) @ (rot @ rest[hock].to_3x3()).to_4x4()
             ball_at = end + rot @ (at[ball] - at[hock])
             toes_air = rot @ Matrix.Rotation(math.radians(-20 + 65 * up_there[i]), 3, 'X')
@@ -474,7 +526,7 @@ def main():
         elbows, wrists, source, pushed = [], [], [], 0.0
         for i, (f, m) in enumerate(zip(frames, clip)):
             w, goal = near[hand][i], spots[hand][i].copy()
-            goal.z = goal.z * (1 - w) + h['lift'] * w
+            goal.z = goal.z * (1 - w) + (h['lift'] * (1 - flat_[i]) + 0.03 * flat_[i]) * w
             source.append(m[hand].to_3x3() @ rest[hand].to_3x3().inverted())
             kept = {n: m[n].copy() for n in (up, fore)}
             usual = Vector((0.6 * s, 0.7, 0.3))                # локоть — наружу и назад; в развороте «назад» идёт за телом
@@ -514,6 +566,16 @@ def main():
             for i in range(marks[0], marks[-1] + 1):
                 elbows[i] = clip[i][up].translation + chests[i] @ ways[i][0] * a
                 wrists[i] = elbows[i] + chests[i] @ ways[i][1] * c
+        slack = [0.0] * len(clip)                            # насколько рука расслаблена: кисть — как в стойке
+        if side in loose_arm:
+            since, hz, damp, wide = loose_arm[side]
+            since = max(0, int(since) - frames[0])
+            chests = [m[P + 'Spine2'].to_quaternion() @ rest[P + 'Spine2'].to_quaternion().inverted() for m in clip]
+            ways = hanging([[(e - m[up].translation).normalized(), (q - e).normalized()] for m, e, q in zip(clip, elbows, wrists)], chests, since, hz, damp, wide * s)
+            for i in range(since, len(clip)):                # отвод от корпуса здесь не нужен: он и мечет руку, а в стойке она рядом с телом
+                elbows[i] = clip[i][up].translation + ways[i][0] * a
+                wrists[i] = elbows[i] + ways[i][1] * c
+            slacks[side] = slack = [ease((i - since) / 12) for i in range(len(clip))]
         # Ладонь: угол вокруг предплечья от «большой палец вверх»; в ударе — по ходу кисти
         planes = [(e - m[up].translation).cross(q - e) * s for m, e, q in zip(clip, elbows, wrists)]
         planes = [Vector(v) for v in zip(*(blurred([p[a] for p in planes], 3) for a in range(3)))]
@@ -529,6 +591,9 @@ def main():
             inward = turned[0].inverted() @ source[0] @ h['palm']
             rolls = blurred(unwound([angle(p, t @ inward, u) for p, t, u in zip(planes, turned, bones_way)]), 2)
             swings = [swings[0].slerp(swings[n], ease(i / n)) for i in range(n + 1)]
+        rolls = [r + (rolls[0] - r) * k for r, k in zip(rolls, slack)]
+        drag = blurred([max(-18.0, min(18.0, -math.degrees(g.dot(source[0] @ h['palm'])) * 2.5)) * k for g, k in zip(go, slack)], 3)
+        swings = [q.slerp(swings[0], k) for q, k in zip(swings, slack)]
         aim = [0.0] * len(clip)
         for raise_at, ready, last, hit, end in strikes(side):
             raise_at, ready, last, hit, end = (int(max(0, min(len(clip) - 1, x))) for x in (raise_at, ready, last, hit, end))
@@ -553,56 +618,74 @@ def main():
         rolls = blurred(rolls, 1)
         print('РУКА', side, 'отведена от корпуса до', round(pushed, 3))
 
-        for i, (f, m) in enumerate(zip(frames, clip)):
-            w, curl, u = near[hand][i], grip(side, f), bones_way[i]
-            s0 = m[up].translation.copy()
-            for n, now, where in ((up, elbows[i] - s0, s0), (fore, wrists[i] - elbows[i], elbows[i])):
-                here = m[n].to_3x3() @ rest[n].to_3x3().inverted() @ way[n]
-                m[n] = Matrix.Translation(where) @ (turn(here, now) @ m[n].to_3x3()).to_4x4()
-            end = wrists[i]
-            bend = WRIST_CLAW * max(curl, 0) - WRIST_OPEN * max(-curl + IDLE, 0) / (1 + IDLE)
-            flex = Matrix.Rotation(math.radians(bend), 3, h['across'])
-            rot = facing_hand(u, Matrix.Rotation(rolls[i], 3, u) @ planes[i]) @ swings[i].slerp(Quaternion(), aim[i]).to_matrix() @ flex
-            hips, chest = ahead[i], flat(m[P + 'Spine2'].to_3x3() @ rest[P + 'Spine2'].to_3x3().inverted() @ Vector((0, -1, 0))).normalized()
-            lay = Matrix.Rotation(math.radians(8 * s), 3, 'Z') @ (Vector((0, -1, 0)) if front else (hips + chest).normalized())
-            out = lay * math.cos(PALM_PITCH) - Vector((0, 0, math.sin(PALM_PITCH)))
-            put = facing_hand(out, -(Vector((0, 0, 1)) * math.cos(PALM_PITCH) + lay * math.sin(PALM_PITCH)))
-            rot = rot.to_quaternion().slerp(put.to_quaternion(), w).to_matrix()
-            # Поворот ладони берёт на себя и предплечье, иначе запястье скручивается
-            q = (rot @ (m[fore].to_3x3() @ rest[fore].to_3x3().inverted()).inverted()).to_quaternion()
-            twist = Quaternion((q.w, *(u * Vector((q.x, q.y, q.z)).dot(u))))
-            if twist.magnitude > 1e-4:
-                twist.normalize()
-                part = Quaternion().slerp(twist if twist.w >= 0 else -twist, 0.6).to_matrix()
-                m[fore] = Matrix.Translation(m[fore].translation) @ (part @ m[fore].to_3x3()).to_4x4()
-            m[hand] = Matrix.Translation(end) @ (rot @ rest[hand].to_3x3()).to_4x4()
-            fwd, inside = rot @ h['ahead'], rot @ h['palm']
-            to_index = rot @ h['across']
-            if (at[hand + 'Index1'] - at[hand + 'Middle1']).dot(h['across']) < 0:
-                to_index.negate()
-            for late, finger in enumerate(('Ring', 'Middle', 'Index', 'Thumb')):
-                c = grip(side, f - late * 0.7)
-                turned_free = rot.copy()
-                spot = m[hand] @ rest[hand].inverted() @ at[f'{hand}{finger}1']
-                laid = stood(hand, finger, h, lay, s, spot) if w > 0.01 else None
-                for k in range(3):
-                    n = f'{hand}{finger}{k + 1}'
-                    if finger == 'Thumb':
-                        deg = THUMB_CLAW[k] * c if c > 0 else -THUMB_OPEN[k] * c
-                        turned_free = turned_free @ Matrix.Rotation(math.radians(deg), 3, h['hinge'][finger])
-                    else:
-                        fan, lean_in = math.radians(-SPLAY[finger][k]), math.radians(along(CURL, c)[k])
-                        flat_way = fwd * math.cos(fan) + to_index * math.sin(fan)
-                        fold, ray = flat_way.cross(inside), flat_way * math.cos(lean_in) + inside * math.sin(lean_in)
-                        d = way[n].normalized()
-                        edge = (h['hinge'][finger] - d * h['hinge'][finger].dot(d)).normalized()
-                        turned_free = Matrix((ray, fold, ray.cross(fold))).transposed() @ Matrix((d, edge, d.cross(edge)))
-                    now = turned_free.to_quaternion().slerp(laid[k].to_quaternion(), w).to_matrix() if laid else turned_free
-                    m[n] = Matrix.Translation(spot) @ (now @ rest[n].to_3x3()).to_4x4()
-                    spot = spot + now @ way[n]
-                if w > 0.9:
-                    lowest['коготь руки'] = min(lowest.get('коготь руки', 9), spot.z)
-                    lowest['коготь руки выше всего'] = max(lowest.get('коготь руки выше всего', -9), spot.z)
+        # Свободная кисть не уходит когтями под пол: если уходит — рука поднимается, и кисть ставится заново
+        arm = [n for n in order if n in (up, fore) or n.startswith(hand)]
+        before = [{n: m[n].copy() for n in arm} for m in clip]
+        way_up, way_fore = a, c
+        for again in (False, True):
+            dips = [0.0] * len(clip)
+            for i, (f, m) in enumerate(zip(frames, clip)):
+                w, curl, u = near[hand][i], grip(side, f), bones_way[i]
+                s0 = m[up].translation.copy()
+                for n, now, where in ((up, elbows[i] - s0, s0), (fore, wrists[i] - elbows[i], elbows[i])):
+                    here = m[n].to_3x3() @ rest[n].to_3x3().inverted() @ way[n]
+                    m[n] = Matrix.Translation(where) @ (turn(here, now) @ m[n].to_3x3()).to_4x4()
+                end = wrists[i]
+                bend = WRIST_CLAW * max(curl, 0) - WRIST_OPEN * max(-curl + IDLE, 0) / (1 + IDLE)
+                flex = Matrix.Rotation(math.radians(bend + drag[i]), 3, h['across'])
+                rot = facing_hand(u, Matrix.Rotation(rolls[i], 3, u) @ planes[i]) @ swings[i].slerp(Quaternion(), aim[i]).to_matrix() @ flex
+                hips, chest = ahead[i], flat(m[P + 'Spine2'].to_3x3() @ rest[P + 'Spine2'].to_3x3().inverted() @ Vector((0, -1, down_[i]))).normalized()
+                lay = Matrix.Rotation(math.radians(8 * s), 3, 'Z') @ (Vector((0, -1, 0)) if front else (hips + chest).normalized())
+                pitch = PALM_PITCH * (1 - flat_[i])              # упавшая рука лежит плашмя, вдоль предплечья
+                lay = lay.lerp(flat(u).normalized(), flat_[i]).normalized()
+                out = lay * math.cos(pitch) - Vector((0, 0, math.sin(pitch)))
+                put = facing_hand(out, -(Vector((0, 0, 1)) * math.cos(pitch) + lay * math.sin(pitch)))
+                rot = rot.to_quaternion().slerp(put.to_quaternion(), w).to_matrix()
+                # Поворот ладони берёт на себя и предплечье, иначе запястье скручивается
+                q = (rot @ (m[fore].to_3x3() @ rest[fore].to_3x3().inverted()).inverted()).to_quaternion()
+                twist = Quaternion((q.w, *(u * Vector((q.x, q.y, q.z)).dot(u))))
+                if twist.magnitude > 1e-4:
+                    twist.normalize()
+                    part = Quaternion().slerp(twist if twist.w >= 0 else -twist, 0.6).to_matrix()
+                    m[fore] = Matrix.Translation(m[fore].translation) @ (part @ m[fore].to_3x3()).to_4x4()
+                m[hand] = Matrix.Translation(end) @ (rot @ rest[hand].to_3x3()).to_4x4()
+                fwd, inside = rot @ h['ahead'], rot @ h['palm']
+                to_index = rot @ h['across']
+                if (at[hand + 'Index1'] - at[hand + 'Middle1']).dot(h['across']) < 0:
+                    to_index.negate()
+                for late, finger in enumerate(('Ring', 'Middle', 'Index', 'Thumb')):
+                    c = grip(side, f - late * 0.7)
+                    turned_free = rot.copy()
+                    spot = m[hand] @ rest[hand].inverted() @ at[f'{hand}{finger}1']
+                    laid = stood(hand, finger, h, lay, s, spot) if w > 0.01 else None
+                    for k in range(3):
+                        n = f'{hand}{finger}{k + 1}'
+                        if finger == 'Thumb':
+                            deg = THUMB_CLAW[k] * c if c > 0 else -THUMB_OPEN[k] * c
+                            turned_free = turned_free @ Matrix.Rotation(math.radians(deg), 3, h['hinge'][finger])
+                        else:
+                            fan, lean_in = math.radians(-SPLAY[finger][k]), math.radians(along(CURL, c)[k])
+                            flat_way = fwd * math.cos(fan) + to_index * math.sin(fan)
+                            fold, ray = flat_way.cross(inside), flat_way * math.cos(lean_in) + inside * math.sin(lean_in)
+                            d = way[n].normalized()
+                            edge = (h['hinge'][finger] - d * h['hinge'][finger].dot(d)).normalized()
+                            turned_free = Matrix((ray, fold, ray.cross(fold))).transposed() @ Matrix((d, edge, d.cross(edge)))
+                        now = turned_free.to_quaternion().slerp(laid[k].to_quaternion(), w).to_matrix() if laid else turned_free
+                        m[n] = Matrix.Translation(spot) @ (now @ rest[n].to_3x3()).to_4x4()
+                        spot = spot + now @ way[n]
+                    dips[i] = max(dips[i], *(-(spot - now @ way[n] + now @ p).z for p, _, own_ in h['claw'][finger] if own_ > 0.5))
+                    if w > 0.9:
+                        lowest['коготь руки'] = min(lowest.get('коготь руки', 9), spot.z)
+                        lowest['коготь руки выше всего'] = max(lowest.get('коготь руки выше всего', -9), spot.z)
+            dips = [d * (1 - w) if d * (1 - w) > 0.002 else 0.0 for d, w in zip(dips, near[hand])]
+            if again or not any(dips):
+                break
+            lift = blurred([max(dips[max(0, i - 1):i + 2]) for i in range(len(dips))], 1)
+            print('КОГТИ', side, 'подняты над полом на', round(max(lift), 3))
+            for i, m in enumerate(clip):
+                m.update(before[i])
+                elbows[i], wrists[i] = joint(m[up].translation, elbows[i], wrists[i] + Vector((0, 0, lift[i])), way_up, way_fore)
+                bones_way[i] = (wrists[i] - elbows[i]).normalized()
     print('НИЖЕ ВСЕГО', {k: round(v, 3) for k, v in lowest.items()})
 
     poses = []
@@ -616,6 +699,7 @@ def main():
         poses.append([local, m[order[0]].translation.copy()])
     if spare:
         clip, poses, frames = (x[spare:-spare] for x in (clip, poses, frames))
+        slacks = {k: v[spare:-spare] for k, v in slacks.items()}
 
     def feet(m):
         return (m[P + 'LeftToeBase'].translation + m[P + 'RightToeBase'].translation) / 2
@@ -630,6 +714,11 @@ def main():
         with open(path, encoding='utf8') as file:
             still = json.load(file)
         edge = -1 if at_end else 0
+        for side, slack in slacks.items() if at_end else ():   # кисть расслабленной руки — из стойки, иначе у краёв она доворачивается
+            for (turns, _), k in zip(poses, slack):
+                for n, part in ((P + side + 'ForeArm', 0.7), (P + side + 'Hand', 0.85)):
+                    there = Quaternion(still['turns'][n])
+                    turns[n] = turns[n].slerp(there if turns[n].dot(there) >= 0 else -there, k * part)
         if at_end and back_turn:
             half, hip = Matrix.Rotation(math.pi, 3, 'Z'), rest[order[0]].to_3x3()
             still['turns'][order[0]] = list((hip.inverted() @ half @ hip @ Quaternion(still['turns'][order[0]]).to_matrix()).to_quaternion())

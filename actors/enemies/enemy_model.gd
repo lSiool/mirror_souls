@@ -92,6 +92,11 @@ const WOLF_BITE := &"Wolf_Bite"
 const WOLF_COMBO := &"Wolf_Combo"
 const WOLF_LEAP := &"Wolf_Leap"
 const WOLF_POUNCE := &"Wolf_Pounce"
+const WOLF_ROAR := &"Wolf_Roar"
+const WOLF_DODGE := &"Wolf_Dodge"
+const WOLF_HIT := &"Wolf_Hit"
+const WOLF_DEATH := &"Wolf_Death"
+const WOLF_MAUL := &"Wolf_Maul"
 const OWN_CLIPS := {
 BLACKSMITH: {
 	SMITH_SLAM: ["res://assets/characters/silent_smith/clips/smith_overhead.glb", "prop"],
@@ -125,7 +130,7 @@ CREEP: {
 	&"Creep_Leap_Away": ["@JumpOut", ""],
 },
 WEREWOLF_YOUNG: {
-	WOLF_STAND: ["res://assets/characters/werewolf_young/clips/wolf_swipe.glb", "prop_still"],
+	WOLF_STAND: ["res://assets/characters/werewolf_young/clips/wolf_idle.glb", "prop_loop"],
 	WOLF_FOURS: ["res://assets/characters/werewolf_young/clips/wolf_leap_fours.glb", "prop_still"],
 	WOLF_RUN: ["res://assets/characters/werewolf_young/clips/wolf_run.glb", "prop_loop"],
 	WOLF_STALK: ["res://assets/characters/werewolf_young/clips/wolf_stalk.glb", "prop_loop"],
@@ -138,6 +143,11 @@ WEREWOLF_YOUNG: {
 	WOLF_COMBO: ["res://assets/characters/werewolf_young/clips/wolf_combo.glb", "prop"],
 	WOLF_LEAP: ["res://assets/characters/werewolf_young/clips/wolf_leap.glb", "prop"],
 	WOLF_POUNCE: ["res://assets/characters/werewolf_young/clips/wolf_leap_fours.glb", "prop"],
+	WOLF_ROAR: ["res://assets/characters/werewolf_young/clips/wolf_roar.glb", "prop"],
+	WOLF_DODGE: ["res://assets/characters/werewolf_young/clips/wolf_dodge.glb", "prop"],
+	WOLF_HIT: ["res://assets/characters/werewolf_young/clips/wolf_hit.glb", "prop"],
+	WOLF_DEATH: ["res://assets/characters/werewolf_young/clips/wolf_death.glb", "prop"],
+	WOLF_MAUL: ["res://assets/characters/werewolf_young/clips/wolf_maul.glb", "prop"],
 }}
 ## Своя ходьба и бег: скорость шага клипа при темпе 1 (м/с, по сдвигу корня) и предел ускорения бега.
 ## Creep: клипы на месте — скорость опорной стопы (замер в Blender 2026-11-29: 2.11 м/с × рост 0.38 × 0.98).

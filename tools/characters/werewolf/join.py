@@ -1,6 +1,6 @@
 r"""Собрать движение из кусков: серия из двух дублей, вырезанная пауза, возврат в стойку. Рост 1, до paws.py.
 
-  "$MS_BLENDER" -b --factory-startup --python tools/characters/werewolf/join.py -- <выход.blend> <клип.blend:с-по[:stick][:x1.5][:back]> [fade=8:Left <клип.blend:с-по> …] [settle=64-92[:legs] | pair=52-60:Right]
+  "$MS_BLENDER" -b --factory-startup --python tools/characters/werewolf/join.py -- <выход.blend> <клип.blend:с-по[:stick][:x1.5][:back]> [fade=8:Left <клип.blend:с-по> …] [settle=64-92[:legs] | pair=52-60:Right | free=14]
 
 Кадры — как в ролике, с нуля. fade=N:нога — последние N кадров куска переходят в первые N кадров следующего; следующий сдвигается вперёд-назад
 так, чтобы эта нога осталась на месте. stick — в ролике герой «едет» назад на стоящих ногах: вернуть этот сдвиг ходом вперёд.
@@ -9,6 +9,7 @@ back — развернуть кусок спиной (стойка после �
 в прыжке, пока обе в воздухе, — как в ролике.
 settle=с-по — кадры готового движения: после удара корпус, голова и руки одним ходом приходят в конечную позу, без качания туда-сюда из ролика;
 стопы переступают как переступали, хвост после «по» отрезан; legs — и наклон ног тоже, когда обе стопы уже стоят.
+free=N — с этого кадра он падает: стопы как в ролике, без шагов.
 pair=с-по:Right — с этих кадров правую стопу ведёт левая: в ролике она закрыта и прочитана неверно (приземление прыжка).
 """
 import math
@@ -162,6 +163,7 @@ def main():
         MOVING, GAP = float(parts.pop(0)[7:]), 1
     calm = parts.pop()[7:].split(':') if parts[-1].startswith('settle=') else None
     pair = parts.pop()[5:].split(':') if parts[-1].startswith('pair=') else None
+    free = int(parts.pop()[5:]) if parts[-1].startswith('free=') else None
     line, fade, move = [], None, 0.0
     for x in parts:
         if x.startswith('fade='):
@@ -199,8 +201,11 @@ def main():
     if pair:
         paired(line, *map(int, pair[0].split('-')), pair[1], floor, rig.data.bones)
     air = [all(p['feet'][s].z > floor[s] + 0.05 for s in SIDES) for p in line]
+    own = [{s: p['feet'][s].copy() for s in SIDES} for p in line]
     for s in SIDES:
-        walked(line, s, floor[s], air)
+        walked(line[:free], s, floor[s], air[:free])
+        for i in range(free or 0, len(line)) if free else ():
+            line[i]['feet'][s] = own[i][s] + (line[free - 1]['feet'][s] - own[free - 1][s]) * (1 - ease((i - free) / 6))
     if calm:
         settled(line, *map(int, calm[0].split('-')), 'legs' in calm)
     sc.frame_start, sc.frame_end = 1, len(line)
