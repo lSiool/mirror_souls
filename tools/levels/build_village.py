@@ -67,11 +67,12 @@ SMITHY = {
 }
 
 # Дома-модели: поворот, при котором фронтон смотрит в камеру (огонь крыши рассчитан на фронтон, FireSpot.roof),
-# карниз и конёк — доли высоты модели (по снимкам glb_views.gd), ширина фронтона и глубина — в единицах файла.
+# карниз и конёк — доли высоты модели (конёк — верх кровли, не трубы: иначе огонь висит над крышей), ширина кровли,
+# глубина и сдвиг конька от середины модели — в единицах файла. Сняты с самих моделей: python tools/levels/roof_shape.py
 HOUSES = {
-    "house_hut": (math.pi, 0.43, 0.94, 0.922, 0.996),
-    "house_twostorey": (math.pi / 2, 0.6, 0.98, 0.659, 0.934),
-    "house_narrow": (math.pi, 0.6, 1.0, 0.638, 0.589),
+    "house_hut": (math.pi, 0.4, 0.93, 0.92, 0.996, 0.0),
+    "house_twostorey": (math.pi / 2, 0.585, 0.91, 0.645, 0.934, 0.0),
+    "house_narrow": (math.pi, 0.545, 0.855, 0.53, 0.589, 0.045),
 }
 HOUSE_DEPTH = 3.6  # как у прежней крыши-примитива: дом не подходит к плоскости героя
 
@@ -238,13 +239,13 @@ class Scene:
     def house(self, parent, name, x, z, w, h, roof_h, windows=(), plaster="plaster", ground=0.0, fire=None, model=None):
         if model:
             # Модель высотой h + roof_h, фронтоном к камере, глубиной HOUSE_DEPTH. Огонь — по крыше модели.
-            rot, eave, ridge, gable_w, depth = HOUSES[model]
+            rot, eave, ridge, gable_w, depth, aside = HOUSES[model]
             height = h + roof_h
             k = height / PROPS[model][2]
             self.prop(parent, name, model, (x, ground, z), height, rot=rot, depth=HOUSE_DEPTH / (depth * k))
             if fire and self.burn:
                 roof_size = (round(gable_w * k, 3), round((ridge - eave) * height, 3), HOUSE_DEPTH)
-                self.fire(f"{name}RoofFire", (x, round(ground + eave * height, 3), z), roof_size, *fire,
+                self.fire(f"{name}RoofFire", (round(x + aside * k, 3), round(ground + eave * height, 3), z), roof_size, *fire,
                           roof=zlib.crc32(f"{name}{x}{z}".encode()) % 10000)
             return
         self.box(parent, f"{name}Wall", (x, ground + h / 2, z), (w, h, 3), plaster)

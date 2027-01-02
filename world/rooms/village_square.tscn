@@ -500,9 +500,9 @@ material = SubResource("Mat_mud")
 transform = Transform3D(-9.8131, 0, 0, 0, 9.8131, 0, -0, 0, -3.6145, -23.980, 4.190, -2.000)
 
 [node name="EdgeHouseLRoofFire" type="Node3D" parent="Burning"]
-position = Vector3(-24.0, 3.612, -2.0)
+position = Vector3(-24.0, 3.36, -2.0)
 script = ExtResource("fire")
-size = Vector3(9.048, 4.284, 3.6)
+size = Vector3(9.028, 4.452, 3.6)
 light_energy = 3.2
 light_range = 12.0
 roof = true
@@ -512,9 +512,9 @@ roof_seed = 837
 transform = Transform3D(0, 0, 8.8531, 0, 8.8531, 0, -3.8544, 0, 0, 24.482, 4.391, -2.427)
 
 [node name="EdgeHouseRRoofFire" type="Node3D" parent="Burning"]
-position = Vector3(24.5, 5.28, -2.4)
+position = Vector3(24.5, 5.148, -2.4)
 script = ExtResource("fire")
-size = Vector3(5.834, 3.344, 3.6)
+size = Vector3(5.71, 2.86, 3.6)
 light_energy = 3.2
 light_range = 12.0
 roof = true
@@ -714,9 +714,9 @@ transform = Transform3D(-1.583, 0, 0, 0, 1.583, 0, -0, 0, -1.583, 13.300, 0.125,
 transform = Transform3D(0, 0, 8.8531, 0, 8.8531, 0, -3.8544, 0, 0, -13.018, 4.391, -7.027)
 
 [node name="HouseARoofFire" type="Node3D" parent="Burning"]
-position = Vector3(-13.0, 5.28, -7.0)
+position = Vector3(-13.0, 5.148, -7.0)
 script = ExtResource("fire")
-size = Vector3(5.834, 3.344, 3.6)
+size = Vector3(5.71, 2.86, 3.6)
 light_energy = 3.2
 light_range = 12.0
 roof = true
@@ -726,9 +726,9 @@ roof_seed = 6139
 transform = Transform3D(-9.4854, 0, 0, 0, 9.4854, 0, -0, 0, -6.1121, 0.076, 4.667, -11.018)
 
 [node name="HouseBRoofFire" type="Node3D" parent="Burning"]
-position = Vector3(0.0, 5.64, -11.0)
+position = Vector3(0.427, 5.123, -11.0)
 script = ExtResource("fire")
-size = Vector3(6.052, 3.76, 3.6)
+size = Vector3(5.027, 2.914, 3.6)
 light_energy = 3.2
 light_range = 12.0
 roof = true
@@ -738,9 +738,9 @@ roof_seed = 1631
 transform = Transform3D(-9.8131, 0, 0, 0, 9.8131, 0, -0, 0, -3.6145, 13.520, 4.190, -7.500)
 
 [node name="HouseCRoofFire" type="Node3D" parent="Burning"]
-position = Vector3(13.5, 3.612, -7.5)
+position = Vector3(13.5, 3.36, -7.5)
 script = ExtResource("fire")
-size = Vector3(9.048, 4.284, 3.6)
+size = Vector3(9.028, 4.452, 3.6)
 light_energy = 3.2
 light_range = 12.0
 roof = true
