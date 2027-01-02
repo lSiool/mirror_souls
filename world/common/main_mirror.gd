@@ -25,8 +25,8 @@ const VISTA_LIFT := 4.9
 ## С какого расстояния начинает и где уже отошла, м.
 const VISTA_FAR := 9.5
 const VISTA_NEAR := 3.5
-## Ближе этого герой видит себя.
-const SEEN_FROM := 4.2
+## Дальше от середины стекла отражение не считается: там герою себя уже не видно.
+const SEEN_FROM := 3.5
 ## Высота картинки фигуры и раз во сколько кадров она обновляется.
 const PIXELS := 720
 const EVERY := 2
@@ -47,8 +47,6 @@ var _reflection: Node3D
 var _reflected: HeroModel
 var _hero: Player
 var _seen := 0.0
-var _turn := PI * 0.5
-var _still := 0.0
 var _frame := 0
 var _t := 0.0
 var _rig: CameraRig
@@ -153,11 +151,7 @@ func _build_view() -> void:
 	_camera.environment.ambient_light_color = Color(0.26, 0.33, 0.46)
 	_camera.environment.ambient_light_energy = 0.35
 	_view.add_child(_camera)
-	# Взгляд — от пояса: фигура занимает нижнюю половину стекла.
-	var eye := Vector3(0.0, 1.5, 7.0)
-	_camera.position = eye
-	_camera.set_frustum(pane.y, Vector2(0.0, pane.y * 0.5 - eye.y), eye.z, 20.0)
-	for lamp: Array in [[Vector3(-40.0, 140.0, 0.0), 0.55, COLD], [Vector3(-20.0, -50.0, 0.0), 0.1, Color(1.0, 0.75, 0.5)]]:
+	for lamp: Array in [[Vector3(-40.0, 40.0, 0.0), 0.55, COLD], [Vector3(-20.0, 230.0, 0.0), 0.1, Color(1.0, 0.75, 0.5)]]:
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = lamp[0]
 		sun.light_energy = lamp[1]
@@ -190,7 +184,7 @@ func _process(delta: float) -> void:
 		if _seen <= 0.0 and wanted <= 0.0 and not get_overlapping_bodies().has(_hero):
 			_forget()
 		else:
-			_mimic(delta)
+			_mimic()
 
 
 ## Камера отходит тем дальше, чем ближе герой: зеркало встаёт во весь рост.
@@ -203,18 +197,20 @@ func _look_up(away: float) -> void:
 	_rig.vista(VISTA_LIFT * k, lerpf(1.0, VISTA_ZOOM, k))
 
 
-## Отражение повторяет героя — позу, шаг, оружие. Герой замер — оно поворачивается и смотрит ему в лицо.
-func _mimic(delta: float) -> void:
-	_still = 0.0 if absf(_hero.velocity.x) > 0.2 else _still + delta
-	var to := PI * 0.5 * _hero.facing
-	if _still > 1.1:
-		to = 0.0
-	_turn = lerp_angle(_turn, to, 1.0 - exp(-delta * (2.2 if _still > 1.1 else 9.0)))
-	# Сам герой стоит между зрителем и стеклом, поэтому отражение — чуть в стороне, но всегда в раме.
-	var side := 0.42 if _hero.global_position.x < global_position.x else -0.42
-	var x := clampf((_hero.global_position.x - global_position.x) * 0.25, -0.35, 0.35) + side
-	_reflection.position.x = lerpf(_reflection.position.x, clampf(x, -0.5, 0.5), 1.0 - exp(-delta * 2.5))
-	_reflection.rotation.y = _turn - PI * 0.5
+## Отражение — честное: тот же герой на том же месте, в той же позе, а смотрит на него зритель, перевёрнутый через стекло
+## (как в TruthMirror). Отошёл от стекла — пропал из него.
+func _mimic() -> void:
+	var eye := get_viewport().get_camera_3d()
+	if eye == null:
+		return
+	var middle := to_global(stand + _hole.get_center() * height)
+	var away := eye.global_position.z - middle.z
+	if away < 0.1:
+		return
+	var pane := Vector2(_hole.size.x, _hole.size.y) * height
+	_camera.global_transform = Transform3D(Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD), Vector3(eye.global_position.x, eye.global_position.y, middle.z - away))
+	_camera.set_frustum(pane.y, Vector2(_camera.global_position.x - middle.x, middle.y - _camera.global_position.y), away, away + 12.0)
+	_reflection.global_transform = (_hero.get_node(^"Visual") as Node3D).global_transform
 	var from := _hero.model.skeleton
 	var onto := _reflected.skeleton
 	for i in mini(from.get_bone_count(), onto.get_bone_count()):
@@ -239,4 +235,3 @@ func _on_body_entered(body: Node3D) -> void:
 		_reflected = _reflection.find_children("*", "HeroModel", true, false).front() as HeroModel
 		_reflected.anim.active = false
 		_reflected.show_age(_hero.stats.current_age + YEARS_WHOLE * lit_panes() / PANES, HeroOrigin.build_of(GameState.hero_origin))
-		_reflection.position = Vector3(0.0, 0.02, 0.0)

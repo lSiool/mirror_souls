@@ -79,9 +79,11 @@ void fragment() {
 	col = mix(dull, col, lit);
 
 	// Тот, кто стоит в зеркале: снизу его держит туман.
-	vec4 who = texture(figure, clamp(UV + tilt * 0.35, vec2(0.002), vec2(0.998)));
+	// Снято из-за стекла — по ширине перевёрнуто.
+	vec2 self = UV + tilt * 0.35;
+	vec4 who = texture(figure, clamp(vec2(1.0 - self.x, self.y), vec2(0.002), vec2(0.998)));
 	float mist = smoothstep(1.02, 0.78, UV.y + 0.06 * (clouds(m * 2.5 + vec2(TIME * 0.15, 0.0)) - 0.5));
-	col = mix(col, who.rgb / max(who.a, 0.01), who.a * seen * mix(0.25, 1.0, mist) * mix(mix(0.45, 0.8, share), 1.0, lit));
+	col = mix(col, who.rgb / max(who.a, 0.01), who.a * seen * mix(0.55, 1.0, mist) * mix(mix(0.45, 0.8, share), 1.0, lit));
 
 	// Подложка видна только в трещинах.
 	col *= 1.0 - 0.85 * hollow;
