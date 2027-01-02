@@ -115,11 +115,14 @@ def run_one(godot, logs, label, scene, good, limit, user_args=()):
     with open(log, encoding="utf-8", errors="replace") as text:
         lines = text.read().splitlines()
     passed = code == 0 and any(re.search(good, line) for line in lines)
+    # Скрипт не разобрался или упал — проверки после него не шли, хотя в итоге может стоять PASS.
+    broken = any(line.startswith("SCRIPT ERROR") for line in lines)
+    passed = passed and not broken
     verdict = [line for line in lines if re.match(r"^(RESULT|SCRIPTS|ENEMIES):", line)]
     if hung:
         summary = "процесс не вышел за %d с" % limit
     elif verdict:
-        summary = verdict[-1]
+        summary = verdict[-1] + (", но есть SCRIPT ERROR" if broken else "")
     else:
         summary = "итога нет, код выхода %d" % code
     return label, passed, took, summary, log
