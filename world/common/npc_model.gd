@@ -105,7 +105,8 @@ const LOOKS := {
 		spots = [
 			{at = Vector2(0.9, -1.45), yaw = 0.3, turn = 1.3, idle = &"Idle", talk = &"Idle_Talking", acts = [], times = [3, 5], rest = [4.0, 7.0]},
 			## Срезает спелое — один раз, срезанное само не отрастает; потом только осматривает. still — подол лежит, как снято.
-			{at = Vector2(6.2, -2.35), side = Vector2(5.3, -2.35), yaw = 0.0, turn = 0.0, still = true, dirty = true, idle = &"Garden_Idle", talk = &"Garden_Talking",
+			## enter — опускается на колени и берёт серпик; встаёт — он же назад.
+			{at = Vector2(6.2, -2.35), side = Vector2(5.3, -2.35), yaw = 0.0, turn = 0.0, still = true, dirty = true, enter = &"garden_kneel", idle = &"Garden_Idle", talk = &"Garden_Talking",
 				acts = [&"garden_harvest", &"garden_inspect"], once = [&"garden_harvest"], times = [4, 6], rest = [0.0, 0.0],
 				## Грядка той же ширины, что в съёмке: у неё и стоят руки.
 				props = {"res://assets/props/village/prop_herbbed.glb": Transform3D(Vector3(0.62, 0.0, 0.0), Vector3(0.0, 0.8, 0.0), Vector3(0.0, 0.0, 0.42), Vector3(0.0, 0.0, 0.46)),
@@ -117,7 +118,7 @@ const LOOKS := {
 		clips = "res://assets/characters/herbalist/clips/%s.glb",
 		## lies — где вещь без дела: первый кадр этого клипа. Без дела серпик лежит на борту грядки.
 		tools = {
-			&"Sickle": {scene = "res://assets/characters/herbalist/clips/garden_tools.glb", rest = Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(6.0, 0.47, -2.08))},
+			&"Sickle": {scene = "res://assets/characters/herbalist/clips/garden_tools.glb", lies = &"garden_kneel"},
 			&"Herb": {scene = "res://assets/characters/herbalist/clips/garden_tools.glb", lies = &"garden_harvest"},
 			&"BigLeaf": {scene = "res://assets/characters/herbalist/clips/garden_leaf.glb", lies = &"garden_inspect"},
 		},
@@ -262,7 +263,7 @@ func _clips() -> AnimationLibrary:
 	var names: Array = [look.walk]
 	for where: Dictionary in look.spots:
 		names.append_array([where.idle, where.talk])
-		for clip: StringName in where.acts + ([where.take] if where.has("take") else []):
+		for clip: StringName in where.acts + ([where.take] if where.has("take") else []) + ([where.enter] if where.has("enter") else []):
 			_acts[clip] = _load_act(clip)
 			if _acts[clip]:
 				own.add_animation(clip, _acts[clip].body)
@@ -300,7 +301,10 @@ func _take_legs(clip: Animation, from: Animation) -> void:
 
 ## Клип дела: кости — плееру, предметы — отдельно. В файле у каждого узла свой клип, а чужие дорожки — неподвижные.
 func _load_act(clip: StringName) -> Dictionary:
-	var path: String = look.clips % clip
+	return read_act(look.clips % clip)
+
+
+static func read_act(path: String) -> Dictionary:
 	if not ResourceLoader.exists(path):
 		return {}
 	var scene := (load(path) as PackedScene).instantiate()
@@ -373,7 +377,7 @@ func _lay_tools() -> void:
 ## Где вещь в первом кадре клипа — на том месте, где его играют.
 func _lies(clip: StringName, id: StringName) -> Transform3D:
 	for where: Dictionary in look.spots:
-		if clip in where.acts and _acts[clip]:
+		if (clip in where.acts or clip == where.get("enter", &"")) and _acts[clip]:
 			return Transform3D(Basis(Vector3.UP, where.yaw), place(where)) * _grip_at(_acts[clip].grips[id], id, 0.0)
 	return Transform3D.IDENTITY
 
@@ -506,6 +510,8 @@ func _hold_tools() -> void:
 func _act_time() -> float:
 	if act == &"":
 		return 0.0
+	if state == State.RISING:
+		return _hold                           # клип идёт назад
 	if anim.current_animation == act:
 		return anim.current_animation_position
 	return 0.0 if hands == Hands.PUTTING else _acts[act].body.length
@@ -736,7 +742,7 @@ func _move_on() -> void:
 	_moving_on = false
 	var was_sitting: bool = spot.get("sits", false)
 	_take_spot(_spot_index + 1)
-	_get_up(was_sitting)
+	_get_up(was_sitting, _last_spot)
 
 
 func _take_spot(index: int) -> void:
@@ -803,22 +809,44 @@ func _carry(delta: float) -> void:
 
 ## На коленях у грядки: подол лежит, как снято; лицо в земле.
 func _ground(delta: float) -> void:
-	var down: bool = spot.get("still", false) and (state == State.HERE or state == State.SITTING)
+	var loose := 0.0 if spot.get("still", false) and (state == State.HERE or state == State.SITTING) else 1.0
+	var kneel: StringName = act if state == State.SITTING or state == State.RISING else &""
+	if kneel != &"" and kneel in [spot.get("enter", &""), _last_spot.get("enter", &"")]:
+		loose = skirt_loose(_act_time() / _acts[kneel].body.length)     # ложится и встаёт вместе с ней
 	for part in _skirt:
-		part.influence = move_toward(part.influence, 0.0 if down else 1.0, delta / BLEND)
+		part.influence = move_toward(part.influence, loose, delta / BLEND)
 	if _face and spot.get("dirty", false) and state == State.HERE:
 		_face.next_pass = _dirt
 
 
+## Насколько подол ещё слушается ног, пока она опускается на колени (0…1 клипа).
+static func skirt_loose(part: float) -> float:
+	return 1.0 - smoothstep(0.3, 0.75, part)
+
+
+func _kneels(where: Dictionary) -> bool:
+	return where.has("enter") and not _acts.get(where.enter, {}).is_empty()
+
+
 ## Встаёт с табурета; кто стоял — идёт сразу.
-func _get_up(sitting: bool = spot.get("sits", false)) -> void:
-	act = &""
+func _get_up(sitting: bool = spot.get("sits", false), from := spot) -> void:
 	state = State.RISING
+	if _kneels(from):
+		_start(from.enter)
+		anim.play_backwards(from.enter, BLEND)
+		_hold = _acts[from.enter].body.length
+		return
+	act = &""
 	_hold = _once(&"stand") if sitting else 0.0
 
 
 func _sit_down() -> void:
 	state = State.SITTING
+	if _kneels(spot):
+		_start(spot.enter)
+		anim.play(spot.enter)
+		_hold = _acts[spot.enter].body.length
+		return
 	_hold = _once(&"sit") if spot.get("sits", false) else BLEND
 	if not spot.get("sits", false):
 		anim.speed_scale = 1.0
@@ -835,6 +863,7 @@ func _once(which: StringName) -> float:
 
 
 func _go(next: State, way: Array[Vector3]) -> void:
+	act = &""
 	state = next
 	_path = way
 	anim.speed_scale = look.pace / (WALK_SPEED * look.height / WALK_HEIGHT)

@@ -1,18 +1,20 @@
 r"""Вещи к движению у грядки: серпик в правой руке, срезанная трава — в левой от среза до мешочка, пень и бутон — в земле.
 
-  "$MS_BLENDER" -b <движение.blend> --python garden_items.py -- <garden.blend|bud.blend> <выход.blend> [cut=49] [pouch=97] [lift=41 drop=53]
+  "$MS_BLENDER" -b <движение.blend> --python garden_items.py -- <garden.blend|bud.blend> <выход.blend> [cut=49] [pouch=97] [lift=41 drop=53] [grab=66 lie=<stand.blend>]
 
 Берёт вещи из сцены первого кадра (build_start.py). cut — кадр, с которого трава едет за левой рукой; pouch — кадр, когда она скрылась в мешочке.
 lift, drop — с какого по какой кадр она приподнимает за край широкий лист; дальше он падает на место.
+grab — кадр, когда она берёт серпик; до него он лежит на борту, как в сцене lie (хват — по последнему кадру).
 """
 import math
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 src, out, *rest = sys.argv[sys.argv.index('--') + 1:]
-opt = {k: int(v) for k, v in (x.split('=') for x in rest)}
+opt = {k: int(v) if v.isdigit() else v for k, v in (x.split('=') for x in rest)}
 sc = bpy.context.scene
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 f0, f1 = (int(round(x)) for x in arm.animation_data.action.frame_range)
@@ -41,11 +43,11 @@ def join(name, parts):
     return o
 
 
-def follow(o, side, frames):
-    """Предмет жёстко в кисти: на первом кадре — там, где стоит сейчас."""
+def follow(o, side, frames, known=None):
+    """Предмет жёстко в кисти: на кадре known (без него — на первом) — там, где стоит сейчас."""
     b = arm.pose.bones[f'mixamorig_{side}Hand']
     o.rotation_mode = 'QUATERNION'
-    sc.frame_set(frames[0])
+    sc.frame_set(frames[0] if known is None else known)
     link = (arm.matrix_world @ b.matrix).inverted() @ o.matrix_world
     last = None
     for f in frames:
@@ -60,7 +62,36 @@ def follow(o, side, frames):
         o.keyframe_insert('rotation_quaternion', frame=f)
 
 
-follow(join('Sickle', [got['KnifeGrip'], got['KnifeBlade']]), 'Right', range(f0, f1 + 1))
+sickle = join('Sickle', [got['KnifeGrip'], got['KnifeBlade']])
+if 'grab' in opt:
+    with bpy.data.libraries.load(opt['lie']) as (have, take):
+        take.objects = ['KnifeGrip', 'KnifeBlade']
+    for o in take.objects:
+        sc.collection.objects.link(o)
+    bpy.context.view_layer.update()
+    there = [o.matrix_world @ v.co for o in take.objects for v in o.data.vertices]
+    here = [sickle.matrix_world @ v.co for v in sickle.data.vertices]
+    a, b = (sum(p, Vector()) / len(p) for p in (here, there))
+    cov = np.array([tuple(p - a) for p in here]).T @ np.array([tuple(p - b) for p in there])       # те же вершины в том же порядке
+    u, _, v = np.linalg.svd(cov)
+    turn = Matrix((v.T @ np.diag([1, 1, np.sign(np.linalg.det(v.T @ u.T))]) @ u.T).tolist())
+    lies = Matrix.Translation(b) @ turn.to_4x4() @ Matrix.Translation(-a) @ sickle.matrix_world
+    print('серпик лёг с ошибкой', round(max(((lies @ v.co) - p).length for v, p in zip(sickle.data.vertices, there)), 4))
+    for o in take.objects:
+        bpy.data.objects.remove(o)
+    follow(sickle, 'Right', range(f0, f1 + 1), f1)
+    lq, held = lies.to_quaternion(), {}
+    for f in range(f0, opt['grab'] + 6):
+        sc.frame_set(f)
+        held[f] = sickle.location.copy(), sickle.rotation_quaternion.copy()
+    for f, (at, q) in held.items():
+        t = min(max((f - opt['grab']) / 5, 0), 1)
+        t = t * t * (3 - 2 * t)
+        sickle.location, sickle.rotation_quaternion = lies.translation.lerp(at, t), (lq if lq.dot(q) > 0 else -lq).slerp(q, t)
+        sickle.keyframe_insert('location', frame=f)
+        sickle.keyframe_insert('rotation_quaternion', frame=f)
+else:
+    follow(sickle, 'Right', range(f0, f1 + 1))
 if 'cut' in opt:
     top = [o for n, o in got.items() if n.split('.')[0] == 'Stem' and 2 <= number(n) <= 6 or n.split('.')[0] == 'Leaf' and 2 <= number(n) <= 40]
     herb = join('Herb', top)

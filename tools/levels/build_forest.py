@@ -307,7 +307,7 @@ def fallen_giant():
         "«Травницу держать до четверга. Купец из-за леса даст",
         "за неё серебром — травы знает, лечить умеет.",
         "Воды давать мало, чтоб не сбежала.»"])
-    s.node("Herbalist", 'type="Area3D"', "Objects", ["position = Vector3(12.4, 4.0, 0)", 'script = ExtResource("captive")',
+    s.node("Herbalist", 'type="Area3D"', "Objects", ["position = Vector3(12.4, 4.0, 0)", 'script = ExtResource("captive")', 'look = &"herbalist"',
            'flag = &"herbalist_rescued"', 'captive_name = "Травница"', 'free_prompt = "Развязать Травницу"',
            'thanks = PackedStringArray("Мальчик? Один? А я уж думала, пришлют войско.", "Ищи меня у часовни. И никому не говори, что я плакала. Я не плакала.")'])
     s.shard("MirrorShard", 16.0, 4.0)

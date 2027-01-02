@@ -1540,6 +1540,7 @@ lines = PackedStringArray("«Травницу держать до четверг
 [node name="Herbalist" type="Area3D" parent="Objects"]
 position = Vector3(12.4, 4.0, 0)
 script = ExtResource("captive")
+look = &"herbalist"
 flag = &"herbalist_rescued"
 captive_name = "Травница"
 free_prompt = "Развязать Травницу"
