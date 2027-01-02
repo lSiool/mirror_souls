@@ -40,6 +40,7 @@ var cutscene: Node
 var viewing: HutView
 
 var _quiet_until := 0.0
+var _clock := 0.0
 ## Что сделать, когда идущий диалог кончится (лавка, сцена «деревня отстроилась»): по порядку.
 var _after_talk: Array[Callable] = []
 ## Разговор дослушан: не ушли и не оборвали.
@@ -406,5 +407,11 @@ func _hero() -> Player:
 	return get_tree().get_first_node_in_group(&"player") as Player
 
 
+## Часы игры, а не компьютера: те же, что у таймеров и анимаций. На медленной машине они расходились — кнопка
+## не начинала разговор, хотя реплика уже погасла.
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return _clock
+
+
+func _process(delta: float) -> void:
+	_clock += delta
