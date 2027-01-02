@@ -65,11 +65,18 @@ func request(enemy: Dummy, ranged := false) -> bool:
 		_waiting.erase(enemy)
 		_holders[enemy] = {"weight": enemy.attack_weight, "ranged": ranged, "at": now}
 		return true
+	wait(enemy, ranged)
+	return false
+
+
+## Встать в очередь (или напомнить о себе), не прося жетон: ждёт поодаль, ещё не дошёл до своего удара. Без этого
+## тот, кто только что бил, брал жетон снова, и остальные не дожидались никогда.
+func wait(enemy: Dummy, ranged := false) -> void:
+	var now := _now()
 	if _waiting.has(enemy):
 		_waiting[enemy].last = now
 	else:
 		_waiting[enemy] = {"since": now, "last": now, "ranged": ranged}
-	return false
 
 
 ## Занято ли для него сейчас: подходить вплотную незачем. Очередь не трогает.

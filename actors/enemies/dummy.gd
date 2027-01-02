@@ -535,6 +535,7 @@ func _chase(delta: float) -> void:
 		else:
 			_wait_turn(dx, delta)
 	elif tokens and tokens.busy_for(self) and absf(dx) <= attack_range + _wait_gap():
+		tokens.wait(self)
 		_wait_turn(dx, delta)
 	else:
 		velocity.x = facing * chase_speed
