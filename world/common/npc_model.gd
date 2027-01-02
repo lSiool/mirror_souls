@@ -106,7 +106,8 @@ const LOOKS := {
 			{at = Vector2(0.9, -1.45), yaw = 0.3, turn = 1.3, idle = &"Idle", talk = &"Idle_Talking", acts = [], times = [3, 5], rest = [4.0, 7.0]},
 			## Срезает спелое — один раз, срезанное само не отрастает; потом только осматривает. still — подол лежит, как снято.
 			## enter — опускается на колени и берёт серпик; встаёт — он же назад.
-			{at = Vector2(6.2, -2.35), side = Vector2(5.3, -2.35), yaw = 0.0, turn = 0.0, still = true, dirty = true, enter = &"garden_kneel", idle = &"Garden_Idle", talk = &"Garden_Talking",
+			## leave — встала и вытирает лицо рукавом: всегда после земли. wiped — на какой секунде лицо чистое (оно под рукавом).
+			{at = Vector2(6.2, -2.35), side = Vector2(5.3, -2.35), yaw = 0.0, turn = 0.0, still = true, dirty = true, enter = &"garden_kneel", leave = &"garden_wipe", wiped = 1.2, idle = &"Garden_Idle", talk = &"Garden_Talking",
 				acts = [&"garden_harvest", &"garden_inspect"], once = [&"garden_harvest"], times = [4, 6], rest = [0.0, 0.0],
 				## Грядка той же ширины, что в съёмке: у неё и стоят руки.
 				props = {"res://assets/props/village/prop_herbbed.glb": Transform3D(Vector3(0.62, 0.0, 0.0), Vector3(0.0, 0.8, 0.0), Vector3(0.0, 0.0, 0.42), Vector3(0.0, 0.0, 0.46)),
@@ -166,6 +167,8 @@ var hands := Hands.EMPTY
 var _spot_index := 0
 ## Прежнее место: с него он уходит, пока идёт на новое.
 var _last_spot := {}
+## Откуда встаёт.
+var _rose := {}
 var _acts_left := 0
 var _next_act := 0
 ## Дела: клип → {body — кости, grips — имя предмета → движение, rag — кадры тряпки}.
@@ -263,7 +266,7 @@ func _clips() -> AnimationLibrary:
 	var names: Array = [look.walk]
 	for where: Dictionary in look.spots:
 		names.append_array([where.idle, where.talk])
-		for clip: StringName in where.acts + ([where.take] if where.has("take") else []) + ([where.enter] if where.has("enter") else []):
+		for clip: StringName in where.acts + ([where.take] if where.has("take") else []) + ([where.enter] if where.has("enter") else []) + ([where.leave] if where.has("leave") else []):
 			_acts[clip] = _load_act(clip)
 			if _acts[clip]:
 				own.add_animation(clip, _acts[clip].body)
@@ -510,7 +513,7 @@ func _hold_tools() -> void:
 func _act_time() -> float:
 	if act == &"":
 		return 0.0
-	if state == State.RISING:
+	if state == State.RISING and act == _rose.get("enter", act):
 		return _hold                           # клип идёт назад
 	if anim.current_animation == act:
 		return anim.current_animation_position
@@ -587,7 +590,9 @@ func _process(delta: float) -> void:
 					_put_away(PUT_PACE)
 		State.RISING:
 			_hold -= delta
-			if _hold <= 0.0:
+			if _hold <= 0.0 and _wipes():
+				pass
+			elif _hold <= 0.0:
 				if door and is_away(look, GameState.play_seconds):
 					_go(State.LEAVING, _way_home())
 				else:
@@ -817,6 +822,8 @@ func _ground(delta: float) -> void:
 		part.influence = move_toward(part.influence, loose, delta / BLEND)
 	if _face and spot.get("dirty", false) and state == State.HERE:
 		_face.next_pass = _dirt
+	elif _face and state == State.RISING and act == _rose.get("leave", &"-") and _act_time() >= _rose.wiped:
+		_face.next_pass = null
 
 
 ## Насколько подол ещё слушается ног, пока она опускается на колени (0…1 клипа).
@@ -831,6 +838,7 @@ func _kneels(where: Dictionary) -> bool:
 ## Встаёт с табурета; кто стоял — идёт сразу.
 func _get_up(sitting: bool = spot.get("sits", false), from := spot) -> void:
 	state = State.RISING
+	_rose = from
 	if _kneels(from):
 		_start(from.enter)
 		anim.play_backwards(from.enter, BLEND)
@@ -838,6 +846,17 @@ func _get_up(sitting: bool = spot.get("sits", false), from := spot) -> void:
 		return
 	act = &""
 	_hold = _once(&"stand") if sitting else 0.0
+
+
+## Поднялась — и вытирает лицо (spots.leave); только потом идёт.
+func _wipes() -> bool:
+	var clip: StringName = _rose.get("leave", &"")
+	if act != _rose.get("enter", &"") or _acts.get(clip, {}).is_empty():
+		return false
+	_start(clip)
+	anim.play(clip)
+	_hold = _acts[clip].body.length
+	return true
 
 
 func _sit_down() -> void:

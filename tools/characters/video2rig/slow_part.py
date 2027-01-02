@@ -3,6 +3,7 @@ r"""Задержать движение на середине: тело плав
   "$MS_BLENDER" -b <движение.blend> --python slow_part.py -- <выход.blend> <тормозит с>-<замер>-<пошёл>-<опять в темпе> [темп=0.08] [end=<последний кадр ролика>]
 
 Кадры — новые; до первого из них номера не меняются. Кадр ролика на каждом новом кадре считается по скорости, без рывка на стыках. Печатает длину.
+Только обрезать хвост — кадры за концом ролика: 900-901-902-903 end=63.
 """
 import sys
 
@@ -40,4 +41,4 @@ for k, pose in enumerate(poses):
         p.keyframe_insert('rotation_quaternion', frame=f0 + k)
 sc.frame_start, sc.frame_end = f0, f0 + len(times) - 1
 bpy.ops.wm.save_as_mainfile(filepath=out)
-print('EASE длина', sc.frame_end, 'кадр ролика на', b, '—', round(times[b - f0], 1), 'на', c, '—', round(times[c - f0], 1))
+print('EASE длина', sc.frame_end, 'кадр ролика на', b, '—', round(times[min(b - f0, len(times) - 1)], 1), 'на', c, '—', round(times[min(c - f0, len(times) - 1)], 1))
