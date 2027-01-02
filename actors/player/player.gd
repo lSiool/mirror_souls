@@ -38,9 +38,15 @@ const COMBAT_STATES: Array[Dummy.State] = [Dummy.State.CHASE, Dummy.State.WINDUP
 	Dummy.State.RECOVER, Dummy.State.STAGGER, Dummy.State.OFF_BALANCE, Dummy.State.KNOCKDOWN]
 ## Грязь (MudZone): медленнее ходит, ниже прыгает, кувырок короче и в бою дороже.
 const MUD_SPEED := 0.55
-const MUD_JUMP := 0.8
+const MUD_JUMP := 0.68
 const MUD_ROLL_SPEED := 0.6
 const MUD_ROLL_COST := 1.8
+## Вышел из грязи — она ещё столько секунд держит: налипла на ноги.
+const MUD_STICKS := 1.2
+## Скат: держать назад — только придержать, не остановиться. Быстрее этой доли предельной скорости тормозит до неё,
+## медленнее — стекло всё равно разгоняет, но слабее (доля тяги, которую съедает торможение).
+const SLIDE_BRAKE_TO := 0.5
+const SLIDE_BRAKE_PULL := 0.6
 ## Климат комнаты (§8.2, числа — черновик): в холоде выносливость восстанавливается медленнее,
 ## в жару глоток зелья лечит слабее. Броня с сопротивлением cold / heat возвращает часть.
 const CLIMATE_COLD: StringName = &"cold"
@@ -317,6 +323,10 @@ var _over_slip := 0.0
 var touching: Node3D
 ## Сколько зон грязи сейчас под героем.
 var mud_zones := 0
+## Сколько ещё липнет грязь после выхода.
+var mud_left := 0.0
+## Прыгнул со ската: по инерции летит туда же (±1), назад в воздухе не повернуть. 0 — обычный прыжок.
+var _slide_jump := 0.0
 ## Климат комнаты (ставит RoomManager при загрузке): пусто, cold или heat.
 var climate: StringName
 ## Сколько зон тепла (WarmZone) вокруг героя и сколько секунд он ещё согрет после них.
@@ -527,6 +537,7 @@ func _tick(delta: float) -> void:
 	_hook_buffer = maxf(_hook_buffer - delta, 0.0)
 	_hook_cool = maxf(_hook_cool - delta, 0.0)
 	_since_slide += delta
+	_tick_mud(delta)
 	_since_roll += delta
 	_combat_t += delta
 	hurtbox.invulnerable = _iframes > 0.0 or state == State.DEAD
@@ -700,6 +711,8 @@ func _set_state(new_state: State) -> void:
 	_catching = false
 	if state == State.SLIDE:
 		_since_slide = 0.0
+	if new_state in [State.CLIMB, State.LEDGE_HANG, State.LADDER, State.HOOK, State.HURT]:
+		_slide_jump = 0.0                      # за что-то схватился или сбит — инерция кончилась
 	if state == State.ROLL:
 		_since_roll = 0.0
 	if state == State.THROW and is_instance_valid(_throw_hand):
@@ -742,7 +755,10 @@ func _move_state(delta: float) -> void:
 	var on_floor := is_on_floor()
 	if on_floor:
 		_coyote = stats.coyote_time
+		_slide_jump = 0.0
 	var x := _input_x()
+	if _slide_jump != 0.0 and signf(x) == -_slide_jump:
+		x = 0.0                                # инерция ската: в воздухе назад не повернуть
 	if x != 0.0:
 		facing = signf(x)
 
@@ -981,6 +997,8 @@ func _draw_chain(t: float) -> void:
 
 func _jump() -> void:
 	velocity.y = stats.jump_velocity * _slow(MUD_JUMP, TAR_JUMP)
+	if _since_slide < stats.coyote_time:
+		_slide_jump = signf(_slide_dir.x)      # с самого края ската — тоже по инерции
 	Sfx.play(&"player_jump", global_position)
 	if jump_is_effort():
 		Sfx.play(&"player_jump_voice", global_position)
@@ -1158,7 +1176,18 @@ func _show_effect(id: StringName, on: bool) -> void:
 
 
 func in_mud() -> bool:
-	return mud_zones > 0
+	return mud_zones > 0 or mud_left > 0.0
+
+
+## Грязь (MudZone) липнет к ногам: штраф и значок держатся ещё немного после выхода.
+func _tick_mud(delta: float) -> void:
+	var was := has_effect(&"mud")
+	mud_left = MUD_STICKS if mud_zones > 0 else maxf(mud_left - delta, 0.0)
+	if in_mud() != was:
+		if was:
+			remove_effect(&"mud")
+		else:
+			add_effect(&"mud")
 
 
 func in_tar() -> bool:
@@ -1315,7 +1344,8 @@ func _slide_state(delta: float) -> void:
 				_set_state(State.MOVE)
 			return
 		# Скорость со ската переносится в прыжок.
-		velocity = Vector3(down.x * _slide_speed, stats.jump_velocity, 0.0)
+		velocity = Vector3(down.x * maxf(_slide_speed, 0.0), stats.jump_velocity, 0.0)
+		_slide_jump = signf(down.x)
 		_set_state(State.MOVE)
 	elif _roll_buffer > 0.0:
 		_start_roll()
@@ -1328,9 +1358,16 @@ func _slide_physics(delta: float) -> Vector3:
 	var down := _slope_down(_floor_glass_normal)
 	_slide_dir = down
 	facing = signf(down.x)
-	_slide_speed += stats.gravity * stats.slide_gravity_scale * -down.y * delta
-	_slide_speed += _input_x() * signf(down.x) * stats.slide_steer * delta
-	_slide_speed = clampf(_slide_speed, -stats.move_speed, stats.mod(&"max_slide_speed", stats.max_slide_speed))
+	var pull := stats.gravity * stats.slide_gravity_scale * -down.y
+	var steer := _input_x() * signf(down.x) * stats.slide_steer
+	var fastest: float = stats.mod(&"max_slide_speed", stats.max_slide_speed)
+	if steer >= 0.0:
+		_slide_speed += (pull + steer) * delta
+	elif _slide_speed > fastest * SLIDE_BRAKE_TO:
+		_slide_speed = maxf(_slide_speed + minf(pull + steer, 0.0) * delta, fastest * SLIDE_BRAKE_TO)
+	else:
+		_slide_speed += pull * (1.0 - SLIDE_BRAKE_PULL) * delta
+	_slide_speed = clampf(_slide_speed, -stats.move_speed, fastest)
 	velocity = down * _slide_speed
 	return down
 
@@ -2384,6 +2421,7 @@ func clear_peg(peg: ArrowPeg) -> void:
 ## Прыжок от воткнутой стрелы: вверх и от стены. Колышек ломается — только один раз.
 func _peg_jump() -> void:
 	_jump_buffer = 0.0
+	_slide_jump = 0.0
 	velocity = Vector3(_peg.normal.x * stats.wall_jump_push, stats.jump_velocity, 0.0)
 	if _peg.normal.x != 0.0:
 		facing = signf(_peg.normal.x)

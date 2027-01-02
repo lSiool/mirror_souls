@@ -1,7 +1,7 @@
 class_name MudZone
 extends Area3D
 ## Болотная грязь (§8.9, кадр 5): герой в ней ходит медленнее, прыгает ниже, кувырок короче
-## и в бою дороже (Player.MUD_*). Сверху — блестящая чёрная жижа.
+## и в бою дороже (Player.MUD_*); вышел — ещё немного липнет (MUD_STICKS). Сверху — блестящая чёрная жижа.
 
 const LAYER_PLAYER := 1 << 1
 
@@ -37,10 +37,8 @@ func _ready() -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body is Player:
 		body.mud_zones += 1
-		body.add_effect(&"mud")
 
 
 func _on_body_exited(body: Node3D) -> void:
 	if body is Player:
 		body.mud_zones = maxi(body.mud_zones - 1, 0)
-		body.remove_effect(&"mud")

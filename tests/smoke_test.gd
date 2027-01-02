@@ -2025,6 +2025,20 @@ func combat_tour() -> void:
 		max_speed = maxf(max_speed, absf(player.velocity.x))
 	release_all()
 	await seconds(1.0)
+	# Скат держать назад не остановит, и в прыжке с него назад не повернуть: инерция (автор, 2027-01-02).
+	await start_slide_from_ledge("move_right", Vector3(-7, 7.1, 0))
+	release("move_right")
+	press("move_left")
+	await seconds(0.3)
+	var braked := player.velocity.x
+	await tap("jump")
+	var back := 0.0
+	for i in 20:
+		await frames(1)
+		back = minf(back, player.velocity.x)
+	release_all()
+	check(braked > 1.0 and back >= 0.0, "со ската назад не остановиться и не прыгнуть (%.1f, %.1f)" % [braked, back])
+	await seconds(1.0)
 
 	print("== Удар в скольжении не тормозит")
 	await start_slide_from_ledge("move_right", Vector3(-7, 7.1, 0))
@@ -3878,6 +3892,10 @@ func forest_tour() -> void:
 	await seconds(0.4)
 	release("move_right")
 	var mud_run := player.global_position.x + 18.0
+	await put(Vector3(-27.0, 0.1, 0), 1.0)
+	check(player.in_mud(), "вышел из грязи — она ещё липнет")
+	await seconds(1.5)
+	check(not player.in_mud() and not player.has_effect(&"mud"), "и отстаёт")
 	check(mud_run < clean_run * 0.75, "грязь замедляет (%.1f м против %.1f)" % [mud_run, clean_run])
 	await put(Vector3(-18.0, 0.1, 0), 1.0)
 	player._combat_t = 0.0
