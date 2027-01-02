@@ -23,12 +23,14 @@ func until(state: NpcModel.State, limit := 15.0) -> bool:
 	return man().model.state == state
 
 
-## Дела на месте кончились: уходит на следующее и доходит до него.
+## Дела на месте кончились: уходит на место index — сразу, не обходя остальные, — и доходит до него.
 func moves_to(model: NpcModel, index: int) -> bool:
 	model._talk = 0.0
 	model._stay = 0.0
 	model._acts_left = 0
 	model._hold = 0.0
+	if model._spot_index != index:
+		model._spot_index = index - 1
 	var left := 30.0
 	while left > 0.0 and not (model.is_here() and model._spot_index == index):
 		await frames(1)
