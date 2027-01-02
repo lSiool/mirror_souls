@@ -113,7 +113,7 @@ jobs:
       - name: Смоук-тест
         run: |
           mkdir -p test-logs
-          timeout 1800 "$GODOT" --headless --path . res://tests/smoke_test.tscn > test-logs/smoke.log 2>&1 || true
+          timeout 1800 "$GODOT" --headless --fixed-fps 60 --path . res://tests/smoke_test.tscn > test-logs/smoke.log 2>&1 || true
           grep -E "FAIL|SCRIPT ERROR|RESULT" test-logs/smoke.log | tail -40
           grep -q "^RESULT: PASS" test-logs/smoke.log
 

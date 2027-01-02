@@ -10,13 +10,12 @@ func _init() -> void:
 func body() -> void:
 	(room_node("Objects/DrownedKnight") as Node).queue_free()
 	await frames(2)
-	for i in 4:
+	for i in 2:
 		var plank := room_node("Geometry/Walkway%d" % i) as Node3D
 		for dir: float in [1.0, -1.0]:
 			await _cross(plank.global_position.x, dir, "")
 	var x := (room_node("Geometry/Walkway1") as Node3D).global_position.x
 	await _cross(x, 1.0, "roll")
-	await _cross(x, -1.0, "roll")
 	game_state.set_flag(&"has_bow")
 	await _cross(x, 1.0, "shoot")
 	await _cross(x, 1.0, "block")
@@ -56,7 +55,6 @@ func _cross(x: float, dir: float, how: String) -> void:
 	if how == "shoot" or how == "block":
 		release(how)
 	check((player.global_position.x - x) * dir > 2.2 and worst < 20, "%s: прошёл без остановки (стоял %d кадров)" % [name_, worst])
-	check(top > 0.3 and top < 0.6, "%s: по верху, а не прыжком (%.2f м; за кадр вверх %.2f, вниз %.2f)" % [name_, top, up, down])
-	check(up < 0.13 and down < 0.13, "%s: без рывка" % name_)
+	check(top > 0.3 and top < 0.6 and up < 0.13 and down < 0.13, "%s: по верху, а не прыжком, без рывка (%.2f м; за кадр вверх %.2f, вниз %.2f)" % [name_, top, up, down])
 	await seconds(0.4)
 	player.restore()

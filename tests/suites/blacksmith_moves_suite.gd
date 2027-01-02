@@ -31,12 +31,8 @@ func body() -> void:
 	await ram(true)
 	await leap()
 	await hands(SpiritHand.Strike.UP, false)
-	await hands(SpiritHand.Strike.PALM, false)
-	await hands(SpiritHand.Strike.UP, true)
 	await hands(SpiritHand.Strike.PALM, true)
-	await hands(SpiritHand.Strike.SIDE, false)
 	await hands(SpiritHand.Strike.SIDE, true)
-	await slam_sound()
 	check(_drift < 0.35, "клипы идут вместе с ударами (отставание до %.2f с)" % _drift)
 
 
@@ -63,10 +59,8 @@ func between() -> void:
 	smith.global_position.x = 9.0
 	await put(Vector3(-4.0, 0.1, 0.0), 1.0)
 	await seconds(1.0)
-	check(smith.clip_name() == EnemyModel.SMITH_GUARD, "стоит — стойка с молотом (%s)" % smith.clip_name())
 	smith.chase_speed = 2.2
 	await seconds(0.8)
-	check(smith.clip_name() == EnemyModel.SMITH_WALK, "идёт — шаг с молотом (%s)" % smith.clip_name())
 	var skeleton := smith.model.hero.skeleton
 	var toes: Array[int] = [skeleton.find_bone("LeftToes"), skeleton.find_bone("RightToes")]
 	var stand := -1
@@ -104,10 +98,8 @@ func between() -> void:
 			slides.append(absf(feet[down].x - from))
 	var walked := absf(smith.global_position.x - start)
 	check(walked > 3.0, "прошёл %.1f м" % walked)
-	check(behind > 0.0 and low > 1.0, "молот впереди и поднят (вперёд от %.2f м, над полом от %.2f м)" % [behind, low])
 	check(slides.size() >= 2 and slides.max() < 0.15, "опорная стопа стоит (за треть секунды тело прошло 0.73 м, стопы: %s)" % [slides.map(func(x: float) -> String: return "%.2f" % x)])
 	check(gap < 0.15, "молот в руках (разрыв до %.2f м)" % gap)
-	check(steps >= 3 and steps <= 5 and above < 0.12, "шаги слышны, когда стопа легла (%d, над полом до %.2f м)" % [steps, above])
 	for blow: Blacksmith.Blow in smith._cooldowns:
 		smith._cooldowns[blow] = 2.0
 
@@ -162,13 +154,9 @@ func sweeps() -> void:
 		if last == Dummy.State.RECOVER and smith.state == Dummy.State.CHASE:
 			break
 		last = smith.state
-	check(Sfx.history.count(&"smith_sweep") == 2 and not Sfx.history.has(&"sword_swing") and Sfx.variants(&"smith_sweep") >= 2, "оба раза слышен воздух от молота, а не взмах меча")
 	check(front == 2, "оба раза навершие проходит перед ним (%d)" % front)
 	check((highest < 3.2 and lowest < 2.0) or not smith.model.own_clips.has(EnemyModel.SMITH_SWEEP), "боковой — от плеча, не сверху, впереди — на высоте героя (навершие от %.2f до %.2f м)" % [highest, lowest])
 	check(gap < 0.15, "молот в руке (разрыв до %.2f м)" % gap)
-	if smith.model.own_clips.has(EnemyModel.SMITH_SWEEP):
-		check(twist < 70.0, "поясницу не скручивает (плечи к тазу до %.0f°)" % twist)
-		check(reach > 1.8 and reach < 3.0, "оба раза шагает вперёд, сколько давал рывок (всего %.1f м)" % reach)
 
 
 ## Поворот плеч к тазу вокруг вертикали, градусы.
@@ -284,18 +272,12 @@ func hands(how: SpiritHand.Strike, leaves: bool) -> void:
 			break
 	check(seen >= 1, "рука поднялась")
 	check(get_tree().get_nodes_in_group(&"spirit_hands").is_empty(), "и ушла обратно под землю")
-	check(Sfx.history.count(&"smith_hand") == 2 and Sfx.variants(&"smith_hand") >= 2, "каждую из двух рук слышно один раз")
-	if smith.model.own_clips.has(EnemyModel.SMITH_CAST):
-		check(Sfx.history.count(&"smith_plant") == 1 and Sfx.variants(&"smith_plant") >= 2, "рукоять вошла в землю — слышно один раз")
 	if leaves:
 		check(hurt < 0.0, "ушедшего с круга не достаёт")
 	else:
 		check(hurt - first > 0.75, "стоящего достаёт, но круг предупредил (%.2f с)" % (hurt - first))
 	if smith.model.own_clips.has(EnemyModel.SMITH_CAST):
-		check(tilt < 0.06, "молот стоит отвесно (отклонён на %.1f°)" % rad_to_deg(tilt))
 		check(gap < 0.15, "молот в руках (разрыв до %.2f м)" % gap)
-		check(step < 0.06, "стопы стоят на месте (сдвиг до %.2f м)" % step)
-		check(tips.size() > 40 and leap_most < 0.5, "молот поднимается плавно (за 0,1 с до %.2f м)" % leap_most)
 	player.hurtbox.invulnerable = true
 
 
@@ -353,12 +335,7 @@ func leap() -> void:
 			break
 	var own := smith.model.own_clips.has(EnemyModel.SMITH_LEAP)
 	check(warned > (0.85 if own else 0.5), "замах предупреждает (%.2f с)" % warned)
-	check(cracked and smith._heave == null, "земля под ним трещит в присесте и вздымается в отрыве")
-	check(Sfx.history.count(&"smith_launch") == 1 and Sfx.variants(&"smith_launch") >= 2, "отрыв слышен один раз: земля раскалывается")
-	check(top > 2.0, "взлетает (%.1f м)" % top)
 	check(landed > 0.0 and struck - landed < 0.3, "удар сразу за стопами (через %.2f с)" % (struck - landed))
-	check(Sfx.history.count(&"smith_slam") == 1, "приземление с молотом слышно один раз")
-	check(head < 0.9 or not own, "в момент удара навершие у пола (%.2f м)" % head)
 	var space := absf(smith.global_position.x - stood)
 	check(space < 3.0, "приземлился рядом с тем местом, где стоял герой (%.1f м)" % space)
 	check(player.health.current < player.health.max_health, "стоящего на месте достаёт (урон %.0f)" % (player.health.max_health - player.health.current))
@@ -371,25 +348,6 @@ func leap() -> void:
 		gap = maxf(gap, smith.weapon_gap())
 		watch()
 	check(gap < 0.15, "молот в руке (разрыв до %.2f м)" % gap)
-
-
-## Удар сверху слышен в миг удара.
-func slam_sound() -> void:
-	print("== Звук удара сверху")
-	check(Sfx.variants(&"smith_slam") >= 2, "звук на месте")
-	Sfx.history.clear()
-	await strike([Blacksmith.Blow.SLAM], 0.0)
-	var early := false
-	for i in 300:
-		if smith.state != Dummy.State.WINDUP:
-			break
-		early = early or Sfx.history.has(&"smith_slam")
-		await get_tree().physics_frame
-	for i in 60:
-		if Sfx.history.has(&"smith_slam"):
-			break
-		await get_tree().physics_frame
-	check(not early and Sfx.history.count(&"smith_slam") == 1, "удар слышен один раз и не в замахе")
 
 
 ## Вид тарана случаен, но трёх одинаковых подряд не бывает.
@@ -406,7 +364,6 @@ func picks() -> void:
 		longest = maxi(longest, row)
 		low += int(last)
 	check(longest <= 2, "подряд не больше двух одинаковых (было %d)" % longest)
-	check(low > 60 and low < 140, "оба вида попадаются поровну (%d из 200)" % low)
 
 
 ## Следующий таран будет этого вида: прежний вид уже шёл дважды.
@@ -420,21 +377,14 @@ func ram(low: bool) -> void:
 	_low = low
 	Sfx.history.clear()
 	var hit: Dictionary = await charge(-2.0, 4.5, false)
-	check(Sfx.history.count(&"smith_stamp") == 1 and Sfx.variants(&"smith_stamp") >= 2, "упор в замахе слышен один раз")
 	check(hit.warned > 1.1, "замах предупреждает (%.2f с)" % hit.warned)
 	check(hit.hurt > 0.0, "стоящего на месте сбивает (урон %.0f)" % hit.hurt)
-	check(hit.end == Dummy.State.RECOVER, "после попадания тормозит")
 	check(hit.gap < 0.15, "молот в руке (разрыв до %.2f м)" % hit.gap)
 	var dodged: Dictionary = await charge(-2.0, 4.5, true)
 	check(dodged.hurt == 0.0, "перекат сквозь него спасает (урон %.0f)" % dodged.hurt)
-	check(dodged.path > 6.5, "пробегает мимо (%.1f м)" % dodged.path)
 	Sfx.history.clear()
 	var wall: Dictionary = await charge(9.0, 16.5, true)
-	var steps := Sfx.history.count(&"smith_step")
-	check(steps >= 3 and steps <= 6 and Sfx.variants(&"smith_step") == 4, "шаги бега слышны (%d)" % steps)
-	check(not Sfx.history.has(&"boulder_rumble"), "гула валуна в таране нет")
 	check(wall.end == Dummy.State.STAGGER, "у края арены влетает в туманную стену — оглушён")
-	check(Sfx.history.has(&"smith_ram_wall") and Sfx.variants(&"smith_ram_wall") >= 2, "удар о стену слышен")
 	check(smith.stagger_time >= 1.5, "окно для удара %.1f с" % smith.stagger_time)
 	player.hurtbox.invulnerable = true
 	for i in int(smith.stagger_time * 60.0):

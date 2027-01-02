@@ -45,6 +45,10 @@ CHECKS = {
 }
 SMOKE = os.path.join(ROOT, "tests", "smoke_test.gd")
 PART_LIMIT = 900
+# Постоянный шаг: кадр — всегда 1/60 с игры, и без картинки они считаются подряд, не дожидаясь настоящих часов —
+# в 5–10 раз быстрее и одинаково на любой машине. Музыка и фон звучат по настоящим часам — их наборам шаг не годится.
+STEADY = ["--fixed-fps", "60"]
+REAL_TIME = {"suite:music", "suite:ambience"}
 SUITE_LIMIT = 420  # сторож самого набора (time_limit) срабатывает раньше; это — на зависший процесс
 BAD_LINE = re.compile(r"FAIL|SCRIPT ERROR|ERROR скрипт|TIMEOUT|BROKEN|Parse Error")
 
@@ -96,7 +100,8 @@ def checks():
 def run_one(godot, logs, label, scene, good, limit, user_args=()):
     """Один процесс Godot. Возвращает (label, прошёл, секунды, строка итога, путь к логу)."""
     log = os.path.join(logs, label.replace(":", "_") + ".log")
-    cmd = [godot, "--headless", "--path", ROOT, scene]
+    steady = [] if label in REAL_TIME else STEADY
+    cmd = [godot, "--headless"] + steady + ["--path", ROOT, scene]
     if user_args:
         cmd += ["--"] + list(user_args)
     began = time.time()

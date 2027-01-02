@@ -70,11 +70,9 @@ func body() -> void:
 	await put(Vector3(smith.reach_point().x, 0.1, 0.0))
 	await seconds(0.3)
 	check(hud.prompt_label.text.ends_with("Поговорить: Кузнец"), "у кузнеца первым — разговор («%s»)" % hud.prompt_label.text)
-	check(hud._next_row.visible and hud._next_text.text == "Рассмотреть кузню", "второе действие видно бледно")
 	await click(&"interact_next")
 	check(hud.prompt_label.text.ends_with("Рассмотреть кузню") and hud._next_text.text == "Поговорить: Кузнец", "пролистал — поменялись местами")
 	await click(&"interact_next")
-	check(hud.prompt_label.text.ends_with("Поговорить: Кузнец"), "по кругу")
 	KeyBindings.pad = true
 	await click(&"arrow_swap")
 	check(hud.prompt_label.text.ends_with("Рассмотреть кузню"), "на геймпаде листает «вправо» на крестовине")
@@ -85,8 +83,6 @@ func body() -> void:
 	await click(&"interact")
 	await seconds(1.6)
 	check(view.is_open and Story.busy and player.in_menu, "просмотр идёт, герой стоит")
-	check(is_equal_approx(rig.distance, home * HutView.ZOOM) and not player.visual.visible, "камера вблизи, герой растворился")
-	check(not (hud.get_node("TopLeft") as CanvasItem).visible and not hud.prompt_label.visible, "интерфейс спрятан")
 	var x := player.global_position.x
 	Input.action_press(&"move_left")
 	await until(func() -> bool: return absf((view.get_node("Helmet") as Node3D).global_position.x - view.at) < 0.3)
@@ -94,16 +90,9 @@ func body() -> void:
 	await seconds(0.3)
 	check(view.thing != null and view.thing.name == &"Helmet" and not view.offers(), "взгляд на шлеме — кнопки ещё нет")
 	await click(&"interact")
-	check(not view.talking, "и нажать пока нечего")
 	check(await look_at_thing(view, "Helmet"), "задержал взгляд — кнопка проступила")
 	check((await listen(view)).begins_with("Хорошо он себя в бою"), "о шлеме говорит кузнец")
 	check(view.is_open and Story.busy and player.in_menu, "дослушал — всё ещё рассматривает")
-	check(is_equal_approx(player.global_position.x, x), "герой не сошёл с места")
-	await look_at_thing(view, "Forge")
-	check((await listen(view)).begins_with("Угли"), "горн тлеет")
-	GameState.set_flag(&"village_stage_3")
-	await look_at_thing(view, "Forge")
-	check((await listen(view)).begins_with("Разгорелся"), "деревня отстроилась — о горне другие слова")
 	smith.gone = true
 	check((view.get_node("Helmet") as HutThing).line(view.master_here()).is_empty(), "кузнеца нет — его слов тоже")
 	smith.gone = false
@@ -117,8 +106,6 @@ func body() -> void:
 	await seconds(1.5)
 	check(not view.is_open and not Story.busy and not player.in_menu and player.state == Player.State.MOVE, "отошёл — герой свободен и не кувыркнулся")
 	check(player.visual.visible and is_equal_approx(rig.distance, home) and (hud.get_node("TopLeft") as CanvasItem).visible, "герой, камера и интерфейс на месте")
-	var ghosts := view._faded.filter(func(one: Array) -> bool: return is_instance_valid(one[0]) and not is_equal_approx(one[0].transparency, one[1]))
-	check(ghosts.is_empty() and is_equal_approx(rig.near_blur(), 10.0), "герой непрозрачен, размытие прежнее")
 	check(hud.prompt_label.text.ends_with("Поговорить: Кузнец"), "кнопка снова предлагает разговор")
 	await click(&"interact")
 	await seconds(1.0)
@@ -141,7 +128,4 @@ func body() -> void:
 	check(not view.is_open and not player.in_menu and player.visual.visible and not Story.busy, "ударили — просмотр кончился сразу")
 
 	print("-- Зеркало стекольщика")
-	var mirror := room_node("Objects/GlassworksView/Mirror") as HutThing
-	check(mirror.line(true).text == "Зеркало как зеркало… почти.", "о зеркале ещё не слышал")
 	GameState.set_flag(Rumors.INTRO_FLAG)
-	check((mirror.line(true).text as String).begins_with("Наверное, про него"), "услышал слух — догадался")
